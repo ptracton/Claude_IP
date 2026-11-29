@@ -114,8 +114,9 @@ module claude_axi4l_mst_if #(
     ST_READ  = 2'd2
   } state_t;
 
-  state_t state_q;
-  logic   gnt_q;       // registered mem_gnt_o: high in IDLE, low in reset
+  state_t state_q, state_d;
+  logic   gnt_q, gnt_d;       // registered mem_gnt_o: high in IDLE, low in reset
+  logic   awvalid_d, wvalid_d, bready_d, arvalid_d, rready_d;  // next VALID / READY
   logic   accept;      // request handshake this cycle
   logic   b_done;      // write response handshake this cycle
   logic   r_done;      // read response handshake this cycle
@@ -124,8 +125,69 @@ module claude_axi4l_mst_if #(
   assign b_done = (state_q == ST_WRITE) & BVALID & BREADY;
   assign r_done = (state_q == ST_READ)  & RVALID & RREADY;
 
-  // State machine and the VALID / READY signals.
-  always_ff @(posedge ACLK) begin : p_fsm
+  // State machine, next-state decode. The VALID / READY outputs and mem_gnt_o are
+  // registered outputs of the state register below.
+  always_comb begin : p_fsm_comb
+    state_d   = state_q;
+    gnt_d     = gnt_q;
+    awvalid_d = AWVALID;
+    wvalid_d  = WVALID;
+    bready_d  = BREADY;
+    arvalid_d = ARVALID;
+    rready_d  = RREADY;
+    case (state_q)
+      // ST_IDLE: no transaction; mem_gnt_o high. A handshake raises AWVALID +
+      // WVALID (+ BREADY) for a write, ARVALID (+ RREADY) for a read.
+      ST_IDLE: begin
+        gnt_d = 1'b1;
+        if (accept) begin
+          gnt_d = 1'b0;
+          if (mem_we_i) begin
+            state_d   = ST_WRITE;
+            awvalid_d = 1'b1;
+            wvalid_d  = 1'b1;
+            bready_d  = 1'b1;
+          end else begin
+            state_d   = ST_READ;
+            arvalid_d = 1'b1;
+            rready_d  = 1'b1;
+          end
+        end
+      end
+      // ST_WRITE: each VALID drops after its handshake; done on the B handshake.
+      ST_WRITE: begin
+        if (AWVALID && AWREADY) awvalid_d = 1'b0;
+        if (WVALID && WREADY)   wvalid_d  = 1'b0;
+        if (b_done) begin
+          state_d  = ST_IDLE;
+          gnt_d    = 1'b1;
+          bready_d = 1'b0;
+        end
+      end
+      // ST_READ: ARVALID drops after its handshake; done on the R handshake.
+      ST_READ: begin
+        if (ARVALID && ARREADY) arvalid_d = 1'b0;
+        if (r_done) begin
+          state_d  = ST_IDLE;
+          gnt_d    = 1'b1;
+          rready_d = 1'b0;
+        end
+      end
+      // Unused encoding: back to IDLE with the bus idle.
+      default: begin
+        state_d   = ST_IDLE;
+        gnt_d     = 1'b0;
+        awvalid_d = 1'b0;
+        wvalid_d  = 1'b0;
+        bready_d  = 1'b0;
+        arvalid_d = 1'b0;
+        rready_d  = 1'b0;
+      end
+    endcase
+  end
+
+  // State register.
+  always_ff @(posedge ACLK) begin : p_fsm_reg
     if (!ARESETn) begin
       state_q <= ST_IDLE;
       gnt_q   <= 1'b0;
@@ -135,50 +197,13 @@ module claude_axi4l_mst_if #(
       ARVALID <= 1'b0;
       RREADY  <= 1'b0;
     end else begin
-      case (state_q)
-        ST_IDLE: begin
-          gnt_q <= 1'b1;
-          if (accept) begin
-            gnt_q <= 1'b0;
-            if (mem_we_i) begin
-              state_q <= ST_WRITE;
-              AWVALID <= 1'b1;
-              WVALID  <= 1'b1;
-              BREADY  <= 1'b1;
-            end else begin
-              state_q <= ST_READ;
-              ARVALID <= 1'b1;
-              RREADY  <= 1'b1;
-            end
-          end
-        end
-        ST_WRITE: begin
-          if (AWVALID && AWREADY) AWVALID <= 1'b0;
-          if (WVALID && WREADY)   WVALID  <= 1'b0;
-          if (b_done) begin
-            state_q <= ST_IDLE;
-            gnt_q   <= 1'b1;
-            BREADY  <= 1'b0;
-          end
-        end
-        ST_READ: begin
-          if (ARVALID && ARREADY) ARVALID <= 1'b0;
-          if (r_done) begin
-            state_q <= ST_IDLE;
-            gnt_q   <= 1'b1;
-            RREADY  <= 1'b0;
-          end
-        end
-        default: begin
-          state_q <= ST_IDLE;
-          gnt_q   <= 1'b0;
-          AWVALID <= 1'b0;
-          WVALID  <= 1'b0;
-          BREADY  <= 1'b0;
-          ARVALID <= 1'b0;
-          RREADY  <= 1'b0;
-        end
-      endcase
+      state_q <= state_d;
+      gnt_q   <= gnt_d;
+      AWVALID <= awvalid_d;
+      WVALID  <= wvalid_d;
+      BREADY  <= bready_d;
+      ARVALID <= arvalid_d;
+      RREADY  <= rready_d;
     end
   end
 
@@ -226,7 +251,10 @@ module claude_axi4l_mst_if #(
   assign mem_gnt_o = gnt_q;
 
   // BRESP[0] / RRESP[0] only tell SLVERR from DECERR, which mem_* does not carry.
+  // Deliberately unread sink (Verilator *unused* pattern); see lint/waivers.md.
+  //spyglass disable_block W528
   logic unused_resp;
   assign unused_resp = BRESP[0] ^ RRESP[0];
+  //spyglass enable_block W528
 
 endmodule : claude_axi4l_mst_if

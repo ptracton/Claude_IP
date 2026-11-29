@@ -62,8 +62,14 @@ module tb_claude_ahb_mst_if #(
   logic [StrbW-1:0]    t_be;
   logic [DATA_W-1:0]   t_wdata, t_rdata;
 
+`ifdef MST_POSTSYN
+  // Gate level (verify_mst_if.py --gls): the DUT is Design Compiler's netlist,
+  // synthesized at the RTL defaults, which has no parameters.
+  claude_ahb_mst_if u_dut (
+`else
   claude_ahb_mst_if #(.DATA_W(DATA_W), .ADDR_W(ADDR_W),
                       .HAS_HWSTRB(HAS_HWSTRB), .HAS_HNONSEC(HAS_HNONSEC)) u_dut (
+`endif
     .HCLK        (clk),
     .HRESETn     (rst_n),
     .HADDR       (HADDR),
@@ -185,7 +191,7 @@ module tb_claude_ahb_mst_if #(
     logic [StrbW-1:0]  e_strb;
     if (!rst_n) begin
       if (rst_seen_q && HTRANS != TrIdle) bus_fail("HTRANS not IDLE in reset");
-      if (!rst_seen_q && HTRANS != TrIdle && $time > 3 * CLK_PERIOD) bus_fail("HTRANS not IDLE in reset");
+      if (rst_prev_q && HTRANS != TrIdle) bus_fail("HTRANS not IDLE in reset");
       rst_seen_q <= 1'b0;
       dp_active  <= 1'b0;
     end else begin
@@ -285,9 +291,9 @@ module tb_claude_ahb_mst_if #(
     u_tgt.err_lo = {1'b1, {(ADDR_W-1){1'b0}}};
     u_tgt.err_hi = '1;
     rst_n = 1'b0;
-    repeat (5) @(negedge clk);
+    repeat (5) @(drv);
     rst_n = 1'b1;
-    repeat (2) @(negedge clk);
+    repeat (2) @(drv);
 
     // Zero-wait memory, no idle cycles. The slave adapter adds one wait state.
     u_tgt.max_gnt_delay = 0;

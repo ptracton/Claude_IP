@@ -147,8 +147,9 @@ module claude_ahb_mst_if #(
     ST_DATA = 2'd2
   } state_t;
 
-  state_t state_q;
-  logic   gnt_q;       // registered mem_gnt_o: high in IDLE, low in reset
+  state_t state_q, state_d;
+  logic   gnt_q, gnt_d;       // registered mem_gnt_o: high in IDLE, low in reset
+  logic [1:0] htrans_d;       // next HTRANS (registered)
   logic   accept;      // request handshake this cycle
   logic   aligned;     // the request's byte enables are an aligned block
   logic   illegal;     // rule 8: write pattern the bus cannot carry
@@ -159,40 +160,56 @@ module claude_ahb_mst_if #(
   assign illegal = (HAS_HWSTRB == 0) && mem_we_i && !aligned;
   assign done    = (state_q == ST_DATA) & HREADY;
 
-  // State machine and HTRANS.
-  always_ff @(posedge HCLK) begin : p_fsm
+  // State machine, next-state decode. HTRANS and mem_gnt_o are registered outputs
+  // of the state register below.
+  always_comb begin : p_fsm_comb
+    state_d  = state_q;
+    gnt_d    = gnt_q;
+    htrans_d = HTRANS;
+    case (state_q)
+      // ST_IDLE: no transfer; mem_gnt_o high. A legal request starts the
+      // address phase (an illegal one is answered without a bus access).
+      ST_IDLE: begin
+        gnt_d = 1'b1;
+        if (accept && !illegal) begin
+          state_d  = ST_ADDR;
+          gnt_d    = 1'b0;
+          htrans_d = TrNseq;
+        end
+      end
+      // ST_ADDR: address phase (NONSEQ), held until HREADY accepts it.
+      ST_ADDR: begin
+        if (HREADY) begin
+          state_d  = ST_DATA;
+          htrans_d = TrIdle;
+        end
+      end
+      // ST_DATA: data phase, until HREADY completes it.
+      ST_DATA: begin
+        if (HREADY) begin
+          state_d = ST_IDLE;
+          gnt_d   = 1'b1;
+        end
+      end
+      // Unused encoding: back to IDLE with the bus idle.
+      default: begin
+        state_d  = ST_IDLE;
+        gnt_d    = 1'b0;
+        htrans_d = TrIdle;
+      end
+    endcase
+  end
+
+  // State register.
+  always_ff @(posedge HCLK) begin : p_fsm_reg
     if (!HRESETn) begin
       state_q <= ST_IDLE;
       gnt_q   <= 1'b0;
       HTRANS  <= TrIdle;
     end else begin
-      case (state_q)
-        ST_IDLE: begin
-          gnt_q <= 1'b1;
-          if (accept && !illegal) begin
-            state_q <= ST_ADDR;
-            gnt_q   <= 1'b0;
-            HTRANS  <= TrNseq;
-          end
-        end
-        ST_ADDR: begin
-          if (HREADY) begin        // address phase accepted
-            state_q <= ST_DATA;
-            HTRANS  <= TrIdle;
-          end
-        end
-        ST_DATA: begin
-          if (HREADY) begin        // data phase complete
-            state_q <= ST_IDLE;
-            gnt_q   <= 1'b1;
-          end
-        end
-        default: begin
-          state_q <= ST_IDLE;
-          gnt_q   <= 1'b0;
-          HTRANS  <= TrIdle;
-        end
-      endcase
+      state_q <= state_d;
+      gnt_q   <= gnt_d;
+      HTRANS  <= htrans_d;
     end
   end
 

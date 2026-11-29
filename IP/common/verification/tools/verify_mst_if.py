@@ -22,16 +22,36 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
   --width W,...   DATA_W values (default 32,16,8)
   --lint          Verilator -Wall on the SV adapter and GHDL analysis + synthesis
                   check of the VHDL adapter (standard hosts), Yosys synthesis of
-                  the SV adapter and of the VHDL adapter (GHDL plugin); SpyGlass on
-                  csun.edu when spyglass_vc is in PATH. Also checks that out-of-range
-                  parameters stop elaboration in both languages.
+                  the SV adapter and of the VHDL adapter (GHDL plugin). On csun.edu:
+                  SpyGlass lint/lint_rtl on the SV adapters (lint/spyglass/*.prj; VHDL
+                  is SKIPPED there, see .agents/reference_spyglass_lint.md). Also
+                  checks that out-of-range parameters stop elaboration in both
+                  languages (Verilator + GHDL, or VCS where those are missing).
 
+  --dc            Design Compiler (csun.edu): every adapter, SV and VHDL, at its RTL
+                  default parameters, on SAED90 / SAED32 / SAED14 / SKY130 (--pdk),
+                  100 MHz. PASS = netlist written, timing met, no design-rule
+                  violators (max transition / capacitance / fanout), no latches, and no
+                  combinational path from an input to an output (all outputs
+                  registered, spec "Timing").
+  --sta           PrimeTime STA (csun.edu) of those netlists: SAED90/32/14 at their
+                  single corner, SKY130 at ss / tt / ff. PASS = setup and hold met,
+                  no constraint violators, no check_timing warning.
+  --gls           gate-level simulation (csun.edu, VCS): the loopback bench with
+                  each Design Compiler netlist (from SV and from VHDL RTL; --dc first)
+                  as the DUT, with DC's SDF and the PDK's cell models
+                  (+notimingcheck: timing is PrimeTime's job). --no-sdf runs the same
+                  netlists at zero delay (function only).
   --fpga          out-of-context synthesis of every adapter, SV and VHDL, in Vivado
                   (xc7z010, Zybo-Z7) and Quartus (5CSEMA4U23C6, DE0-Nano-SoC), when
                   vivado / quartus_map are in PATH
 
-Formal (VC Formal, csun.edu) is not set up yet for the master adapters: the run
-reports it as SKIPPED.
+  --formal        VC Formal (csun.edu): bus checker in the master-checked role +
+                  memory-bus checker in the target-checked role + end-to-end
+                  transfer checker, bound into each adapter (SV and VHDL) for
+                  each configuration in FORMAL_CONFIGS
+                  (IP/common/verification/mst_if/formal/). --jobs N runs N proofs
+                  at once (default 3), --max-time sets the budget per proof.
 
 Requires IP_COMMON_PATH (source any IP's setup.sh). Results: one line per run on
 the console and in IP/common/verification/mst_if/results.log. Work files go to
@@ -41,11 +61,13 @@ Examples:
   python3 verify_mst_if.py --sim local --lint
   python3 verify_mst_if.py --sim xsim --pair vhdl-sv --width 32
   python3 verify_mst_if.py --sim vcs --proto apb
+  python3 verify_mst_if.py --formal --proto ahb --lang vhdl --traces
 """
 
 import argparse
 import datetime
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +87,19 @@ VARIANTS = {
 # Protocols Icarus cannot simulate (none since the 2026-11-27 slave-adapter fix).
 ICARUS_NO = {}
 SIM_TIMEOUT_S = 900
+LANGS = ["sv", "vhdl"]
+# Formal: configurations proven per protocol (each in SV and VHDL). Keys left
+# out take FORMAL_DEFAULTS. Widths beyond these are covered by simulation.
+FORMAL_DEFAULTS = {"DATA_W": 32, "ADDR_W": 32, "HAS_HWSTRB": 1, "HAS_HNONSEC": 0}
+FORMAL_CONFIGS = {
+    "apb":   [{}, {"DATA_W": 8}],
+    "ahb":   [{}, {"HAS_HWSTRB": 0, "HAS_HNONSEC": 1}, {"DATA_W": 8}],
+    "axi4l": [{}, {"DATA_W": 64}],
+}
+# RTL parameters of each adapter (others in FORMAL_DEFAULTS are wrapper-only).
+RTL_PARAMS = {"apb": ["DATA_W", "ADDR_W"],
+              "ahb": ["DATA_W", "ADDR_W", "HAS_HWSTRB", "HAS_HNONSEC"],
+              "axi4l": ["DATA_W", "ADDR_W"]}
 
 
 def guard_env() -> str:
@@ -83,6 +118,8 @@ class Paths:
         self.rtl_vhdl = os.path.join(common, "design", "rtl", "vhdl")
         self.models = os.path.join(common, "verification", "models")
         self.mst_if = os.path.join(common, "verification", "mst_if")
+        self.formal = os.path.join(common, "verification", "formal")
+        self.mst_if_formal = os.path.join(self.mst_if, "formal")
         self.tb = os.path.join(self.mst_if, "tb")
         self.work = os.path.join(self.mst_if, "work")
         self.results = os.path.join(self.mst_if, "results.log")
@@ -261,8 +298,12 @@ def run_xcelium(paths, proto, pair, width, variant, wdir):
     log = os.path.join(wdir, "sim.log")
     sv, vhdl = sources_by_lang(paths, proto, pair)
     cmd = ["xrun", "-64", "-timescale", "1ns/1ps", "-sv", "-incdir", paths.tb]
+    # Hierarchical -gpg, not -defparam: Xcelium does not propagate a defparam'd
+    # top-level parameter into a VHDL instance's generics (*W,CUPPNV), so the
+    # VHDL adapter would keep its default DATA_W / HAS_*. A path-qualified -gpg
+    # sets only the testbench parameter (a bare -gpg would hit every instance).
     for k, v in gparams(width, variant).items():
-        cmd += ["-defparam", f"{top}.{k}={v}"]
+        cmd += ["-gverbose", "-gpg", f"{top}.{k} => {v}"]
     if vhdl:
         cmd += ["-v200x", "-inc_v200x_pkg"] + vhdl
     cmd += sv + paths.tb_sources(proto) + ["-top", top]
@@ -357,7 +398,13 @@ def lint_flow(paths, protos):
         else:
             results.append((None, f"SKIPPED: lint ghdl {top}  (not in PATH)"))
 
-        # Parameter checks must stop elaboration in both languages.
+        # Parameter checks must stop elaboration in both languages. Where VCS does
+        # the check, a legal value must go through first (control).
+        if not (shutil.which("verilator") or shutil.which("ghdl")) and shutil.which("vcs"):
+            ctl = vcs_param_check(paths, proto, "DATA_W", 32, os.path.join(wroot, "vcs_param"))
+            ok = not any(ctl)
+            results.append((ok, f"{'PASS' if ok else 'FAIL'}: param-check {top} DATA_W=32 "
+                                "accepted (control, vcs)"))
         for pname, value in BAD_PARAMS.get(proto, []):
             caught = []
             if shutil.which("verilator"):
@@ -368,7 +415,14 @@ def lint_flow(paths, protos):
                 rc, _ = run(["ghdl", "--synth", "--std=08", f"--workdir={gw}",
                              f"-g{pname}={value}", top], wroot, log)
                 caught.append(rc != 0)
-            ok = bool(caught) and all(caught)
+            if not caught and shutil.which("vcs"):
+                caught = vcs_param_check(paths, proto, pname, value,
+                                         os.path.join(wroot, "vcs_param"))
+            if not caught:
+                results.append((None, f"SKIPPED: param-check {top} {pname}={value}"
+                                      "  (no Verilator, GHDL or VCS in PATH)"))
+                continue
+            ok = all(caught)
             results.append((ok, f"{'PASS' if ok else 'FAIL'}: param-check {top} {pname}={value}"))
 
         # Yosys synthesis: SV directly, VHDL through the GHDL plugin.
@@ -383,10 +437,483 @@ def lint_flow(paths, protos):
             results.append((None, f"SKIPPED: synth yosys {top}  (not in PATH)"))
 
         if shutil.which("spyglass_vc"):
-            results.append((None, f"SKIPPED: lint spyglass {top}  (SpyGlass project not set up yet)"))
+            results += spyglass_lint(paths, top, os.path.join(wroot, "spyglass", top))
+            if not shutil.which("ghdl"):
+                results.append((None, f"SKIPPED: lint {top} (vhdl)  (csun.edu: no GHDL, and "
+                                      "SpyGlass has no VHDL-2008 mode)"))
     for ok, line in results:
         print("  " + line)
     return results
+
+
+def vcs_param_check(paths, proto, pname, value, wdir):
+    """[sv_caught, vhdl_caught]: does VCS stop on an out-of-range parameter?
+
+    SV: the generate-block $error stops elaboration. VHDL: the concurrent
+    'assert ... severity failure' fires at time 0, so the design is also run."""
+    top = f"claude_{proto}_mst_if"
+    caught = []
+    for lang in ("sv", "vhdl"):
+        d = fresh_dir(os.path.join(wdir, f"{pname}_{value}_{lang}"))
+        log = os.path.join(d, "vcs.log")
+        with open(os.path.join(d, "synopsys_sim.setup"), "w") as fh:
+            fh.write("WORK > DEFAULT\nDEFAULT : ./work_lib\n")
+        os.makedirs(os.path.join(d, "work_lib"))
+        if lang == "sv":
+            rc, _ = run(["vlogan", "-full64", "-sverilog", paths.rtl(top, "sv")], d, log)
+            over = [f"-pvalue+{top}.{pname}={value}"]
+        else:
+            rc, _ = run(["vhdlan", "-full64", "-vhdl08", paths.rtl(top, "vhdl")], d, log)
+            over = ["-gv", f"{pname}={value}"]        # the only VHDL entity
+        if rc != 0:
+            caught.append(False)                     # analysis must succeed
+            continue
+        rc, _ = run(["vcs", "-full64"] + over + [top, "-o", "simv"], d, log)
+        if rc != 0:
+            caught.append(True)
+            continue
+        # No stimulus: the run ends at time 0, after the concurrent assertions.
+        rc, out = run([os.path.join(d, "simv")], d, log)
+        caught.append(rc != 0 or "severity failure" in out.lower()
+                      or re.search(r"\bFAILURE\b|Error-\[", out) is not None)
+    return caught
+
+
+# SpyGlass (csun.edu): one static project per adapter in mst_if/lint/spyglass/,
+# copied into the work directory with absolute paths (the tool writes its
+# vcst_rtdb and session files into the run directory).
+SPYGLASS_GOAL = "lint/lint_rtl"
+# Translator / environment noise present in every run (timer's lint_timer.py).
+SPYGLASS_BENIGN_RULES = {"COM_OPT009", "COM_OPT010"}
+SPYGLASS_ROW_RE = re.compile(
+    r'^\[\d+\]\s+(\S+)\s+\S+\s+(fatal|error|warning|info)\s+\S+\s+\S+\s+\S+\s+(.*)$',
+    re.IGNORECASE,
+)
+
+
+def spyglass_lint(paths, top, wdir):
+    """Run SpyGlass lint/lint_rtl on the SV adapter; PASS only with zero findings
+    (pass/fail from moresimple.rpt, not the exit code)."""
+    src = os.path.join(paths.mst_if, "lint", "spyglass", f"{top}.prj")
+    fresh_dir(wdir)
+    prj = os.path.join(wdir, f"{top}.prj")
+    src_dir = os.path.dirname(src)
+    with open(src) as fh, open(prj, "w") as out:
+        for line in fh:
+            # Relative RTL paths in the static project resolve against its directory.
+            out.write(re.sub(r"(\.\./\S+)",
+                             lambda m: os.path.normpath(os.path.join(src_dir, m.group(1))),
+                             line))
+    log = os.path.join(wdir, "spyglass.log")
+    run(["spyglass_vc", "-project", prj, "-goal", SPYGLASS_GOAL, "-batch", "-app", "lint"],
+        wdir, log)
+    rpt = os.path.join(wdir, "vcst_rtdb", "spyglass", top, top, "lint", "lint_rtl",
+                       "spyglass_reports", "moresimple.rpt")
+    if not os.path.isfile(rpt):
+        return [(False, f"FAIL: lint spyglass {top}  (no report; see {log})")]
+    real = []
+    with open(rpt) as fh:
+        for raw in fh:
+            m = SPYGLASS_ROW_RE.match(raw.rstrip("\n"))
+            if not m:
+                continue
+            rule, sev, msg = m.group(1), m.group(2).lower(), m.group(3).strip()
+            if rule in SPYGLASS_BENIGN_RULES or (rule == "PrjToTclSummary"
+                                                  and "Skipped option" in msg):
+                continue
+            real.append(f"{sev} {rule}: {msg}")
+    ok = not real
+    line = f"{'PASS' if ok else 'FAIL'}: lint spyglass {top}  ({len(real)} finding(s))"
+    return [(ok, "\n      ".join([line] + real))]
+
+
+# ---------------------------------------------------------------------------
+# Formal (VC Formal)
+# ---------------------------------------------------------------------------
+
+def formal_cfg_tag(cfg):
+    """Job-name suffix of a configuration, e.g. _w32 or _w32_hwstrb0_hnonsec1."""
+    tag = f"_w{cfg['DATA_W']}"
+    for k in ("HAS_HWSTRB", "HAS_HNONSEC"):
+        if cfg[k] != FORMAL_DEFAULTS[k]:
+            tag += f"_{k[4:].lower()}{cfg[k]}"
+    return tag
+
+
+def formal_jobs(paths, cv, protos, langs, max_time, rtl=None):
+    """One VcfJob per (protocol, configuration, language), plus its config dir."""
+    jobs = []
+    for proto in protos:
+        top = f"claude_{proto}_mst_if"
+        for over in FORMAL_CONFIGS[proto]:
+            cfg = dict(FORMAL_DEFAULTS, **over)
+            for lang in langs:
+                name = f"{top}{formal_cfg_tag(cfg)}_{lang}" + ("_rtl" if rtl else "")
+                # The bind reads the configuration from a generated header: an SV
+                # bind cannot see VHDL generics.
+                cfg_dir = os.path.join(paths.work, "formal_cfg", name)
+                os.makedirs(cfg_dir, exist_ok=True)
+                with open(os.path.join(cfg_dir, "claude_mst_if_fv_cfg.svh"), "w") as fh:
+                    fh.write(f"// Generated by verify_mst_if.py for {name}\n")
+                    for k, v in cfg.items():
+                        fh.write(f"`define CLAUDE_MST_FV_{k} {v}\n")
+                # Non-default RTL parameters (FORMAL_DEFAULTS = RTL defaults): -pvalue+
+                # for SV; for VHDL a generics file with the top's path, because -gv
+                # would also set the generic in every bound checker that has one.
+                over_rtl = {k: cfg[k] for k in RTL_PARAMS[proto] if cfg[k] != FORMAL_DEFAULTS[k]}
+                elab = []
+                if over_rtl and lang == "vhdl":
+                    gfile = os.path.join(cfg_dir, "generics.txt")
+                    with open(gfile, "w") as fh:
+                        for k, v in over_rtl.items():
+                            fh.write(f"assign {v} /{top.upper()}/{k}\n")
+                    elab.append(f"-gfile {gfile}")
+                elif over_rtl:
+                    elab += [f"-pvalue+{top}.{k}={v}" for k, v in over_rtl.items()]
+                job = cv.VcfJob(
+                    name=name, top=top, lang=lang, proto=proto,
+                    rtl_files=[rtl or paths.rtl(top, lang)],
+                    sva_files=[os.path.join(paths.formal, f"claude_{proto}_fv.sv"),
+                               os.path.join(paths.formal, "claude_mem_fv.sv"),
+                               os.path.join(paths.formal, "claude_mst_xfer_fv.sv"),
+                               os.path.join(paths.mst_if_formal, f"{top}_fv.sv"),
+                               os.path.join(paths.mst_if_formal, f"{top}_fv_bind.sv")],
+                    bind_module=f"{top}_fv_bind",
+                    incdirs=[cfg_dir, paths.mst_if_formal],
+                    max_time=max_time,
+                    elab_opts=" ".join(elab),
+                )
+                jobs.append(job)
+    return jobs
+
+
+def formal_flow(paths, protos, langs, max_time, traces, n_jobs, rtl=None):
+    sys.path.insert(0, os.path.join(paths.common, "verification", "tools"))
+    import claude_vcf as cv  # noqa: E402
+    from concurrent.futures import ThreadPoolExecutor
+
+    vcf = cv.find_vcf()
+    if not vcf:
+        line = "FAIL: formal  (vcf not found in PATH — VC Formal is a csun.edu tool)"
+        print("  " + line)
+        return [(False, line)]
+    print(f"  Tool: {cv.vcf_version(vcf)}")
+    waivers = cv.load_waivers(os.path.join(paths.mst_if_formal, "claude_mst_if_fv_waivers.txt"))
+    jobs = formal_jobs(paths, cv, protos, langs, max_time, rtl)
+    if rtl:
+        print(f"  RTL override: {rtl}")
+    print(f"  {len(jobs)} proofs, {max(1, n_jobs)} at a time, budget {max_time} each", flush=True)
+
+    def one(job):
+        run_dir = os.path.join(paths.work, "formal", job.name)
+        r = cv.run_job(job, run_dir, waivers, traces=traces, vcf=vcf)
+        line = cv.summary_line(r).replace(": ", ": formal ", 1)
+        detail = [f"      FAILING {p.kind} {p.name}: {why}" for p, why in r.failures]
+        detail += [f"      waived  {p.kind} {p.name}: {why}" for p, why in r.waived]
+        print("\n".join(["  " + line] + detail), flush=True)
+        return r.passed, line
+
+    with ThreadPoolExecutor(max_workers=max(1, n_jobs)) as ex:
+        results = list(ex.map(one, jobs))      # results in job order
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Design Compiler and PrimeTime (csun.edu)
+# ---------------------------------------------------------------------------
+
+# Worst-case library of each PDK (the SAED EDKs ship one corner; SKY130's ASCII
+# .libs are compiled to .db once by the shared build_sky130_libs.py cache).
+SAED90_PDK = "/opt/ECE_Lib/SAED90nm_EDK_10072017/SAED90_EDK/SAED_EDK90nm"
+SAED32_EDK = "/opt/ECE_Lib/SAED32_EDK"
+SAED14_EDK = "/opt/ECE_Lib/SAED14nm_EDK_03_2025"
+PDKS = {
+    "saed90": f"{SAED90_PDK}/Digital_Standard_cell_Library/synopsys/models/saed90nm_max.db",
+    "saed32": f"{SAED32_EDK}/lib/stdcell_rvt/db_nldm/saed32rvt_ss0p95v125c.db",
+    "saed14": f"{SAED14_EDK}/SAED14nm_EDK_STD_RVT/liberty/nldm/base/saed14rvt_base_ss0p72v125c.db",
+    "sky130": None,     # from build_sky130_libs (SKY130_SYNTH_CORNER)
+}
+DC_TIMEOUT_S = 3600
+_SLACK_RE = re.compile(r"slack \((MET|VIOLATED)[^)]*\)\s+([-\d.]+)")
+
+
+def sky130_dbs(paths):
+    """{corner: db} for SKY130 (compiled with lc_shell on first use), or None."""
+    sys.path.insert(0, os.path.join(paths.common, "synthesis", "designcompiler"))
+    import build_sky130_libs  # noqa: E402
+    return build_sky130_libs.ensure_sky130_dbs(build_sky130_libs.SKY130_PDK), build_sky130_libs
+
+
+def variant_names(protos):
+    return [f"claude_{p}_mst_if{sfx}" for sfx in ("", "_vhdl") for p in protos]
+
+
+def run_parallel(fn, items, jobs):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
+        return list(ex.map(fn, items))
+
+
+def dc_flow(paths, protos, pdks, jobs):
+    if not shutil.which("dc_shell"):
+        return [(False, "FAIL: dc  (dc_shell not in PATH — Design Compiler is a csun.edu tool)")]
+    tcl = os.path.join(paths.common, "synthesis", "mst_if", "designcompiler", "synth.tcl")
+    libs = dict(PDKS)
+    if "sky130" in pdks:
+        dbs, b = sky130_dbs(paths)
+        libs["sky130"] = dbs[b.SKY130_SYNTH_CORNER] if dbs else None
+
+    def one(pdk):
+        out = fresh_dir(os.path.join(paths.work, "dc", pdk))
+        run_dir = fresh_dir(os.path.join(out, "run"))
+        log = os.path.join(out, "dc.log")
+        if not libs[pdk] or not os.path.isfile(libs[pdk]):
+            return [(False, f"FAIL: dc {pdk}  (library not found: {libs[pdk]})")]
+        env = dict(os.environ, MST_PDK=pdk, MST_LIB=libs[pdk], MST_OUT_DIR=out,
+                   MST_PROTOS=" ".join(protos), IP_COMMON_PATH=paths.common)
+        print(f"  [dc/{pdk}] running ...", flush=True)
+        rc, text = run(["dc_shell", "-f", tcl], run_dir, log, timeout=DC_TIMEOUT_S, env=env)
+        done = rc == 0 and "Synthesis complete" in text
+        lines = []
+        for name in variant_names(protos):
+            lines.append(judge_dc(out, pdk, name, done, text))
+        for ok, line in lines:
+            print("  " + line, flush=True)
+        return lines
+
+    return [r for rs in run_parallel(one, pdks, jobs) for r in rs]
+
+
+DRV_SECTIONS = ("max_transition", "max_capacitance", "max_fanout")
+
+
+def count_drv_violations(text):
+    """VIOLATED rows in the design-rule sections of report_constraint -all_violators.
+
+    Other sections are not design rules: max_leakage_power is compile_ultra's
+    built-in 0 target, and SAED14 lists min_capacitance 0.00 vs 0.00 ("increase
+    significant digits") on dont_touch nets."""
+    n, section = 0, None
+    for line in text.splitlines():
+        head = line.strip()
+        if re.fullmatch(r"[a-z_]+", head):
+            section = head
+        elif "(VIOLATED" in line and section in DRV_SECTIONS:
+            n += 1
+    return n
+
+
+def judge_dc(out, pdk, name, done, log_text):
+    rpt = lambda kind: os.path.join(out, "reports", f"{name}_{kind}.rpt")  # noqa: E731
+    netlist = os.path.join(out, "netlists", f"{name}.v")
+    if not done or not os.path.isfile(netlist) or not os.path.isfile(rpt("checks")):
+        errs = [l for l in log_text.splitlines() if l.startswith(("Error", "ERROR"))]
+        return (False, f"FAIL: dc {pdk} {name}  (no netlist" +
+                (f"; {errs[0].strip()}" if errs else "") + ")")
+    with open(rpt("checks")) as fh:
+        checks = dict(l.split() for l in fh if l.strip())
+    with open(rpt("timing")) as fh:
+        slacks = [(m.group(1), float(m.group(2))) for m in _SLACK_RE.finditer(fh.read())]
+    with open(rpt("area")) as fh:
+        area_text = fh.read()
+    area = re.search(r"Total cell area:\s*([\d.]+)", area_text)
+    cells = re.search(r"Number of cells:\s*(\d+)", area_text)
+    ffs = re.search(r"Number of sequential cells:\s*(\d+)", area_text)
+    wns = min(s for _, s in slacks) if slacks else None
+    met = bool(slacks) and all(m == "MET" for m, _ in slacks)
+    latches, in2out = int(checks.get("LATCHES", -1)), int(checks.get("IN2OUT", -1))
+    with open(rpt("constraint")) as fh:
+        drv = count_drv_violations(fh.read())
+    ok = met and latches == 0 and in2out == 0 and drv == 0
+    why = [] if ok else [w for w, bad in (("timing VIOLATED", not met),
+                                          (f"{drv} constraint violators", drv != 0),
+                                          (f"{latches} latches", latches != 0),
+                                          (f"{in2out} input-to-output paths", in2out != 0)) if bad]
+    return _dc_line(ok, pdk, name, cells, ffs, area, wns, why)
+
+
+def _dc_line(ok, pdk, name, cells, ffs, area, wns, why):
+    g = lambda m: m.group(1) if m else "?"  # noqa: E731
+    w = f"{wns:+.3f}" if wns is not None else "?"
+    return (ok, f"{'PASS' if ok else 'FAIL'}: dc {pdk} {name}  cells {g(cells)}, FFs {g(ffs)}, "
+                f"area {g(area)}, WNS {w} ns" + (f"  ({', '.join(why)})" if why else ""))
+
+
+def sta_targets(paths, pdks):
+    """[(target, netlist PDK, library)]: SAED at their corner, SKY130 at ss / tt / ff."""
+    targets = [(pk, pk, PDKS[pk]) for pk in pdks if pk != "sky130"]
+    if "sky130" in pdks:
+        dbs, _ = sky130_dbs(paths)
+        for corner, db in (dbs or {}).items():
+            targets.append((corner, "sky130", db))
+        if not dbs:
+            targets.append(("sky130", "sky130", None))
+    return targets
+
+
+def sta_flow(paths, protos, pdks, jobs):
+    if not shutil.which("pt_shell"):
+        return [(False, "FAIL: sta  (pt_shell not in PATH — PrimeTime is a csun.edu tool)")]
+    tcl = os.path.join(paths.common, "synthesis", "mst_if", "primetime", "sta.tcl")
+    names = variant_names(protos)
+
+    def one(t):
+        target, pdk, lib = t
+        out = fresh_dir(os.path.join(paths.work, "sta", target))
+        run_dir = fresh_dir(os.path.join(out, "run"))
+        if not lib or not os.path.isfile(lib):
+            return [(False, f"FAIL: sta {target}  (library not found: {lib})")]
+        env = dict(os.environ, PT_TARGET=target, PT_LIB=lib,
+                   PT_NET_DIR=os.path.join(paths.work, "dc", pdk, "netlists"),
+                   PT_RPT_DIR=os.path.join(out, "reports"), PT_VARIANTS=" ".join(names))
+        print(f"  [sta/{target}] running ...", flush=True)
+        rc, text = run(["pt_shell", "-f", tcl], run_dir, os.path.join(out, "pt.log"),
+                       timeout=DC_TIMEOUT_S, env=env)
+        done = "PrimeTime STA complete" in text
+        lines = [judge_sta(out, target, n, done) for n in names]
+        for ok, line in lines:
+            print("  " + line, flush=True)
+        return lines
+
+    return [r for rs in run_parallel(one, sta_targets(paths, pdks), jobs) for r in rs]
+
+
+def judge_sta(out, target, name, done):
+    rdir = os.path.join(out, "reports")
+    qor_p = os.path.join(rdir, f"{name}_qor.rpt")
+    if not done or not os.path.isfile(qor_p):
+        return (False, f"FAIL: sta {target} {name}  (no report; see {out}/pt.log)")
+    with open(qor_p) as fh:
+        qor = fh.read()
+    setup = hold = None
+    # One section per path group and analysis type; setup and hold kept apart.
+    for kind, body in re.findall(r"Timing Path Group '[^']*' \((max_delay/setup|min_delay/hold)\)"
+                                 r"(.*?)(?=Timing Path Group|\Z)", qor, re.S):
+        m = re.search(r"Critical Path Slack:\s*(-?[\d.]+)", body)
+        if not m:
+            continue
+        v = float(m.group(1))
+        if kind.startswith("max"):
+            setup = v if setup is None else min(setup, v)
+        else:
+            hold = v if hold is None else min(hold, v)
+    with open(os.path.join(rdir, f"{name}_constraint.rpt")) as fh:
+        viol = fh.read().count("(VIOLATED")
+    with open(os.path.join(rdir, f"{name}_check_timing.rpt")) as fh:
+        ct = fh.read()
+    # Any check_timing warning fails (unconstrained endpoints, no clock, missing
+    # input delays, loops, ...); a clean run prints only Information lines.
+    ct_warn = sum(1 for l in ct.splitlines() if l.lstrip().startswith("Warning:"))
+    ok = (setup is not None and setup >= 0 and hold is not None and hold >= 0
+          and viol == 0 and ct_warn == 0)
+    f = lambda v: f"{v:+.3f}" if v is not None else "?"  # noqa: E731
+    why = [w for w, bad in (("setup", setup is None or setup < 0), ("hold", hold is None or hold < 0),
+                            (f"{viol} violators", viol != 0),
+                            (f"{ct_warn} check_timing warnings", ct_warn != 0)) if bad]
+    return (ok, f"{'PASS' if ok else 'FAIL'}: sta {target} {name}  setup {f(setup)} ns, "
+                f"hold {f(hold)} ns, violators {viol}" + (f"  ({', '.join(why)})" if why else ""))
+
+
+# ---------------------------------------------------------------------------
+# Gate-level simulation (csun.edu, VCS)
+# ---------------------------------------------------------------------------
+
+# Standard-cell simulation models (as sim_sram.py). SAED14's cells wrap "_func"
+# UDPs from companion *_udp.v files. SKY130: primitives.v is compiled from a copy
+# with `default_nettype wire (its non-ANSI UDP ports fail under `default_nettype
+# none), sky130_fd_sc_hd.v is a -v library (an unused cell references an
+# undeclared VPWR). SAED90's SSR flip-flop models disagree with the liberty;
+# pdk_cell_models.cell_files() supplies corrected copies.
+GLS_CELLS = {
+    "saed90": {"cells": [f"{SAED90_PDK}/Digital_Standard_cell_Library/verilog/saed90nm.v"]},
+    "saed32": {"cells": [f"{SAED32_EDK}/lib/stdcell_rvt/verilog/saed32nm.v"]},
+    "saed14": {"cells": [f"{SAED14_EDK}/SAED14nm_EDK_STD_RVT/verilog/{d}/saed14rvt_{d}{s}.v"
+                         for d in ("base", "cg", "dlvl", "iso") for s in ("", "_udp")]},
+    "sky130": {"cells": [], "nettype_wire": ["primitives.v"], "v_libs": ["sky130_fd_sc_hd.v"]},
+}
+# Bench parameters matching the netlists (RTL defaults): the AHB bench's own
+# default is HAS_HNONSEC = 1, the adapter's is 0.
+GLS_TB_PARAMS = {"apb": {}, "ahb": {"HAS_HWSTRB": 1, "HAS_HNONSEC": 0}, "axi4l": {}}
+GLS_TIMEOUT_S = 3600
+
+
+def gls_cell_files(paths, pdk, wdir):
+    """(compile files, -v library args) for a PDK's standard cells."""
+    sys.path.insert(0, os.path.join(paths.common, "verification", "tools"))
+    import pdk_cell_models  # noqa: E402
+    cfg = GLS_CELLS[pdk]
+    cells = pdk_cell_models.cell_files(pdk, wdir) or list(cfg["cells"])
+    sky = os.path.join(os.environ.get("CLAUDE_SKY130_PDK_PATH", ""), "libs.ref",
+                       "sky130_fd_sc_hd", "verilog")
+    for name in cfg.get("nettype_wire", []):
+        dst = os.path.join(wdir, "nettype_wire_" + name)
+        with open(os.path.join(sky, name)) as fh, open(dst, "w") as out:
+            out.write(fh.read().replace("`default_nettype none", "`default_nettype wire"))
+        cells.append(dst)
+    v_libs = []
+    for name in cfg.get("v_libs", []):
+        v_libs += ["-v", os.path.join(sky, name)]
+    return cells, v_libs
+
+
+def run_gls(paths, proto, lang, pdk, sdf, wdir):
+    top = f"tb_claude_{proto}_mst_if"
+    name = f"claude_{proto}_mst_if{'_vhdl' if lang == 'vhdl' else ''}"
+    tag = f"gls{'' if sdf else '-nosdf'} {pdk} {name}"
+    net_dir = os.path.join(paths.work, "dc", pdk, "netlists")
+    netlist = os.path.join(net_dir, f"{name}.v")
+    sdf_file = os.path.join(net_dir, f"{name}.sdf")
+    if not os.path.isfile(netlist) or (sdf and not os.path.isfile(sdf_file)):
+        return (False, f"FAIL: {tag}  (netlist / SDF not found; run --dc first)")
+    log = os.path.join(wdir, "sim.log")
+    try:
+        cells, v_libs = gls_cell_files(paths, pdk, wdir)
+    except OSError as e:
+        return (False, f"FAIL: {tag}  (cell models: {e})")
+    missing = [f for f in cells + v_libs[1::2] if not os.path.isfile(f)]
+    if missing:
+        return (False, f"FAIL: {tag}  (cell models not found: {missing[0]})")
+    params = [f"-pvalue+{top}.{k}={v}" for k, v in GLS_TB_PARAMS[proto].items()]
+    simv = os.path.join(wdir, "simv")
+    # The slave adapter and the memory model stay RTL (SV); only the DUT is gates.
+    cmd = (["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-o", simv,
+            "+notimingcheck", "+neg_tchk", "+vcs+initreg+random",
+            "+incdir+" + paths.tb, "+define+MST_POSTSYN"]
+           + (["-sdf", f"typ:{top}.u_dut:{sdf_file}"] if sdf else ["+delay_mode_zero"])
+           + params + cells + [netlist, paths.rtl(f"claude_{proto}_mem_if", "sv")]
+           + paths.tb_sources(proto) + v_libs + ["-top", top])
+    rc, out = run(cmd, wdir, log, timeout=GLS_TIMEOUT_S)
+    if rc != 0:
+        errs = [l for l in out.splitlines() if l.startswith("Error-")]
+        return (False, f"FAIL: {tag}  (compile failed" + (f": {errs[0]}" if errs else "") + ")")
+    if sdf and not re.search(r"SDF annotation|annotat", out, re.I):
+        return (False, f"FAIL: {tag}  (no SDF annotation reported by VCS)")
+    sdf_err = [l for l in out.splitlines() if re.match(r"\s*Error-\[SDF", l)]
+    if sdf_err:
+        return (False, f"FAIL: {tag}  ({sdf_err[0].strip()})")
+    # Every gate-level flop starts at 0 (no X before the first reset edge).
+    run([simv, "+vcs+initreg+0"], wdir, log, timeout=GLS_TIMEOUT_S)
+    ok, why = judge_sim(log, top)
+    with open(log, errors="replace") as fh:
+        m = re.search(r"\[mst_if\] requests (\d+), responses (\d+), errors (\d+)", fh.read())
+    stats = f"  ({m.group(1)} requests, {m.group(3)} errors)" if m and ok else ""
+    return (ok, f"{'PASS' if ok else 'FAIL'}: {tag}" + (stats if ok else f"  ({why})"))
+
+
+def gls_flow(paths, protos, pdks, jobs, sdf=True):
+    if not shutil.which("vcs"):
+        return [(False, "FAIL: gls  (vcs not in PATH — gate-level simulation runs on csun.edu)")]
+    runs = [(pdk, proto, lang) for pdk in pdks for lang in LANGS for proto in protos]
+
+    def one(r):
+        pdk, proto, lang = r
+        wdir = fresh_dir(os.path.join(paths.work, "gls" if sdf else "gls_nosdf",
+                                      pdk, f"{proto}_{lang}"))
+        res = run_gls(paths, proto, lang, pdk, sdf, wdir)
+        print("  " + res[1], flush=True)
+        return res
+
+    return run_parallel(one, runs, jobs)
 
 
 # ---------------------------------------------------------------------------
@@ -441,8 +968,23 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sim", choices=list(SIMS) + ["local", "all", "none"], default="none")
     ap.add_argument("--lint", action="store_true")
-    ap.add_argument("--formal", action="store_true", help="VC Formal (not set up yet)")
+    ap.add_argument("--formal", action="store_true", help="VC Formal (csun.edu)")
+    ap.add_argument("--lang", choices=LANGS + ["all"], default="all",
+                    help="formal: adapter language")
+    ap.add_argument("--max-time", default="30M", help="VC Formal budget per proof")
+    ap.add_argument("--jobs", type=int, default=3, help="formal proofs run at once")
+    ap.add_argument("--traces", action="store_true", help="formal: FSDB counterexamples")
+    ap.add_argument("--rtl", default=None,
+                    help="formal: prove this adapter file instead of the shipped one "
+                         "(needs one --proto and --lang; used to check that the "
+                         "harness catches a deliberately broken adapter)")
     ap.add_argument("--fpga", action="store_true", help="Vivado + Quartus synthesis smoke test")
+    ap.add_argument("--dc", action="store_true", help="Design Compiler synthesis (csun.edu)")
+    ap.add_argument("--sta", action="store_true", help="PrimeTime STA of the DC netlists (csun.edu)")
+    ap.add_argument("--gls", action="store_true", help="gate-level simulation of the DC netlists")
+    ap.add_argument("--no-sdf", action="store_true", help="--gls: zero-delay gates, no SDF")
+    ap.add_argument("--pdk", default="all",
+                    help="--dc / --sta: comma-separated PDKs (saed90,saed32,saed14,sky130)")
     ap.add_argument("--proto", choices=PROTOS + ["all"], default="all")
     ap.add_argument("--pair", choices=PAIRS + ["all"], default="all")
     ap.add_argument("--width", default=None,
@@ -454,8 +996,13 @@ def main() -> int:
         shutil.rmtree(paths.work, ignore_errors=True)
         print(f"Removed {paths.work}")
         return 0
-    if args.sim == "none" and not args.lint and not args.formal and not args.fpga:
-        ap.error("nothing to do: give --sim, --lint, --fpga and/or --formal")
+    if args.sim == "none" and not (args.lint or args.formal or args.fpga or args.dc or args.sta
+                                   or args.gls):
+        ap.error("nothing to do: give --sim, --lint, --fpga, --dc, --sta, --gls and/or --formal")
+    pdks = list(PDKS) if args.pdk == "all" else args.pdk.split(",")
+    for pk in pdks:
+        if pk not in PDKS:
+            ap.error(f"unknown PDK '{pk}' (choose from {', '.join(PDKS)})")
 
     protos = PROTOS if args.proto == "all" else [args.proto]
     pairs = PAIRS if args.pair == "all" else [args.pair]
@@ -476,13 +1023,25 @@ def main() -> int:
     if args.fpga:
         print("=== FPGA synthesis ===")
         results += fpga_flow(paths, protos)
+    if args.dc:
+        print("=== Design Compiler ===")
+        results += dc_flow(paths, protos, pdks, args.jobs)
+    if args.sta:
+        print("=== PrimeTime STA ===")
+        results += sta_flow(paths, protos, pdks, args.jobs)
+    if args.gls:
+        print("=== Gate-level simulation ===")
+        results += gls_flow(paths, protos, pdks, args.jobs, sdf=not args.no_sdf)
     if sims:
         print("=== Simulation ===")
         results += sim_flow(paths, sims, protos, pairs, widths)
     if args.formal:
-        line = "SKIPPED: formal  (master-adapter harness not written yet; csun.edu VC Formal)"
-        print("=== Formal ===\n  " + line)
-        results.append((None, line))
+        print("=== Formal ===")
+        langs = LANGS if args.lang == "all" else [args.lang]
+        if args.rtl and (len(protos) != 1 or len(langs) != 1):
+            ap.error("--rtl needs one --proto and one --lang")
+        results += formal_flow(paths, protos, langs, args.max_time, args.traces, args.jobs,
+                               rtl=os.path.abspath(args.rtl) if args.rtl else None)
 
     ran = [(ok, l) for ok, l in results if ok is not None]
     n_pass = sum(1 for ok, _ in ran if ok)

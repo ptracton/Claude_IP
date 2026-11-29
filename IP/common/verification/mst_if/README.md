@@ -8,9 +8,13 @@ Wishbone B4 master transfers. Specification:
 [`.agents/IP_SPEC_mem_bus.md`](../../../../.agents/IP_SPEC_mem_bus.md) (rules 1–5). They are
 shared, so they are verified here once.
 
-Status: **`claude_apb_mst_if`, `claude_ahb_mst_if` and `claude_axi4l_mst_if` done** (SV
-and VHDL, simulation and lint on the standard host); Wishbone follows. Formal (VC Formal) and the VCS / Xcelium
-runs are csun.edu work, still to do.
+Status: **`claude_apb_mst_if`, `claude_ahb_mst_if` and `claude_axi4l_mst_if`**, SV and VHDL.
+On csun.edu, 2026-11-28, after the two-process state-machine refactor (SpyGlass
+STARC05-2.11.3.1, user decision): VCS + Xcelium 88/88, VC Formal 14/14, SpyGlass clean (one
+waiver), Design Compiler 24/24, PrimeTime 36/36 (SAED90/32/14, SKY130 ss/tt/ff) and
+gate-level simulation 24/24 with SDF and 24/24 at zero delay. **The
+standard-host runs (Icarus, GHDL, xsim, ModelSim, Verilator, Yosys, Vivado, Quartus) predate
+the refactor and must be re-run** (`--sim local --lint --fpga`). Wishbone follows.
 
 ```
 mst_if/
@@ -118,6 +122,64 @@ bit) AHB (HSIZE always full width, HTRANS left at NONSEQ, the rule-8 check remov
 phase not held while HREADY is low) and AXI4-Lite (WVALID or ARVALID dropped before READY,
 a wrong ARPROT, the error taken from RRESP[0]).
 
+## Formal (VC Formal, csun.edu)
+
+```bash
+python3 verify_mst_if.py --formal                       # 14 proofs, 3 at a time
+python3 verify_mst_if.py --formal --proto ahb --lang vhdl --traces
+```
+
+`formal/` holds one harness per adapter (`claude_<proto>_mst_if_fv.sv`), bound into the
+SV module or the VHDL entity by `claude_<proto>_mst_if_fv_bind.sv`, and the waivers
+(`claude_mst_if_fv_waivers.txt`). Each harness combines:
+
+- `claude_<proto>_fv` with `MASTER_IS_ENV=0`: the adapter's bus outputs are **asserted**
+  against the protocol's master rules; the solver is a legal slave with READY / responses
+  within 2 cycles (AHB: `IDLE_STALL=1`, so HREADY can also be low outside the adapter's
+  data phase and stall its address phase);
+- `claude_mem_fv` with `INITIATOR_IS_DUT=0`: the adapter's `mem_*` side is **asserted** as
+  a target (response only for an outstanding request, grant and response bounded); the
+  solver is a legal initiator (rules 1–2, plus rules 6–9 and `mem_prot` held, assumed in
+  `claude_mst_xfer_fv`);
+- `claude_mst_xfer_fv` (common): no bus activity without a request, exactly one bus
+  transfer and one response per request, response only after the bus transfer, `mem_err`
+  = the bus error, read data on the requested lanes; AHB with `HAS_HWSTRB = 0`: an
+  unaligned write is answered with `mem_err` and **no** bus access;
+- field checks in every cycle of the transfer: address, write, strobes (PSTRB 0 on reads),
+  write data on the enabled lanes, PPROT / AxPROT = `mem_prot`; AHB HADDR / HSIZE from the
+  byte enables (word-aligned full size for sparse writes), `HPROT = {0, 0, prot[0],
+  ~prot[2]}`, HNONSEC, HBURST SINGLE, HMASTLOCK 0, no pipelining, HWDATA / HWSTRB in the
+  data phase; AXI AW and W raised together, never a read and a write at once, BREADY /
+  RREADY only while that response is expected; covers of the spec's zero-wait latency.
+
+Configurations (each in SV and VHDL): APB `DATA_W` 32 and 8; AHB 32 (`HAS_HWSTRB=1`,
+`HAS_HNONSEC=0`), 32 with `HAS_HWSTRB=0, HAS_HNONSEC=1`, and 8; AXI4-Lite 32 and 64. An SV
+bind cannot see VHDL generics, so `verify_mst_if.py` writes the configuration into
+`work/formal_cfg/<job>/claude_mst_if_fv_cfg.svh` for the bind, and sets the top's
+parameters with `-pvalue+` (SV) or a `-gfile` with the top's path (VHDL; `-gv` would also
+override the bound checkers' generics). Reset is applied by reset simulation, so "idle in
+reset" is checked in simulation only.
+
+Waived: covers that a one-outstanding master with always-ready BREADY / RREADY cannot
+reach (APB SETUP right after ACCESS, AHB pipelined phases, AXI back-pressure and
+read/write overlap), and AHB sparse writes at `DATA_W = 8` or with `HAS_HWSTRB = 0`. Each
+waiver is justified in the file.
+
+The harness was checked against deliberately broken SV adapters (`--rtl <file>` proves a
+replacement adapter; 2026-11-28). Each is caught (falsified) in every configuration where
+the bug is observable:
+
+| Broken adapter | Caught by |
+|---|---|
+| APB: PSTRB not zeroed on reads | `m_read_strb_zero`, `a_pstrb` |
+| APB: PPROT bits swapped | `a_pprot` |
+| APB: PSLVERR dropped | `a_resp_err` |
+| AHB: HSIZE always full width | `a_hsize` (not at `DATA_W = 8`, where full width is a byte) |
+| AHB: address phase not held while HREADY is low | `m_addr_hold`, `a_resp_after_done`, `a_resp_err`, `a_resp_rdata` |
+| AHB: rule-8 check removed | `a_busy_needs_req`, `a_start_once`, `a_resp_err` (with `HAS_HWSTRB = 0`, the only configuration where it matters) |
+| AXI4-Lite: WVALID dropped before WREADY | `m_w_hold`, `t_rvalid_bounded` |
+| AXI4-Lite: error taken from RRESP[0] | `a_resp_err` |
+
 ## Lint and synthesis
 
 - `--lint`: Verilator with `lint/verilator.flags` (`-Wall`, any warning fails) on each SV
@@ -126,4 +188,86 @@ a wrong ARPROT, the error taken from RRESP[0]).
   stop elaboration in both languages. No waivers (`lint/waivers.md`).
 - `--fpga`: out-of-context synthesis of every adapter, SV and VHDL, in Vivado (xc7z010,
   Zybo-Z7) and Quartus Lite (5CSEMA4U23C6, DE0-Nano-SoC).
-- Still to set up on csun.edu: SpyGlass lint, Design Compiler + PrimeTime, VC Formal.
+- SpyGlass (csun.edu, part of `--lint`): `lint/lint_rtl` on each SV adapter, from the static
+  projects in `lint/spyglass/claude_<proto>_mst_if.prj` (copied into `work/` with absolute
+  paths, so the tool's database stays out of the source tree). Pass/fail comes from
+  `moresimple.rpt` with the usual translator noise filtered (`COM_OPT009/010`, PrjToTcl
+  "Skipped option"). One waiver (`lint/waivers.md`). VHDL lint is SKIPPED on csun.edu.
+- Parameter checks: where Verilator and GHDL are missing (csun.edu), VCS does them: SV
+  through the elaboration `$error`, VHDL through the concurrent `assert ... severity
+  failure` at time 0, after a control run with a legal `DATA_W = 32`.
+
+## Design Compiler and PrimeTime (csun.edu)
+
+```bash
+python3 verify_mst_if.py --dc --sta                 # 24 netlists, 36 STA runs
+python3 verify_mst_if.py --dc --sta --pdk saed32
+```
+
+Scripts: `IP/common/synthesis/mst_if/designcompiler/synth.tcl` and
+`IP/common/synthesis/mst_if/primetime/sta.tcl`; outputs in `work/dc/<pdk>/` and
+`work/sta/<target>/` (netlists, SDF, SDC, reports, logs). Every adapter, SV and VHDL, at its
+RTL defaults, on SAED90, SAED32, SAED14 (each EDK's single worst-case corner) and SKY130
+(synthesized at ss_100C_1v60, STA at ss, tt and ff; libraries from the shared
+`IP/common/synthesis/designcompiler/build_sky130_libs.py` cache). One `dc_shell` / `pt_shell`
+per PDK or corner, `--jobs` at a time.
+
+Constraints as bus_matrix and sram: 100 MHz, 3.0 ns (30 %) input and output delay on every
+port, clock and synchronous reset ideal (`-no_propagate`), max fan-out 16, `compile_ultra
+-no_autoungroup` then an incremental compile. PrimeTime re-applies DC's `.sdc` (written before
+the synthesis-only settings below).
+
+- **Design Compiler PASS:** netlist written, timing met, no design-rule violators (max
+  transition / capacitance / fan-out; `max_leakage_power` is compile_ultra's unreachable 0
+  target and is ignored), no latches, and **no combinational path from a data input to an
+  output** (`get_timing_paths -from inputs -to outputs` is empty), which proves the spec's
+  "every protocol output comes from a flop".
+- **PrimeTime PASS:** setup and hold met, `report_constraint -all_violators` empty, and no
+  `check_timing` warning.
+
+Three things had to be right for DC and PT to agree (2026-11-28):
+
+1. `set_ideal_network -no_propagate` on clock and reset. Without it the ideal attribute
+   propagates through logic, so the payload registers' load enable (derived from the
+   synchronous reset, fan-out ~36) was ideal, DC never buffered it, and PT reported
+   `max_capacitance`.
+2. SAED wire-load model fixed (top mode, chosen from the cell area after the first compile,
+   as the sram) and written to `netlists/<name>.wlm` for PT.
+3. SAED32 only: its input pins have a capacitance range (e.g. 0.349 / 0.522 fF); DC sizes
+   with the nominal value, PT checks the top of the range (about 1.5x). DC therefore compiles
+   with `set_max_capacitance 5.0` (8 fF smallest pin limit / 1.5), set **after**
+   `write_sdc`, so PT signs off against the library's own limits. About +5 % area.
+
+Results (2026-11-28): worst setup slack SAED90 +0.000 ns (meets 100 MHz with no margin, as
+the sram on SAED90), SAED32 +6.27, SAED14 +1.27, SKY130 ss +2.77 / tt +4.82 / ff +5.60; worst
+hold +0.16 ns (SAED14). Cell area (SV, library units: um^2 for SAED32/14 and SKY130):
+APB 4382 / 1139 / 168 / 3302, AHB 4596 / 1173 / 171 / 3364, AXI4-Lite 5989 / 1544 / 226 /
+4479 (SAED90 / SAED32 / SAED14 / SKY130); 111 flops (APB, AHB), 148 (AXI4-Lite).
+
+## Gate-level simulation (csun.edu)
+
+```bash
+python3 verify_mst_if.py --gls                 # 24 runs: 4 PDKs x 3 adapters x netlist from SV / VHDL
+python3 verify_mst_if.py --gls --no-sdf        # the same at zero delay (function only)
+```
+
+The loopback bench (`tb_claude_<proto>_mst_if.sv`, `+define+MST_POSTSYN`) with Design
+Compiler's netlist as the DUT (run `--dc` first), DC's SDF annotated on `u_dut`, and the PDK's
+cell models (SAED90 through `pdk_cell_models.py`, which corrects the SSR flip-flops; SKY130's
+`primitives.v` with `default_nettype wire`), as the sram's gate-level runs. The slave adapter
+and the memory model stay RTL. `+notimingcheck` (timing checks are PrimeTime's job), flops start
+at 0 (`+vcs+initreg+0`). The netlists are fixed at the RTL defaults, so `DATA_W = 32` only and
+AHB with `HAS_HWSTRB = 1, HAS_HNONSEC = 0`. All tests run (1156 requests per run, both passes).
+Outputs in `work/gls[_nosdf]/<pdk>/<proto>_<lang>/`.
+
+Two bench changes made the gate-level runs meaningful (2026-11-28; RTL results unchanged):
+
+- **Drive point.** The BFM, reset and test checkpoints now act at `drv`, `IN_DELAY` (0.3 x
+  period = 3 ns) after the rising edge: the input delay the netlists are synthesized and timed
+  with. Driving at the falling edge (5 ns) cut 2 ns from every input path, and exactly the
+  netlists with less slack than that failed with SDF (all SAED90, SAED14 AHB from VHDL) while
+  passing at zero delay. This also shows the SDF runs are timing-sensitive.
+- **Reset checks.** "Idle in reset" checks use `rst_prev_q` (reset low at the previous edge,
+  initialized to 0): a synchronous reset defines the registered outputs from the second edge
+  of a reset on. The old flag had no initial value, so the power-up edge was skipped only by
+  accident (X at RTL); a netlist that drives PSEL from a flop's QN shows PSEL = 1 there.

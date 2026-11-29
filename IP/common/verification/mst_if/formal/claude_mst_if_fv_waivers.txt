@@ -1,0 +1,10 @@
+# claude_mst_if_fv_waivers.txt — VC Formal waivers for the claude_<proto>_mst_if adapters.
+# Format: [<job glob>:]<property glob> <result> # justification   (globs are case-insensitive)
+claude_apb_mst_if.u_fv.u_bus.c_back2back   uncoverable   # one request outstanding: the response cycle comes between two transfers (spec: 1 transfer per 4 cycles), so SETUP never directly follows a completed ACCESS
+claude_ahb_mst_if.u_fv.u_bus.c_pipelined    uncoverable   # one request outstanding: no address phase during a data phase (a_no_pipeline proves it)
+claude_ahb_mst_if.u_fv.u_bus.c_wr_then_rd   uncoverable   # same: a read address phase never overlaps a write data phase
+claude_ahb_mst_if_w8*:claude_ahb_mst_if.u_fv.c_sparse_wr   uncoverable   # DATA_W = 8: one byte lane, every pattern is aligned
+claude_ahb_mst_if_*_hwstrb0*:claude_ahb_mst_if.u_fv.c_sparse_wr   uncoverable   # HAS_HWSTRB = 0: a sparse write is answered with mem_err and no bus access (rule 8, c_nobus covers it)
+claude_axi4l_mst_if.u_fv.u_bus.c_b_backpressure   uncoverable   # spec: BREADY is high whenever a write response is expected (a_bready bounds it), so BVALID never waits
+claude_axi4l_mst_if.u_fv.u_bus.c_r_backpressure   uncoverable   # spec: RREADY is high whenever read data is expected (a_rready bounds it), so RVALID never waits
+claude_axi4l_mst_if.u_fv.u_bus.c_rd_wr_overlap    uncoverable   # one request outstanding: a read and a write are never in flight together (a_wr_kind / a_rd_kind prove it)

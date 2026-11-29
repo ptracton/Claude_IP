@@ -66,10 +66,10 @@ architecture rtl of claude_apb_mst_if is
   -- Transfer state: IDLE, SETUP, ACCESS.
   type state_t is (ST_IDLE, ST_SETUP, ST_ACCESS);
 
-  signal state_q  : state_t;
-  signal gnt_q    : std_ulogic;  -- registered mem_gnt_o: high in IDLE, low in reset
-  signal psel_q   : std_ulogic;
-  signal penable_q: std_ulogic;
+  signal state_q, state_d     : state_t;
+  signal gnt_q, gnt_d         : std_ulogic;  -- registered mem_gnt_o: high in IDLE, low in reset
+  signal psel_q, psel_d       : std_ulogic;
+  signal penable_q, penable_d : std_ulogic;
   signal accept   : std_ulogic;  -- request handshake this cycle
   signal done     : std_ulogic;  -- ACCESS completes this cycle
 
@@ -87,8 +87,43 @@ begin
   accept <= mem_req_i and gnt_q;
   done   <= PREADY when state_q = ST_ACCESS else '0';
 
-  -- State machine and the APB control signals.
-  p_fsm : process (PCLK) is
+  -- State machine, next-state decode. PSEL, PENABLE and mem_gnt_o are registered
+  -- outputs of the state register below.
+  p_fsm_comb : process (all) is
+  begin
+    state_d   <= state_q;
+    gnt_d     <= gnt_q;
+    psel_d    <= psel_q;
+    penable_d <= penable_q;
+    case state_q is
+      -- ST_IDLE: no transfer; mem_gnt_o high. A handshake starts SETUP.
+      when ST_IDLE =>
+        gnt_d <= '1';
+        if accept = '1' then
+          state_d <= ST_SETUP;
+          gnt_d   <= '0';
+          psel_d  <= '1';
+        end if;
+      -- ST_SETUP: PSEL for one cycle, then ACCESS.
+      when ST_SETUP =>
+        state_d   <= ST_ACCESS;
+        penable_d <= '1';
+      -- ST_ACCESS: wait states until PREADY, then back to IDLE.
+      when ST_ACCESS =>
+        if PREADY = '1' then
+          state_d   <= ST_IDLE;
+          gnt_d     <= '1';
+          psel_d    <= '0';
+          penable_d <= '0';
+        end if;
+      -- Catch any parasitic or tool-inserted states.
+      when others =>
+        state_d <= ST_IDLE;
+    end case;
+  end process p_fsm_comb;
+
+  -- State register.
+  p_fsm_reg : process (PCLK) is
   begin
     if rising_edge(PCLK) then
       if PRESETn = '0' then
@@ -97,28 +132,13 @@ begin
         psel_q    <= '0';
         penable_q <= '0';
       else
-        case state_q is
-          when ST_IDLE =>
-            gnt_q <= '1';
-            if accept = '1' then
-              state_q <= ST_SETUP;
-              gnt_q   <= '0';
-              psel_q  <= '1';
-            end if;
-          when ST_SETUP =>
-            state_q   <= ST_ACCESS;
-            penable_q <= '1';
-          when ST_ACCESS =>
-            if PREADY = '1' then
-              state_q   <= ST_IDLE;
-              gnt_q     <= '1';
-              psel_q    <= '0';
-              penable_q <= '0';
-            end if;
-        end case;
+        state_q   <= state_d;
+        gnt_q     <= gnt_d;
+        psel_q    <= psel_d;
+        penable_q <= penable_d;
       end if;
     end if;
-  end process p_fsm;
+  end process p_fsm_reg;
 
   -- Address, control and write data: captured at the handshake, held for the
   -- whole transfer (APB4 SETUP-to-ACCESS stability).

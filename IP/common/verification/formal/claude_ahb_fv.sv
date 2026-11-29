@@ -15,12 +15,21 @@
 // Slave rules:
 //   s_ready_bounded    a data phase completes within MAX_WAIT cycles
 //   s_idle_okay        no data phase in flight -> HREADY high, HRESP OKAY
+//                      (IDLE_STALL=1: HRESP OKAY only; HREADY may be low)
+//   s_idle_stall_bounded  (IDLE_STALL=1 only) a low HREADY outside a data
+//                      phase rises again within MAX_WAIT cycles
 //   s_error_two_cycle  ERROR response: first cycle HREADY low, then high
 //
 // Transaction observer: see claude_apb_fv.sv. Writes complete (obs_wr_vld)
 // and reads return data (obs_rd_vld) in the data phase with HREADY high;
 // reads are requested (obs_rd_req) when the address phase is accepted.
 // Word address = HADDR[ADDR_W+1:2] (matches claude_ahb_if).
+//
+// IDLE_STALL (default 0): set to 1 when checking a master whose HREADY input
+// is the bus-wide HREADY, which another slave can hold low outside this
+// master's own data phase. The solver may then stall an address phase, so
+// the master's m_addr_hold is not vacuous. Default 0 leaves the checker
+// exactly as before (a slave port's HREADY is its own HREADYOUT).
 
 `include "claude_fv_defines.svh"
 
@@ -30,7 +39,8 @@ module claude_ahb_fv #(
   parameter int unsigned HADDR_W       = 12,
   parameter bit          MASTER_IS_ENV = 1,
   parameter bit          SINGLE_ONLY   = 1,  // constrain HTRANS to IDLE/NONSEQ
-  parameter int unsigned MAX_WAIT      = 16
+  parameter int unsigned MAX_WAIT      = 16,
+  parameter bit          IDLE_STALL    = 0   // 1: HREADY may be low outside a data phase
 ) (
   input  logic                  HCLK,
   input  logic                  HRESETn,
@@ -96,7 +106,10 @@ module claude_ahb_fv #(
   // Slave rules
   // -------------------------------------------------------------------------
   `CLAUDE_FV_SLAVE(s_ready_bounded, dphase_q |-> ##[0:MAX_WAIT] HREADY)
-  `CLAUDE_FV_SLAVE(s_idle_okay, !dphase_q |-> (HREADY && !HRESP))
+  `CLAUDE_FV_SLAVE(s_idle_okay, !dphase_q |-> ((IDLE_STALL || HREADY) && !HRESP))
+  if (IDLE_STALL) begin : g_idle_stall
+    `CLAUDE_FV_SLAVE(s_idle_stall_bounded, (!dphase_q && !HREADY) |-> ##[0:MAX_WAIT] HREADY)
+  end
   `CLAUDE_FV_SLAVE(s_error_two_cycle, (HRESP && !HREADY) |=> (HRESP && HREADY))
 
   // -------------------------------------------------------------------------

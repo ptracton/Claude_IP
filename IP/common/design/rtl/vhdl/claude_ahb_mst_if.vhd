@@ -135,8 +135,9 @@ architecture rtl of claude_ahb_mst_if is
 
   type state_t is (ST_IDLE, ST_ADDR, ST_DATA);
 
-  signal state_q : state_t;
-  signal gnt_q   : std_ulogic;  -- registered mem_gnt_o: high in IDLE, low in reset
+  signal state_q, state_d   : state_t;
+  signal gnt_q, gnt_d       : std_ulogic;  -- registered mem_gnt_o: high in IDLE, low in reset
+  signal htrans_q, htrans_d : std_ulogic_vector(1 downto 0);  -- registered HTRANS
   signal accept  : std_ulogic;  -- request handshake this cycle
   signal aligned : boolean;     -- byte enables are an aligned block
   signal illegal : boolean;     -- rule 8: write pattern the bus cannot carry
@@ -161,37 +162,56 @@ begin
   illegal <= HAS_HWSTRB = 0 and mem_we_i = '1' and not aligned;
   done    <= HREADY when state_q = ST_DATA else '0';
 
-  -- State machine and HTRANS.
-  p_fsm : process (HCLK) is
+  -- State machine, next-state decode. HTRANS and mem_gnt_o are registered outputs
+  -- of the state register below.
+  p_fsm_comb : process (all) is
+  begin
+    state_d  <= state_q;
+    gnt_d    <= gnt_q;
+    htrans_d <= htrans_q;
+    case state_q is
+      -- ST_IDLE: no transfer; mem_gnt_o high. A legal request starts the address
+      -- phase (an illegal one is answered without a bus access).
+      when ST_IDLE =>
+        gnt_d <= '1';
+        if accept = '1' and not illegal then
+          state_d  <= ST_ADDR;
+          gnt_d    <= '0';
+          htrans_d <= TR_NSEQ;
+        end if;
+      -- ST_ADDR: address phase (NONSEQ), held until HREADY accepts it.
+      when ST_ADDR =>
+        if HREADY = '1' then
+          state_d  <= ST_DATA;
+          htrans_d <= TR_IDLE;
+        end if;
+      -- ST_DATA: data phase, until HREADY completes it.
+      when ST_DATA =>
+        if HREADY = '1' then
+          state_d <= ST_IDLE;
+          gnt_d   <= '1';
+        end if;
+      -- Catch any parasitic or tool-inserted states.
+      when others =>
+        state_d <= ST_IDLE;
+    end case;
+  end process p_fsm_comb;
+
+  -- State register.
+  p_fsm_reg : process (HCLK) is
   begin
     if rising_edge(HCLK) then
       if HRESETn = '0' then
-        state_q <= ST_IDLE;
-        gnt_q   <= '0';
-        HTRANS  <= TR_IDLE;
+        state_q  <= ST_IDLE;
+        gnt_q    <= '0';
+        htrans_q <= TR_IDLE;
       else
-        case state_q is
-          when ST_IDLE =>
-            gnt_q <= '1';
-            if accept = '1' and not illegal then
-              state_q <= ST_ADDR;
-              gnt_q   <= '0';
-              HTRANS  <= TR_NSEQ;
-            end if;
-          when ST_ADDR =>
-            if HREADY = '1' then      -- address phase accepted
-              state_q <= ST_DATA;
-              HTRANS  <= TR_IDLE;
-            end if;
-          when ST_DATA =>
-            if HREADY = '1' then      -- data phase complete
-              state_q <= ST_IDLE;
-              gnt_q   <= '1';
-            end if;
-        end case;
+        state_q  <= state_d;
+        gnt_q    <= gnt_d;
+        htrans_q <= htrans_d;
       end if;
     end if;
-  end process p_fsm;
+  end process p_fsm_reg;
 
   -- Address phase and data phase payload, captured at the handshake.
   p_payload : process (HCLK) is
@@ -259,6 +279,7 @@ begin
 
   HBURST    <= "000";   -- SINGLE
   HMASTLOCK <= '0';
+  HTRANS    <= htrans_q;
   mem_gnt_o <= gnt_q;
 
 end architecture rtl;

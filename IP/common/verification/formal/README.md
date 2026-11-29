@@ -18,6 +18,7 @@ about the bus protocols, register read-back and running the tool lives here.
 | `claude_reg_fv.sv` | Protocol-neutral register read-back checker (one instance per address) |
 | `claude_mem_fv.sv` | Claude memory bus (`mem_*`) protocol checker; `INITIATOR_IS_DUT` picks assume vs. assert (adapter or memory) |
 | `claude_mem_xfer_fv.sv` | End-to-end check of a `claude_<proto>_mem_if` adapter: one memory request per bus transfer, all fields carried through |
+| `claude_mst_xfer_fv.sv` | End-to-end check of a `claude_<proto>_mst_if` master adapter: one bus transfer and one response per request (or a no-bus error, AHB rule 8); assumes initiator rules 6–9; exposes the captured request for the wrapper's field checks |
 | `vcf/claude_vcf_fpv.tcl` | Generic VC Formal run script (configured by environment variables) |
 | `../tools/claude_vcf.py` | Python driver: builds jobs, runs `vcf`, parses reports, applies waivers |
 
@@ -82,6 +83,16 @@ The one-outstanding-transaction (AXI) and single-transfer (AHB) assumptions
 match what the `claude_axi4l_if` / `claude_ahb_if` bridges support. Relax
 them (`SINGLE_ONLY=0`, or remove `m_single_*`) when checking a slave that
 supports more.
+
+### Master adapters (`claude_<proto>_mst_if`)
+
+The roles of the memory IPs are reversed: the adapter is the `mem_*` **target** and the bus
+**master**. `IP/common/verification/mst_if/formal/` is the worked example: `claude_mem_fv`
+with `INITIATOR_IS_DUT=0`, the bus checker with `MASTER_IS_ENV=0`, and `claude_mst_xfer_fv`
+in between. For AHB-Lite, `claude_ahb_fv` takes `IDLE_STALL=1` there: a master sees the
+bus-wide HREADY, which another slave can hold low outside the master's own data phase, so
+the solver may stall the address phase (otherwise `m_addr_hold` is vacuous). The default
+`IDLE_STALL=0` leaves slave checks unchanged.
 
 ## Adding VC Formal to a new IP
 

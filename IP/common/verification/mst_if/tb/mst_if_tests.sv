@@ -21,6 +21,28 @@
 // Simulation only. Written for Icarus 12, xsim, VCS and Xcelium (no classes,
 // no queues).
 
+  // rst_n was low at the previous clock edge. The adapters' reset is synchronous,
+  // so their registered outputs are defined only from the second edge of a reset
+  // on; "in reset" checks use this. Initialized, so the power-up edge is skipped
+  // at gate level too (a netlist flop may drive an output from QN, which is 1 when
+  // the flop powers up at 0).
+  logic rst_prev_q = 1'b0;
+  always @(posedge clk) rst_prev_q <= !rst_n;
+
+  // Drive point of the initiator BFM, of reset and of the test checkpoints:
+  // IN_DELAY after each rising edge, the input delay the adapters are synthesized
+  // and timed with (30 % of the period, IP/common/synthesis/mst_if). At RTL any
+  // point between two edges is equivalent; at gate level (verify_mst_if.py --gls)
+  // the netlist sees its inputs when STA assumes they arrive (driving at the
+  // falling edge took 2 ns from every input path and failed SAED90 / SAED14
+  // netlists that PrimeTime had passed).
+  localparam realtime IN_DELAY = 0.3 * CLK_PERIOD;
+  event drv;
+  always @(posedge clk) begin : p_drv
+    #(IN_DELAY);
+    -> drv;
+  end
+
   // ---------------------------------------------------------------------------
   // Reference memory (same indexing as u_tgt: 1024 words, wrapping)
   // ---------------------------------------------------------------------------
@@ -89,7 +111,7 @@
       if (pending) n_aborted++;
       hs_q    <= 1'b0;
       pending <= 1'b0;
-      if (mem_gnt) begin
+      if (rst_prev_q && mem_gnt) begin
         $display("ERROR [mst_if] mem_gnt high during reset (%0t)", $time);
         n_mem_viol++;
       end
@@ -133,7 +155,8 @@
   end
 
   // ---------------------------------------------------------------------------
-  // Initiator BFM. Drives on the falling edge, samples on the rising edge.
+  // Initiator BFM. Drives at `drv` (IN_DELAY after the rising edge), samples on the
+  // rising edge.
   // ---------------------------------------------------------------------------
   int unsigned max_idle = 0;   // random idle cycles before each request: 0..max_idle
 
@@ -156,8 +179,8 @@
     int unsigned idle;
     int unsigned guard;
     idle = (max_idle == 0) ? 0 : $urandom_range(max_idle, 0);
-    repeat (idle) @(negedge clk);
-    @(negedge clk);
+    repeat (idle) @(drv);
+    @(drv);
     mem_req   = 1'b1;
     mem_we    = we;
     mem_addr  = addr;
@@ -174,7 +197,7 @@
       $display("FAIL [mst_if] no grant within 1000 cycles");
       n_fail++;
     end
-    @(negedge clk);
+    @(drv);
     bfm_idle();
     // Wait for the response.
     lat = 0;
@@ -379,7 +402,7 @@
   // Reset while a transfer is in flight: the bus goes idle and mem_gnt drops
   // during reset (checked by the monitors), and traffic works afterwards.
   task automatic test_reset_mid_transfer();
-    @(negedge clk);
+    @(drv);
     mem_req   = 1'b1;
     mem_we    = 1'b1;
     mem_addr  = word_addr(90);
@@ -387,16 +410,16 @@
     mem_wdata = rand_data();
     mem_prot  = 3'b000;
     do @(posedge clk); while (!mem_gnt);
-    @(negedge clk);
+    @(drv);
     bfm_idle();
-    @(negedge clk);          // SETUP / address phase on the bus now
+    @(drv);          // SETUP / address phase on the bus now
     rst_n = 1'b0;
-    repeat (3) @(negedge clk);
+    repeat (3) @(drv);
     rst_n = 1'b1;
     // The interrupted write may or may not have reached the memory: rewrite
     // the word, and restart the expected-transfer queue.
     exp_rd_ptr = exp_wr_ptr;
-    repeat (2) @(negedge clk);
+    repeat (2) @(drv);
     do_write(word_addr(90), '1, rand_data(), 3'b000, 1'b0);
     do_read(word_addr(90), '1, 3'b000, 1'b0);
   endtask
@@ -416,7 +439,7 @@
   // Final accounting and the PASS / FAIL line.
   task automatic finish_tests(input string top);
     int unsigned bus_err_count;
-    repeat (5) @(negedge clk);
+    repeat (5) @(drv);
     bus_err_count = bus_check_report();
     if (n_accepted != n_responses + n_aborted) begin
       $display("FAIL [mst_if] %0d requests accepted, %0d responses, %0d aborted by reset",

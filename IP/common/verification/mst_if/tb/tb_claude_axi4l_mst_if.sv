@@ -66,7 +66,13 @@ module tb_claude_axi4l_mst_if #(
   logic [StrbW-1:0]    t_be;
   logic [DATA_W-1:0]   t_wdata, t_rdata;
 
+`ifdef MST_POSTSYN
+  // Gate level (verify_mst_if.py --gls): the DUT is Design Compiler's netlist,
+  // synthesized at the RTL defaults, which has no parameters.
+  claude_axi4l_mst_if u_dut (
+`else
   claude_axi4l_mst_if #(.DATA_W(DATA_W), .ADDR_W(ADDR_W)) u_dut (
+`endif
     .ACLK        (clk),
     .ARESETn     (rst_n),
     .AWVALID     (AWVALID),
@@ -207,7 +213,7 @@ module tb_claude_axi4l_mst_if #(
   always @(posedge clk) begin : p_axi_mon
     int unsigned k;
     if (!rst_n) begin
-      if (rst_seen_q === 1'b0 && (AWVALID || WVALID || ARVALID || BREADY || RREADY) && $time > 3 * CLK_PERIOD)
+      if (rst_prev_q && (AWVALID || WVALID || ARVALID || BREADY || RREADY))
         bus_fail("VALID / READY high in reset");
       rst_seen_q <= 1'b0;
       wr_out     <= 1'b0;
@@ -304,9 +310,9 @@ module tb_claude_axi4l_mst_if #(
     u_tgt.err_lo = {1'b1, {(ADDR_W-1){1'b0}}};
     u_tgt.err_hi = '1;
     rst_n = 1'b0;
-    repeat (5) @(negedge clk);
+    repeat (5) @(drv);
     rst_n = 1'b1;
-    repeat (2) @(negedge clk);
+    repeat (2) @(drv);
 
     u_tgt.max_gnt_delay = 0;
     u_tgt.max_rsp_delay = 0;

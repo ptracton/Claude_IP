@@ -1,0 +1,13 @@
+#SpyGlass project file — claude_apb_mst_if SystemVerilog lint (csun.edu only)
+#
+# Run via: spyglass_vc -project claude_apb_mst_if.prj -goal lint/lint_rtl -batch -app lint
+# (invoked by verify_mst_if.py --lint; cwd must be this directory so the
+# relative read_file path below resolves). RTL default parameters.
+
+set_option projectwdir .
+set_option enableSV yes
+set_option top claude_apb_mst_if
+
+read_file -type verilog { \
+  ../../../../design/rtl/verilog/claude_apb_mst_if.sv \
+}

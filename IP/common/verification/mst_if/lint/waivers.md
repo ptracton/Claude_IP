@@ -3,12 +3,18 @@
 Format as in a regular IP (`.agents/lint.md`): file, line, tool + code, justification, and the
 matching suppression.
 
-**None.** Verilator `-Wall`, GHDL analysis / synthesis, Yosys and the Vivado / Quartus
-synthesis runs are clean without waivers.
+| File | Lines | Tool / code | Justification | Suppression |
+|---|---|---|---|---|
+| `IP/common/design/rtl/verilog/claude_axi4l_mst_if.sv` | 255–258 | SpyGlass `W528` (set but not read) | `unused_resp` is the deliberate sink for `BRESP[0]` / `RRESP[0]`, which only tell SLVERR from DECERR; `mem_*` carries one error flag (spec), so the bits are unused by design. Verilator accepts it through its default `*unused*` name pattern. | `//spyglass disable_block W528` / `enable_block W528` around the declaration |
+
+No other waivers. Verilator `-Wall`, GHDL analysis / synthesis, Yosys, the Vivado / Quartus
+synthesis runs and SpyGlass `lint/lint_rtl` (csun.edu) are otherwise clean.
 
 Notes (not waivers):
 
-- `claude_axi4l_mst_if.sv`: `BRESP[0]` / `RRESP[0]` are consumed by `unused_resp`, matched by
-  Verilator's default `*unused*` pattern; they only distinguish SLVERR from DECERR, which
-  `mem_*` does not carry (spec).
-- SpyGlass (csun.edu) has not been run yet.
+- SpyGlass `STARC05-2.11.3.1` (FSM next-state logic in the state-register block) was reported
+  on all three adapters on 2026-11-28 and **fixed**, not waived: each state machine, SV and
+  VHDL, is now two-process (combinational decode + register-only clocked block), as
+  `.agents/VerilogCodingStyle.md` / `VHDL2008CodingStyle.md` require (user decision).
+- VHDL lint on csun.edu is SKIPPED: no GHDL there, and SpyGlass has no VHDL-2008 mode
+  (`.agents/reference_spyglass_lint.md`).

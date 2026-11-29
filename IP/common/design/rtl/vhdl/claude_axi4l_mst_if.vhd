@@ -74,13 +74,13 @@ architecture rtl of claude_axi4l_mst_if is
 
   type state_t is (ST_IDLE, ST_WRITE, ST_READ);
 
-  signal state_q   : state_t;
-  signal gnt_q     : std_ulogic;  -- registered mem_gnt_o: high in IDLE, low in reset
-  signal awvalid_q : std_ulogic;
-  signal wvalid_q  : std_ulogic;
-  signal bready_q  : std_ulogic;
-  signal arvalid_q : std_ulogic;
-  signal rready_q  : std_ulogic;
+  signal state_q, state_d     : state_t;
+  signal gnt_q, gnt_d         : std_ulogic;  -- registered mem_gnt_o: high in IDLE, low in reset
+  signal awvalid_q, awvalid_d : std_ulogic;
+  signal wvalid_q, wvalid_d   : std_ulogic;
+  signal bready_q, bready_d   : std_ulogic;
+  signal arvalid_q, arvalid_d : std_ulogic;
+  signal rready_q, rready_d   : std_ulogic;
   signal accept    : std_ulogic;  -- request handshake this cycle
   signal b_done    : std_ulogic;  -- write response handshake this cycle
   signal r_done    : std_ulogic;  -- read response handshake this cycle
@@ -99,8 +99,66 @@ begin
   b_done <= BVALID and bready_q when state_q = ST_WRITE else '0';
   r_done <= RVALID and rready_q when state_q = ST_READ else '0';
 
-  -- State machine and the VALID / READY signals.
-  p_fsm : process (ACLK) is
+  -- State machine, next-state decode. The VALID / READY outputs and mem_gnt_o are
+  -- registered outputs of the state register below.
+  p_fsm_comb : process (all) is
+  begin
+    state_d   <= state_q;
+    gnt_d     <= gnt_q;
+    awvalid_d <= awvalid_q;
+    wvalid_d  <= wvalid_q;
+    bready_d  <= bready_q;
+    arvalid_d <= arvalid_q;
+    rready_d  <= rready_q;
+    case state_q is
+      -- ST_IDLE: no transaction; mem_gnt_o high. A handshake raises AWVALID +
+      -- WVALID (+ BREADY) for a write, ARVALID (+ RREADY) for a read.
+      when ST_IDLE =>
+        gnt_d <= '1';
+        if accept = '1' then
+          gnt_d <= '0';
+          if mem_we_i = '1' then
+            state_d   <= ST_WRITE;
+            awvalid_d <= '1';
+            wvalid_d  <= '1';
+            bready_d  <= '1';
+          else
+            state_d   <= ST_READ;
+            arvalid_d <= '1';
+            rready_d  <= '1';
+          end if;
+        end if;
+      -- ST_WRITE: each VALID drops after its handshake; done on the B handshake.
+      when ST_WRITE =>
+        if awvalid_q = '1' and AWREADY = '1' then
+          awvalid_d <= '0';
+        end if;
+        if wvalid_q = '1' and WREADY = '1' then
+          wvalid_d <= '0';
+        end if;
+        if b_done = '1' then
+          state_d  <= ST_IDLE;
+          gnt_d    <= '1';
+          bready_d <= '0';
+        end if;
+      -- ST_READ: ARVALID drops after its handshake; done on the R handshake.
+      when ST_READ =>
+        if arvalid_q = '1' and ARREADY = '1' then
+          arvalid_d <= '0';
+        end if;
+        if r_done = '1' then
+          state_d  <= ST_IDLE;
+          gnt_d    <= '1';
+          rready_d <= '0';
+        end if;
+      -- Catch any parasitic or tool-inserted states.
+      when others =>
+        state_d <= ST_IDLE;
+    end case;
+  end process p_fsm_comb;
+
+  -- State register.
+  p_fsm_reg : process (ACLK) is
   begin
     if rising_edge(ACLK) then
       if ARESETn = '0' then
@@ -112,47 +170,16 @@ begin
         arvalid_q <= '0';
         rready_q  <= '0';
       else
-        case state_q is
-          when ST_IDLE =>
-            gnt_q <= '1';
-            if accept = '1' then
-              gnt_q <= '0';
-              if mem_we_i = '1' then
-                state_q   <= ST_WRITE;
-                awvalid_q <= '1';
-                wvalid_q  <= '1';
-                bready_q  <= '1';
-              else
-                state_q   <= ST_READ;
-                arvalid_q <= '1';
-                rready_q  <= '1';
-              end if;
-            end if;
-          when ST_WRITE =>
-            if awvalid_q = '1' and AWREADY = '1' then
-              awvalid_q <= '0';
-            end if;
-            if wvalid_q = '1' and WREADY = '1' then
-              wvalid_q <= '0';
-            end if;
-            if b_done = '1' then
-              state_q  <= ST_IDLE;
-              gnt_q    <= '1';
-              bready_q <= '0';
-            end if;
-          when ST_READ =>
-            if arvalid_q = '1' and ARREADY = '1' then
-              arvalid_q <= '0';
-            end if;
-            if r_done = '1' then
-              state_q  <= ST_IDLE;
-              gnt_q    <= '1';
-              rready_q <= '0';
-            end if;
-        end case;
+        state_q   <= state_d;
+        gnt_q     <= gnt_d;
+        awvalid_q <= awvalid_d;
+        wvalid_q  <= wvalid_d;
+        bready_q  <= bready_d;
+        arvalid_q <= arvalid_d;
+        rready_q  <= rready_d;
       end if;
     end if;
-  end process p_fsm;
+  end process p_fsm_reg;
 
   -- Address, protection, data and strobes: captured at the handshake.
   p_payload : process (ACLK) is

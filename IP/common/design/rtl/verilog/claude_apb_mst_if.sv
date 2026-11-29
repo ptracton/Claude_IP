@@ -96,50 +96,68 @@ module claude_apb_mst_if #(
     ST_ACCESS = 2'd2
   } state_t;
 
-  state_t state_q;
-  logic   gnt_q;      // registered mem_gnt_o: high in IDLE, low in reset
+  state_t state_q, state_d;
+  logic   gnt_q, gnt_d;          // registered mem_gnt_o: high in IDLE, low in reset
+  logic   psel_d, penable_d;     // next PSEL / PENABLE (both registered)
   logic   accept;     // request handshake this cycle
   logic   done;       // ACCESS completes this cycle
 
   assign accept = mem_req_i & gnt_q;
   assign done   = (state_q == ST_ACCESS) & PREADY;
 
-  // State machine and the APB control signals.
-  always_ff @(posedge PCLK) begin : p_fsm
+  // State machine, next-state decode. PSEL, PENABLE and mem_gnt_o are registered
+  // outputs of the state register below.
+  always_comb begin : p_fsm_comb
+    state_d   = state_q;
+    gnt_d     = gnt_q;
+    psel_d    = PSEL;
+    penable_d = PENABLE;
+    case (state_q)
+      // ST_IDLE: no transfer; mem_gnt_o high. A handshake starts SETUP.
+      ST_IDLE: begin
+        gnt_d = 1'b1;
+        if (accept) begin
+          state_d = ST_SETUP;
+          gnt_d   = 1'b0;
+          psel_d  = 1'b1;
+        end
+      end
+      // ST_SETUP: PSEL for one cycle, then ACCESS.
+      ST_SETUP: begin
+        state_d   = ST_ACCESS;
+        penable_d = 1'b1;
+      end
+      // ST_ACCESS: wait states until PREADY, then back to IDLE.
+      ST_ACCESS: begin
+        if (PREADY) begin
+          state_d   = ST_IDLE;
+          gnt_d     = 1'b1;
+          psel_d    = 1'b0;
+          penable_d = 1'b0;
+        end
+      end
+      // Unused encoding: back to IDLE with the bus idle.
+      default: begin
+        state_d   = ST_IDLE;
+        gnt_d     = 1'b0;
+        psel_d    = 1'b0;
+        penable_d = 1'b0;
+      end
+    endcase
+  end
+
+  // State register.
+  always_ff @(posedge PCLK) begin : p_fsm_reg
     if (!PRESETn) begin
       state_q <= ST_IDLE;
       gnt_q   <= 1'b0;
       PSEL    <= 1'b0;
       PENABLE <= 1'b0;
     end else begin
-      case (state_q)
-        ST_IDLE: begin
-          gnt_q <= 1'b1;
-          if (accept) begin
-            state_q <= ST_SETUP;
-            gnt_q   <= 1'b0;
-            PSEL    <= 1'b1;
-          end
-        end
-        ST_SETUP: begin
-          state_q <= ST_ACCESS;
-          PENABLE <= 1'b1;
-        end
-        ST_ACCESS: begin
-          if (PREADY) begin
-            state_q <= ST_IDLE;
-            gnt_q   <= 1'b1;
-            PSEL    <= 1'b0;
-            PENABLE <= 1'b0;
-          end
-        end
-        default: begin
-          state_q <= ST_IDLE;
-          gnt_q   <= 1'b0;
-          PSEL    <= 1'b0;
-          PENABLE <= 1'b0;
-        end
-      endcase
+      state_q <= state_d;
+      gnt_q   <= gnt_d;
+      PSEL    <= psel_d;
+      PENABLE <= penable_d;
     end
   end
 
