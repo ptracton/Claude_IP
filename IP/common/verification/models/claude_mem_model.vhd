@@ -10,7 +10,9 @@
 --   wrapping (SIZE / (DATA_W / 8) must be a power of two). Contents start at 0.
 --   Writes merge byte lanes by mem_be; reads return the whole word.
 --   Errors: when ERR_MSB = 1, any access with address bit ADDR_W-1 set answers mem_err = 1
---   (a failed write is dropped, failed read data is 0).
+--   (a failed write is dropped, failed read data is 0). err_lo_bit (input, may change between
+--   requests; 0 = off): any access with an address bit at or above err_lo_bit set is an
+--   error too (the SV twin's err_lo / err_hi window, as the master-adapter benches use it).
 --   Timing (input ports, may change at any time):
 --     min_gnt / max_gnt  cycles a request waits for mem_gnt: random in [min, max]
 --                        (0 / 0 = grant in the request cycle)
@@ -48,6 +50,7 @@ entity claude_mem_model is
     max_gnt      : in  natural := 0;
     min_rsp      : in  natural := 0;
     max_rsp      : in  natural := 0;
+    err_lo_bit   : in  natural := 0;
     proto_errors : out natural
   );
 end entity claude_mem_model;
@@ -180,7 +183,9 @@ begin
         if mem_req = '1' and gnt_i = '1' then
           rsp_err  <= '0';
           rsp_data <= (others => '0');
-          if ERR_MSB = 1 and mem_addr(ADDR_W - 1) = '1' then
+          if (ERR_MSB = 1 and mem_addr(ADDR_W - 1) = '1') or
+             (err_lo_bit > 0 and err_lo_bit < ADDR_W and
+              unsigned(mem_addr(ADDR_W - 1 downto err_lo_bit)) /= 0) then
             rsp_err <= '1';
           elsif mem_we = '1' then
             for b in 0 to STRB_W - 1 loop

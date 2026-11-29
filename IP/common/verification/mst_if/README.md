@@ -13,10 +13,13 @@ Status: **`claude_apb_mst_if`, `claude_ahb_mst_if`, `claude_axi4l_mst_if` and
 (`--lint --sim all --formal --dc --sta --gls --sys`): 338/338 PASS — VCS + Xcelium 152/152,
 VC Formal 20/20, SpyGlass 4/4 (two waivers), parameter checks 18/18, Design Compiler 32/32,
 PrimeTime 48/48 (SAED90/32/14, SKY130 ss/tt/ff), gate-level 32/32, system test through
-bus_matrix 32/32. **The standard-host runs
+bus_matrix 32/32. Later the same day, after the coverage work: `--dc` with `dft_drc` 32/32
+(0 DFT violations, every flop scan-ready), `--sta` 48/48, and `--sim all --coverage --gls`
+287/287 (VCS 76, pure-VHDL benches on VCS 19, Xcelium 76, coverage 84 = 76 runs + 8
+adapters, gate-level 32). **The standard-host runs
 (Icarus, GHDL, xsim, ModelSim, Verilator, Yosys, Vivado, Quartus) predate the two-process
 refactor and the Wishbone adapter and must be re-run** (`--sim local --lint --fpga`); the
-pure-VHDL Wishbone bench was checked on VCS only (GHDL is not on csun.edu).
+pure-VHDL benches run on VCS (`--sim vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu.
 
 ```
 mst_if/
@@ -60,6 +63,8 @@ cd $IP_COMMON_PATH/verification/tools
 python3 verify_mst_if.py --sim local --lint --fpga   # every tool on a standard host
 python3 verify_mst_if.py --sim xsim --pair vhdl-sv --width 32
 python3 verify_mst_if.py --sim vcs              # csun.edu
+python3 verify_mst_if.py --sim vcs --coverage   # csun.edu, code coverage (below)
+python3 verify_mst_if.py --sim vcs_vhdl         # csun.edu: the pure-VHDL benches on VCS (no GHDL there)
 python3 verify_mst_if.py --clean
 ```
 
@@ -125,17 +130,85 @@ word-aligned address at full size for sparse writes), HWRITE, HPROT
 | `test_sparse_strobes` | every write-strobe pattern (rule 8), read back as a whole word; AHB with `HAS_HWSTRB = 0`: every non-aligned pattern is answered with `mem_err` and **no** bus access, and memory is unchanged |
 | `test_prot` | all eight `mem_prot` values reach PPROT |
 | `test_error` | error region: PSLVERR reaches `mem_err`, the write is dropped, the next transfer is OKAY |
-| `test_reset_mid_transfer` | reset during ACCESS: bus idle and `mem_gnt` low during reset, traffic resumes |
+| `test_addr_bits` | every address bit above the 4 KiB storage set and cleared on `mem_addr` and on the bus (the model's error window is opened above the storage for this test: SV `err_lo`, VHDL `err_lo_bit`; each access is answered with `mem_err`) |
+| `test_reset_mid_transfer` | reset 0–3 drive points after the handshake, so it hits every phase of the transfer (and, Wishbone SV bench, the idle clock after a forced RTY): bus idle and `mem_gnt` low during reset, traffic resumes |
 | `test_random` | 500 constrained-random transfers (sizes, lanes, sparse strobes, 5 % errors, random PPROT) against the reference memory |
 
 The tests run twice: zero-wait memory with no idle cycles, then random grant (0–3) and
-response (0–4) delays in the memory and random idle cycles (0–3) in the initiator.
+response (0–4) delays in the memory, random idle cycles (0–3) in the initiator, and the
+don't-care values (`bus_junk`, see "Code coverage"). The pure-VHDL benches
+(`mst_if_stim.vhd`) run the same tests; Wishbone's forced retries (`test_retry`, the reset
+after a forced RTY) are in the SV bench and in formal only.
 
 The testbench was checked against deliberately broken adapters, and each run reports FAIL:
 APB (PSTRB not zeroed on reads, `mem_gnt` held high during a transfer, a corrupted PADDR
 bit) AHB (HSIZE always full width, HTRANS left at NONSEQ, the rule-8 check removed, the address
 phase not held while HREADY is low) and AXI4-Lite (WVALID or ARVALID dropped before READY,
 a wrong ARPROT, the error taken from RRESP[0]).
+
+## Code coverage (`--coverage`, csun.edu)
+
+VCS line, condition, toggle, FSM and branch coverage of the DUT (`+tree tb.u_dut`; the slave
+adapter and the model are not measured), `-cm_noconst -cm_seqnoconst` as `sim_sram.py`.
+Reports in `work/coverage/`:
+
+| File | Content |
+|---|---|
+| `per_run.txt` | every VCS run: urg's score and the score after the run's waivers (gated) |
+| `summary.txt` | every adapter, all its runs merged (`urg -lca -flex_merge modules`; the runs are different designs, a plain merge keeps only the first one's instances) |
+| `waived.txt` | every waived item of every run, with its reason |
+| `gaps.txt` | items still uncovered after waivers |
+| `unused_waivers.txt` | waivers that matched nothing (stale, or for runs not selected) |
+
+**Gates (target 90, user 2026-11-28: every run):**
+1. **Every run**, after its waivers (`coverage_waivers.txt`), >= 90.
+2. **Every adapter** (protocol x DUT language), all runs merged, urg's own score >= 90.
+
+**Waivers** (`coverage_waivers.txt`, reviewed list): items a run cannot reach, matched on
+source text and parameter set, never on line numbers. A waived item leaves its metric's
+total for that run only; urg's score is the mean of the five metric percentages, which
+`cov_items()` reproduces exactly before waivers (checked on every run: the parsed
+uncovered weights must add up to urg's totals). Three kinds:
+- **Constant for the run's parameters.** VCS filters constants out of SV (`-cm_noconst`)
+  but not out of VHDL: the generic range checks and `when others`, AHB HTRANS[0] (only IDLE
+  / NONSEQ), HSIZE bits above the bus size, HBURST / HPROT[3:2] / HMASTLOCK tie-offs,
+  HNONSEC with `HAS_HNONSEC = 0`, the sparse-write and illegal-pattern paths that
+  `HAS_HWSTRB` or 1–2 byte lanes rule out, and Wishbone's retry path with `MAX_RETRY = 0`.
+- **Impossible with a compliant slave.** Wishbone ACK / ERR / RTY outside a cycle or two at
+  once (B4); AXI RVALID / BVALID while RREADY / BREADY is low or outside the read / write
+  state (READY is high from the request to the response handshake, formal `a_rready` /
+  `a_bready`).
+- **Never observable.** The AHB `be_aligned` row `n == 0 && ...` evaluates `lo % 0` (X).
+
+Reachable items are covered by tests instead: `test_addr_bits` (upper address bits), the
+`test_reset_mid_transfer` sweep (reset in every phase; Wishbone also after a forced RTY),
+and **don't-care values** (`bus_junk`, the random pass): random `mem_*` fields while
+`mem_req` is low; APB PREADY / PRDATA / PSLVERR outside ACCESS; AXI READY before VALID,
+random RDATA / xRESP while xVALID is low, and DECERR for some SLVERR. Each is legal for the
+other side, and the adapter must ignore it.
+
+Results 2026-11-28 (76 VCS runs; 1278 items waived, 0 open, 0 waivers unused): every run 100
+after waivers (urg's own per-run score 77.23–100, lowest `wb/vhdl-sv/w16_max_retry0`).
+Merged per adapter (urg, no waivers):
+
+| Adapter | SCORE | LINE | COND | TOGGLE | FSM | BRANCH |
+|---|---|---|---|---|---|---|
+| APB SV | 100.00 | 100.00 | 100.00 | 100.00 | 100.00 | 100.00 |
+| APB VHDL | 90.27 | 98.04 | 58.33 | 100.00 | 100.00 | 95.00 |
+| AHB SV | 98.84 | 100.00 | 96.69 | 97.49 | 100.00 | 100.00 |
+| AHB VHDL | 92.58 | 96.25 | 78.12 | 93.38 | 100.00 | 95.12 |
+| AXI4-Lite SV | 97.42 | 100.00 | 87.10 | 100.00 | 100.00 | 100.00 |
+| AXI4-Lite VHDL | 95.87 | 98.68 | 83.87 | 100.00 | 100.00 | 96.77 |
+| Wishbone SV | 97.86 | 100.00 | 90.32 | 98.95 | 100.00 | 100.00 |
+| Wishbone VHDL | 96.18 | 98.08 | 86.84 | 100.00 | 100.00 | 96.00 |
+
+(VHDL condition scores are low because of the generic range checks; they are waived per run.)
+
+Bench bugs found on the way, fixed: a reset between the bus completion and `mem_rvalid` was
+counted both as a bus transfer and as aborted (`n_aborted_bus` now counts only requests whose
+bus transfer had not completed); the SV AHB monitor and the VHDL `mst_if_stim` flagged
+HTRANS / `mem_gnt` at the first reset edge, where a registered output is legally still active
+(the checks one edge later stay).
 
 ## System test through bus_matrix (`--sys`)
 
@@ -292,6 +365,11 @@ the synthesis-only settings below).
   target and is ignored), no latches, and **no combinational path from a data input to an
   output** (`get_timing_paths -from inputs -to outputs` is empty), which proves the spec's
   "every protocol output comes from a flop".
+- **DFT:** after the compile, a pre-scan `dft_drc` (clock as the scan clock; no
+  `test_mode_i` / `scan_en_i`, see `IP_SPEC_mem_bus.md` "DFT"; the synchronous reset is data)
+  writes `reports/<name>_dft_drc.rpt`. PASS needs 0 violations and every flop a valid scan
+  cell. No scan is inserted (SoC level). 2026-11-28: 0 violations, all flops scan-ready, all
+  32 netlists.
 - **PrimeTime PASS:** setup and hold met, `report_constraint -all_violators` empty, and no
   `check_timing` warning.
 

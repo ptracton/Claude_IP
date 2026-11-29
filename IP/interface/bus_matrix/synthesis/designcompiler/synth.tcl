@@ -146,7 +146,7 @@ set VHDL_SHARED {bus_matrix_pkg.vhd bus_matrix_decoder.vhd bus_matrix_arb.vhd bu
 # =========================================================================
 
 proc synth_variant { variant rpt_dir net_dir suffix } {
-    global CLK_PERIOD IO_DELAY MAX_FANOUT
+    global CLK_PERIOD IO_DELAY MAX_FANOUT PDK_TARGET
 
     puts "\n=========================================="
     puts "Synthesizing: $variant$suffix"
@@ -172,8 +172,12 @@ proc synth_variant { variant rpt_dir net_dir suffix } {
     # gate-level simulation (found on the timer: a 6595.71 ns clock-port
     # interconnect delay in the SAED90 SDF). set_ideal_network zeroes the
     # wire-load for these ports only.
-    set_ideal_network [get_ports clk]
-    set_ideal_network [get_ports rst_n]
+    # -no_propagate (2026-11-28): only the port nets. By default the ideal
+    # attribute also propagates through combinational logic, so nets derived
+    # from the synchronous reset became ideal and DC left them unbuffered
+    # (found on the master adapters, IP/common/synthesis/mst_if).
+    set_ideal_network -no_propagate [get_ports clk]
+    set_ideal_network -no_propagate [get_ports rst_n]
 
     # High-fan-out nets: each arbiter grant bit selects the owner's 69-bit
     # {we, be, wdata, addr} field in the slave routing mux. Under SAED90's
@@ -189,6 +193,17 @@ proc synth_variant { variant rpt_dir net_dir suffix } {
     # synthesis/primetime/) and for PrimePower to take the clock from.
     write_sdc "${net_dir}/${variant}${suffix}.sdc"
     puts "Wrote SDC: ${net_dir}/${variant}${suffix}.sdc"
+
+    # SAED32, synthesis only (after write_sdc, so PrimeTime signs off against
+    # the library's own pin limits): its input pins have a capacitance range
+    # (e.g. AO22X1 A1 0.349 / 0.522 fF). DC sizes against the nominal value,
+    # PrimeTime checks max_capacitance against the top of the range: 13-32
+    # max_capacitance violators per netlist in PT (2026-11-28). A design-wide
+    # 5 fF (8 fF smallest pin limit / 1.5) keeps every net within the limits at
+    # the worst-case pin capacitance (as IP/common/synthesis/mst_if).
+    if { $PDK_TARGET eq "saed32" } {
+        set_max_capacitance 5.0 [current_design]
+    }
 
     # compile_ultra: timing-driven mapping with DesignWare architecture
     # selection. -no_autoungroup keeps the u_core / gen_mst / gen_slv

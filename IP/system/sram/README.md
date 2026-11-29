@@ -1078,12 +1078,20 @@ the next `get_status` sees `busy_o`.
 ## Synthesis Results
 
 Step 10, csun.edu and a standard host, 2026-11-25. Details: `synthesis/known_issues.md`
-and the per-target reports.
+and the per-target reports. **2026-11-28 (user-approved SAED32 design-rule fix):** every
+PDK re-synthesized with `set_ideal_network -no_propagate` on clocks and resets and SAED32
+with a DC-only `set_max_capacitance 5.0`, then STA, gate-level and power re-run (rows
+below): the SAED32 logic nets' max_capacitance violators are gone (8037 -> 7536, all left on
+the vendor macro read-data pins, whose 0.025 fF limit no load meets); DC timing per PDK as
+before. SKY130 then showed the same mechanism on three BIST nets (pin-capacitance ranges of
+about 4.5 %; 26.72 fF against a 26.56 fF limit at ss), fixed by a DC-only 5 % derate of every
+SKY130 library pin's `max_capacitance`; SKY130 re-synthesized, STA / gate-level / power
+re-run (power unchanged).
 
 | Flow | Runner | Result |
 |---|---|---|
 | Design Compiler (24 netlists per PDK: base / opts / dp x 4 buses x SV / VHDL, SRAM macros, 0.2 ns setup margin) | `synthesis/run_vendor_synth.py --dc` | SAED32, SAED14, SKY130 24/24 met; SAED90 2/24 (accepted known failure) |
-| PrimeTime STA (setup and hold; SKY130 at SS / TT / FF with TT macros) | `synthesis/run_primetime_sta.py` | SAED32, SAED14, SKY130 SS / TT / FF 24/24; worst setup +3.53 / +0.42 / +0.18 / +1.28 / +1.42 ns; SAED90 accepted |
+| PrimeTime STA (setup and hold; SKY130 at SS / TT / FF with TT macros; since 2026-11-28 also no design-rule violator outside the SRAM macro pins) | `synthesis/run_primetime_sta.py` | 2026-11-28: SAED32, SAED14, SKY130 SS / TT / FF 24/24; worst setup +3.53 / +1.34 / +0.18 / +1.28 / +1.42 ns; SAED90 accepted |
 | Gate-level simulation (3 netlists per bus, SDF, 2448 checks per run) | `verification/tools/sim_sram.py --postsyn` | 24/24 PASS (SAED32, SAED14, SKY130 x 4 buses x SV / VHDL netlists); SAED90 8 known (pass with `--no-sdf`) |
 | UPF (VC LP) | `verification/tools/lp_sram.py` | 12/12 PASS |
 | PrimePower (Step 12) | `verification/tools/sim_sram.py --power` | 36/36 PASS (SAED90 skipped); see Power Analysis |
@@ -1134,14 +1142,18 @@ the four buses — the macro power does not depend on the bus):
 | PDK | Netlist | Logic | SRAM macros | Total |
 |---|---|---|---|---|
 | SAED14 | base (32 x 1024) | 0.007-0.030 | 8.99 | 9.00-9.02 |
-| SAED14 | opts (ECC, 2 banks, BIST, RL2) | 0.076-0.100 | 11.24 | 11.31-11.34 |
-| SAED14 | dp (opts + 8-bit port B) | 0.093-0.136 | 19.81 | 19.90-19.94 |
+| SAED14 | opts (ECC, 2 banks, BIST, RL2) | 0.099-0.129 | 11.24 | 11.34-11.37 |
+| SAED14 | dp (opts + 8-bit port B) | 0.114-0.156 | 19.81 | 19.92-19.96 |
 | SKY130 | base | 0.13-0.68 | 11.08 | 11.21-11.76 |
 | SKY130 | opts | 0.99-1.55 | 37.65 | 38.64-39.20 |
 | SKY130 | dp | 0.92-1.73 | 52.13 | 53.05-53.86 |
-| SAED32 | base | 0.12-0.46 | not valid | — |
-| SAED32 | opts | 0.70-1.05 | not valid | — |
-| SAED32 | dp | 0.95-1.48 | not valid | — |
+| SAED32 | base | 0.13-0.47 | not valid | — |
+| SAED32 | opts | 0.71-1.07 | not valid | — |
+| SAED32 | dp | 0.91-1.45 | not valid | — |
+
+Re-run 2026-11-28 on the netlists re-synthesized for the SAED32 design-rule fix
+(`-no_propagate` ideal networks, SAED32 `set_max_capacitance 5.0`): 36/36 PASS; SAED14
+opts / dp logic +20-30 % (cause not analysed), the rest within 3 %.
 
 Findings:
 - **The macros dominate (> 95 %), and almost all of it is their clock.** The

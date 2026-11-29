@@ -41,8 +41,20 @@ netlist uses the wire-load model DC chose for it (read from DC's timing
 report, because `synth.tcl` picks it after writing the `.sdc`). PASS = setup
 and hold met; SAED90 is the accepted setup failure above.
 
-Design-rule rows in `report_constraint` are not part of PASS (as timer and
-bus_matrix). Almost all are vendor limits on the SRAM macro pins: SAED32
+Design-rule rows on the **SRAM macro pins** are not part of PASS. Since 2026-11-28 every
+other design-rule row is (`run_primetime_sta.py`, column DRV; macro pins in column mDRV),
+after the SAED32 fix: `set_ideal_network -no_propagate` on clocks and resets (the
+propagated ideal attribute kept reset-derived nets out of DC's design-rule fixing) and a
+DC-only SAED32 `set_max_capacitance 5.0` after `write_sdc` (SAED32 pins have a capacitance
+range; DC sizes with the nominal value, PrimeTime checks the top: ~500 logic violators,
+now 0). SKY130 had the same mechanism on a smaller scale (fixed 2026-11-28, user request):
+its pins have a capacitance range of about 4.5 % (e.g. 2.396 / 2.505 fF), and three BIST nets
+(`opts`, ss_100C_1v60) came out at 26.72 fF against a weak `o21ai_0`'s 26.56 fF limit
+("increase significant digits"). `synth.tcl` derates every SKY130 library pin's
+`max_capacitance` by 5 % in DC only (library attributes are not in the `.sdc`); the derate is
+recomputed from the original limits for every variant, because the library is reloaded
+between variants (a once-per-run derate reached only the first). The macro-pin limits
+are vendor limits: SAED32
 read-data `max_capacitance` 0.025 (the same inconsistent value as its
 `min_capacitance`, see the patched liberty below), SAED90 / SKY130 read-data
 `min_capacitance`, SKY130 OpenRAM `max_transition` 0.04 ns on address and

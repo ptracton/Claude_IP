@@ -17,6 +17,8 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
   --sim modelsim  every pair (mixed-language), ModelSim (Intel FPGA edition)
   --sim vcs       every pair (csun.edu)
   --sim xcelium   every pair (csun.edu)
+  --sim vcs_vhdl  vhdl-vhdl only, the pure-VHDL benches (as GHDL) on VCS-MX (csun.edu has
+                  no GHDL)
   --sim local     icarus + ghdl + xsim + modelsim (standard hosts)
   --sim all       every simulator found in PATH
   --width W,...   DATA_W values (default 32,16,8)
@@ -31,9 +33,10 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
   --dc            Design Compiler (csun.edu): every adapter, SV and VHDL, at its RTL
                   default parameters, on SAED90 / SAED32 / SAED14 / SKY130 (--pdk),
                   100 MHz. PASS = netlist written, timing met, no design-rule
-                  violators (max transition / capacitance / fanout), no latches, and no
+                  violators (max transition / capacitance / fanout), no latches, no
                   combinational path from an input to an output (all outputs
-                  registered, spec "Timing").
+                  registered, spec "Timing"), and a clean pre-scan dft_drc (0 violations,
+                  every flop a valid scan cell; no scan inserted, synthesis.md "DFT").
   --sta           PrimeTime STA (csun.edu) of those netlists: SAED90/32/14 at their
                   single corner, SKY130 at ss / tt / ff. PASS = setup and hold met,
                   no constraint violators, no check_timing warning.
@@ -47,6 +50,11 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
                   adapters and claude_mem_model, IP/common/verification/mst_if/sys/. Every
                   protocol in four language combinations (adapters SV / VHDL x bus_matrix
                   SV / VHDL), on VCS and Xcelium.
+  --coverage      with --sim vcs (or all): VCS code coverage (line, condition, toggle,
+                  FSM, branch) of the DUT in every VCS run, urg reports in work/coverage/.
+                  Gate: each adapter (protocol x DUT language), all of its runs merged
+                  (urg -flex_merge modules), scores >= 90. per_run.txt lists every run
+                  (not gated: one parameter set alone cannot reach every item).
   --fpga          out-of-context synthesis of every adapter, SV and VHDL, in Vivado
                   (xc7z010, Zybo-Z7) and Quartus (5CSEMA4U23C6, DE0-Nano-SoC), when
                   vivado / quartus_map are in PATH
@@ -66,6 +74,7 @@ Examples:
   python3 verify_mst_if.py --sim local --lint
   python3 verify_mst_if.py --sim xsim --pair vhdl-sv --width 32
   python3 verify_mst_if.py --sim vcs --proto apb
+  python3 verify_mst_if.py --sim vcs --coverage
   python3 verify_mst_if.py --formal --proto ahb --lang vhdl --traces
 """
 
@@ -236,6 +245,36 @@ def run_ghdl(paths, proto, pair, width, variant, wdir):
     return judge_sim(log, top)
 
 
+def run_vcs_vhdl(paths, proto, pair, width, variant, wdir):
+    """The pure-VHDL bench (as GHDL runs it) on VCS-MX: csun.edu has no GHDL."""
+    top = f"tb_claude_{proto}_mst_if"
+    log = os.path.join(wdir, "sim.log")
+    if pair != "vhdl-vhdl":
+        return None, "the pure-VHDL bench has only the vhdl-vhdl pair"
+    with open(os.path.join(wdir, "synopsys_sim.setup"), "w") as fh:
+        fh.write("WORK > DEFAULT\nDEFAULT : ./work_lib\n")
+    os.makedirs(os.path.join(wdir, "work_lib"), exist_ok=True)
+    files = [paths.rtl(f"claude_{proto}_mst_if", "vhdl"), paths.rtl(f"claude_{proto}_mem_if", "vhdl"),
+             os.path.join(paths.models, "claude_mem_model.vhd"),
+             os.path.join(paths.tb, "mst_if_stim.vhd"), os.path.join(paths.tb, f"{top}.vhd")]
+    rc, _ = run(["vhdlan", "-full64", "-vhdl08"] + files, wdir, log)
+    if rc != 0:
+        return False, "vhdlan failed"
+    # Top-level generics only: -gv would also set every instance's generic of the same
+    # name (reference_vcs_gv.md), so a generics file with the top's path.
+    gfile = os.path.join(wdir, "generics.txt")
+    with open(gfile, "w") as fh:
+        for k, v in gparams(width, variant).items():
+            fh.write(f"assign {v} /{top.upper()}/{k}\n")
+    simv = os.path.join(wdir, "simv")
+    # -lca: VCS needs it for -gfile on a VHDL top ("unified generic overriding in MX").
+    rc, _ = run(["vcs", "-full64", "-lca", "-gfile", gfile, top, "-o", simv], wdir, log)
+    if rc != 0:
+        return False, "vcs elaboration failed"
+    run([simv], wdir, log)
+    return judge_sim(log, top)
+
+
 def run_xsim(paths, proto, pair, width, variant, wdir):
     top = f"tb_claude_{proto}_mst_if"
     log = os.path.join(wdir, "sim.log")
@@ -295,10 +334,21 @@ def run_vcs(paths, proto, pair, width, variant, wdir):
     if rc != 0:
         return False, "vlogan failed"
     gp = [f"-pvalue+{top}.{k}={v}" for k, v in gparams(width, variant).items()]
-    rc, _ = run(["vcs", "-full64", "-timescale=1ns/1ps"] + gp + [top, "-o", simv], wdir, log)
+    cov, cov_elab = [], []
+    if COVERAGE["on"]:
+        # Code coverage of the DUT only (the slave adapter and the model are not
+        # under test here). -cm_noconst / -cm_seqnoconst leave out logic that is
+        # constant by construction (as sim_sram.py). -lca: VHDL DUT trees.
+        hier = os.path.join(wdir, "cov_hier.cfg")
+        with open(hier, "w") as fh:
+            fh.write(f"+tree {top}.u_dut\n")
+        cov = ["-cm", COV_METRICS, "-cm_dir", os.path.join(wdir, "cov.vdb")]
+        cov_elab = cov + ["-cm_hier", hier, "-cm_noconst", "-cm_seqnoconst", "-lca"]
+    rc, _ = run(["vcs", "-full64", "-timescale=1ns/1ps"] + gp + cov_elab + [top, "-o", simv],
+                wdir, log)
     if rc != 0:
         return False, "vcs elaboration failed"
-    run([simv], wdir, log)
+    run([simv] + cov, wdir, log)
     return judge_sim(log, top)
 
 
@@ -323,9 +373,15 @@ def run_xcelium(paths, proto, pair, width, variant, wdir):
     return ok, why
 
 
+# Code coverage (--coverage, VCS only; csun has no IMC to report Xcelium's).
+COVERAGE = {"on": False}
+COV_METRICS = "line+cond+fsm+tgl+branch"
+COV_TARGET = 90.0       # score of the DUT module, every run (as the sram)
+
+
 SIMS = {"icarus": ("iverilog", run_icarus), "ghdl": ("ghdl", run_ghdl), "xsim": ("xvlog", run_xsim),
         "modelsim": ("vsim", run_modelsim),
-        "vcs": ("vcs", run_vcs), "xcelium": ("xrun", run_xcelium)}
+        "vcs": ("vcs", run_vcs), "vcs_vhdl": ("vhdlan", run_vcs_vhdl), "xcelium": ("xrun", run_xcelium)}
 
 
 def sim_flow(paths, sims, protos, pairs, widths):
@@ -359,6 +415,313 @@ def sim_flow(paths, sims, protos, pairs, widths):
                         line = f"{'PASS' if ok else 'FAIL'}: sim {name}" + ("" if ok else f"  ({why})")
                         print("  " + line, flush=True)
                         results.append((ok, line))
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Code coverage (--coverage): VCS runs of sim_flow, reported with urg
+# ---------------------------------------------------------------------------
+
+_COV_ROW = re.compile(r"^\s*" + r"\s+".join([r"([0-9.]+|--)"] * 6)
+                      + r"\s+(?:[A-Za-z_0-9]+\.)?([A-Za-z_0-9]+)(?: [A-Za-z_0-9]+)?\s*$")
+
+
+def urg_dut_row(rpt_dir, proto):
+    """(score, line, cond, tgl, fsm, branch) of the DUT module in urg's modlist.txt
+    (SV "claude_apb_mst_if", VHDL "DEFAULT.CLAUDE_APB_MST_IF RTL"), or None."""
+    path = os.path.join(rpt_dir, "modlist.txt")
+    if not os.path.isfile(path):
+        return None
+    with open(path) as fh:
+        for line in fh:
+            m = _COV_ROW.match(line)
+            if m and m.group(7).lower() == f"claude_{proto}_mst_if":
+                return m.groups()[:6]
+    return None
+
+
+# Per-run waivers of coverage items that a run cannot reach (constant by
+# construction for its parameters, or impossible with a compliant slave).
+# File: IP/common/verification/mst_if/coverage_waivers.txt, one per line:
+#   <run glob> <metric> <item glob>   # justification
+# run  = <proto>/<pair>/<config dir>, e.g. "wb/vhdl-*/*_max_retry0"
+# item = the uncovered item as cov_items() names it (lower case, blanks collapsed):
+#   line    "<previous source line> / <source text>" (comments skipped: the same
+#           statement can appear in reachable and unreachable places)
+#   cond    "<expression> | <row>"          e.g. "(rty_q = max_retry) | 0"
+#   toggle  "<signal>[<bits>] <0->1|1->0>"
+#   fsm     "<from>-><to>"
+#   branch  "<branch source line> | <row>"
+# Globs: the run glob is fnmatch; in the item glob only "*" is a wildcard (item
+# names contain [ ]). Both case-insensitive. A waived item is removed from its
+# metric's total; urg's score is the mean of the metric percentages.
+COV_METRICS_ORDER = ("line", "cond", "toggle", "fsm", "branch")
+_COV_HEAD = re.compile(r"^(Line|Cond|Toggle|FSM|Branch) Coverage for Module : (\S+)")
+_COV_STATUS = r"(Covered|Not Covered|Excluded|Unreachable)"
+
+
+def _norm(text):
+    return " ".join(text.split()).lower()
+
+
+def cov_items(modinfo, proto):
+    """Totals and uncovered items of the DUT module in a urg text modinfo.txt.
+
+    Returns {metric: {"total": n, "covered": n, "items": [(key, weight)]}}.
+    Weights add up to total - covered for every metric (checked: a mismatch
+    means the report format changed and is returned as an error string)."""
+    dut = f"claude_{proto}_mst_if"
+    res = {m: {"total": 0, "covered": 0, "items": []} for m in COV_METRICS_ORDER}
+    metric, expr, src, hdr, in_trans, prev = None, None, "", "", False, ""
+    with open(modinfo, errors="replace") as fh:
+        lines = fh.read().splitlines()
+    for line in lines:
+        m = _COV_HEAD.match(line)
+        if m:
+            metric = m.group(1).lower() if m.group(2).split(".")[-1].lower() == dut else None
+            expr, hdr, in_trans = None, "", False
+            continue
+        if line.startswith("====="):
+            metric = None
+            continue
+        if metric is None:
+            continue
+        r = res[metric]
+        f = line.split()
+        if metric == "line":
+            if f[:1] == ["TOTAL"] and len(f) >= 3:
+                r["total"], r["covered"] = int(f[1]), int(f[2])
+            mm = re.match(r"^\s*\d+\s+(\d+)/(\d+)\s+(?:==>)?\s*(.*)$", line)
+            if mm and int(mm.group(1)) < int(mm.group(2)):
+                r["items"].append((f"{prev} / {_norm(mm.group(3))}",
+                                   int(mm.group(2)) - int(mm.group(1))))
+            mt = mm or re.match(r"^\s*\d+\s+()()(.*\S)\s*$", line)
+            if mt and mt.group(3).strip() and not mt.group(3).lstrip().startswith(("--", "//")):
+                prev = _norm(mt.group(3))
+        elif metric == "cond":
+            if f[:1] == ["Conditions"] and len(f) >= 3:
+                r["total"], r["covered"] = int(f[1]), int(f[2])
+            mm = re.match(r"^\s*(?:SUB-)?EXPRESSION\s+(.*)$", line)
+            if mm:
+                expr = _norm(mm.group(1))
+                continue
+            mm = re.match(r"^\s*([01\-](?:\s+[01\-])*)\s+" + _COV_STATUS + r"\s*$", line)
+            if mm and expr is not None and mm.group(2) == "Not Covered":
+                r["items"].append((f"{expr} | {_norm(mm.group(1))}", 1))
+        elif metric == "toggle":
+            if line.startswith(("Total Bits 0->1", "Total Bits 1->0")):
+                r["total"] += int(f[3])
+                r["covered"] += int(f[4])
+            mm = re.match(r"^(\S+?)(?:\[(\d+)(?::(\d+))?\])?\s+(Yes|No)\s+(Yes|No)\s+(Yes|No)\b",
+                          line)
+            if mm:
+                hi = int(mm.group(2)) if mm.group(2) else 0
+                lo = int(mm.group(3)) if mm.group(3) else hi
+                bits = "" if mm.group(2) is None else (
+                    f"[{hi}]" if hi == lo else f"[{hi}:{lo}]")
+                for d, v in (("1->0", mm.group(5)), ("0->1", mm.group(6))):
+                    if v == "No":
+                        r["items"].append((_norm(f"{mm.group(1)}{bits} {d}"), hi - lo + 1))
+        elif metric == "fsm":
+            if f[:1] == ["Transitions"] and len(f) >= 3:
+                r["total"] += int(f[1])
+                r["covered"] += int(f[2])
+            if f[:1] == ["transitions"]:
+                in_trans = True
+                continue
+            if f[:1] == ["states"] or not f:
+                in_trans = False
+            mm = re.match(r"^(\S+->\S+)\s+\d*\s*" + _COV_STATUS + r"\s*$", line)
+            if in_trans and mm and mm.group(2) == "Not Covered":
+                r["items"].append((_norm(mm.group(1)), 1))
+        elif metric == "branch":
+            if f[:1] == ["Branches"] and len(f) >= 3 and r["total"] == 0:
+                r["total"], r["covered"] = int(f[1]), int(f[2])
+                continue
+            if re.match(r"^\s+-1-\s*$", line) and src:
+                hdr = src                              # the branch's first source line
+            mm = re.match(r"^\d+\s+(.*\S)\s*$", line)
+            if mm:
+                src = _norm(mm.group(1))
+            mm = re.match(r"^\s*(\S+(?:\s+\S+)*?)\s+" + _COV_STATUS + r"\s*$", line)
+            if mm and hdr and mm.group(2) == "Not Covered" and not line.startswith("-1-"):
+                r["items"].append((f"{hdr} | {_norm(mm.group(1))}", 1))
+    for name, r in res.items():
+        miss = sum(w for _, w in r["items"])
+        if miss != r["total"] - r["covered"]:
+            return (f"{name}: {miss} uncovered items parsed, urg reports "
+                    f"{r['total'] - r['covered']} ({modinfo})")
+    return res
+
+
+def load_cov_waivers(path):
+    """[(run glob, metric, item glob, reason)] from coverage_waivers.txt."""
+    out = []
+    if not os.path.isfile(path):
+        return out
+    with open(path) as fh:
+        for n, raw in enumerate(fh, 1):
+            body, _, why = raw.partition("#")
+            if not body.strip():
+                continue
+            f = body.split(None, 2)
+            if len(f) != 3 or f[1] not in COV_METRICS_ORDER or not why.strip():
+                raise SystemExit(f"{path}:{n}: expected '<run glob> <metric> <item glob> "
+                                 f"# justification'")
+            out.append((f[0].lower(), f[1], _norm(f[2]), why.strip()))
+    return out
+
+
+def _item_glob(pattern, text):
+    """Item glob match: only "*" is a wildcard."""
+    return re.fullmatch(".*".join(re.escape(p) for p in pattern.split("*")), text) is not None
+
+
+def apply_cov_waivers(items, label, waivers, used):
+    """(row, waived, open): score row after waivers, waived [(metric, key, w, reason)],
+    uncovered items left [(metric, key, w)]."""
+    import fnmatch
+    waived, left, pcts = [], [], []
+    for metric in COV_METRICS_ORDER:
+        r = items[metric]
+        removed = 0
+        for key, w in r["items"]:
+            hit = next((i for i, (rg, mt, ig, _) in enumerate(waivers)
+                        if mt == metric and fnmatch.fnmatchcase(label.lower(), rg)
+                        and _item_glob(ig, key)), None)
+            if hit is None:
+                left.append((metric, key, w))
+            else:
+                used.add(hit)
+                removed += w
+                waived.append((metric, key, w, waivers[hit][3]))
+        tot = r["total"] - removed
+        pcts.append(None if tot <= 0 else 100.0 * r["covered"] / tot)
+    nums = [p for p in pcts if p is not None]
+    score = sum(nums) / len(nums) if nums else 0.0
+    row = tuple([f"{score:.2f}"] + ["--" if p is None else f"{p:.2f}" for p in pcts])
+    return row, waived, left
+
+
+def _cov_line(ok, label, row, extra=""):
+    names = ("line", "cond", "toggle", "fsm", "branch")
+    detail = ", ".join(f"{n} {v}" for n, v in zip(names, row[1:]) if v != "--")
+    return (ok, f"{'PASS' if ok else 'FAIL'}: coverage {label}  score {row[0]} "
+                f"(target {COV_TARGET:.0f}; {detail}){extra}")
+
+
+def coverage_flow(paths, protos, jobs):
+    """Code coverage of the master adapters. Reports in work/coverage/.
+
+    Gate 1, every run: the DUT's score after the run's waivers
+    (mst_if/coverage_waivers.txt: items the run cannot reach, constant for its
+    parameters or impossible with a compliant slave) >= COV_TARGET. VCS does not
+    filter constants out of VHDL conditions and toggle, and one parameter set
+    alone cannot reach every item (claude_wb_mst_if with MAX_RETRY = 0 has no
+    retry path), hence the waivers. per_run.txt lists urg's score and the score
+    after waivers, waived.txt every waived item with its reason, gaps.txt every
+    item still uncovered.
+
+    Gate 2, per adapter (protocol x DUT language): every VCS run of that adapter
+    merged by module definition (urg -lca -flex_merge modules: the runs are
+    different designs, a plain merge would keep only the first one's
+    instances), urg's score (no waivers) >= COV_TARGET."""
+    base = os.path.join(paths.work, "sim", "vcs")
+    rpt = fresh_dir(os.path.join(paths.work, "coverage"))
+    runs = []
+    for proto in protos:
+        pdir = os.path.join(base, proto)
+        if not os.path.isdir(pdir):
+            continue
+        for pair in PAIRS:
+            pair_dir = os.path.join(pdir, pair)
+            if not os.path.isdir(pair_dir):
+                continue
+            for cfg in sorted(os.listdir(pair_dir)):
+                d = os.path.join(pair_dir, cfg)
+                if os.path.isdir(os.path.join(d, "cov.vdb")):
+                    runs.append((proto, pair, cfg, d))
+    if not runs:
+        return [(False, "FAIL: coverage  (no VCS coverage database: --coverage needs --sim vcs)")]
+
+    def one(r):
+        proto, pair, cfg, d = r
+        out = os.path.join(d, "cov_report")
+        run(["urg", "-full64", "-lca", "-dir", os.path.join(d, "cov.vdb"), "-format", "text",
+             "-report", out], d, os.path.join(d, "urg.log"))
+        return r, urg_dut_row(out, proto)
+
+    wfile = os.path.join(paths.mst_if, "coverage_waivers.txt")
+    waivers = load_cov_waivers(wfile)
+    used = set()
+    results, table, waived_txt, gaps_txt = [], [], [], []
+    for (proto, pair, cfg, d), row in run_parallel(one, runs, jobs):
+        label = f"{proto}/{pair}/{cfg}"
+        if row is None:
+            results.append((False, f"FAIL: coverage {label}  (no urg report, see {d}/urg.log)"))
+            continue
+        items = cov_items(os.path.join(d, "cov_report", "modinfo.txt"), proto)
+        if isinstance(items, str):
+            results.append((False, f"FAIL: coverage {label}  (report not understood: {items})"))
+            continue
+        wrow, waived, left = apply_cov_waivers(items, label, waivers, used)
+        table.append((label, row, wrow, len(waived)))
+        waived_txt += [f"{label}  {m:6} {k}  (weight {w})  # {why}" for m, k, w, why in waived]
+        gaps_txt += [f"{label}  {m:6} {k}  (weight {w})" for m, k, w in left]
+        results.append(_cov_line(float(wrow[0]) >= COV_TARGET, label, wrow,
+                                 f"; urg {row[0]}, {len(waived)} waived, {len(left)} open"))
+
+    merged = []
+    for proto in protos:
+        for lang in LANGS:
+            vdbs = [os.path.join(d, "cov.vdb") for p, pair, _, d in runs
+                    if p == proto and pair.split("-")[0] == lang]
+            if not vdbs:
+                continue
+            tag = f"{proto}_{lang}"
+            out = os.path.join(rpt, f"merged_{tag}")
+            log = os.path.join(rpt, f"urg_{tag}.log")
+            run(["urg", "-full64", "-lca", "-flex_merge", "modules", "-format", "both",
+                 "-report", out, "-dbname", os.path.join(rpt, f"merged_{tag}.vdb")]
+                + sum((["-dir", v] for v in vdbs), []), rpt, log)
+            row = urg_dut_row(out, proto)
+            label = f"{proto}/{lang} merged ({len(vdbs)} runs)"
+            if row is None:
+                results.append((False, f"FAIL: coverage {label}  (urg merge failed, see {log})"))
+                continue
+            merged.append((label, row))
+            results.append(_cov_line(float(row[0]) >= COV_TARGET, label, row))
+
+    hdr = f"{'run':40}{'SCORE':>8}{'LINE':>8}{'COND':>8}{'TOGGLE':>8}{'FSM':>8}{'BRANCH':>8}\n"
+    with open(os.path.join(rpt, "per_run.txt"), "w") as fh:
+        fh.write(f"master-adapter code coverage, DUT module per VCS run (target {COV_TARGET:.0f}, "
+                 f"gated after waivers; {os.path.relpath(wfile, paths.common)})\n")
+        fh.write(f"{'run':40}{'urg':>8}  after waivers: SCORE / LINE / COND / TOGGLE / FSM / "
+                 f"BRANCH  (items waived)\n")
+        for label, row, wrow, nw in table:
+            fh.write(f"{label:40}{row[0]:>8}  " + " / ".join(wrow) + f"  ({nw})\n")
+    with open(os.path.join(rpt, "waived.txt"), "w") as fh:
+        fh.write(f"# {len(waived_txt)} waived coverage items (run, metric, item, weight, reason)\n")
+        fh.write("\n".join(waived_txt) + "\n")
+    with open(os.path.join(rpt, "gaps.txt"), "w") as fh:
+        fh.write(f"# {len(gaps_txt)} coverage items still uncovered after waivers\n")
+        fh.write("\n".join(gaps_txt) + "\n")
+    unused = [w for i, w in enumerate(waivers) if i not in used]
+    with open(os.path.join(rpt, "unused_waivers.txt"), "w") as fh:
+        fh.write(f"# {len(unused)} waivers matched no item in these runs (stale, or for runs "
+                 f"not in this selection)\n")
+        fh.write("".join(f"{r} {m} {i}  # {why}\n" for r, m, i, why in unused))
+    with open(os.path.join(rpt, "summary.txt"), "w") as fh:
+        fh.write("master-adapter code coverage, every run of an adapter merged "
+                 "(urg -flex_merge modules)\n")
+        fh.write(hdr)
+        for label, row in merged:
+            fh.write(f"{label:40}" + "".join(f"{v:>8}" for v in row) + "\n")
+    print(f"  [coverage] {rpt}/per_run.txt, {rpt}/summary.txt")
+    print(f"  [coverage] {len(waived_txt)} items waived, {len(gaps_txt)} still uncovered "
+          f"(waived.txt, gaps.txt), {len(unused)} waivers unused (unused_waivers.txt)")
+    for _, line in results:
+        print("  " + line, flush=True)
     return results
 
 
@@ -696,23 +1059,11 @@ def dc_flow(paths, protos, pdks, jobs):
     return [r for rs in run_parallel(one, pdks, jobs) for r in rs]
 
 
-DRV_SECTIONS = ("max_transition", "max_capacitance", "max_fanout")
-
-
-def count_drv_violations(text):
-    """VIOLATED rows in the design-rule sections of report_constraint -all_violators.
-
-    Other sections are not design rules: max_leakage_power is compile_ultra's
-    built-in 0 target, and SAED14 lists min_capacitance 0.00 vs 0.00 ("increase
-    significant digits") on dont_touch nets."""
-    n, section = 0, None
-    for line in text.splitlines():
-        head = line.strip()
-        if re.fullmatch(r"[a-z_]+", head):
-            section = head
-        elif "(VIOLATED" in line and section in DRV_SECTIONS:
-            n += 1
-    return n
+# Design-rule violators in report_constraint -all_violators (shared with the sram and
+# bus_matrix STA flows): IP/common/synthesis/designcompiler/drv_check.py.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                "synthesis", "designcompiler"))
+from drv_check import DRV_SECTIONS, count_drv_violations  # noqa: E402,F401
 
 
 def judge_dc(out, pdk, name, done, log_text):
@@ -736,19 +1087,44 @@ def judge_dc(out, pdk, name, done, log_text):
     latches, in2out = int(checks.get("LATCHES", -1)), int(checks.get("IN2OUT", -1))
     with open(rpt("constraint")) as fh:
         drv = count_drv_violations(fh.read())
-    ok = met and latches == 0 and in2out == 0 and drv == 0
+    dft_bad, dft_note = judge_dft_drc(rpt("dft_drc"))
+    ok = met and latches == 0 and in2out == 0 and drv == 0 and not dft_bad
     why = [] if ok else [w for w, bad in (("timing VIOLATED", not met),
                                           (f"{drv} constraint violators", drv != 0),
                                           (f"{latches} latches", latches != 0),
-                                          (f"{in2out} input-to-output paths", in2out != 0)) if bad]
-    return _dc_line(ok, pdk, name, cells, ffs, area, wns, why)
+                                          (f"{in2out} input-to-output paths", in2out != 0),
+                                          (dft_note, dft_bad)) if bad]
+    return _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note)
 
 
-def _dc_line(ok, pdk, name, cells, ffs, area, wns, why):
+def judge_dft_drc(path):
+    """(failed, note) from synth.tcl's <name>_dft_drc.rpt (pre-scan dft_drc).
+
+    Gate (synthesis.md "DFT"): zero DRC violations and every flop a valid scan
+    cell. No DFT Compiler license: SKIPPED, not a failure (the rule's fallback
+    is the SpyGlass DFT goal; these adapters have no test ports to check)."""
+    if not os.path.isfile(path):
+        return True, "no dft_drc report"
+    with open(path, errors="replace") as fh:
+        text = fh.read()
+    if "DFT DRC: SKIPPED" in text:
+        return False, "dft_drc SKIPPED"
+    viol = re.search(r"Total violations:\s*(\d+)", text)
+    seq = re.search(r"(\d+) out of (\d+) sequential cells have violations", text)
+    if not viol or not seq:
+        return True, "dft_drc report unreadable"
+    nv, nbad, nseq = int(viol.group(1)), int(seq.group(1)), int(seq.group(2))
+    if nv or nbad:
+        return True, f"dft_drc {nv} violations, {nbad}/{nseq} flops not scannable"
+    return False, f"dft_drc 0 violations, {nseq}/{nseq} scan-ready"
+
+
+def _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note=""):
     g = lambda m: m.group(1) if m else "?"  # noqa: E731
     w = f"{wns:+.3f}" if wns is not None else "?"
+    dft = f", {dft_note}" if dft_note and ok else ""
     return (ok, f"{'PASS' if ok else 'FAIL'}: dc {pdk} {name}  cells {g(cells)}, FFs {g(ffs)}, "
-                f"area {g(area)}, WNS {w} ns" + (f"  ({', '.join(why)})" if why else ""))
+                f"area {g(area)}, WNS {w} ns{dft}" + (f"  ({', '.join(why)})" if why else ""))
 
 
 def sta_targets(paths, pdks):
@@ -1090,6 +1466,8 @@ def main() -> int:
     ap.add_argument("--pair", choices=PAIRS + ["all"], default="all")
     ap.add_argument("--width", default=None,
                     help="comma-separated DATA_W values (default: 32,16,8; AXI4-Lite 32,64)")
+    ap.add_argument("--coverage", action="store_true",
+                    help="VCS code coverage of the DUT (with --sim vcs or all), urg reports")
     ap.add_argument("--clean", action="store_true", help="remove the work directory and exit")
     args = ap.parse_args()
 
@@ -1140,9 +1518,15 @@ def main() -> int:
             ap.error("--rtl needs one --proto and one --lang")
         results += sys_flow(paths, protos, ["vcs", "xcelium"], args.jobs,
                             rtl=os.path.abspath(args.rtl) if args.rtl else None, langs=langs)
+    if args.coverage and "vcs" not in sims:
+        ap.error("--coverage needs --sim vcs (or --sim all)")
+    COVERAGE["on"] = args.coverage
     if sims:
         print("=== Simulation ===")
         results += sim_flow(paths, sims, protos, pairs, widths)
+    if args.coverage:
+        print("=== Code coverage ===")
+        results += coverage_flow(paths, protos, args.jobs)
     if args.formal:
         print("=== Formal ===")
         langs = LANGS if args.lang == "all" else [args.lang]

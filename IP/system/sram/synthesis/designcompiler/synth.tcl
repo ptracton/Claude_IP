@@ -292,8 +292,13 @@ proc synth_variant { lang proto } {
     # nets, producing a huge INTERCONNECT entry in the SDF that breaks
     # gate-level simulation (found on the timer: a 6595.71 ns clock-port
     # interconnect delay in the SAED90 SDF).
-    set_ideal_network [get_ports $clk_ports]
-    set_ideal_network [get_ports $rst]
+    # -no_propagate (2026-11-28): only the port nets. By default the ideal
+    # attribute also propagates through combinational logic, so nets derived
+    # from the synchronous reset (register load enables) became ideal, DC left
+    # them unbuffered, and PrimeTime reported max_capacitance / max_transition
+    # on them (found on the master adapters, IP/common/synthesis/mst_if).
+    set_ideal_network -no_propagate [get_ports $clk_ports]
+    set_ideal_network -no_propagate [get_ports $rst]
 
     set_max_fanout $MAX_FANOUT [current_design]
     set_cost_priority -delay
@@ -319,6 +324,45 @@ proc synth_variant { lang proto } {
     # Set after write_sdc on purpose: STA and post-synthesis simulation check
     # the unmodified constraints. DC's own reports include the margin.
     set_clock_uncertainty -setup $SYN_MARGIN [all_clocks]
+
+    # SAED32, synthesis only (also after write_sdc, so PrimeTime signs off
+    # against the library's own pin limits): its input pins have a capacitance
+    # range (e.g. AO22X1 A1 0.349 / 0.522 fF). DC sizes against the nominal
+    # value, PrimeTime checks max_capacitance against the top of the range, so
+    # nets DC thought legal came out ~1.5x over the 8 / 16 fF pin limits in PT
+    # (8037 violators over the 24 netlists, 2026-11-28). A design-wide 5 fF
+    # (8 fF / 1.5, rounded down) keeps every net within the smallest pin limit
+    # at the worst-case pin capacitance (as IP/common/synthesis/mst_if).
+    if { $PDK_TARGET eq "saed32" } {
+        set_max_capacitance 5.0 [current_design]
+    }
+
+    # SKY130, synthesis only, same mechanism (2026-11-28): its input pins have a
+    # capacitance range too (about 4.5 %, e.g. 2.396 / 2.505 fF), so a net DC
+    # sized just inside a weak cell's limit came out over it in PrimeTime (BIST
+    # o21ai_0 driving 11 loads: 26.72 fF against 26.56 fF, ss_100C_1v60). The
+    # cells' limits vary too much for one design-wide value, so DC works against
+    # every library pin's own max_capacitance derated by 5 %. Library attributes
+    # are not in the .sdc, so PrimeTime keeps the real limits. Every variant: the
+    # library is reloaded between the variants of one dc_shell run (a once-per-run
+    # derate reached only the first variant), so the derated value is computed
+    # from each pin's original limit, remembered on first sight, and applying it
+    # again never compounds.
+    global SKY130_CAP_ORIG
+    if { $PDK_TARGET eq "sky130" } {
+        set n 0
+        foreach_in_collection lp [get_lib_pins -quiet sky130_fd_sc_hd*/*/*] {
+            set key [get_object_name $lp]
+            if { ! [info exists SKY130_CAP_ORIG($key)] } {
+                set SKY130_CAP_ORIG($key) [get_attribute -quiet $lp max_capacitance]
+            }
+            if { $SKY130_CAP_ORIG($key) ne "" } {
+                set_attribute -quiet $lp max_capacitance [expr {0.95 * $SKY130_CAP_ORIG($key)}]
+                incr n
+            }
+        }
+        puts "SKY130: max_capacitance of $n library pins derated by 5 % (DC only)"
+    }
 
     # compile_ultra: timing-driven mapping with DesignWare architecture
     # selection. -no_autoungroup keeps the u_if / u_core / u_array hierarchy

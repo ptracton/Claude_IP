@@ -18,6 +18,9 @@
 #   reports/<name>_constraint.rpt  report_constraint -all_violators: the design-rule
 #                 sections (max_transition / max_capacitance / max_fanout) must be empty
 #                 (max_leakage_power is compile_ultra's unreachable 0 target, not a rule)
+#   reports/<name>_dft_drc.rpt  pre-scan dft_drc (synthesis.md "DFT"): "Total violations: 0"
+#                 and every flop a valid scan cell; no scan is inserted. "DFT DRC: SKIPPED"
+#                 if DFT Compiler is not available.
 # _checks.rpt holds the structural checks the runner judges:
 #   LATCHES <n>   level-sensitive registers (must be 0)
 #   IN2OUT  <n>   combinational paths from a data input to an output (must be 0:
@@ -171,6 +174,26 @@ proc synth_variant { proto lang } {
     puts $fh "IN2OUT  $in2out"
     close $fh
     puts "Checks: latches $latches, input-to-output paths $in2out"
+
+    # Scan readiness (synthesis.md "DFT", Claude_IP.md "Design-for-Test Rule"):
+    # pre-scan dft_drc, no scan inserted (the netlist stays non-scan for
+    # gate-level simulation and STA). The adapters have no test_mode_i /
+    # scan_en_i (IP_SPEC_mem_bus.md "DFT": no clock, reset or memory logic of
+    # their own), so the only test signal is the clock as the scan clock. The
+    # reset is synchronous, i.e. data in front of the scan mux, not a DFT reset.
+    # No DFT Compiler license: the report says SKIPPED and the runner reports it.
+    set dft_rpt ${RPT_DIR}/${name}_dft_drc.rpt
+    if { [catch {
+        set_scan_configuration -style multiplexed_flip_flop
+        set_dft_signal -view existing_dft -type ScanClock -port $clk -timing {45 55}
+        create_test_protocol
+        redirect -file $dft_rpt { dft_drc -verbose }
+    } dft_err] } {
+        set fh [open $dft_rpt w]
+        puts $fh "DFT DRC: SKIPPED ($dft_err)"
+        close $fh
+        puts "DFT DRC: SKIPPED ($dft_err)"
+    }
 
     write -format verilog -hier -o "${NET_DIR}/${name}.v"
     write_sdf "${NET_DIR}/${name}.sdf"

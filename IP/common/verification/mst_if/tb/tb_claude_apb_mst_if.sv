@@ -45,6 +45,9 @@ module tb_claude_apb_mst_if #(
   logic [DATA_W-1:0]   PWDATA, PRDATA;
   logic [StrbW-1:0]    PSTRB;
   logic [2:0]          PPROT;
+  // Slave adapter outputs; the DUT sees them during ACCESS (see p_junk)
+  logic                s_pready, s_pslverr;
+  logic [DATA_W-1:0]   s_prdata;
 
   // mem_* between the slave adapter and the memory model
   logic                t_req, t_gnt, t_we, t_rvalid, t_err;
@@ -92,9 +95,9 @@ module tb_claude_apb_mst_if #(
     .PWRITE      (PWRITE),
     .PWDATA      (PWDATA),
     .PSTRB       (PSTRB),
-    .PRDATA      (PRDATA),
-    .PREADY      (PREADY),
-    .PSLVERR     (PSLVERR),
+    .PRDATA      (s_prdata),
+    .PREADY      (s_pready),
+    .PSLVERR     (s_pslverr),
     .mem_req_o   (t_req),
     .mem_gnt_i   (t_gnt),
     .mem_we_o    (t_we),
@@ -130,6 +133,19 @@ module tb_claude_apb_mst_if #(
   // Protocol-neutral BFM, reference memory and tests
   // ---------------------------------------------------------------------------
 `include "mst_if_tests.sv"
+
+  // PREADY / PRDATA / PSLVERR are don't-care outside ACCESS (APB4): random there
+  // when bus_junk is set (a slave may, e.g., tie PREADY high).
+  logic              j_pready = 1'b0, j_pslverr = 1'b0;
+  logic [DATA_W-1:0] j_prdata = '0;
+  always @(drv) begin : p_junk
+    j_pready  = $urandom_range(1, 0);
+    j_pslverr = $urandom_range(1, 0);
+    j_prdata  = rand_data();
+  end
+  assign PREADY  = (!bus_junk || (PSEL && PENABLE)) ? s_pready  : j_pready;
+  assign PSLVERR = (!bus_junk || (PSEL && PENABLE)) ? s_pslverr : j_pslverr;
+  assign PRDATA  = (!bus_junk || (PSEL && PENABLE)) ? s_prdata  : j_prdata;
 
   // ---------------------------------------------------------------------------
   // APB4 master-rule monitor and end-to-end check
@@ -210,9 +226,9 @@ module tb_claude_apb_mst_if #(
   end
 
   function automatic int unsigned bus_check_report();
-    if (bus_xfers + n_aborted + n_nobus != n_accepted) begin
+    if (bus_xfers + n_aborted_bus + n_nobus != n_accepted) begin
       $display("ERROR [apb mon] %0d bus transfers for %0d accepted requests (%0d aborted, %0d no bus)",
-               bus_xfers, n_accepted, n_aborted, n_nobus);
+               bus_xfers, n_accepted, n_aborted_bus, n_nobus);
       bus_errors++;
     end
     if (exp_rd_ptr != exp_wr_ptr) begin
@@ -239,12 +255,13 @@ module tb_claude_apb_mst_if #(
     max_idle            = 0;
     test_latency(3, 4);
     run_all("zero wait");
-    test_reset_mid_transfer();
+    for (int k = 0; k < 4; k++) test_reset_mid_transfer(k);   // reset in each phase
 
     // Random grant / response delays (APB wait states) and random idle cycles.
     u_tgt.max_gnt_delay = 3;
     u_tgt.max_rsp_delay = 4;
     max_idle            = 3;
+    bus_junk            = 1'b1;   // don't-care values randomized (mst_if_tests.sv)
     run_all("random delays");
 
     finish_tests("tb_claude_apb_mst_if");

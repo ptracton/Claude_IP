@@ -59,6 +59,9 @@ module tb_claude_axi4l_mst_if #(
 
   // AW / W / AR VALID / READY on the slave side of the throttle
   logic                s_awvalid, s_awready, s_wvalid, s_wready, s_arvalid, s_arready;
+  // B / R payload from the slave adapter (see p_junk)
+  logic [1:0]          s_bresp, s_rresp;
+  logic [DATA_W-1:0]   s_rdata;
 
   // mem_* between the slave adapter and the memory model
   logic                t_req, t_gnt, t_we, t_rvalid, t_err;
@@ -118,14 +121,14 @@ module tb_claude_axi4l_mst_if #(
     .WSTRB       (WSTRB),
     .BVALID      (BVALID),
     .BREADY      (BREADY),
-    .BRESP       (BRESP),
+    .BRESP       (s_bresp),
     .ARVALID     (s_arvalid),
     .ARREADY     (s_arready),
     .ARADDR      (ARADDR),
     .RVALID      (RVALID),
     .RREADY      (RREADY),
-    .RDATA       (RDATA),
-    .RRESP       (RRESP),
+    .RDATA       (s_rdata),
+    .RRESP       (s_rresp),
     .mem_req_o   (t_req),
     .mem_gnt_i   (t_gnt),
     .mem_we_o    (t_we),
@@ -182,14 +185,38 @@ module tb_claude_axi4l_mst_if #(
   assign s_awvalid = AWVALID & aw_go;
   assign s_wvalid  = WVALID  & w_go;
   assign s_arvalid = ARVALID & ar_go;
-  assign AWREADY   = s_awready & aw_go;
-  assign WREADY    = s_wready  & w_go;
-  assign ARREADY   = s_arready & ar_go;
 
   int unsigned bus_xfers  = 0;   // completed B / R handshakes
   int unsigned bus_errors = 0;   // AXI rule or end-to-end violations
 
 `include "mst_if_tests.sv"
+
+  // Don't-care values when bus_junk is set (AXI4-Lite allows each): READY before
+  // VALID (no handshake without VALID), any RDATA / xRESP while xVALID is low,
+  // and DECERR for some SLVERR responses (both are errors; RESP[0] also toggles).
+  // The xRESP choice is held while xVALID is high (payload stable until READY).
+  logic              j_awready = 1'b0, j_wready = 1'b0, j_arready = 1'b0;
+  logic [1:0]        j_bresp = '0, j_rresp = '0;
+  logic [DATA_W-1:0] j_rdata = '0;
+  logic              b_dec = 1'b0, r_dec = 1'b0;
+  always @(drv) begin : p_junk
+    j_awready = $urandom_range(1, 0);
+    j_wready  = $urandom_range(1, 0);
+    j_arready = $urandom_range(1, 0);
+    j_bresp   = $urandom;
+    j_rresp   = $urandom;
+    j_rdata   = rand_data();
+  end
+  always @(posedge clk) begin : p_decerr
+    if (!BVALID) b_dec <= bus_junk && ($urandom_range(1, 0) == 1);
+    if (!RVALID) r_dec <= bus_junk && ($urandom_range(1, 0) == 1);
+  end
+  assign AWREADY = (!bus_junk || AWVALID) ? (s_awready & aw_go) : j_awready;
+  assign WREADY  = (!bus_junk || WVALID)  ? (s_wready  & w_go)  : j_wready;
+  assign ARREADY = (!bus_junk || ARVALID) ? (s_arready & ar_go) : j_arready;
+  assign BRESP   = (!bus_junk || BVALID) ? {s_bresp[1], s_bresp[0] | (s_bresp[1] & b_dec)} : j_bresp;
+  assign RRESP   = (!bus_junk || RVALID) ? {s_rresp[1], s_rresp[0] | (s_rresp[1] & r_dec)} : j_rresp;
+  assign RDATA   = (!bus_junk || RVALID) ? s_rdata : j_rdata;
 
   // ---------------------------------------------------------------------------
   // AXI4-Lite master-rule monitor and end-to-end check
@@ -291,9 +318,9 @@ module tb_claude_axi4l_mst_if #(
   end
 
   function automatic int unsigned bus_check_report();
-    if (bus_xfers + n_aborted + n_nobus != n_accepted) begin
+    if (bus_xfers + n_aborted_bus + n_nobus != n_accepted) begin
       $display("ERROR [axi mon] %0d bus transfers for %0d accepted requests (%0d aborted, %0d no bus)",
-               bus_xfers, n_accepted, n_aborted, n_nobus);
+               bus_xfers, n_accepted, n_aborted_bus, n_nobus);
       bus_errors++;
     end
     if (exp_rd_ptr != exp_wr_ptr) begin
@@ -319,12 +346,13 @@ module tb_claude_axi4l_mst_if #(
     max_idle            = 0;
     test_latency(LAT_EXP, LAT_EXP + 1);
     run_all("zero wait");
-    test_reset_mid_transfer();
+    for (int k = 0; k < 4; k++) test_reset_mid_transfer(k);   // reset in each phase
 
     u_tgt.max_gnt_delay = 3;
     u_tgt.max_rsp_delay = 4;
     max_idle            = 3;
     throttle            = 3;
+    bus_junk            = 1'b1;   // don't-care values randomized (mst_if_tests.sv)
     run_all("random delays and channel back-pressure");
 
     finish_tests("tb_claude_axi4l_mst_if");

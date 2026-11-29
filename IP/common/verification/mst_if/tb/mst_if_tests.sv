@@ -76,6 +76,9 @@
   int unsigned n_responses = 0;   // mem_rvalid pulses
   int unsigned n_err_seen  = 0;   // responses with mem_err
   int unsigned n_aborted   = 0;   // accepted requests cut off by a reset
+  int unsigned n_aborted_bus = 0; // ... of which the bus transfer had not completed (for the
+                                  // monitors' bus_xfers accounting; a reset between the bus
+                                  // completion and mem_rvalid aborts only the response)
   int unsigned n_nobus     = 0;   // accepted requests answered without a bus access (rule 8)
   realtime     last_hs_t   = 0;   // time of the latest handshake
   realtime     prev_hs_t   = 0;   // time of the handshake before it
@@ -105,10 +108,19 @@
 
   logic hs_q;          // last cycle was a handshake
   logic pending;       // accepted, response not yet seen
+  logic pend_bus;      // ... and its request goes to the bus (rule 8)
+  // bus_xfers when the pending request was accepted. Race-free: the monitors count
+  // a transfer at its bus completion, which is never at the request's own
+  // handshake edge (nor at a reset edge), and the previous transfer completed on
+  // the bus at least one clock before its mem_rvalid.
+  int unsigned xfers_at_hs;
 
   always @(posedge clk) begin : p_mem_rules
     if (!rst_n) begin
-      if (pending) n_aborted++;
+      if (pending) begin
+        n_aborted++;
+        if (pend_bus && bus_xfers == xfers_at_hs) n_aborted_bus++;
+      end
       hs_q    <= 1'b0;
       pending <= 1'b0;
       if (rst_prev_q && mem_gnt) begin
@@ -125,6 +137,8 @@
       end
       if (mem_req && mem_gnt) begin
         n_accepted++;
+        xfers_at_hs = bus_xfers;
+        pend_bus   <= bus_legal(mem_we, mem_be);
         prev_hs_t = last_hs_t;
         last_hs_t = $realtime;
         if (pending && !mem_rvalid) begin
@@ -160,13 +174,27 @@
   // ---------------------------------------------------------------------------
   int unsigned max_idle = 0;   // random idle cycles before each request: 0..max_idle
 
+  // Don't-care values (random pass, bus_junk = 1): what the other side may drive
+  // freely is randomized while it does not matter, and the adapter must ignore
+  // it. Here: the mem_* fields while mem_req is low (rule 1). The protocol
+  // benches do the same with their slave's outputs outside the valid phase.
+  bit bus_junk = 1'b0;
+
   task automatic bfm_idle();
-    mem_req   = 1'b0;
-    mem_we    = 1'b0;
-    mem_addr  = '0;
-    mem_be    = '0;
-    mem_wdata = '0;
-    mem_prot  = 3'b000;
+    mem_req = 1'b0;
+    if (bus_junk) begin
+      mem_we    = $urandom_range(1, 0);
+      mem_addr  = {$urandom, $urandom};
+      mem_be    = $urandom;
+      mem_wdata = {$urandom, $urandom};
+      mem_prot  = $urandom;
+    end else begin
+      mem_we    = 1'b0;
+      mem_addr  = '0;
+      mem_be    = '0;
+      mem_wdata = '0;
+      mem_prot  = 3'b000;
+    end
   endtask
 
   // One transfer. Returns the response; lat = rising edges from the handshake
@@ -339,6 +367,21 @@
     do_read(word_addr(70), '1, 3'b000, 1'b0);
   endtask
 
+  // Every address bit above the storage, set and cleared again, on mem_addr and on
+  // the bus (the monitors check the bus address). u_tgt wraps above its 1024
+  // words, so for this test its error range starts right above the storage:
+  // every such access answers mem_err and nothing is written.
+  task automatic test_addr_bits();
+    logic [ADDR_W-1:0] lo;
+    lo = u_tgt.err_lo;
+    u_tgt.err_lo = ADDR_W'(1) << (OffW + IdxW);
+    for (int unsigned k = OffW + IdxW; k < ADDR_W; k++) begin
+      do_write(word_addr(100) | (ADDR_W'(1) << k), '1, rand_data(), 3'b000, 1'b1);
+      do_read(word_addr(100) | (ADDR_W'(1) << k), '1, 3'b000, 1'b1);
+    end
+    u_tgt.err_lo = lo;
+  endtask
+
   // Latency and throughput with a zero-wait target and no idle cycles
   // (the table in the initiator spec).
   task automatic test_latency(input int unsigned exp_lat, input int unsigned exp_period);
@@ -401,7 +444,10 @@
 
   // Reset while a transfer is in flight: the bus goes idle and mem_gnt drops
   // during reset (checked by the monitors), and traffic works afterwards.
-  task automatic test_reset_mid_transfer();
+  // wait_n: drive points between the handshake and the reset (0 = the reset is
+  // seen at the first edge after the handshake). The benches call it with
+  // 0..3, so the reset hits each phase of the bus transfer.
+  task automatic test_reset_mid_transfer(input int unsigned wait_n);
     @(drv);
     mem_req   = 1'b1;
     mem_we    = 1'b1;
@@ -412,7 +458,7 @@
     do @(posedge clk); while (!mem_gnt);
     @(drv);
     bfm_idle();
-    @(drv);          // SETUP / address phase on the bus now
+    repeat (wait_n) @(drv);
     rst_n = 1'b0;
     repeat (3) @(drv);
     rst_n = 1'b1;
@@ -433,6 +479,7 @@
     test_sparse_strobes();
     test_prot();
     test_error();
+    test_addr_bits();
     test_random(500);
   endtask
 

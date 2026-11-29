@@ -10,6 +10,12 @@ every PDK target that run_vendor_synth.py can synthesize:
     typical corner). This is the only PDK here with real multi-corner
     coverage — the SAED EDKs each ship a single .db.
 
+PASS for a target (2026-11-28): every variant analysed and no design-rule
+violator (max_transition / max_capacitance / max_fanout in report_constraint
+-all_violators, counted by IP/common/synthesis/designcompiler/drv_check.py).
+Setup / hold are reported, not gated (SAED90 is an accepted setup failure,
+synthesis/known_issues.md).
+
 This is a separate step from run_vendor_synth.py: run DC synthesis for
 whichever PDK(s) you want STA on first, then run this script.
 
@@ -113,6 +119,7 @@ _IP_COMMON_PATH = os.environ.get("IP_COMMON_PATH") or str(
 )
 sys.path.insert(0, str(Path(_IP_COMMON_PATH) / "synthesis" / "designcompiler"))
 import build_sky130_libs  # noqa: E402
+from drv_check import count_drv_violations  # noqa: E402  (design-rule sections only)
 
 SKY130_PDK = build_sky130_libs.SKY130_PDK
 SKY130_CORNER_DESC = {
@@ -272,7 +279,9 @@ def parse_pt_qor(rpt_dir: Path) -> dict:
             continue
         found = True
         con = rpt.with_name(f"{variant}_constraint.rpt")
-        drv = con.read_text().count("(VIOLATED") if con.exists() else 0
+        # Design-rule violators only (max_transition / max_capacitance / max_fanout);
+        # setup / hold are judged above. -1: no constraint report (a FAIL).
+        drv = count_drv_violations(con.read_text()) if con.exists() else -1
         data["variants"][variant] = {"setup": setup, "hold": hold, "drv": drv}
         if data["wns"] is None or setup < data["wns"]:
             data["wns"] = setup
@@ -280,6 +289,11 @@ def parse_pt_qor(rpt_dir: Path) -> dict:
     if found:
         data["met"] = "MET" if data["wns"] is not None and data["wns"] >= 0 else "VIOLATED"
     return data
+
+
+def drv_ok(qor: dict) -> bool:
+    """Every variant analysed and free of design-rule violators."""
+    return len(qor["variants"]) == 8 and all(d["drv"] == 0 for d in qor["variants"].values())
 
 
 def write_pt_report(synth_dir: Path, target: str, qor: dict) -> None:
@@ -300,7 +314,10 @@ def write_pt_report(synth_dir: Path, target: str, qor: dict) -> None:
         f"Run date      : {now}",
         "=" * 72,
         "",
-        "STATUS: PASS — STA completed successfully for all 8 variants (4 SV + 4 VHDL).",
+        (f"STATUS: PASS — STA completed for all 8 variants (4 SV + 4 VHDL), no design-rule "
+         f"violators." if drv_ok(qor) else
+         f"STATUS: FAIL — design-rule violators (max transition / capacitance / fan-out) in "
+         f"{sum(1 for d in qor['variants'].values() if d['drv'] != 0)} variant(s), see below."),
         f"        Timing is {qor['met']} at this target — see Timing Summary below.",
         "",
         "-" * 72,
@@ -318,8 +335,9 @@ def write_pt_report(synth_dir: Path, target: str, qor: dict) -> None:
         for v, d in sorted(qor["variants"].items())
     ] + [
         "",
-        "  DRV viol. = report_constraint -all_violators entries (max_capacitance,",
-        "  max_transition, ... plus any setup/hold violators), <variant>_constraint.rpt.",
+        "  DRV viol. = design-rule violators in <variant>_constraint.rpt (report_constraint",
+        "  -all_violators: max_transition, max_capacitance, max_fanout; -1 = report missing).",
+        "  PASS needs 0 in every variant (2026-11-28; setup / hold are reported above).",
         "",
         "Per-variant reports:",
         f"  synthesis/primetime/reports/{target}/",
@@ -394,12 +412,16 @@ def main() -> None:
     for target in targets:
         print(f"=== PrimeTime STA — {target} ===")
         ok = run_sta(synth_dir, target)
-        results[f"pt_{target}"] = ok
         if ok:
             qor = parse_pt_qor(synth_dir / "primetime" / "reports" / target)
             write_pt_report(synth_dir, target, qor)
             wns_str = f"{qor['wns']:.3f}" if qor["wns"] is not None else "?"
             print(f"  WNS={wns_str} ns  TNS={qor['tns']:.3f} ns  {qor['met']}")
+            ok = drv_ok(qor)
+            if not ok:
+                print(f"  FAIL: design-rule violators "
+                      f"{ {v: d['drv'] for v, d in sorted(qor['variants'].items()) if d['drv']} }")
+        results[f"pt_{target}"] = ok
         print()
 
     # --- Summary ---

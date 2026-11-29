@@ -4,21 +4,21 @@ Target PDK    : SAED32 (32nm)
 Configuration : 2 masters, 4 slaves, round robin (bus_matrix_pkg defaults)
 Constraints   : 100 MHz clk; 3.0 ns input and output delay on every port
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-11-14
+Run date      : 2026-11-28
 ==============================================================================
 
 STATUS: PASS — synthesis completed.
 
 Variant                    Cells   FFs         Area  WNS (ns)  Timing
 ------------------------------------------------------------------------------
-bus_matrix_apb               704    18  1680.400148     +3.68  MET
-bus_matrix_ahb               985    96  2625.815846     +3.39  MET
-bus_matrix_axi4l            1781   316  4957.841214     +6.19  MET
-bus_matrix_wb                674    14  1605.681810     +3.70  MET
-bus_matrix_apb_vhdl          714    18  1693.107348     +3.68  MET
-bus_matrix_ahb_vhdl         1066    96  2682.744097     +3.39  MET
-bus_matrix_axi4l_vhdl       1792   316  4973.343999     +6.19  MET
-bus_matrix_wb_vhdl           675    14  1610.510547     +3.69  MET
+bus_matrix_apb               763    18  1781.041177     +3.68  MET
+bus_matrix_ahb              1056    96  2747.804972     +3.40  MET
+bus_matrix_axi4l            1881   316  5125.576262     +6.22  MET
+bus_matrix_wb                733    14  1707.593559     +3.70  MET
+bus_matrix_apb_vhdl          776    18  1798.322969     +3.68  MET
+bus_matrix_ahb_vhdl         1136    96  2803.462503     +3.39  MET
+bus_matrix_axi4l_vhdl       1892   316  5150.228231     +6.22  MET
+bus_matrix_wb_vhdl           737    14  1719.030039     +3.69  MET
 
 Area is in the library's units (um^2 for SAED32/14 and SKY130).
 WNS is the worst slack among the 10 paths in each <variant>_timing.rpt.

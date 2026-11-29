@@ -43,6 +43,9 @@ architecture sim of tb_claude_apb_mst_if is
   signal PRDATA : std_ulogic_vector(DATA_W - 1 downto 0);
   signal PSTRB  : std_ulogic_vector(STRB_W - 1 downto 0);
   signal PPROT  : std_ulogic_vector(2 downto 0);
+  -- slave adapter outputs; the DUT sees them during ACCESS (p_junk)
+  signal s_pready, s_pslverr, j_pready, j_pslverr : std_ulogic := '0';
+  signal s_prdata, j_prdata : std_ulogic_vector(DATA_W - 1 downto 0) := (others => '0');
 
   signal t_req, t_gnt, t_we, t_rvalid, t_err : std_ulogic;
   signal t_addr  : std_ulogic_vector(ADDR_W - 1 downto 0);
@@ -52,6 +55,8 @@ architecture sim of tb_claude_apb_mst_if is
 
   signal max_gnt, max_rsp, throttle, n_fail, tgt_errors : natural;
   signal done       : std_ulogic;
+  signal err_lo_bit : natural := 0;        -- memory-model error window (mst_if_stim)
+  signal bus_junk   : std_ulogic := '0';   -- randomize don't-care bus values (mst_if_stim)
   signal bus_errors : natural := 0;
   signal bus_xfers  : natural := 0;
 
@@ -66,6 +71,7 @@ begin
               mem_we => mem_we, mem_addr => mem_addr, mem_be => mem_be, mem_wdata => mem_wdata,
               mem_prot => mem_prot, mem_rvalid => mem_rvalid, mem_rdata => mem_rdata,
               mem_err => mem_err, max_gnt => max_gnt, max_rsp => max_rsp, throttle => throttle,
+              err_lo_bit => err_lo_bit, bus_junk => bus_junk,
               done => done, n_fail => n_fail);
 
   u_dut : entity work.claude_apb_mst_if
@@ -81,8 +87,8 @@ begin
   u_slv : entity work.claude_apb_mem_if
     generic map (DATA_W => DATA_W, ADDR_W => ADDR_W)
     port map (PCLK => clk, PRESETn => rst_n, PSEL => PSEL, PENABLE => PENABLE, PADDR => PADDR,
-              PWRITE => PWRITE, PWDATA => PWDATA, PSTRB => PSTRB, PRDATA => PRDATA,
-              PREADY => PREADY, PSLVERR => PSLVERR,
+              PWRITE => PWRITE, PWDATA => PWDATA, PSTRB => PSTRB, PRDATA => s_prdata,
+              PREADY => s_pready, PSLVERR => s_pslverr,
               mem_req_o => t_req, mem_gnt_i => t_gnt, mem_we_o => t_we, mem_addr_o => t_addr,
               mem_be_o => t_be, mem_wdata_o => t_wdata, mem_rvalid_i => t_rvalid,
               mem_rdata_i => t_rdata, mem_err_i => t_err);
@@ -92,7 +98,37 @@ begin
     port map (clk => clk, rst_n => rst_n, mem_req => t_req, mem_gnt => t_gnt, mem_we => t_we,
               mem_addr => t_addr, mem_be => t_be, mem_wdata => t_wdata, mem_rvalid => t_rvalid,
               mem_rdata => t_rdata, mem_err => t_err, max_gnt => max_gnt, max_rsp => max_rsp,
-              proto_errors => tgt_errors);
+              err_lo_bit => err_lo_bit, proto_errors => tgt_errors);
+
+  -- PREADY / PRDATA / PSLVERR are don't-care outside ACCESS (APB4): random there while
+  -- bus_junk is set (a slave may, e.g., tie PREADY high).
+  p_junk : process (clk) is
+    variable x : unsigned(31 downto 0) := to_unsigned(977, 32);
+    impure function rbit return std_ulogic is
+    begin
+      x := x xor shift_left(x, 13);
+      x := x xor shift_right(x, 17);
+      x := x xor shift_left(x, 5);
+      return x(0);
+    end function;
+    impure function rvec(n : positive) return std_ulogic_vector is
+      variable v : std_ulogic_vector(n - 1 downto 0);
+    begin
+      for i in 0 to n - 1 loop
+        v(i) := rbit;
+      end loop;
+      return v;
+    end function;
+  begin
+    if falling_edge(clk) then
+      j_pready  <= rbit;
+      j_pslverr <= rbit;
+      j_prdata  <= rvec(DATA_W);
+    end if;
+  end process p_junk;
+  PREADY  <= s_pready  when bus_junk = '0' or (PSEL = '1' and PENABLE = '1') else j_pready;
+  PSLVERR <= s_pslverr when bus_junk = '0' or (PSEL = '1' and PENABLE = '1') else j_pslverr;
+  PRDATA  <= s_prdata  when bus_junk = '0' or (PSEL = '1' and PENABLE = '1') else j_prdata;
 
   -- APB4 master-rule monitor and end-to-end check.
   p_mon : process (clk) is

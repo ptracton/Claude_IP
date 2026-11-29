@@ -1,0 +1,173 @@
+# coverage_waivers.txt — per-run code-coverage waivers for the claude_<proto>_mst_if adapters.
+#
+# Read by verify_mst_if.py --coverage (coverage_flow). Format, one per line:
+#   <run glob> <metric> <item glob>   # justification
+# run    <proto>/<pair>/<config dir> (fnmatch), e.g. wb/vhdl-*/*_max_retry0
+# metric line | cond | toggle | fsm | branch
+# item   as work/coverage/gaps.txt names it (lower case); only "*" is a wildcard
+#   line   "<previous source line> / <statement>"
+#   cond   "<expression> | <row>"      branch "<branch line> | <row>"
+#   toggle "<signal>[bits] <0->1|1->0>" fsm "<from>-><to>"
+# A waived item is removed from its metric's total for that run only. Every waiver
+# is an item the run cannot reach: constant for its parameters (VCS filters
+# constants out of SV with -cm_noconst, not out of VHDL), or impossible with a
+# slave that follows the protocol. Reachable items are covered by tests instead
+# (2026-11-28: test_addr_bits, the reset sweep, bus_junk don't-care values).
+# Reviewed list: README "Code coverage". Waivers that match nothing in a run set
+# are listed in work/coverage/unused_waivers.txt.
+
+# ---------------------------------------------------------------------------
+# Every VHDL adapter: constants VCS keeps in VHDL
+# ---------------------------------------------------------------------------
+*/vhdl-*/*  cond    ((addr_w >= 1) and (addr_w <= *)*   # generic range check (elaboration assert): constant
+*/vhdl-*/*  cond    ((data_w *                         # generic range check (elaboration assert): constant
+*/vhdl-*/*  cond    ((has_hwstrb <= 1) and (has_hnonsec <= 1)) | *   # generic range check: constant
+*/vhdl-*/*  branch  case state_q is | others *          # "when others" of a case that names every state of the enum
+*/vhdl-*/*  line    when others => / state_d <= st_idle;   # same
+
+# ---------------------------------------------------------------------------
+# APB
+# ---------------------------------------------------------------------------
+# (nothing beyond the VHDL constants: PREADY outside ACCESS is driven by bus_junk)
+
+# ---------------------------------------------------------------------------
+# AHB-Lite
+# ---------------------------------------------------------------------------
+ahb/*/*     toggle  htrans[0] *        # HTRANS is IDLE (00) or NONSEQ (10) only (spec: single transfers)
+ahb/*/*     toggle  htrans_d[0] *      # same, next-state value
+ahb/*/*     toggle  htrans_q[0] *      # same, VHDL register
+ahb/vhdl-*/* toggle hburst[2:0] *      # tied to SINGLE (000)
+ahb/vhdl-*/* toggle hmastlock *        # tied to 0
+ahb/vhdl-*/* toggle hprot[3:2] *       # tied to 00 (no cacheable / bufferable)
+ahb/vhdl-*/*_has_hnonsec0  toggle  hnonsec *   # HAS_HNONSEC = 0: tied to 0
+ahb/*/w32_* toggle  hsize[2] *         # DATA_W = 32: HSIZE <= 2 (010)
+ahb/*/w16_* toggle  hsize[2:1] *       # DATA_W = 16: HSIZE <= 1
+ahb/*/w8_*  toggle  hsize[2:0] *       # DATA_W = 8: HSIZE = 0
+# Sparse write at full width (HAS_HWSTRB = 1, a non-aligned write pattern): with
+# HAS_HWSTRB = 0 such a write gets mem_err and no bus access; with 1 or 2 byte
+# lanes every pattern is aligned.
+ahb/*/*_has_hwstrb0_*  line    end else begin / haddr <= mem_addr_i & ~offmask;   # sparse path: HAS_HWSTRB = 0
+ahb/*/*_has_hwstrb0_*  line    haddr <= mem_addr_i & ~offmask; / hsize <= fullsz;   # same
+ahb/*/*_has_hwstrb0_*  branch  if (!hresetn) begin | 0 1 0 - -   # same (p_payload, not aligned)
+ahb/*/*_has_hwstrb0_*  line    else / haddr <= std_ulogic_vector(unsigned(mem_addr_i) and not off_mask);   # same, VHDL
+ahb/*/*_has_hwstrb0_*  line    haddr <= std_ulogic_vector(unsigned(mem_addr_i) and not off_mask); / hsize <= full_sz;   # same, VHDL
+ahb/*/*_has_hwstrb0_*  branch  if rising_edge(hclk) then | 1 0 1 - 0 - -   # same, VHDL p_payload
+ahb/*/w8_*  line    end else begin / haddr <= mem_addr_i & ~offmask;   # sparse path: one lane, every pattern aligned
+ahb/*/w8_*  line    haddr <= mem_addr_i & ~offmask; / hsize <= fullsz;   # same
+ahb/*/w8_*  branch  if (!hresetn) begin | 0 1 0 - -   # same
+ahb/*/w8_*  line    else / haddr <= std_ulogic_vector(unsigned(mem_addr_i) and not off_mask);   # same, VHDL
+ahb/*/w8_*  line    haddr <= std_ulogic_vector(unsigned(mem_addr_i) and not off_mask); / hsize <= full_sz;   # same, VHDL
+ahb/*/w8_*  branch  if rising_edge(hclk) then | 1 0 1 - 0 - -   # same, VHDL
+ahb/*/w16_* line    end else begin / haddr <= mem_addr_i & ~offmask;   # sparse path: two lanes, every pattern (01 10 11) aligned
+ahb/*/w16_* line    haddr <= mem_addr_i & ~offmask; / hsize <= fullsz;   # same
+ahb/*/w16_* branch  if (!hresetn) begin | 0 1 0 - -   # same
+ahb/*/w16_* line    else / haddr <= std_ulogic_vector(unsigned(mem_addr_i) and not off_mask);   # same, VHDL
+ahb/*/w16_* line    haddr <= std_ulogic_vector(unsigned(mem_addr_i) and not off_mask); / hsize <= full_sz;   # same, VHDL
+ahb/*/w16_* branch  if rising_edge(hclk) then | 1 0 1 - 0 - -   # same, VHDL
+# Illegal write pattern answered with mem_err (HAS_HWSTRB = 0, non-aligned): never
+# with HAS_HWSTRB = 1, never with 1 or 2 byte lanes.
+ahb/*/w8_*  cond    (accept & illegal) | 1 1   # illegal is constant 0 (no illegal pattern)
+ahb/*/w8_*  cond    (accept && illegal) | 1 1   # illegal is constant 0 (no illegal pattern)
+ahb/*/w8_*  cond    (accept && ((!illegal))) | 1 0   # illegal is constant 0 (no illegal pattern)
+ahb/*/w8_*  cond    (done | (accept & illegal)) | 0 1   # illegal is constant 0 (no illegal pattern)
+ahb/*/w16_*  cond    (accept & illegal) | 1 1   # illegal is constant 0 (no illegal pattern)
+ahb/*/w16_*  cond    (accept && illegal) | 1 1   # illegal is constant 0 (no illegal pattern)
+ahb/*/w16_*  cond    (accept && ((!illegal))) | 1 0   # illegal is constant 0 (no illegal pattern)
+ahb/*/w16_*  cond    (done | (accept & illegal)) | 0 1   # illegal is constant 0 (no illegal pattern)
+ahb/*/w8_*  line    end else if (accept && illegal) begin / mem_rdata_o <= '0;   # same
+ahb/*/w16_* line    end else if (accept && illegal) begin / mem_rdata_o <= '0;   # same
+ahb/*/w8_*  line    mem_rdata_o <= '0; / mem_err_o <= 1'b1;      # same
+ahb/*/w16_* line    mem_rdata_o <= '0; / mem_err_o <= 1'b1;      # same
+ahb/*/w8_*  branch  if (!hresetn) begin | 0 0 1                  # same (p_rsp illegal answer)
+ahb/*/w16_* branch  if (!hresetn) begin | 0 0 1                  # same
+ahb/vhdl-*/*_has_hwstrb1_*  cond   ((accept = '1') and illegal) | 1 1          # HAS_HWSTRB = 1: illegal is constant false
+ahb/vhdl-*/*_has_hwstrb1_*  cond   ((accept = '1') and ( not illegal )) | 1 0  # same
+ahb/vhdl-*/w8_*   cond   ((accept = '1') and illegal) | 1 1          # one lane: no illegal pattern
+ahb/vhdl-*/w8_*   cond   ((accept = '1') and ( not illegal )) | 1 0  # same
+ahb/vhdl-*/w16_*  cond   ((accept = '1') and illegal) | 1 1          # two lanes: no illegal pattern
+ahb/vhdl-*/w16_*  cond   ((accept = '1') and ( not illegal )) | 1 0  # same
+ahb/vhdl-*/*_has_hwstrb1_*  cond   ((has_hwstrb = 0) and (mem_we_i = '1') and ( not aligned )) | 1 *   # same
+ahb/vhdl-*/*_has_hwstrb0_*  cond   ((has_hwstrb = 0) and (mem_we_i = '1') and ( not aligned )) | 0 *   # HAS_HWSTRB = 0: first term constant true
+ahb/vhdl-*/*_has_hwstrb1_*  line   elsif accept = '1' and illegal then / mem_rvalid_o <= '1';   # illegal answer: HAS_HWSTRB = 1
+ahb/vhdl-*/*_has_hwstrb1_*  line   mem_rvalid_o <= '1'; / mem_rdata_o <= (others => '0');   # same
+ahb/vhdl-*/*_has_hwstrb1_*  line   mem_rdata_o <= (others => '0'); / mem_err_o <= '1';   # same
+ahb/vhdl-*/*_has_hwstrb1_*  branch if rising_edge(hclk) then | 1 0 0 1   # same (p_rsp)
+ahb/vhdl-*/w8_*   line   elsif accept = '1' and illegal then / mem_rvalid_o <= '1';   # illegal answer: one lane
+ahb/vhdl-*/w8_*   line   mem_rvalid_o <= '1'; / mem_rdata_o <= (others => '0');   # same
+ahb/vhdl-*/w8_*   line   mem_rdata_o <= (others => '0'); / mem_err_o <= '1';   # same
+ahb/vhdl-*/w8_*   branch if rising_edge(hclk) then | 1 0 0 1   # same
+ahb/vhdl-*/w16_*  line   elsif accept = '1' and illegal then / mem_rvalid_o <= '1';   # illegal answer: two lanes
+ahb/vhdl-*/w16_*  line   mem_rvalid_o <= '1'; / mem_rdata_o <= (others => '0');   # same
+ahb/vhdl-*/w16_*  line   mem_rdata_o <= (others => '0'); / mem_err_o <= '1';   # same
+ahb/vhdl-*/w16_*  branch if rising_edge(hclk) then | 1 0 0 1   # same
+# VHDL p_payload: the HAS_HNONSEC / HAS_HWSTRB generate-style ifs take one side only
+ahb/vhdl-*/*_has_hnonsec0  branch  if rising_edge(hclk) then | 1 0 1 1 - - -   # HAS_HNONSEC = 0: "if HAS_HNONSEC = 1" never taken
+ahb/vhdl-*/*_has_hnonsec1  branch  if rising_edge(hclk) then | 1 0 1 0 - - -   # HAS_HNONSEC = 1: its else never taken
+ahb/vhdl-*/*_has_hwstrb0_* branch  if rising_edge(hclk) then | 1 0 1 - - 0 *   # HAS_HWSTRB = 0: the HWSTRB-from-mem_be branches never taken
+ahb/vhdl-*/*_has_hwstrb1_* branch  if rising_edge(hclk) then | 1 0 1 - - 1 -   # HAS_HWSTRB = 1: "if HAS_HWSTRB = 0" never taken
+# Byte-enable shape functions (be_aligned / be_size): an accepted request has
+# mem_be /= 0 (rule 9); with 1 or 2 lanes every nonzero pattern is a naturally
+# aligned power-of-two block, so the "not aligned" paths cannot be taken.
+ahb/vhdl-*/*  branch  if n = 0 then | 1                  # be_size of an accepted request: mem_be /= 0 (rule 9)
+ahb/vhdl-*/*  line    if n = 0 then / return "000";       # same
+ahb/vhdl-*/*  line    end loop; / return 16;              # clog2 fall-through: the loop returns for every n <= 2**16 (constant use)
+ahb/*/w8_*    line    be_size = 3'b000; / for (int i = 1; i < 8; i++) if (n == (1 << i)) be_size = 3'(i);   # one lane: n = 1, the loop never matches
+ahb/vhdl-*/w8_* branch if be(b) = '1' then | 0           # one lane: an accepted mem_be is 1
+ahb/*/w8_*    line    end else if (lo != strbw) begin / gap = 1'b1;   # one lane: no gap possible
+ahb/vhdl-*/w8_* line  elsif lo /= be'length then / gap := true;      # same
+ahb/*/w8_*    line    if (lo == strbw) lo = b; / if (gap) ok = 1'b0;  # a gap needs a set lane after a clear one after a set one: 3+ lanes
+ahb/*/w16_*   line    if (lo == strbw) lo = b; / if (gap) ok = 1'b0;  # same
+ahb/vhdl-*/w8_*  line if gap then / ok := false;          # same
+ahb/vhdl-*/w16_* line if gap then / ok := false;          # same
+ahb/*/w8_*    cond    ((lo % n) != 0) | 1                 # one lane: n = 1
+ahb/*/w16_*   cond    ((lo % n) != 0) | 1                 # two lanes: 10 has n = 1, 11 has lo = 0
+ahb/*/w8_*    cond    ((n & (n - 1)) != 0) | 1            # n = 3 needs 3+ lanes
+ahb/*/w16_*   cond    ((n & (n - 1)) != 0) | 1            # same
+ahb/*/*       cond    ((n == 0) || ((n & (n - 1)) != 0) || ((lo % n) != 0)) | 1 0 0   # n = 0 (mem_be = 0) makes lo % n X, so this row is never observed; an accepted mem_be is nonzero (rule 9)
+ahb/*/w8_*    cond    ((n == 0) || ((n & (n - 1)) != 0) || ((lo % n) != 0)) | 0 *   # same two terms
+ahb/*/w16_*   cond    ((n == 0) || ((n & (n - 1)) != 0) || ((lo % n) != 0)) | 0 *   # same
+ahb/vhdl-*/w8_*  cond (ok and is_pow2(n) and ((lo mod n) = 0)) | *   # same, VHDL
+ahb/vhdl-*/w16_* cond (ok and is_pow2(n) and ((lo mod n) = 0)) | *   # same, VHDL
+ahb/vhdl-*/w8_*  branch if be(be'low + b) = '1' then | *  # be_aligned loop: one lane
+ahb/vhdl-*/w16_* branch if be(be'low + b) = '1' then | *  # be_aligned loop: two lanes, no gap
+
+# ---------------------------------------------------------------------------
+# AXI4-Lite
+# ---------------------------------------------------------------------------
+axi4l/*/*   cond    ((state_q == st_read) & rvalid & rready) | 0 1 1    # RREADY is high only in ST_READ (RVALID needs the AR handshake first)
+axi4l/*/*   cond    ((state_q == st_read) & rvalid & rready) | 1 1 0    # RREADY is high through ST_READ until the R handshake (formal a_rready)
+axi4l/*/*   cond    ((state_q == st_write) & bvalid & bready) | 0 1 1   # same for B
+axi4l/*/*   cond    ((state_q == st_write) & bvalid & bready) | 1 1 0   # same for B (formal a_bready)
+axi4l/vhdl-*/*  cond  (rvalid and rready_q) | 1 0     # same, VHDL
+axi4l/vhdl-*/*  cond  (bvalid and bready_q) | 1 0     # same, VHDL
+
+# ---------------------------------------------------------------------------
+# Wishbone B4
+# ---------------------------------------------------------------------------
+wb/*/*      cond    ((state_q == st_cycle) & (ack_i | err_i)) | 0 1   # B4: a slave terminates only a cycle in progress (STB_I)
+wb/*/*      cond    ((state_q == st_cycle) & ( ~ (ack_i | err_i) ) & rty_i) | 0 1 1   # same for RTY
+wb/*/*      cond    ((state_q == st_cycle) & ( ~ (ack_i | err_i) ) & rty_i) | 1 0 1   # B4: at most one of ACK / ERR / RTY
+wb/vhdl-*/* cond    (rty_i and ( not (ack_i or err_i) )) | 1 0                       # same
+# MAX_RETRY = 0: an RTY ends the request (mem_err), there is no retry path
+wb/*/*_max_retry0  line    end else if (retry) begin / state_d = st_gap;   # MAX_RETRY = 0: no retry
+wb/*/*_max_retry0  line    state_d = st_gap; / cyc_d = 1'b0;      # same
+wb/*/*_max_retry0  line    cyc_d = 1'b0; / rty_d = rty_q + cntone;   # same
+wb/*/*_max_retry0  line    st_gap: begin / state_d = st_cycle;    # same: ST_GAP never entered
+wb/*/*_max_retry0  line    state_d = st_cycle; / cyc_d = 1'b1;    # same
+wb/*/*_max_retry0  line    elsif retry = '1' then / state_d <= st_gap;   # same, VHDL
+wb/*/*_max_retry0  line    state_d <= st_gap; / cyc_d <= '0';     # same
+wb/*/*_max_retry0  line    cyc_d <= '0'; / rty_d <= rty_q + 1;    # same
+wb/*/*_max_retry0  line    when st_gap => / state_d <= st_cycle;  # same
+wb/*/*_max_retry0  line    state_d <= st_cycle; / cyc_d <= '1';   # same
+wb/*/*_max_retry0  fsm     st_cycle->st_gap                       # same
+wb/*/*_max_retry0  fsm     st_gap->*                              # same
+wb/*/*_max_retry0  branch  case*state_q* | st_cycle - 0 1         # same (the retry branch)
+wb/*/*_max_retry0  branch  case*state_q* | st_gap - - -           # same
+wb/*/*_max_retry0  branch  give_up <= retry when rty_q = max_retry else '0'; | 0   # rty_q is always 0 = MAX_RETRY
+wb/*/*_max_retry0  cond    (retry & (rty_q == cntmax)) | 1 0      # same
+wb/*/*_max_retry0  cond    ((retry = '1') and (rty_q = max_retry)) | 1 0   # same
+wb/*/*_max_retry0  cond    (rty_q = max_retry) | 0                # same
+wb/*/*_max_retry0  toggle  rty_q *                                # counter constant 0
+wb/*/*_max_retry0  toggle  rty_d *                                # same
+wb/*/*_max_retry0  toggle  state_q[1] *                           # ST_GAP (10) never entered
+wb/*/*_max_retry0  toggle  state_d[1] *                           # same

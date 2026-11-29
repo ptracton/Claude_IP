@@ -947,6 +947,16 @@ def run_vcs_postsyn(proto: str, pdk: str, ip_path: str, work_dir: str) -> bool:
         _write_result(results, "FAIL", msg)
         return False
 
+    # Standard-cell models with vendor bugs fixed (2026-11-28): SAED90's
+    # DFFSSRX* / SDFFSSRX* models give reset priority where the liberty (and so
+    # DC's mapping) gives set priority; a netlist using them simulates wrongly
+    # even at zero delay (bus_matrix_apb on SAED90 hung in "M1 read S2 after
+    # reset"). IP/common/verification/tools/pdk_cell_models.py writes corrected
+    # copies (as sim_sram.py and verify_mst_if.py use); other PDKs as shipped.
+    sys.path.insert(0, os.path.join(_IP_COMMON_PATH, "verification", "tools"))
+    import pdk_cell_models  # noqa: E402
+    cell_libs = pdk_cell_models.cell_files(pdk, work_dir) or list(cfg["cell_libs"])
+
     # Copies of models whose `default_nettype none VCS cannot compile.
     fixed_libs = []
     for src in fix_libs:
@@ -964,7 +974,7 @@ def run_vcs_postsyn(proto: str, pdk: str, ip_path: str, work_dir: str) -> bool:
 
     src_files = (
         [os.path.join(rtl, "bus_matrix_pkg.sv")]  # package used by testbench
-        + cfg["cell_libs"]                          # standard-cell models
+        + cell_libs                                 # standard-cell models (fixed copies)
         + fixed_libs                                # patched copies (sky130 UDPs)
         + [netlist]                                 # DC gate-level netlist
         + sv_tb_files(proto, ip_path)               # SV testbench (always SV)

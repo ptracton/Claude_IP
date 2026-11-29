@@ -100,6 +100,8 @@ architecture sim of tb_claude_ahb_mst_if is
 
   signal max_gnt, max_rsp, throttle, n_fail, tgt_errors : natural;
   signal done       : std_ulogic;
+  signal err_lo_bit : natural := 0;        -- memory-model error window (mst_if_stim)
+  signal bus_junk   : std_ulogic := '0';   -- randomize don't-care bus values (mst_if_stim)
   signal bus_errors : natural := 0;
   signal bus_xfers  : natural := 0;
   signal dp_active  : std_ulogic := '0';   -- a data phase is in progress (monitor)
@@ -116,6 +118,7 @@ begin
               mem_we => mem_we, mem_addr => mem_addr, mem_be => mem_be, mem_wdata => mem_wdata,
               mem_prot => mem_prot, mem_rvalid => mem_rvalid, mem_rdata => mem_rdata,
               mem_err => mem_err, max_gnt => max_gnt, max_rsp => max_rsp, throttle => throttle,
+              err_lo_bit => err_lo_bit, bus_junk => bus_junk,
               done => done, n_fail => n_fail);
 
   u_dut : entity work.claude_ahb_mst_if
@@ -144,7 +147,7 @@ begin
     port map (clk => clk, rst_n => rst_n, mem_req => t_req, mem_gnt => t_gnt, mem_we => t_we,
               mem_addr => t_addr, mem_be => t_be, mem_wdata => t_wdata, mem_rvalid => t_rvalid,
               mem_rdata => t_rdata, mem_err => t_err, max_gnt => max_gnt, max_rsp => max_rsp,
-              proto_errors => tgt_errors);
+              err_lo_bit => err_lo_bit, proto_errors => tgt_errors);
 
   -- HREADY throttle: low at random outside the DUT's own data phase.
   p_throttle : process (clk) is

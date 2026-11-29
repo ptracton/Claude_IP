@@ -133,6 +133,16 @@ Key requirements:
     (TestMAX) and pattern simulation run on the SoC (`.agents/IP_PLAN.md` §3.9).
   - If DFT Compiler is not licensed, log `DFT DRC: SKIPPED (no license)`; the SpyGlass DFT
     goal (lint step) then has to pass.
+  - Design-rule violators in STA are counted by the shared
+    `IP/common/synthesis/designcompiler/drv_check.py` (max_transition / max_capacitance /
+    max_fanout sections only; optional pin-exclusion regex, e.g. the sram's vendor macro
+    pins); mst_if, sram and bus_matrix fail a target with any (2026-11-28).
+  - First working implementation (2026-11-28, csun.edu, DFT Compiler licensed):
+    `IP/common/synthesis/mst_if/designcompiler/synth.tcl` (shared bus cells with no test
+    ports: only the clock as `ScanClock`, the synchronous reset is data) and
+    `judge_dft_drc()` in `verify_mst_if.py` (parses `Total violations: N` and `N out of M
+    sequential cells have violations`). An IP with the test ports adds the `Constant` /
+    `ScanEnable` signals above.
 
 - **IP boundary budgets (new IP, user 2026-11-27):** `set_input_delay` and `set_output_delay`
   of 40 % of the clock period on every port of each clock (both the DC and the PrimeTime SDC),

@@ -2,10 +2,10 @@
 PrimeTime STA Report — bus_matrix IP
 Target        : SAED32 (32nm) — SS 0.95V 125°C (worst-case) — single corner shipped by this EDK
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-11-14
+Run date      : 2026-11-28
 ========================================================================
 
-STATUS: PASS — STA completed successfully for all 8 variants (4 SV + 4 VHDL).
+STATUS: PASS — STA completed for all 8 variants (4 SV + 4 VHDL), no design-rule violators.
         Timing is MET at this target — see Timing Summary below.
 
 ------------------------------------------------------------------------
@@ -16,17 +16,18 @@ Timing Summary (across all variants, 100 MHz / 10 ns target)
   Timing         : MET
 
   Variant                   Setup WNS   Hold WNS  DRV viol.
-  bus_matrix_ahb                3.390      0.220         20
-  bus_matrix_ahb_vhdl           3.390      0.250         18
-  bus_matrix_apb                3.680      0.290         20
-  bus_matrix_apb_vhdl           3.680      0.220         13
-  bus_matrix_axi4l              6.190      0.240         32
-  bus_matrix_axi4l_vhdl         6.190      0.220         29
-  bus_matrix_wb                 3.700      0.280         17
-  bus_matrix_wb_vhdl            3.690      0.220         17
+  bus_matrix_ahb                3.400      0.220          0
+  bus_matrix_ahb_vhdl           3.390      0.250          0
+  bus_matrix_apb                3.680      0.290          0
+  bus_matrix_apb_vhdl           3.680      0.220          0
+  bus_matrix_axi4l              6.220      0.240          0
+  bus_matrix_axi4l_vhdl         6.220      0.220          0
+  bus_matrix_wb                 3.700      0.250          0
+  bus_matrix_wb_vhdl            3.690      0.220          0
 
-  DRV viol. = report_constraint -all_violators entries (max_capacitance,
-  max_transition, ... plus any setup/hold violators), <variant>_constraint.rpt.
+  DRV viol. = design-rule violators in <variant>_constraint.rpt (report_constraint
+  -all_violators: max_transition, max_capacitance, max_fanout; -1 = report missing).
+  PASS needs 0 in every variant (2026-11-28; setup / hold are reported above).
 
 Per-variant reports:
   synthesis/primetime/reports/saed32/

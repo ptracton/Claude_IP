@@ -16,7 +16,13 @@ DC's <variant>_timing.rpt, because synth.tcl picks it after writing the .sdc).
 Setup and hold are both reported; with ideal clocks (no clock tree yet) hold
 mostly checks clock-to-output against the macros' hold requirements.
 
-PASS for a target: every netlist analysed, setup and hold met. SAED90 is an
+PASS for a target: every netlist analysed, setup and hold met, and no design-rule
+violator (max_transition / max_capacitance / max_fanout in the netlist's
+report_constraint -all_violators, IP/common/synthesis/designcompiler/drv_check.py;
+added 2026-11-28) outside the SRAM macro pins. The vendor limits on the macro pins
+(SAED32 read data max_capacitance 0.025 fF, SKY130 OpenRAM / SAED14 max_transition on
+address / control) are left to physical design (synthesis/known_issues.md); they are
+counted separately ("macro DRV"). SAED90 is an
 accepted setup failure at 100 MHz (user decision 2026-11-25,
 synthesis/known_issues.md); its report says FAIL with a pointer.
 
@@ -54,6 +60,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_vendor_synth as rvs  # noqa: E402  (PDK paths, variants, DC report parsing)
 
 build_sky130_libs = rvs.build_sky130_libs
+from drv_check import drv_by_section  # noqa: E402  (on the path via run_vendor_synth)
+
+# Pins of the vendor SRAM macro leaf instances (u_prim, u_prim_<r>_<c>):
+# their design-rule limits are left to physical design (known_issues.md).
+MACRO_PIN_RE = r"u_prim[^/]*/[^/]+$"
 build_saed32_sram_libs = rvs.build_saed32_sram_libs
 
 PT_BIN = "pt_shell"
@@ -205,12 +216,27 @@ def parse_results(synth_dir: Path, target: str) -> dict:
     return res
 
 
+def netlist_drv(synth_dir: Path, target: str, variant: str) -> Optional[tuple]:
+    """(logic violators, macro-pin violators) of one netlist as {section: n}, or None
+    if its report is missing."""
+    rpt = synth_dir / "primetime" / "reports" / target / f"{variant}_constraint.rpt"
+    if not rpt.exists():
+        return None
+    text = rpt.read_text()
+    every = drv_by_section(text)
+    logic = drv_by_section(text, MACRO_PIN_RE)
+    return dict(logic), dict(every - logic)
+
+
 def write_report(synth_dir: Path, target: str) -> bool:
     res = parse_results(synth_dir, target)
+    for v, r in res.items():
+        r["drv"] = netlist_drv(synth_dir, target, v)
     pdk = netlist_pdk(target)
     dc_rpt = synth_dir / "designcompiler" / "reports" / pdk
     rows = all_variants()
-    ok = lambda r: r is not None and r["snvp"] == 0 and r["hnvp"] == 0  # noqa: E731
+    ok = lambda r: (r is not None and r["snvp"] == 0 and r["hnvp"] == 0  # noqa: E731
+                    and r["drv"] is not None and not r["drv"][0])
     n_ok = sum(ok(res.get(v)) for _, v in rows)
     all_ok = n_ok == len(rows)
     if is_sky130(target):
@@ -230,7 +256,8 @@ def write_report(synth_dir: Path, target: str) -> bool:
         f"Run date      : {datetime.now():%Y-%m-%d}",
         "=" * 104,
         "",
-        f"STATUS: {'PASS' if all_ok else 'FAIL'} — {n_ok}/{len(rows)} netlists meet setup and hold.",
+        f"STATUS: {'PASS' if all_ok else 'FAIL'} — {n_ok}/{len(rows)} netlists meet setup and hold "
+        f"with no design-rule violators.",
     ]
     if not all_ok and target in STA_KNOWN_FAILURES:
         lines.append(f"        Accepted known failure: {STA_KNOWN_FAILURES[target]}")
@@ -238,7 +265,7 @@ def write_report(synth_dir: Path, target: str) -> bool:
         lines.append("        Approximate: macro timing is TT at this corner (synthesis/known_issues.md).")
     lines.append("")
     hdr = (f"  {'Netlist':<22} {'WLM':>8} {'DC WNS':>8} {'Setup WNS':>10} {'TNS':>10} {'NVP':>5} "
-           f"{'Hold WNS':>9} {'TNS':>9} {'NVP':>5}  Result")
+           f"{'Hold WNS':>9} {'TNS':>9} {'NVP':>5} {'DRV':>5} {'mDRV':>5}  Result")
     for c in rvs.CFGS:
         lines += [f"Configuration {c}: {rvs.CFG_TEXT[c]}", hdr, "  " + "-" * 100]
         for cc, v in rows:
@@ -250,13 +277,18 @@ def write_report(synth_dir: Path, target: str) -> bool:
             if r is None:
                 lines.append(f"  {v:<22} {wlm:>8} {dcw:>8} {'—':>10} {'':>10} {'':>5} {'':>9} {'':>9} {'':>5}  MISSING")
                 continue
+            drv = "?" if r["drv"] is None else str(sum(r["drv"][0].values()))
+            mdrv = "?" if r["drv"] is None else str(sum(r["drv"][1].values()))
             lines.append(f"  {v:<22} {wlm:>8} {dcw:>8} {r['swns']:>+10.3f} {r['stns']:>10.3f} {r['snvp']:>5} "
-                         f"{r['hwns']:>+9.3f} {r['htns']:>9.3f} {r['hnvp']:>5}  "
+                         f"{r['hwns']:>+9.3f} {r['htns']:>9.3f} {r['hnvp']:>5} {drv:>5} {mdrv:>5}  "
                          f"{'MET' if ok(r) else 'VIOLATED'}")
         lines.append("")
     lines += [
         "WNS / TNS in ns; NVP = violating endpoints. DC WNS = Design Compiler's worst slack for the",
-        "same netlist (synthesis corner only), for correlation.",
+        "same netlist (synthesis corner only), for correlation. DRV = design-rule violators",
+        "(max_transition / max_capacitance / max_fanout) in <netlist>_constraint.rpt outside",
+        "the SRAM macro pins; must be 0. mDRV = the same on the macro pins (vendor limits, left",
+        "to physical design, synthesis/known_issues.md); reported, not gated.",
         "",
         f"Per-netlist reports : synthesis/primetime/reports/{target}/",
         f"Full log            : synthesis/primetime/pt_{target}_run.log",

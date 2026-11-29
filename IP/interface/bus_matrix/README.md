@@ -472,10 +472,10 @@ All 4 SV + 4 VHDL variants are synthesized per PDK.
 
 | PDK | APB cells | AHB cells | AXI4-Lite cells | WB cells | Flip-flops (APB/AHB/AXI/WB) | Worst WNS | Result |
 |-----|-----------|-----------|-----------------|----------|-----------------------------|-----------|--------|
-| SAED90 (90nm)  | 1024 | 1371 | 1962 | 965 | 18 / 96 / 316 / 14 | -0.56 ns | VIOLATED (accepted) |
-| SAED32 (32nm)  | 704  | 985  | 1781 | 674 | 18 / 96 / 316 / 14 | +3.39 ns | MET |
-| SAED14 (14nm)  | 937  | 1208 | 1724 | 898 | 18 / 96 / 316 / 14 | +0.95 ns | MET |
-| SKY130 (130nm) | 849  | 1120 | 1668 | 819 | 18 / 96 / 316 / 14 | +1.95 ns | MET |
+| SAED90 (90nm)  | 1017 | 1348 | 1964 | 990 | 18 / 96 / 316 / 14 | -0.81 ns | VIOLATED (accepted, 2026-11-28) |
+| SAED32 (32nm)  | 763  | 1056 | 1881 | 733 | 18 / 96 / 316 / 14 | +3.39 ns | MET |
+| SAED14 (14nm)  | 937  | 1207 | 1710 | 898 | 18 / 96 / 316 / 14 | +1.38 ns | MET |
+| SKY130 (130nm) | 849  | 1120 | 1666 | 819 | 18 / 96 / 316 / 14 | +1.95 ns | MET |
 
 The cell counts are for the SV variants; the VHDL twins are within about 17 %.
 Results generated 2026-10-10; the AHB variants were re-synthesized on 2026-11-07
@@ -483,10 +483,17 @@ after the HSIZE change (8 more flops for the registered HSIZE / lane mask), and
 all variants re-synthesized on 2026-11-14 after the 2026-11-13 RTL edits and the
 `bus_matrix_ahb_ini` HADDR lint fix. On SAED90 AHB SV is now -0.36 ns and AHB
 VHDL -0.20 ns (both inside the accepted -0.56 ns); AHB VHDL grew to about the
-SV size after the VHDL `lane_mask`/`be_size` rewrite. Other variants are unchanged. Tool: Design Compiler Y-2026.03-SP1. Per-variant
+SV size after the VHDL `lane_mask`/`be_size` rewrite. Other variants are unchanged.
+**2026-11-28 (user-approved SAED32 design-rule fix):** every PDK re-synthesized with
+`set_ideal_network -no_propagate` on clock and reset, and SAED32 with a DC-only
+`set_max_capacitance 5.0` (after `write_sdc`); SAED32 cells +6–8 %, its PrimeTime
+max_capacitance violators 174 -> 0. SAED90 moved from -0.56 to -0.81 ns (AHB SV; TNS
+-218 -> -314 ns): the reset-derived nets are no longer ideal, so they carry real load.
+Gate-level simulation still passes; -0.81 ns accepted (user decision 2026-11-28,
+`synthesis/known_issues.md`). Tool: Design Compiler Y-2026.03-SP1. Per-variant
 area and timing are in `synthesis/designcompiler/report_<pdk>.txt`.
 
-**SAED90 misses 100 MHz by up to 0.56 ns, and this is accepted.** The
+**SAED90 misses 100 MHz by up to 0.81 ns (0.56 ns before 2026-11-28), and this is accepted.** The
 failing paths are the arbiter grant → 69-bit routing mux → output port. Under
 SAED90's wire-load models every buffer level of that fan-out costs 2.5–3 ns
 of wire delay. Synthesis tuning plus an RTL change (`slv_req` driven by the
@@ -506,15 +513,19 @@ variants per target.
 
 | Target | Corner | Worst setup WNS | Worst hold WNS | Setup TNS | DRV violators | Result |
 |--------|--------|-----------------|----------------|-----------|---------------|--------|
-| SAED90 (90nm) | `saed90nm_max` | -0.560 ns | +0.910 ns | -218.02 ns | 0 | VIOLATED (accepted) |
-| SAED32 (32nm) | SS 0.95 V 125 °C | +3.390 ns | +0.220 ns | 0 | 174 max_capacitance | MET (DRV accepted) |
-| SAED14 (14nm) | SS 0.72 V 125 °C | +0.950 ns | +0.130 ns | 0 | 280 min_capacitance | MET (DRV accepted) |
+| SAED90 (90nm) | `saed90nm_max` | -0.810 ns | +0.930 ns | -313.70 ns | 0 | VIOLATED (accepted) |
+| SAED32 (32nm) | SS 0.95 V 125 °C | +3.390 ns | +0.220 ns | 0 | 0 | MET |
+| SAED14 (14nm) | SS 0.72 V 125 °C | +1.380 ns | +0.130 ns | 0 | 0 (min_capacitance not a design rule) | MET |
 | SKY130 `ss_100C_1v60` | 1.60 V, 100 °C | +1.950 ns | +0.850 ns | 0 | 0 | MET |
 | SKY130 `tt_025C_1v80` | 1.80 V, 25 °C  | +2.930 ns | +0.440 ns | 0 | 0 | MET |
 | SKY130 `ff_n40C_1v95` | 1.95 V, -40 °C | +3.330 ns | +0.290 ns | 0 | 0 | MET |
 
 Results generated 2026-10-10; all targets re-run 2026-11-07 after the AHB
-HSIZE change and again 2026-11-14 (AHB SV/VHDL and SAED90 TNS moved). Tool: PrimeTime Y-2026.03-SP1.
+HSIZE change and again 2026-11-14 (AHB SV/VHDL and SAED90 TNS moved), and on
+2026-11-28 after the SAED32 design-rule fix. Since 2026-11-28 a target PASSes only with no
+design-rule violator (max_transition / max_capacitance / max_fanout, counted by
+`IP/common/synthesis/designcompiler/drv_check.py`); before, PASS only meant PrimeTime ran.
+Tool: PrimeTime Y-2026.03-SP1.
 - SAED14's 280 min_capacitance violators (new 2026-11-07, `bus_matrix_ahb_vhdl`
   only) are core cells that drive the slave-side output ports directly
   (`S_HADDR`, `S_HWDATA`, `S_HWSTRB`, `S_HWRITE`): the STA puts no load on
@@ -522,8 +533,9 @@ HSIZE change and again 2026-11-14 (AHB SV/VHDL and SAED90 TNS moved). Tool: Prim
   library's minimum (slack 0.00 at two decimals). A pre-layout constraint
   artifact, accepted (2026-11-15) like the SAED32 one below.
 - SAED32's max-capacitance violators (19.7 fF against a 16 fF limit, on the
-  grant/select nets) are accepted (2026-11-15). Timing and gate-level
-  simulation are unaffected; see `synthesis/known_issues.md`.
+  grant/select nets; accepted 2026-11-15) are fixed (2026-11-28, user request): SAED32
+  input pins have a capacitance range, DC sized with the nominal value and PrimeTime
+  checks the top of the range; see `synthesis/known_issues.md`.
 - The per-target reports (`synthesis/primetime/report_sta_<target>.txt`) list
   setup WNS, hold WNS and violator counts for each variant.
 
@@ -544,7 +556,12 @@ Verilog whichever RTL language was synthesized.
 | SAED14 (14nm)  | PASS | PASS | PASS | PASS |
 | SKY130 (130nm) | PASS | PASS | PASS | PASS |
 
-Results generated 2026-10-10; AHB re-run on all four PDKs 2026-11-07 (PASS).
+Results generated 2026-10-10; AHB re-run on all four PDKs 2026-11-07 (PASS); all re-run
+2026-11-28 on the re-synthesized netlists (20/20 PASS).
+- SAED90 cell models: since 2026-11-28 the shared corrected copies
+  (`IP/common/verification/tools/pdk_cell_models.py`). The vendor `saed90nm.v` gives
+  DFFSSRX* reset priority where the liberty gives set priority; the re-synthesized
+  `bus_matrix_apb` uses three DFFSSRX1 and hung at zero delay with the vendor model.
 - SAED90 passes despite its STA violation, because its failing paths end at
   output ports against an assumed 3 ns external budget. The testbench's slaves
   have no logic between those ports and their flops.
@@ -567,9 +584,9 @@ Total power in mW at 100 MHz (typical corners):
 
 | PDK (corner) | APB | AHB | AXI4-Lite | Wishbone |
 |--------------|-----|-----|-----------|----------|
-| SAED90 (typ)              | 0.063 | 0.119 | 0.202 | 0.060 |
-| SAED32 (tt 1.05 V 25 °C)  | 0.133 | 0.316 | 0.868 | 0.123 |
-| SAED14 (tt 0.8 V 25 °C)   | 0.028 | 0.052 | 0.085 | 0.026 |
+| SAED90 (typ)              | 0.063 | 0.118 | 0.204 | 0.063 |
+| SAED32 (tt 1.05 V 25 °C)  | 0.152 | 0.341 | 0.897 | 0.143 |
+| SAED14 (tt 0.8 V 25 °C)   | 0.028 | 0.051 | 0.085 | 0.026 |
 | SKY130 (tt 1.8 V 25 °C)   | 0.125 | 0.465 | 1.340 | 0.104 |
 
 APB breakdown (mW):
@@ -577,19 +594,21 @@ APB breakdown (mW):
 | PDK | Internal | Switching | Leakage |
 |-----|----------|-----------|---------|
 | SAED90 | 0.017 | 0.011 | 0.035 |
-| SAED32 | 0.026 | 0.002 | 0.104 |
+| SAED32 | 0.027 | 0.003 | 0.123 |
 | SAED14 | 0.004 | 0.024 | 0.00005 |
 | SKY130 | 0.092 | 0.032 | 0.000002 |
 
 Results generated 2026-10-10; AHB re-run 2026-11-07 after the HSIZE change
-(+8-14 %, from the 8 extra flops). Tool: PrimePower Y-2026.03-SP1.
+(+8-14 %, from the 8 extra flops); all re-run 2026-11-28 on the re-synthesized netlists
+(SAED32 +3-16 %: the cells upsized for the 5 fF capacitance limit leak more; the other
+PDKs within 5 %). Tool: PrimePower Y-2026.03-SP1.
 
 How to read these numbers:
 - **Power follows flip-flop count.** AXI4-Lite has 316 flops, because its
   target adapters register the address, data and responses of both channels.
   Its two target adapters account for about 87 % of its SKY130 power. APB (18
   flops) and Wishbone (14) are almost entirely combinational.
-- **SAED32 is leakage-dominated** (78 % for APB). SAED14 and SKY130 are almost
+- **SAED32 is leakage-dominated** (81 % for APB). SAED14 and SKY130 are almost
   entirely dynamic.
 - **The workload is the directed test suite**, not an application profile. Use
   the numbers as relative comparisons.

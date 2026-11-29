@@ -47,6 +47,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -255,6 +256,7 @@ def run_design_compiler(synth_dir: Path, pdk_target: str) -> bool:
     (synth_dir / "designcompiler").mkdir(exist_ok=True)
 
     cmd = [dc_shell, "-f", str(tcl)]
+    start_time = time.time()
     extra_env = {
         "PDK_TARGET":       pdk_target,
         cfg["env_var"]:     cfg["path"],
@@ -286,6 +288,20 @@ def run_design_compiler(synth_dir: Path, pdk_target: str) -> bool:
         print(f"  ERROR: Design Compiler ({pdk_target}) exited with code {result.returncode}")
         print(f"         See {log} for details")
         for line in result.stdout.splitlines()[-20:]:
+            print(f"    {line}")
+        return False
+
+    # dc_shell exits 0 even when a Tcl error stops the synthesis proc (2026-11-28: a
+    # missing "global" wrote no netlist and still passed). Every variant's netlist
+    # must have been written by this run.
+    net_dir = synth_dir / "designcompiler" / "netlists" / pdk_target
+    stale = [f"{v}{sfx}" for v in ("bus_matrix_apb", "bus_matrix_ahb", "bus_matrix_axi4l",
+                                   "bus_matrix_wb") for sfx in ("", "_vhdl")
+             if not (net_dir / f"{v}{sfx}.v").exists()
+             or (net_dir / f"{v}{sfx}.v").stat().st_mtime < start_time]
+    if stale:
+        print(f"  ERROR: Design Compiler ({pdk_target}) wrote no netlist for {', '.join(stale)}")
+        for line in [l for l in result.stdout.splitlines() if l.startswith(("Error", "ERROR"))][:10]:
             print(f"    {line}")
         return False
 

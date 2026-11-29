@@ -51,6 +51,10 @@ architecture sim of tb_claude_axi4l_mst_if is
   signal s_awvalid, s_awready, s_wvalid, s_wready, s_arvalid, s_arready : std_ulogic;
   signal aw_fwd, w_fwd, ar_fwd, aw_allow, w_allow, ar_allow : std_ulogic := '0';
   signal aw_go, w_go, ar_go : std_ulogic;
+  -- B / R payload from the slave adapter and don't-care values (p_junk)
+  signal s_bresp, s_rresp, j_bresp, j_rresp : std_ulogic_vector(1 downto 0) := "00";
+  signal s_rdata, j_rdata : std_ulogic_vector(DATA_W - 1 downto 0) := (others => '0');
+  signal j_awready, j_wready, j_arready, b_dec, r_dec : std_ulogic := '0';
 
   signal t_req, t_gnt, t_we, t_rvalid, t_err : std_ulogic;
   signal t_addr  : std_ulogic_vector(ADDR_W - 1 downto 0);
@@ -60,6 +64,8 @@ architecture sim of tb_claude_axi4l_mst_if is
 
   signal max_gnt, max_rsp, throttle, n_fail, tgt_errors : natural;
   signal done       : std_ulogic;
+  signal err_lo_bit : natural := 0;        -- memory-model error window (mst_if_stim)
+  signal bus_junk   : std_ulogic := '0';   -- randomize don't-care bus values (mst_if_stim)
   signal bus_errors : natural := 0;
   signal bus_xfers  : natural := 0;
 
@@ -74,6 +80,7 @@ begin
               mem_we => mem_we, mem_addr => mem_addr, mem_be => mem_be, mem_wdata => mem_wdata,
               mem_prot => mem_prot, mem_rvalid => mem_rvalid, mem_rdata => mem_rdata,
               mem_err => mem_err, max_gnt => max_gnt, max_rsp => max_rsp, throttle => throttle,
+              err_lo_bit => err_lo_bit, bus_junk => bus_junk,
               done => done, n_fail => n_fail);
 
   u_dut : entity work.claude_axi4l_mst_if
@@ -94,9 +101,9 @@ begin
     port map (ACLK => clk, ARESETn => rst_n,
               AWVALID => s_awvalid, AWREADY => s_awready, AWADDR => AWADDR,
               WVALID => s_wvalid, WREADY => s_wready, WDATA => WDATA, WSTRB => WSTRB,
-              BVALID => BVALID, BREADY => BREADY, BRESP => BRESP,
+              BVALID => BVALID, BREADY => BREADY, BRESP => s_bresp,
               ARVALID => s_arvalid, ARREADY => s_arready, ARADDR => ARADDR,
-              RVALID => RVALID, RREADY => RREADY, RDATA => RDATA, RRESP => RRESP,
+              RVALID => RVALID, RREADY => RREADY, RDATA => s_rdata, RRESP => s_rresp,
               mem_req_o => t_req, mem_gnt_i => t_gnt, mem_we_o => t_we, mem_addr_o => t_addr,
               mem_be_o => t_be, mem_wdata_o => t_wdata, mem_rvalid_i => t_rvalid,
               mem_rdata_i => t_rdata, mem_err_i => t_err);
@@ -106,7 +113,7 @@ begin
     port map (clk => clk, rst_n => rst_n, mem_req => t_req, mem_gnt => t_gnt, mem_we => t_we,
               mem_addr => t_addr, mem_be => t_be, mem_wdata => t_wdata, mem_rvalid => t_rvalid,
               mem_rdata => t_rdata, mem_err => t_err, max_gnt => max_gnt, max_rsp => max_rsp,
-              proto_errors => tgt_errors);
+              err_lo_bit => err_lo_bit, proto_errors => tgt_errors);
 
   -- Channel throttle (AW, W, AR): go = pass this cycle; fwd keeps passing a VALID the slave
   -- has seen until its handshake.
@@ -145,9 +152,53 @@ begin
   s_awvalid <= AWVALID and aw_go;
   s_wvalid  <= WVALID and w_go;
   s_arvalid <= ARVALID and ar_go;
-  AWREADY   <= s_awready and aw_go;
-  WREADY    <= s_wready and w_go;
-  ARREADY   <= s_arready and ar_go;
+
+  -- Don't-care values while bus_junk is set (AXI4-Lite allows each): READY before VALID
+  -- (no handshake without VALID), any RDATA / xRESP while xVALID is low, and DECERR for
+  -- some SLVERR responses (both errors). The DECERR choice is held while xVALID is high.
+  p_junk : process (clk) is
+    variable x : unsigned(31 downto 0) := to_unsigned(1291, 32);
+    impure function rbit return std_ulogic is
+    begin
+      x := x xor shift_left(x, 13);
+      x := x xor shift_right(x, 17);
+      x := x xor shift_left(x, 5);
+      return x(0);
+    end function;
+    impure function rvec(n : positive) return std_ulogic_vector is
+      variable v : std_ulogic_vector(n - 1 downto 0);
+    begin
+      for i in 0 to n - 1 loop
+        v(i) := rbit;
+      end loop;
+      return v;
+    end function;
+  begin
+    if falling_edge(clk) then
+      j_awready <= rbit;
+      j_wready  <= rbit;
+      j_arready <= rbit;
+      j_bresp   <= rvec(2);
+      j_rresp   <= rvec(2);
+      j_rdata   <= rvec(DATA_W);
+    end if;
+    if rising_edge(clk) then
+      if BVALID = '0' then
+        b_dec <= bus_junk and rbit;
+      end if;
+      if RVALID = '0' then
+        r_dec <= bus_junk and rbit;
+      end if;
+    end if;
+  end process p_junk;
+  AWREADY <= (s_awready and aw_go) when bus_junk = '0' or AWVALID = '1' else j_awready;
+  WREADY  <= (s_wready and w_go)   when bus_junk = '0' or WVALID = '1'  else j_wready;
+  ARREADY <= (s_arready and ar_go) when bus_junk = '0' or ARVALID = '1' else j_arready;
+  BRESP   <= (s_bresp(1), s_bresp(0) or (s_bresp(1) and b_dec)) when bus_junk = '0' or BVALID = '1'
+             else j_bresp;
+  RRESP   <= (s_rresp(1), s_rresp(0) or (s_rresp(1) and r_dec)) when bus_junk = '0' or RVALID = '1'
+             else j_rresp;
+  RDATA   <= s_rdata when bus_junk = '0' or RVALID = '1' else j_rdata;
 
   -- AXI4-Lite master-rule monitor and end-to-end check.
   p_mon : process (clk) is

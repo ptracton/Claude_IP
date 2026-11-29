@@ -6,7 +6,12 @@ Configuration synthesized: the `bus_matrix_pkg` defaults (2 masters, 4
 slaves, round robin), 100 MHz, 30 % of the period budgeted outside the
 matrix on each side of every port (`IO_DELAY` in `designcompiler/synth.tcl`).
 
-### Accepted: SAED90 fails timing at 100 MHz (worst WNS -0.56 ns)
+### Accepted: SAED90 fails timing at 100 MHz (worst WNS -0.81 ns since 2026-11-28; was -0.56 ns)
+
+**2026-11-28, accepted (user decision 2026-11-28):** after `set_ideal_network -no_propagate`
+(SAED32 design-rule fix above) the SAED90 worst setup slack is -0.81 ns (`bus_matrix_ahb`;
+TNS -218 -> -314 ns): the reset-derived nets carry real load now. The failing paths still
+end at output ports and gate-level simulation passes. The table is the 2026-11-15 record.
 
 | Variant | SAED90 setup WNS (ns) |
 |---------|-----------------------|
@@ -62,7 +67,18 @@ so they get almost the whole 10 ns period rather than 7 ns, and the
 violation never turns into wrong data in simulation. The timer's SAED90
 violation was reg-to-reg and did.
 
-### Accepted: SAED32 max_capacitance violations
+### Fixed 2026-11-28: SAED32 max_capacitance violations (was accepted 2026-11-15)
+
+Fixed at the user's request (2026-11-28), as on the master adapters
+(`IP/common/synthesis/mst_if`). Cause: SAED32 RVT input pins have a capacitance range
+(e.g. AO22X1 A1 0.349 / 0.522 fF); DC sizes with the nominal value, PrimeTime checks
+max_capacitance against the top of the range (about 1.5x). Fix in
+`designcompiler/synth.tcl`: a DC-only `set_max_capacitance 5.0` for SAED32 (8 fF smallest
+pin limit / 1.5), set after `write_sdc` so PrimeTime keeps the library limits, and
+`set_ideal_network -no_propagate` on clock and reset on every PDK (the propagated ideal
+attribute kept reset-derived nets out of design-rule fixing). Result: 0 violators on every
+target; SAED32 cells +6–8 %, power +3–16 %. `run_primetime_sta.py` now fails a target with
+any design-rule violator. The 2026-11-15 record follows.
 
 PrimeTime's `report_constraint -all_violators` lists about 20
 `max_capacitance` violators per SAED32 variant (168 in total). They are

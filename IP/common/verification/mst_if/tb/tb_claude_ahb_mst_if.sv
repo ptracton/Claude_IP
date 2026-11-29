@@ -190,7 +190,6 @@ module tb_claude_ahb_mst_if #(
     logic [3:0]        e_prot;
     logic [StrbW-1:0]  e_strb;
     if (!rst_n) begin
-      if (rst_seen_q && HTRANS != TrIdle) bus_fail("HTRANS not IDLE in reset");
       if (rst_prev_q && HTRANS != TrIdle) bus_fail("HTRANS not IDLE in reset");
       rst_seen_q <= 1'b0;
       dp_active  <= 1'b0;
@@ -272,9 +271,9 @@ module tb_claude_ahb_mst_if #(
   end
 
   function automatic int unsigned bus_check_report();
-    if (bus_xfers + n_aborted + n_nobus != n_accepted) begin
+    if (bus_xfers + n_aborted_bus + n_nobus != n_accepted) begin
       $display("ERROR [ahb mon] %0d bus transfers for %0d accepted requests (%0d aborted, %0d no bus)",
-               bus_xfers, n_accepted, n_aborted, n_nobus);
+               bus_xfers, n_accepted, n_aborted_bus, n_nobus);
       bus_errors++;
     end
     if (exp_rd_ptr != exp_wr_ptr) begin
@@ -301,13 +300,14 @@ module tb_claude_ahb_mst_if #(
     max_idle            = 0;
     test_latency(4, 5);
     run_all("zero wait");
-    test_reset_mid_transfer();
+    for (int k = 0; k < 4; k++) test_reset_mid_transfer(k);   // reset in each phase
 
     // Random grant / response delays (AHB wait states) and random idle cycles.
     u_tgt.max_gnt_delay = 3;
     u_tgt.max_rsp_delay = 4;
     max_idle            = 3;
     throttle            = 3;
+    bus_junk            = 1'b1;   // don't-care values randomized (mst_if_tests.sv)
     run_all("random delays and HREADY stalls");
 
     finish_tests("tb_claude_ahb_mst_if");

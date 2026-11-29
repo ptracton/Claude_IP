@@ -24,10 +24,13 @@ Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side"
   changes (`drv` event, `rst_prev_q`, `MST_POSTSYN`).
 - **Next:** (1) standard host: `verify_mst_if.py --sim local --lint --fpga` (results predate
   the refactor, the bench changes and Wishbone; GHDL has never run `tb_claude_wb_mst_if.vhd`,
-  only VCS has), and wire `--sys` for xsim / ModelSim / Icarus; (2) coverage and `dft_drc` in
-  `verify_mst_if.py`.
-- **Found on the way, not fixed (needs the user):** sram and bus_matrix STA report PASS with
-  SAED32 `max_capacitance` violators (checklist "Open items"; fixes in `synthesis.md`).
+  only VCS has), and wire `--sys` for xsim / ModelSim / Icarus. Coverage (`--coverage`) and
+  `dft_drc` (`--dc`) were added 2026-11-28 (README "Code coverage"); the new SV bench tests
+  (`test_addr_bits`, reset sweep) also need Icarus / xsim / ModelSim on the standard host.
+- **sram / bus_matrix SAED32 design-rule fix done 2026-11-28** (user-approved; checklist).
+  bus_matrix SAED90 setup -0.81 ns accepted (user); sram SKY130 marginal max_capacitance
+  fixed with a DC-only 5 % library max_capacitance derate (SKY130 pin-capacitance ranges). Coverage now gated per run (waiver file); pure-VHDL
+  benches have the new tests (shared `claude_mem_model.vhd` gained `err_lo_bit`).
 - Shared files changed for this work: `claude_ahb_fv.sv` (`IDLE_STALL`, default 0; mem_if AHB
   formal re-run 2/2 PASS; bus_matrix / sram formal not re-run), new `claude_mst_xfer_fv.sv`.
 

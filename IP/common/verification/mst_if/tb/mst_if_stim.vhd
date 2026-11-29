@@ -6,8 +6,10 @@
 -- .agents/IP_SPEC_mem_bus_initiator.md), checks the DUT's target behaviour (rules 3-5),
 -- keeps a reference memory, and runs the same tests as the SV benches:
 --   latency / throughput, basic words, every size on every lane, sparse write strobes,
---   all mem_prot values, the error region, reset during a transfer, and constrained-random
---   traffic; first with a zero-wait memory, then with random delays and back-pressure.
+--   all mem_prot values, the error region, every address bit above the storage, reset in
+--   each phase of a transfer, and constrained-random traffic; first with a zero-wait memory,
+--   then with random delays, back-pressure and don't-care values (bus_junk: random mem_*
+--   fields while mem_req is low; the testbench randomizes its slave's don't-care outputs).
 --
 -- It owns rst_n and the memory / throttle knobs (max_gnt, max_rsp, throttle). When the
 -- tests end it raises done with n_fail = test failures + mem_* rule violations + accounting
@@ -47,6 +49,8 @@ entity mst_if_stim is
     max_gnt    : out natural;        -- to the memory model
     max_rsp    : out natural;
     throttle   : out natural;        -- to the testbench's bus throttle
+    err_lo_bit : out natural;        -- to the memory model: error window (0 = off)
+    bus_junk   : out std_ulogic;     -- to the testbench: randomize don't-care bus values
     done       : out std_ulogic;
     n_fail     : out natural
   );
@@ -113,6 +117,9 @@ begin
   -- Target-rule checks on the DUT's mem_* port and accounting.
   p_rules : process (clk) is
     variable acc, rsp, abt, vio : natural := 0;
+    -- rst_n was low at the previous edge: the adapters reset synchronously, so their
+    -- registered mem_gnt is defined from the second edge of a reset on.
+    variable rst_prev : boolean := false;
   begin
     if rising_edge(clk) then
       if rst_n_i = '0' then
@@ -120,11 +127,13 @@ begin
           abt := abt + 1;
         end if;
         pending <= false;
-        if mem_gnt = '1' then
+        if rst_prev and mem_gnt = '1' then
           report "ERROR [mst_if] mem_gnt high during reset" severity error;
           vio := vio + 1;
         end if;
+        rst_prev := true;
       else
+        rst_prev := false;
         if mem_rvalid = '1' then
           rsp := rsp + 1;
           if not pending then
@@ -158,6 +167,7 @@ begin
     variable x        : unsigned(31 downto 0) := to_unsigned(SEED + 1, 32);
     variable fails    : natural := 0;
     variable max_idle : natural := 0;
+    variable junk     : boolean := false;
     variable lat      : natural;
     variable rd       : std_ulogic_vector(DATA_W - 1 downto 0);
     variable err      : std_ulogic;
@@ -171,6 +181,14 @@ begin
         return lo;
       end if;
       return lo + to_integer(x mod to_unsigned(hi - lo + 1, 32));
+    end function;
+
+    impure function rbit return std_ulogic is
+    begin
+      if rnd(0, 1) = 1 then
+        return '1';
+      end if;
+      return '0';
     end function;
 
     impure function rand_data return std_ulogic_vector is
@@ -226,14 +244,31 @@ begin
       fails := fails + 1;
     end procedure;
 
+    -- Idle: mem_req low; the fields are don't-care (rule 1), random when junk is set.
     procedure bus_idle is
+      variable a : std_ulogic_vector(ADDR_W - 1 downto 0);
+      variable b : std_ulogic_vector(STRB_W - 1 downto 0);
     begin
-      mem_req   <= '0';
-      mem_we    <= '0';
-      mem_addr  <= (others => '0');
-      mem_be    <= (others => '0');
-      mem_wdata <= (others => '0');
-      mem_prot  <= "000";
+      mem_req <= '0';
+      if junk then
+        for i in 0 to ADDR_W - 1 loop
+          a(i) := rbit;
+        end loop;
+        for i in 0 to STRB_W - 1 loop
+          b(i) := rbit;
+        end loop;
+        mem_we    <= rbit;
+        mem_addr  <= a;
+        mem_be    <= b;
+        mem_wdata <= rand_data;
+        mem_prot  <= std_ulogic_vector(to_unsigned(rnd(0, 7), 3));
+      else
+        mem_we    <= '0';
+        mem_addr  <= (others => '0');
+        mem_be    <= (others => '0');
+        mem_wdata <= (others => '0');
+        mem_prot  <= "000";
+      end if;
     end procedure;
 
     -- One transfer; lat = rising edges from the handshake edge to the rvalid edge.
@@ -378,6 +413,23 @@ begin
       do_read(word_addr(70), ALL1, P0, false);
     end procedure;
 
+    -- Every address bit above the storage, set and cleared again, on mem_addr and on the
+    -- bus (the monitors check the bus address). The model's error window starts right
+    -- above the storage for this test: every such access answers mem_err, nothing is
+    -- written.
+    procedure test_addr_bits is
+      variable a : std_ulogic_vector(ADDR_W - 1 downto 0);
+    begin
+      err_lo_bit <= OFF_W + IDX_W;
+      for k in OFF_W + IDX_W to ADDR_W - 1 loop
+        a    := word_addr(100);
+        a(k) := '1';
+        do_write(a, ALL1, rand_data, P0, true);
+        do_read(a, ALL1, P0, true);
+      end loop;
+      err_lo_bit <= 0;
+    end procedure;
+
     procedure test_latency is
       variable wd : std_ulogic_vector(DATA_W - 1 downto 0);
     begin
@@ -442,7 +494,10 @@ begin
       end loop;
     end procedure;
 
-    procedure test_reset_mid_transfer is
+    -- Reset while a transfer is in flight. wait_n: falling edges between the handshake
+    -- and the reset (0 = the reset is seen at the second edge after the handshake); the
+    -- main sequence runs 0..3, so the reset hits each phase of the transfer.
+    procedure test_reset_mid_transfer(wait_n : natural) is
     begin
       wait until falling_edge(clk);
       mem_req   <= '1';
@@ -457,7 +512,9 @@ begin
       end loop;
       wait until falling_edge(clk);
       bus_idle;
-      wait until falling_edge(clk);
+      for i in 1 to wait_n loop
+        wait until falling_edge(clk);
+      end loop;
       rst_n_i <= '0';
       for i in 1 to 3 loop
         wait until falling_edge(clk);
@@ -478,6 +535,7 @@ begin
       test_sparse_strobes;
       test_prot;
       test_error;
+      test_addr_bits;
       test_random(N_RANDOM);
     end procedure;
 
@@ -486,6 +544,8 @@ begin
     max_gnt  <= 0;
     max_rsp  <= 0;
     throttle <= 0;
+    err_lo_bit <= 0;
+    bus_junk <= '0';
     done     <= '0';
     n_fail   <= 0;
     rst_n_i  <= '0';
@@ -501,14 +561,18 @@ begin
     max_idle := 0;
     test_latency;
     run_all("zero wait");
-    test_reset_mid_transfer;
+    for k in 0 to 3 loop
+      test_reset_mid_transfer(k);
+    end loop;
 
     -- Random memory delays, idle cycles and bus back-pressure.
     max_gnt  <= 3;
     max_rsp  <= 4;
     throttle <= 3;
     max_idle := 3;
-    run_all("random delays and back-pressure");
+    junk     := true;
+    bus_junk <= '1';
+    run_all("random delays, back-pressure and don't-care values");
 
     for i in 1 to 5 loop
       wait until falling_edge(clk);

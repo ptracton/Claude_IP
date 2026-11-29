@@ -278,9 +278,9 @@ module tb_claude_wb_mst_if #(
   end
 
   function automatic int unsigned bus_check_report();
-    if (bus_xfers + n_aborted + n_nobus != n_accepted) begin
+    if (bus_xfers + n_aborted_bus + n_nobus != n_accepted) begin
       $display("ERROR [wb mon] %0d bus requests for %0d accepted requests (%0d aborted, %0d no bus)",
-               bus_xfers, n_accepted, n_aborted, n_nobus);
+               bus_xfers, n_accepted, n_aborted_bus, n_nobus);
       bus_errors++;
     end
     if (exp_rd_ptr != exp_wr_ptr) begin
@@ -348,7 +348,13 @@ module tb_claude_wb_mst_if #(
     test_latency(3, 4);
     run_all("zero wait");
     test_retry();
-    test_reset_mid_transfer();
+    for (int k = 0; k < 4; k++) test_reset_mid_transfer(k);   // reset in each phase
+    // ... and with the first attempt retried: the reset hits the idle clock after
+    // RTY (ST_GAP) or the repeated cycle. (MAX_RETRY = 0: the RTY ends the request.)
+    for (int k = 0; k < 4; k++) begin
+      rty_force = 1;
+      test_reset_mid_transfer(k);
+    end
 
     // Random grant / response delays (wait states), random idle cycles and random
     // retries (never more than MAX_RETRY in a row).
@@ -356,6 +362,7 @@ module tb_claude_wb_mst_if #(
     u_tgt.max_rsp_delay = 4;
     max_idle            = 3;
     rty_rate            = 20;
+    bus_junk            = 1'b1;   // don't-care values randomized (mst_if_tests.sv)
     run_all("random delays and retries");
     rty_rate            = 0;
 
