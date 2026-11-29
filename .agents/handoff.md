@@ -9,11 +9,23 @@ Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side"
   retries after RTY (one idle clock between attempts, `mem_err` when exhausted), SV and
   pure-VHDL loopback benches with a retry injector, formal harness, SpyGlass project.
 - **One csun.edu run of all four** (`verify_mst_if.py --lint --sim all --formal --dc --sta
-  --gls`): **306/306 PASS**; formal mutants 14/14 caught.
+  --gls --sys`, after the standard-host rule fixes): **338/338 PASS**; formal mutants 14/14.
+- **System test through bus_matrix** (`verify_mst_if.py --sys`, `mst_if/sys/`, uncommitted):
+  32/32 on VCS + Xcelium (4 protocols x adapters SV/VHDL x bus_matrix SV/VHDL); two broken
+  adapters caught. Time-0 trap: `claude_mem_model` clears itself in its own `initial`, so a
+  backdoor preload must wait for the first clock (VCS ran it after the bench's).
+- **Standard-host tools have never seen this code** (none are on csun.edu). Checked against
+  the written rules only (`rtl.md` §4g, Icarus-safe benches); fixed 2026-11-28: a `CntW'(...)`
+  parameter-width cast and `+ 1'b1` in `claude_wb_mst_if.sv`, unpacked-array localparams,
+  `'{...}` initializers and `inside` in `sys/sys_tests.sv`, `localparam realtime` ->
+  `real`. Watch on the first standard-host run: `claude_wb_mst_if` (SV + VHDL) in Verilator,
+  GHDL `--synth`, Yosys, Vivado, Quartus; `tb_claude_wb_mst_if.sv` on Icarus / xsim /
+  ModelSim, `tb_claude_wb_mst_if.vhd` on GHDL; the two-process RTL of all four; the bench
+  changes (`drv` event, `rst_prev_q`, `MST_POSTSYN`).
 - **Next:** (1) standard host: `verify_mst_if.py --sim local --lint --fpga` (results predate
   the refactor, the bench changes and Wishbone; GHDL has never run `tb_claude_wb_mst_if.vhd`,
-  only VCS has); (2) master-adapter system test through bus_matrix (Phase 0.3); (3) coverage
-  and `dft_drc` in `verify_mst_if.py`.
+  only VCS has), and wire `--sys` for xsim / ModelSim / Icarus; (2) coverage and `dft_drc` in
+  `verify_mst_if.py`.
 - **Found on the way, not fixed (needs the user):** sram and bus_matrix STA report PASS with
   SAED32 `max_capacitance` violators (checklist "Open items"; fixes in `synthesis.md`).
 - Shared files changed for this work: `claude_ahb_fv.sv` (`IDLE_STALL`, default 0; mem_if AHB

@@ -42,6 +42,11 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
                   as the DUT, with DC's SDF and the PDK's cell models
                   (+notimingcheck: timing is PrimeTime's job). --no-sdf runs the same
                   netlists at zero delay (function only).
+  --sys           system test (spec verification plan): two master adapters through
+                  the signed-off bus_matrix_<proto> (default configuration) to four slave
+                  adapters and claude_mem_model, IP/common/verification/mst_if/sys/. Every
+                  protocol in four language combinations (adapters SV / VHDL x bus_matrix
+                  SV / VHDL), on VCS and Xcelium.
   --fpga          out-of-context synthesis of every adapter, SV and VHDL, in Vivado
                   (xc7z010, Zybo-Z7) and Quartus (5CSEMA4U23C6, DE0-Nano-SoC), when
                   vivado / quartus_map are in PATH
@@ -822,6 +827,94 @@ def judge_sta(out, target, name, done):
 
 
 # ---------------------------------------------------------------------------
+# System test: two master adapters -> bus_matrix -> four slave adapters
+# ---------------------------------------------------------------------------
+
+SYS_LANGS = [("sv", "sv"), ("vhdl", "vhdl"), ("sv", "vhdl"), ("vhdl", "sv")]  # (adapters, bus_matrix)
+
+
+def bus_matrix_files(paths, proto, lang):
+    """The signed-off bus_matrix_<proto> in compile order (as sim_bus_matrix.py)."""
+    ext = "sv" if lang == "sv" else "vhd"
+    d = os.path.normpath(os.path.join(paths.common, "..", "interface", "bus_matrix", "design",
+                                      "rtl", "verilog" if lang == "sv" else "vhdl"))
+    return [os.path.join(d, f"{n}.{ext}") for n in
+            ("bus_matrix_pkg", "bus_matrix_decoder", "bus_matrix_arb", "bus_matrix_core",
+             f"bus_matrix_{proto}_tgt", f"bus_matrix_{proto}_ini", f"bus_matrix_{proto}")]
+
+
+def run_sys(paths, sim, proto, alang, blang, wdir, rtl=None):
+    top = f"tb_sys_{proto}"
+    log = os.path.join(wdir, "sim.log")
+    sysdir = os.path.join(paths.mst_if, "sys")
+    adapters = [rtl or paths.rtl(f"claude_{proto}_mst_if", alang),
+                paths.rtl(f"claude_{proto}_mem_if", alang)]
+    bm = bus_matrix_files(paths, proto, blang)
+    sv = [f for f in adapters + bm if f.endswith(".sv")]
+    vhdl = [f for f in bm + adapters if f.endswith(".vhd")]      # bus_matrix_pkg first
+    bench = [os.path.join(paths.models, "claude_mem_model.sv"), os.path.join(sysdir, f"{top}.sv")]
+    if sim == "vcs":
+        with open(os.path.join(wdir, "synopsys_sim.setup"), "w") as fh:
+            fh.write("WORK > DEFAULT\nDEFAULT : ./work_lib\n")
+        os.makedirs(os.path.join(wdir, "work_lib"), exist_ok=True)
+        if vhdl:
+            rc, _ = run(["vhdlan", "-full64", "-vhdl08"] + vhdl, wdir, log)
+            if rc != 0:
+                return False, "vhdlan failed"
+        rc, _ = run(["vlogan", "-full64", "-sverilog", "-timescale=1ns/1ps", "+incdir+" + sysdir]
+                    + sv + bench, wdir, log)
+        if rc != 0:
+            return False, "vlogan failed"
+        rc, _ = run(["vcs", "-full64", "-timescale=1ns/1ps", top, "-o", os.path.join(wdir, "simv")],
+                    wdir, log)
+        if rc != 0:
+            return False, "vcs elaboration failed"
+        run([os.path.join(wdir, "simv")], wdir, log, timeout=SIM_TIMEOUT_S)
+        return judge_sim(log, top)
+    if sim == "xcelium":
+        cmd = ["xrun", "-64", "-timescale", "1ns/1ps", "-sv", "-incdir", sysdir]
+        if vhdl:
+            cmd += ["-v200x", "-inc_v200x_pkg"] + vhdl
+        rc, _ = run(cmd + sv + bench + ["-top", top], wdir, log, timeout=SIM_TIMEOUT_S)
+        ok, why = judge_sim(log, top)
+        if ok and rc != 0:
+            return False, f"xrun exit code {rc}"
+        return ok, why
+    return None, f"{sim}: system test not wired up for this simulator yet"
+
+
+def sys_flow(paths, protos, sims, jobs, rtl=None, langs=None):
+    runs, results = [], []
+    for sim in sims:
+        tool = SIMS.get(sim, (sim, None))[0]
+        if sim not in ("vcs", "xcelium"):
+            results.append((None, f"SKIPPED: sys {sim}  (system test runs on VCS and Xcelium "
+                                  "only so far)"))
+            continue
+        if not shutil.which(tool):
+            results.append((None, f"SKIPPED: sys {sim}  ({tool} not in PATH)"))
+            continue
+        for proto in protos:
+            for alang, blang in SYS_LANGS:
+                if rtl and alang not in (langs or LANGS):
+                    continue                  # --rtl replaces the master adapter of one language
+                runs.append((sim, proto, alang, blang))
+    for _, line in results:
+        print("  " + line)
+
+    def one(r):
+        sim, proto, alang, blang = r
+        wdir = fresh_dir(os.path.join(paths.work, "sys", sim, proto, f"{alang}_{blang}"))
+        ok, why = run_sys(paths, sim, proto, alang, blang, wdir, rtl)
+        line = (f"{'PASS' if ok else 'FAIL'}: sys {sim}/{proto}/adapters-{alang}_bus_matrix-{blang}"
+                + ("" if ok else f"  ({why})"))
+        print("  " + line, flush=True)
+        return ok, line
+
+    return results + run_parallel(one, runs, jobs)
+
+
+# ---------------------------------------------------------------------------
 # Gate-level simulation (csun.edu, VCS)
 # ---------------------------------------------------------------------------
 
@@ -982,13 +1075,14 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=3, help="formal proofs run at once")
     ap.add_argument("--traces", action="store_true", help="formal: FSDB counterexamples")
     ap.add_argument("--rtl", default=None,
-                    help="formal: prove this adapter file instead of the shipped one "
+                    help="formal / --sys: use this master-adapter file instead of the shipped one "
                          "(needs one --proto and --lang; used to check that the "
                          "harness catches a deliberately broken adapter)")
     ap.add_argument("--fpga", action="store_true", help="Vivado + Quartus synthesis smoke test")
     ap.add_argument("--dc", action="store_true", help="Design Compiler synthesis (csun.edu)")
     ap.add_argument("--sta", action="store_true", help="PrimeTime STA of the DC netlists (csun.edu)")
     ap.add_argument("--gls", action="store_true", help="gate-level simulation of the DC netlists")
+    ap.add_argument("--sys", action="store_true", help="system test through bus_matrix")
     ap.add_argument("--no-sdf", action="store_true", help="--gls: zero-delay gates, no SDF")
     ap.add_argument("--pdk", default="all",
                     help="--dc / --sta: comma-separated PDKs (saed90,saed32,saed14,sky130)")
@@ -1004,7 +1098,7 @@ def main() -> int:
         print(f"Removed {paths.work}")
         return 0
     if args.sim == "none" and not (args.lint or args.formal or args.fpga or args.dc or args.sta
-                                   or args.gls):
+                                   or args.gls or args.sys):
         ap.error("nothing to do: give --sim, --lint, --fpga, --dc, --sta, --gls and/or --formal")
     pdks = list(PDKS) if args.pdk == "all" else args.pdk.split(",")
     for pk in pdks:
@@ -1039,6 +1133,13 @@ def main() -> int:
     if args.gls:
         print("=== Gate-level simulation ===")
         results += gls_flow(paths, protos, pdks, args.jobs, sdf=not args.no_sdf)
+    if args.sys:
+        print("=== System test (bus_matrix) ===")
+        langs = LANGS if args.lang == "all" else [args.lang]
+        if args.rtl and (len(protos) != 1 or len(langs) != 1):
+            ap.error("--rtl needs one --proto and one --lang")
+        results += sys_flow(paths, protos, ["vcs", "xcelium"], args.jobs,
+                            rtl=os.path.abspath(args.rtl) if args.rtl else None, langs=langs)
     if sims:
         print("=== Simulation ===")
         results += sim_flow(paths, sims, protos, pairs, widths)

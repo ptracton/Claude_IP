@@ -10,9 +10,10 @@ shared, so they are verified here once.
 
 Status: **`claude_apb_mst_if`, `claude_ahb_mst_if`, `claude_axi4l_mst_if` and
 `claude_wb_mst_if`**, SV and VHDL. On csun.edu, 2026-11-28, one run of all four
-(`--lint --sim all --formal --dc --sta --gls`): 306/306 PASS — VCS + Xcelium 152/152, VC
-Formal 20/20, SpyGlass 4/4 (two waivers), parameter checks 18/18, Design Compiler 32/32,
-PrimeTime 48/48 (SAED90/32/14, SKY130 ss/tt/ff), gate-level 32/32. **The standard-host runs
+(`--lint --sim all --formal --dc --sta --gls --sys`): 338/338 PASS — VCS + Xcelium 152/152,
+VC Formal 20/20, SpyGlass 4/4 (two waivers), parameter checks 18/18, Design Compiler 32/32,
+PrimeTime 48/48 (SAED90/32/14, SKY130 ss/tt/ff), gate-level 32/32, system test through
+bus_matrix 32/32. **The standard-host runs
 (Icarus, GHDL, xsim, ModelSim, Verilator, Yosys, Vivado, Quartus) predate the two-process
 refactor and the Wishbone adapter and must be re-run** (`--sim local --lint --fpga`); the
 pure-VHDL Wishbone bench was checked on VCS only (GHDL is not on csun.edu).
@@ -135,6 +136,44 @@ APB (PSTRB not zeroed on reads, `mem_gnt` held high during a transfer, a corrupt
 bit) AHB (HSIZE always full width, HTRANS left at NONSEQ, the rule-8 check removed, the address
 phase not held while HREADY is low) and AXI4-Lite (WVALID or ARVALID dropped before READY,
 a wrong ARPROT, the error taken from RRESP[0]).
+
+## System test through bus_matrix (`--sys`)
+
+```bash
+python3 verify_mst_if.py --sys                      # 4 protocols x 4 language combinations x VCS / Xcelium
+python3 verify_mst_if.py --sys --proto axi4l --lang sv --rtl broken.sv   # negative check
+```
+
+The spec's system test (`.agents/IP_SPEC_mem_bus.md`, verification plan), in `sys/`:
+
+```
+BFM M0 ─ mem_* ─► claude_<proto>_mst_if ─┐                    ┌─ S0 claude_<proto>_mem_if ─► claude_mem_model  boot ROM region, 64 KiB, preloaded (backdoor)
+                                         ├─► bus_matrix_<proto> ┼─ S1 ...                    ─► claude_mem_model  SRAM 0x2000_0000, 128 KiB
+BFM M1 ─ mem_* ─► claude_<proto>_mst_if ─┘  default config     ├─ S2 ...                    ─► claude_mem_model  0x4000_0000, upper half an error range
+                                                                └─ S3 ...                    ─► claude_mem_model  0x6000_0000, 64 KiB window
+```
+
+`tb_sys_<proto>.sv` only wires the units (every one at its default parameters, so the
+adapters and the bus_matrix may each be SV or VHDL; signals the bus_matrix does not carry,
+PPROT / HPROT / HNONSEC / AxPROT, stay open and Wishbone RTY_I is tied low);
+`sys_tests.sv` holds the two BFMs, the reference memory and the tests:
+`test_rw_lanes` per master (sizes, lanes, every strobe pattern, SRAM first / last word,
+checked through the bus and the model backdoor), `test_both_sram` (both masters on the SRAM at
+once; M0 owns even words, M1 odd words, so the reference stays exact), `test_both_split`
+(each master on another slave at the same time), `test_errors` (unmapped addresses = bus_matrix
+decode errors, and the S2 error range, reach `mem_err` on the right master only; the next
+transfer is OKAY), and `test_random` (1500 transfers per master across all four slaves, random
+sizes, lanes, sparse strobes, 5 % error addresses, random memory delays and idle cycles), with
+a size x lane x master x slave coverage report in which every bin (and sparse writes per
+master and slave) must be hit. The bench also counts the cycles both masters wait on one
+slave and on two slaves; both must be non-zero.
+
+Results (csun.edu, 2026-11-28): **32/32 PASS** — APB, AHB, AXI4-Lite, Wishbone x (adapters
+SV / VHDL x bus_matrix SV / VHDL) x VCS / Xcelium; about 2000 transfers per master, every
+coverage bin hit, 3000–6500 cycles of same-slave contention per run. Negative check: the
+AXI4-Lite adapter with the error taken from RRESP[0] and the APB adapter with PSLVERR
+dropped both FAIL in every run (bus_matrix decode errors lost). Not wired up yet for the
+standard-host simulators (xsim, ModelSim; Icarus for SV only).
 
 ## Formal (VC Formal, csun.edu)
 

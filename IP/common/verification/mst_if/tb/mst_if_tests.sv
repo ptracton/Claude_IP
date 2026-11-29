@@ -36,7 +36,7 @@
   // the netlist sees its inputs when STA assumes they arrive (driving at the
   // falling edge took 2 ns from every input path and failed SAED90 / SAED14
   // netlists that PrimeTime had passed).
-  localparam realtime IN_DELAY = 0.3 * CLK_PERIOD;
+  localparam real IN_DELAY = 0.3 * CLK_PERIOD;   // ns (timescale 1ns / 1ps)
   event drv;
   always @(posedge clk) begin : p_drv
     #(IN_DELAY);

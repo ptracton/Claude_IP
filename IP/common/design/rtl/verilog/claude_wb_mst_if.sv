@@ -101,7 +101,9 @@ module claude_wb_mst_if #(
 
   // Retry counter width (at least one bit, also for MAX_RETRY = 0).
   localparam int unsigned CntW = (MAX_RETRY > 0) ? $clog2(MAX_RETRY + 1) : 1;
-  localparam logic [CntW-1:0] CntMax = CntW'(MAX_RETRY);
+  // Sized constants, not CntW'(...) casts: Quartus rejects parameter-width casts (rtl.md 4g).
+  localparam logic [CntW-1:0] CntMax = MAX_RETRY;
+  localparam logic [CntW-1:0] CntOne = 1;
 
   typedef enum logic [1:0] {
     ST_IDLE  = 2'd0,
@@ -150,7 +152,7 @@ module claude_wb_mst_if #(
         end else if (retry) begin
           state_d = ST_GAP;
           cyc_d   = 1'b0;
-          rty_d   = rty_q + 1'b1;
+          rty_d   = rty_q + CntOne;
         end
       end
       // ST_GAP: one idle clock after RTY_I, then the same cycle again.

@@ -300,8 +300,9 @@ Out-of-range parameters stop elaboration in both languages (`IP_SPEC_sideband.md
 Verification plan status (2026-11-28; details and results in
 `IP/common/verification/mst_if/README.md`): loopback simulation, formal and latency **done**
 (plus SpyGlass, Design Compiler, PrimeTime and gate-level simulation on csun.edu); the
-**system test** (master → bus_matrix → SRAM) is **not built yet**; the standard-host runs are
-to be repeated after the 2026-11-28 RTL changes.
+**system test** (master → bus_matrix → SRAM) **done** on VCS and Xcelium
+(`verify_mst_if.py --sys`, 32/32), not yet on the standard-host simulators; the standard-host
+runs are to be repeated after the 2026-11-28 RTL changes.
 
 ## Verification (slave adapters)
 
