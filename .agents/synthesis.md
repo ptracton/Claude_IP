@@ -403,6 +403,10 @@ sram_apb; bus_matrix: 13–32 per variant; open item in `IP_PHASE_CHECKLIST.md`)
   against the nominal value, PrimeTime checks max_capacitance against the top (~1.5x). Set a
   DC-only `set_max_capacitance 5.0 [current_design]` (8 fF smallest pin limit / 1.5) **after**
   `write_sdc`, so PrimeTime still signs off against the library's own limits (+5 % area).
+- **SKY130:** DC can close the library's 1.5 ns `max_transition` with no margin and leave a
+  high-fan-out load-enable net just over it (skid buffer VHDL variants, 1.53 ns, fan-out 17).
+  Set a DC-only `set_max_transition 1.42 [current_design]` (5 %) after `write_sdc`, as the
+  SAED32 capacitance margin (`IP/common/synthesis/stream/designcompiler/synth.tcl`).
 - **SAED wire-load model:** fixed (top mode, chosen from the cell area after the first
   compile, then an incremental compile) and written next to the netlist for PrimeTime, as the
   sram does.
@@ -421,6 +425,13 @@ sram_apb; bus_matrix: 13–32 per variant; open item in `IP_PHASE_CHECKLIST.md`)
   netlists (SAED90 +0.00 ns, SAED14 +1.27 ns) then fail with SDF and pass at zero delay. Drive
   at `posedge + IO_DELAY` (`mst_if_tests.sv`, event `drv`); the same failure pattern also
   shows the SDF runs are timing-sensitive.
+- **The reset is an input too** (skid buffer, 2026-11-29): drive `rst_n` at the rising edge
+  like the data. A falling-edge reset gave SAED90's reset fan-out 5 ns where it needs ~7 ns
+  and failed with SDF only (`tb_claude_skid_buffer.sv`, `do_reset`).
+- **Start the clock at 0** with its first rising edge a full period after time 0
+  (`logic clk = 1'b0;` then `#(CLK_PERIOD / 2)` toggles). A clock that starts at 1 makes the
+  X -> 1 at time 0 an edge, which the netlist sees and the RTL bench does not count; it broke
+  SAED32 / SAED14 gate-level runs.
 - **Reset checks need an initialized "previous edge was in reset" flag:** a netlist may drive
   an output from a flop's QN, which is 1 when flops power up at 0 (`+vcs+initreg+0`), and a
   synchronous reset only defines it after the first edge. An uninitialized flag skips the

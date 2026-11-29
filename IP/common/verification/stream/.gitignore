@@ -1,0 +1,2 @@
+# Simulation and lint work directories (verify_stream.py --clean removes them)
+work/

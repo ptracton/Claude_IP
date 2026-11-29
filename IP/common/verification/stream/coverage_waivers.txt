@@ -1,0 +1,25 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude stream components.
+#
+# Used by verify_stream.py --coverage (same format and matching as
+# IP/common/verification/mst_if/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = <component>/<pair>/<set>, pair = bench-DUT (sv-sv, sv-vhdl), e.g. "skid_buffer/*/reg0"
+# metric = line | cond | toggle | fsm | branch
+# item   = as cov_items() in verify_mst_if.py names it (lower case, blanks collapsed);
+#          in the item glob only "*" is a wildcard.
+
+# --- VHDL DUT (sv-vhdl): constants VCS does not filter out of VHDL ---------------------
+# Absent optional outputs are driven constant 0 (spec D-S1). In SV runs -cm_noconst drops
+# them; for the VHDL entity VCS still counts their toggle. The bench checks they stay 0.
+skid_buffer/sv-vhdl/* toggle m_data_tuser *   # UW = 0: absent output, constant 0 by design (D-S1); a 1-bit port's item has no [bits] suffix, so a present tuser is not matched
+skid_buffer/sv-vhdl/* toggle m_data_tid *     # IW = 0: absent output, constant 0 by design (D-S1); present tid items carry [bits] and are not matched
+skid_buffer/sv-vhdl/* toggle m_data_tkeep *   # HAS_KEEP = 0: absent output, constant 0 by design (D-S1); present tkeep items carry [bits] and are not matched
+# The elaboration-time generic checks (rtl.md 4f) are conditions on constant generics:
+# only the in-range row can occur in a run that elaborates.
+skid_buffer/sv-vhdl/* cond ((dw >= 1) and (dw <= 4096)) | *   # generic range check (assert ... severity failure): constant per run, out-of-range rows stop elaboration (param-check covers them)
+skid_buffer/sv-vhdl/* cond ((has_keep <= 1) and ((has_keep = 0) or ((dw mod 8) = 0))) | *   # generic range check: constant per run (param-check covers the failing rows)
+skid_buffer/sv-vhdl/* cond ((has_keep = 0) or ((dw mod 8) = 0)) | *   # sub-expression of the HAS_KEEP generic check: constant per run
+# REG = 0: VCS reports the branches of the REG = 1 generate (gen_reg), which is not
+# elaborated in that run (SV runs leave it out).
+skid_buffer/sv-vhdl/reg0 branch case state_q is | *       # gen_reg next-state decode: not elaborated with REG = 0 (pass-through wires)
+skid_buffer/sv-vhdl/reg0 branch if rising_edge(clk) then | *   # gen_reg state / main / skid registers: not elaborated with REG = 0

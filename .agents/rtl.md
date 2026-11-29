@@ -250,7 +250,11 @@ Rules in `.agents/IP_SPEC_sideband.md`, `IP_SPEC_ctl_stream.md`, `IP_SPEC_stream
   Watchdog and key store never have the parameter.
 - **Streaming IP:** separate `s_data_*` / `m_data_*`, `S_*` / `M_*` format parameters, the
   bus-mode block (`BUS_PORT`, registers at `0xF80`–`0xFBF`) and bit-exact results in both
-  modes.
+  modes. Absent optional stream signals (`UW = 0`, `IW = 0`, `HAS_KEEP = 0`) keep a 1-bit
+  port: the input is ignored (an `unused_*` sink, SpyGlass `W528` waived) and the output is
+  driven 0 (`IP_SPEC_stream.md` "Signals", D-S1). In VHDL write the width as integer
+  arithmetic (`UW + 1 / (UW + 1)` = max(UW, 1)); `claude_skid_buffer` is the reference.
+  `REG_IN` / `REG_OUT` instantiate `claude_skid_buffer` rather than re-coding it.
 - **Clock gating, level 1 (always):** every register is written with an explicit enable
   (`if (en) q <= d;` / `if en = '1' then`) so synthesis can insert clock gates; no other
   "hold" coding style.

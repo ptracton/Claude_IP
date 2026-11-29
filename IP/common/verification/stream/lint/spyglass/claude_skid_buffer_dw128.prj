@@ -1,0 +1,13 @@
+#SpyGlass project file - claude_skid_buffer SystemVerilog lint, parameter set 'dw128' (csun.edu only)
+#
+# Run via verify_stream.py --lint (the runner rewrites the relative read_file path).
+# Parameters: DW=128.
+
+set_option projectwdir .
+set_option enableSV yes
+set_option top claude_skid_buffer
+set_option param { claude_skid_buffer.DW=128 }
+
+read_file -type verilog { \
+  ../../../../design/rtl/verilog/claude_skid_buffer.sv \
+}

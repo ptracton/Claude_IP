@@ -1,12 +1,13 @@
-# Claude stream (`t*`) — v1.1 approved 2026-11-27
+# Claude stream (`t*`) — v1.2 2026-11-29
 
-Spec version: **1.1** (see "Change log" at the end).
+Spec version: **1.2** (see "Change log" at the end).
 
 Location: `.agents/IP_SPEC_stream.md` (all interface specs live in `.agents/`; the RTL
 headers of components built from it point here).
 
-Status: specification only, Phase 0.1 of `.agents/IP_PLAN.md` (§3.3, decisions D2 and D9).
-Nothing here is implemented yet.
+Status: approved specification, Phase 0.1 of `.agents/IP_PLAN.md` (§3.3, decisions D2 and D9).
+First implementation 2026-11-29: `claude_skid_buffer` (`IP_SPEC_skid_buffer.md`) with the
+shared checker, BFMs and vector tool (see "Verification").
 
 The claude stream is the point-to-point data path between blocks that move samples
 or bytes without going through a bus: DSP blocks, the NPU, crypto engines, the FPU stream
@@ -29,6 +30,12 @@ and Quartus AXI4-Stream IP and VIPs connect directly when the widths match.
 | `tuser` | `UW` | → | `UW > 0` (default 2) | side information per beat, see "tuser bits" |
 | `tid` | `IW` | → | `IW > 0` (default 0) | channel number for time-multiplexed multi-channel data |
 | `tkeep` | `DW/8` | → | `HAS_KEEP = 1` (default 0) | valid bytes in a byte stream; only the `tlast` beat may be partial |
+
+**Absent optional signals in RTL** (`UW = 0`, `IW = 0`, `HAS_KEEP = 0`; decision D-S1 of
+`IP_SPEC_skid_buffer.md`, user 2026-11-29, for every stream component): the port stays,
+1 bit wide. An absent input is ignored (the bench drives random bits on it to prove that),
+and an absent output is driven 0. Ports never appear or disappear with a parameter, so one
+instantiation template fits every configuration.
 
 Not used from AXI4-Stream: `TSTRB`, `TDEST`, `TWAKEUP`. (The stream switch routes by
 register, and the control stream carries its destination in the packet header.)
@@ -407,6 +414,13 @@ c000 0 0
 - **Python** reader / writer for the vector format, used by every golden model.
 - **First users:** `claude_skid_buffer`, `claude_fifo_stream` and `claude_stream_fmt`
   (Phase 0.2), each run under the checker with random back-pressure.
+- **Built (2026-11-29, with `claude_skid_buffer`):**
+  `IP/common/verification/formal/claude_stream_fv.sv` (`SRC_IS_ENV` role switch),
+  `IP/common/verification/tasks/tasks_stream.sv` (SV, Icarus-safe) and
+  `claude_stream_bfm_pkg.vhd` (VHDL; the same xorshift32 sequences, bit-identical beats),
+  `IP/common/verification/tools/claude_stream_vec.py` (vector reader / writer / comparator)
+  and the runner `verify_stream.py`. Details: `IP/common/verification/stream/README.md`.
+  Not built yet: the UVM agent.
 
 ---
 
@@ -416,3 +430,4 @@ c000 0 0
 |---|---|---|
 | 1.0 | 2026-11-27 | approved |
 | 1.1 | 2026-11-27 | bus-mode block fixed at 0xF80; tuser BFP field; reconfiguration / abort / power-down rules |
+| 1.2 | 2026-11-29 | absent optional signals stay 1-bit ports (input ignored, output 0; D-S1, approved with `IP_SPEC_skid_buffer.md`); status; verification pieces built |

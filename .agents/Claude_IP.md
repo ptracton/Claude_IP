@@ -64,6 +64,7 @@ IP/common/
 │       │   ├── claude_<proto>_mem_if.sv  # APB4/AHB-Lite/AXI4-Lite/WB → memory bus (mem_*)
 │       │   ├── claude_sync.sv        # N-flop level synchronizer (CDC)
 │       │   ├── claude_pulse_sync.sv  # toggle-based pulse synchronizer (CDC)
+│       │   ├── claude_skid_buffer.sv # 2-entry full-throughput claude stream register slice
 │       │   └── ...                   # reset synchronizers, etc.
 │       └── vhdl/             # VHDL-2008 equivalents of every component in verilog/
 │           ├── claude_apb_if.vhd
@@ -73,13 +74,17 @@ IP/common/
 │           ├── claude_<proto>_mem_if.vhd
 │           ├── claude_sync.vhd
 │           ├── claude_pulse_sync.vhd
+│           ├── claude_skid_buffer.vhd
 │           └── ...
 ├── verification/
 │   ├── tasks/            # Protocol BFM task libraries (one file per bus protocol)
 │   │   ├── ahb_bfm.sv
 │   │   ├── apb_bfm.sv
 │   │   ├── axi4lite_bfm.sv
-│   │   └── wishbone_bfm.sv
+│   │   ├── wishbone_bfm.sv
+│   │   ├── tasks_stream.sv          # claude stream source / sink BFM (SV, Icarus-safe)
+│   │   └── claude_stream_bfm_pkg.vhd # the same BFM in VHDL-2008 (bit-identical beats)
+│   ├── stream/           # claude stream components: benches, formal harnesses, lint, waivers
 │   ├── tests/            # Generic test helper packages (shared by all IPs)
 │   │   ├── ip_test_pkg.sv    # SV: check_eq, test_start, test_done
 │   │   └── ip_test_pkg.vhd  # VHDL-2008: same helpers
@@ -90,12 +95,15 @@ IP/common/
 │   │   ├── claude_axi4l_fv.sv    # AXI4-Lite protocol checker + transaction observer
 │   │   ├── claude_wb_fv.sv       # Wishbone B4 protocol checker + transaction observer
 │   │   ├── claude_reg_fv.sv      # protocol-neutral register read-back checker
+│   │   ├── claude_stream_fv.sv   # claude stream handshake checker (source or sink role)
 │   │   └── vcf/claude_vcf_fpv.tcl # generic VC Formal FPV run script
 │   ├── dpi/              # DPI-C helpers for testbenches
 │   │   └── claude_backdoor.c # claude_bd_get/put (VPI), claude_bd_vget/vput (VHPI): read / deposit by path
 │   └── tools/            # Python base class and shared utilities for all tool scripts
 │       ├── ip_tool_base.py
 │       ├── claude_vcf.py     # VC Formal driver (jobs, report parsing, waivers)
+│       ├── claude_stream_vec.py # claude stream vector files: read / write / compare
+│       ├── verify_stream.py  # runner for the stream components (sim, coverage, lint, formal, DC)
 │       ├── pdk_sram_models.py # vendor SRAM-macro simulation models, bugs fixed in copies
 │       │                      #  (SAED14, SKY130; gate_level=True: SKY130 liberty read delay)
 │       └── pdk_cell_models.py # vendor standard-cell models, bugs fixed in copies (SAED90 SSR flops)
@@ -128,6 +136,17 @@ HSIZE byte lanes, and serialized AXI4-Lite reads and writes. The spec is
 these adapters rather than the register bridges. Their AHB port has `HSIZE` and separate
 `HREADY` (in) / `HREADYOUT` (out). Their AHB testbenches define `CLAUDE_BFM_AHB_HSIZE` before
 including `tasks_ahb.sv`, which enables the BFM's sized-transfer and INCR4 burst tasks.
+
+**Stream register slice (`claude_skid_buffer`)** is the 2-entry, full-throughput register
+slice of the claude stream (`.agents/IP_SPEC_stream.md`, component spec
+`.agents/IP_SPEC_skid_buffer.md`). It is what a streaming block's `REG_IN = 1` / `REG_OUT = 1`
+means: `s_data_tready`, `m_data_tvalid` and the payload come from flops, one beat per clock,
+latency 1; `REG = 0` makes it wires. Absent optional signals (`UW = 0`, `IW = 0`,
+`HAS_KEEP = 0`) keep a 1-bit port that is ignored (input) or 0 (output); every later stream
+component follows that convention. Verified once in `IP/common/verification/stream/`
+(`verification/tools/verify_stream.py`), with the shared stream BFMs (`tasks_stream.sv`,
+`claude_stream_bfm_pkg.vhd`), checker (`claude_stream_fv.sv`) and vector tool
+(`claude_stream_vec.py`), which the stream FIFO and format converter reuse.
 
 **Clock-domain-crossing cells (`claude_sync`, `claude_pulse_sync`)** are the shared
 synchronizers.

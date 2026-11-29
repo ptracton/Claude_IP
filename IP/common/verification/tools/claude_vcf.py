@@ -45,6 +45,10 @@ BUS_PROTOCOLS: Dict[str, Dict[str, str]] = {
               "bridge": "claude_axi4l_if", "checker": "claude_axi4l_fv"},
     "wb":    {"clock": "CLK_I", "reset": "RST_I",   "sense": "high",
               "bridge": "claude_wb_if",    "checker": "claude_wb_fv"},
+    # claude stream components (IP_SPEC_stream.md): one clock / reset, no bus
+    # bridge (verify_stream.py; only clock / reset / sense are used for them).
+    "stream": {"clock": "clk", "reset": "rst_n", "sense": "low",
+               "bridge": "", "checker": "claude_stream_fv"},
 }
 
 LANGS = ["sv", "vhdl"]

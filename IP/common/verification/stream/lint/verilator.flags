@@ -1,0 +1,10 @@
+# verilator.flags - Verilator lint flags for the claude stream components.
+#
+# Used by verification/tools/verify_stream.py --lint (one flag per line; '#' lines and
+# blank lines are ignored). Same flags as the master adapters (.agents/lint.md).
+
+# Lint-only mode: static checks, no C++ generated.
+--lint-only
+
+# Every warning; any warning fails the lint (waivers: waivers.md).
+-Wall

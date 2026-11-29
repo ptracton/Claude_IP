@@ -426,16 +426,18 @@ _COV_ROW = re.compile(r"^\s*" + r"\s+".join([r"([0-9.]+|--)"] * 6)
                       + r"\s+(?:[A-Za-z_0-9]+\.)?([A-Za-z_0-9]+)(?: [A-Za-z_0-9]+)?\s*$")
 
 
-def urg_dut_row(rpt_dir, proto):
+def urg_dut_row(rpt_dir, proto, dut=None):
     """(score, line, cond, tgl, fsm, branch) of the DUT module in urg's modlist.txt
-    (SV "claude_apb_mst_if", VHDL "DEFAULT.CLAUDE_APB_MST_IF RTL"), or None."""
+    (SV "claude_apb_mst_if", VHDL "DEFAULT.CLAUDE_APB_MST_IF RTL"), or None.
+    dut: module name (default claude_<proto>_mst_if; verify_stream.py passes its own)."""
+    dut = (dut or f"claude_{proto}_mst_if").lower()
     path = os.path.join(rpt_dir, "modlist.txt")
     if not os.path.isfile(path):
         return None
     with open(path) as fh:
         for line in fh:
             m = _COV_ROW.match(line)
-            if m and m.group(7).lower() == f"claude_{proto}_mst_if":
+            if m and m.group(7).lower() == dut:
                 return m.groups()[:6]
     return None
 
@@ -464,13 +466,13 @@ def _norm(text):
     return " ".join(text.split()).lower()
 
 
-def cov_items(modinfo, proto):
+def cov_items(modinfo, proto, dut=None):
     """Totals and uncovered items of the DUT module in a urg text modinfo.txt.
 
     Returns {metric: {"total": n, "covered": n, "items": [(key, weight)]}}.
     Weights add up to total - covered for every metric (checked: a mismatch
     means the report format changed and is returned as an error string)."""
-    dut = f"claude_{proto}_mst_if"
+    dut = (dut or f"claude_{proto}_mst_if").lower()
     res = {m: {"total": 0, "covered": 0, "items": []} for m in COV_METRICS_ORDER}
     metric, expr, src, hdr, in_trans, prev = None, None, "", "", False, ""
     with open(modinfo, errors="replace") as fh:

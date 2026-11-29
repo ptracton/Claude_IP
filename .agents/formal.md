@@ -420,3 +420,8 @@ wrong, fix it in both languages.
   eight jobs (4 protocols × SV/VHDL) show every assertion proven and non-vacuous and
   every cover covered. Every waiver is justified in `IP_NAME_fv_waivers.txt` and
   listed in `verification/formal/vcf/README.md`. Inconclusive results are failures.
+  The VC Formal flow (`claude_vcf.py`) holds the reset inactive after its reset
+  simulation, so a property about outputs **during** reset (e.g. stream rule 5,
+  `claude_stream_fv` `p_valid_reset`) is vacuous there: waive it as vacuous with that reason
+  and check it in simulation instead (the stream BFMs do). Interface checkers that cannot be
+  exercised in a configuration (e.g. stall covers with a ready-less sink) are waived per job.

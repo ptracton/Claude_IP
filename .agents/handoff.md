@@ -1,4 +1,21 @@
-# Handoff — updated 2026-11-28 (master adapters on csun.edu); SRAM sections below from 2026-11-25
+# Handoff — updated 2026-11-29 (skid buffer on csun.edu); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+
+## `claude_skid_buffer` + shared stream verification (2026-11-29, uncommitted) - read first
+Spec `.agents/IP_SPEC_skid_buffer.md` v1.0 (approved, D-S1..D-S4 as recommended). Everything:
+`IP/common/verification/stream/README.md`; runner `verify_stream.py` (component list, so
+`claude_fifo_stream` / `claude_stream_fmt` join it).
+- csun.edu, one clean full run: **118/118 PASS** (sim VCS/Xcelium/VCS-MX 25, coverage 12,
+  SpyGlass 5 + param checks 7, formal 10, mutants 3/3, DC 16, PT 24, GLS 16).
+- New shared files: `tasks/tasks_stream.sv`, `tasks/claude_stream_bfm_pkg.vhd`,
+  `formal/claude_stream_fv.sv`, `tools/claude_stream_vec.py`, `tools/verify_stream.py`,
+  `synthesis/stream/`. Small edits to shared tools: `claude_vcf.py` (BUS_PROTOCOLS "stream"),
+  `verify_mst_if.py` (urg_dut_row / cov_items take an optional `dut`; mst_if unchanged).
+- SKY130: DC-only `max_transition 1.42` (one VHDL net was 1.53 of 1.5 ns).
+- Bench lesson: drive every input incl. reset at the rising edge and start the clock at 0 with
+  the first edge a full period in (SAED90 GLS with SDF failed on a falling-edge reset).
+- **Next:** standard host `verify_stream.py --sim local --lint --fpga` (never run: Icarus, GHDL,
+  xsim, ModelSim, Verilator, Yosys, Vivado, Quartus); then the next 0.2 component
+  (`claude_stream_fmt` or the FIFOs).
 
 ## Master adapters `claude_<proto>_mst_if` (2026-11-28) — read first
 Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side" (merged

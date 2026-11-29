@@ -105,20 +105,11 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 | `claude_ahb_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
 | `claude_axi4l_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
 | `claude_wb_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
-| `claude_skid_buffer` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
+| `claude_skid_buffer` (`.agents/IP_SPEC_skid_buffer.md`, approved 2026-11-29) | ☑ | ☑ | ☑ | ◐² | ◐² | ☑c | ☑ | ☑ |
 | `claude_stream_fmt` (fixed-point format converter) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `claude_fifo_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_async` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_stream` (incl. packet mode) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
-
-¹ Master adapters (`IP/common/verification/mst_if/README.md`): everything passes on csun.edu
-(2026-11-28, one run of all four, `verify_mst_if.py --lint --sim all --formal --dc --sta
---gls`, 306/306: VCS + Xcelium 152, VC Formal 20, SpyGlass 4 + parameter checks 18, Design
-Compiler 32, PrimeTime 48, gate-level 32). The **standard-host** sim / lint / FPGA results
-predate the two-process state-machine refactor (2026-11-28, SpyGlass STARC05-2.11.3.1), the
-bench drive-point and reset-check changes, and `claude_wb_mst_if`: re-run
-`verify_mst_if.py --sim local --lint --fpga` there, then mark Sim and Lint `☑c`. The
-pure-VHDL Wishbone bench has run on VCS only (no GHDL on csun.edu).
 | `claude_reset_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_handshake_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_apb_if_err` (error-capable regbus bridge, new file) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
@@ -142,20 +133,35 @@ pure-VHDL Wishbone bench has run on VCS only (no GHDL on csun.edu).
 | `claude_ctl_ring` (DEST-ID forwarder) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_tdr` (1149.1 test data register: capture / shift / falling-edge update, `SYS_XFER`) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 
+¹ Master adapters (`IP/common/verification/mst_if/README.md`): everything passes on csun.edu
+(2026-11-28, one run of all four, `verify_mst_if.py --lint --sim all --formal --dc --sta
+--gls`, 306/306: VCS + Xcelium 152, VC Formal 20, SpyGlass 4 + parameter checks 18, Design
+Compiler 32, PrimeTime 48, gate-level 32). The **standard-host** sim / lint / FPGA results
+predate the two-process state-machine refactor (2026-11-28, SpyGlass STARC05-2.11.3.1), the
+bench drive-point and reset-check changes, and `claude_wb_mst_if`: re-run
+`verify_mst_if.py --sim local --lint --fpga` there, then mark Sim and Lint `☑c`. The
+pure-VHDL Wishbone bench has run on VCS only (no GHDL on csun.edu).
+² `claude_skid_buffer` (`IP/common/verification/stream/README.md`): csun.edu 2026-11-29, one clean
+run of `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta --gls`,
+118/118 (VCS + Xcelium + VCS-MX 25, coverage 12, SpyGlass 5 + parameter checks 7, VC Formal 10,
+mutants 3, DC 16, PT 24, gate-level 16). Standard host not run yet: `--sim local --lint --fpga`,
+then mark Sim and Lint `☑c`. Py = `claude_stream_vec.py`. Shared pieces built with it (0.3):
+`tasks_stream.sv`, `claude_stream_bfm_pkg.vhd`, `claude_stream_fv.sv`.
+
 ### 0.3 Verification infrastructure
 
-- [ ] Formal checkers: ~~master-role use of `claude_<proto>_fv`~~ (done 2026-11-28 for all four protocols: `MASTER_IS_ENV=0` + `claude_mst_xfer_fv`, `mst_if/formal/`; `claude_ahb_fv` gained `IDLE_STALL`, `claude_wb_fv` is given `ACK | RTY`); `claude_stream_fv`; `claude_ctl_fv`; `claude_evt_fv`; `claude_sideband_fv`; `claude_qch_fv` (Q-channel); `claude_tdr_fv` (TDR front ends); FIFO and Gray-code properties
-- [ ] SV BFM tasks (no `interface`, Icarus-safe): stream source/sink, control-stream driver/monitor, event driver/monitor, `mem_*` initiator responder
+- [ ] Formal checkers: ~~master-role use of `claude_<proto>_fv`~~ (done 2026-11-28 for all four protocols: `MASTER_IS_ENV=0` + `claude_mst_xfer_fv`, `mst_if/formal/`; `claude_ahb_fv` gained `IDLE_STALL`, `claude_wb_fv` is given `ACK | RTY`); ~~`claude_stream_fv`~~ (done 2026-11-29 with `claude_skid_buffer`, `SRC_IS_ENV` role switch); `claude_ctl_fv`; `claude_evt_fv`; `claude_sideband_fv`; `claude_qch_fv` (Q-channel); `claude_tdr_fv` (TDR front ends); FIFO and Gray-code properties
+- [ ] SV BFM tasks (no `interface`, Icarus-safe): ~~stream source/sink~~ (done 2026-11-29, `tasks/tasks_stream.sv`), control-stream driver/monitor, event driver/monitor, `mem_*` initiator responder
 - [x] `claude_mem_model`: behavioral SRAM as a `mem_*` target (delays, error ranges, backdoor), `IP/common/verification/models/` — written 2026-11-27 with the APB master adapter (own xorshift32 PRNG: Icarus and xsim cannot share `$urandom` seeding); used by `mst_if` loopback
 - [x] Master-adapter system test: 2 master adapters → `bus_matrix_<proto>` (default config) → slave adapters → `claude_mem_model`, all 4 protocols, SV / VHDL / mixed (`IP_SPEC_mem_bus.md`, verification plan) — **done 2026-11-28 on csun.edu**: `verify_mst_if.py --sys`, 32/32 on VCS + Xcelium (`mst_if/sys/`); still to wire up for xsim / ModelSim / Icarus on the standard host
 - [ ] UVM agents (xsim): stream, control stream, event, JTAG host
-- [ ] VHDL equivalents of the BFM tasks used by the VHDL benches
+- [ ] VHDL equivalents of the BFM tasks used by the VHDL benches: ~~stream~~ (done 2026-11-29, `tasks/claude_stream_bfm_pkg.vhd`, bit-identical to the SV BFM)
 - [ ] `IP/common/verification/tools/claude_fx.py`, checked bit-exact against `claude_fx_*` RTL (exhaustive at small widths, formal vs. definitions), against TFLite / PyTorch rounding, and against C99 `claude_fx.h`
 - [ ] `IP/common/verification/tools/claude_flt.py` (exact, incl. stochastic rounding), cross-checked against SoftFloat, `ml_dtypes`, PyTorch dtypes and the OCP MX reference library; C99 `claude_flt.h`
 - [ ] `IP/common/tools/ip_meta.py` (`<ip>.ip.yaml` generation and `--check`, `IP_SPEC_ip_meta.md`); `ip.yaml` for timer / sram / bus_matrix written during their retrofit
 - [ ] `claude_fx.coef` (FIR / SOS quantization, stability, ordering, scaling, asymmetry check, `// claude coef v1` file + `.h`), `claude_fx.metrics` (SQNR, SINAD, ENOB, THD(+N), SFDR), `claude_fx.cmsis` (checked against host + target CMSIS-DSP); `claude_fx.etsi` reserved (deferred, R11)
 - [ ] `claude_fx.chain`: `out_fmt` interface for every math model, `fmt: auto` propagation with `max_w` caps, per-link precision report (`chain_report.md` / `.csv`, sweeps), `lossless: true` static check + `inexact_o` / SAT run-time monitor (`IP_SPEC_fx.md`)
-- [ ] Python stream / control-stream drivers for benches (file-based vectors)
+- [ ] Python stream / control-stream drivers for benches (file-based vectors): ~~stream~~ (done 2026-11-29, `tools/claude_stream_vec.py`, `# claude stream vectors v1`)
 - [ ] `claude_cmd2bus.py` host library + Tcl encoder + C99 `IP/common/firmware/{include,src}/claude_cmd2bus.{h,c}`; C ↔ Python byte-for-byte encode/decode and CRC cross-checks
 - [ ] Shared side-band test template (IRQ, freeze, idle, multi-domain gating, `CLK_GATE_EN` 0/1, Q-channel power gating with UPF-aware sim, DMA req/ack, standard block, tie-off build) and `claude_std_regs.rdl` / `claude_std_regs.h` — `IP_SPEC_sideband.md`
 - [ ] Shared dual-port register test template (both ports, collision, ownership) — §16

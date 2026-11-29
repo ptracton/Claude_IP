@@ -1,0 +1,7 @@
+# claude_stream_fv_waivers.txt - VC Formal waivers for the claude stream components.
+# Format: [<job glob>:]<property glob> <result> # justification   (globs are case-insensitive)
+claude_skid_buffer.u_fv.u_out.g_p_valid_reset.p_valid_reset   vacuous   # rule 5 (tvalid low in reset): claude_vcf_fpv.tcl holds the reset inactive after its reset simulation, so the antecedent (reset at two edges) never occurs in formal; checked in simulation instead (tasks_stream.sv / claude_stream_bfm_pkg p_stream_rst, and the bench monitor in reset)
+claude_skid_buffer_has_ready0*:claude_skid_buffer.u_fv.u_out.g_p_hold.p_hold   vacuous   # ready-less sink (m_data_tready held high, p_readyless assumed): the output never waits, so rule 3's antecedent (valid without ready) cannot occur
+claude_skid_buffer_has_ready0*:claude_skid_buffer.u_fv.u_out.c_stall   uncoverable   # same: a ready-less sink never stalls the output
+claude_skid_buffer_has_ready0*:claude_skid_buffer.u_fv.g_reg.c_full   uncoverable   # ready-less sink: the cell never holds 2 beats (spec "Ready-less streams"; a_readyless_in proves the input never stalls)
+claude_skid_buffer_has_ready0*:claude_skid_buffer.u_fv.g_reg.c_drain_two   uncoverable   # same: no 2-beat state to drain from
