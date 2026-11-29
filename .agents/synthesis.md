@@ -379,6 +379,45 @@ ignored by this DC version (OPT-1342). To diagnose, run
 `report_timing -nets -capacitance -transition_time -input_pins` in PrimeTime:
 large `Incr` on an input pin with small cell delays is wire-load delay.
 
+#### Design rules: make DC and PrimeTime agree (master adapters, 2026-11-28)
+
+Reference: `IP/common/synthesis/mst_if/` and `verify_mst_if.py --dc --sta`. A netlist whose
+DC run is clean can still show `max_capacitance` violators in PrimeTime; the existing IP
+flows did not notice because their STA pass criteria ignore DRVs (sram SAED32: 34 on
+sram_apb; bus_matrix: 13–32 per variant; open item in `IP_PHASE_CHECKLIST.md`). For new IP:
+- **`set_ideal_network -no_propagate`** on the clock and reset ports. Without
+  `-no_propagate` the ideal attribute propagates through combinational logic, so a net
+  derived from the synchronous reset (e.g. a register load enable with fan-out ~36) is ideal
+  too, DC never buffers it, and PrimeTime (which propagates differently) sees the real load.
+- **SAED32:** its input pins have a capacitance *range* (AO22X1 A1 0.349 / 0.522 fF); DC sizes
+  against the nominal value, PrimeTime checks max_capacitance against the top (~1.5x). Set a
+  DC-only `set_max_capacitance 5.0 [current_design]` (8 fF smallest pin limit / 1.5) **after**
+  `write_sdc`, so PrimeTime still signs off against the library's own limits (+5 % area).
+- **SAED wire-load model:** fixed (top mode, chosen from the cell area after the first
+  compile, then an incremental compile) and written next to the netlist for PrimeTime, as the
+  sram does.
+- **Pass criteria:** DC = timing met, **no design-rule violators** (count `(VIOLATED` only in
+  the `max_transition` / `max_capacitance` / `max_fanout` sections: `max_leakage_power` is
+  compile_ultra's unreachable 0 target, and SAED14 lists `min_capacitance` 0.00 vs 0.00 on
+  dont_touch nets), no latches (`all_registers -level_sensitive`). PrimeTime = setup and hold
+  met, `report_constraint -all_violators` empty, and no `Warning:` line from `check_timing`.
+- **Registered outputs, checked:** when a spec says every output comes from a flop,
+  `get_timing_paths -from <data inputs> -to [all_outputs]` must be empty.
+
+#### Gate-level simulation bench timing (master adapters, 2026-11-28)
+
+- **Drive inputs where STA assumes they arrive:** a bench that drives the DUT at the falling
+  edge gives inputs 5 ns of a 10 ns cycle, while a 30 % input delay assumes 7 ns. Low-slack
+  netlists (SAED90 +0.00 ns, SAED14 +1.27 ns) then fail with SDF and pass at zero delay. Drive
+  at `posedge + IO_DELAY` (`mst_if_tests.sv`, event `drv`); the same failure pattern also
+  shows the SDF runs are timing-sensitive.
+- **Reset checks need an initialized "previous edge was in reset" flag:** a netlist may drive
+  an output from a flop's QN, which is 1 when flops power up at 0 (`+vcs+initreg+0`), and a
+  synchronous reset only defines it after the first edge. An uninitialized flag skips the
+  power-up edge only by accident (X at RTL).
+- Compare with and without SDF (`--no-sdf`, `+delay_mode_zero`) to separate function from
+  timing; the DUT needs a `+define` that instantiates the netlist without parameters.
+
 ### Yosys (`synthesis/yosys/`)
 
 Yosys (0.60) cannot parse a package import in a module header

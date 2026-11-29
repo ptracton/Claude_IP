@@ -105,3 +105,17 @@ investigation above.
   fully constrained.
 - A dual-clock behavioral RAM read across domains is accepted as Ac_sync02 "Recirculation flop"
   (enable-gated read register); same-word collision safety is not checked by SpyGlass.
+
+**Master adapters (2026-11-28):**
+- `STARC05-2.11.3.1` (FSM next state in the state-register block) is reported for one-process
+  state machines; the user chose to refactor them to two-process rather than waive (`rtl.md`
+  4h). The timer's waiver for its prescaler counter predates this.
+- `W528` (set but not read) fires on deliberate `unused_*` sinks; waive with the pragma and a
+  `waivers.md` row. Check that the waiver took: the run's report shows
+  "Number of Waived Messages : 1" and a `waive_violation ... RTL_PRAGMA1` line.
+- Run from a copy of the static `.prj` in the work directory with absolute paths: SpyGlass
+  writes `vcst_rtdb`, `*.prj.tcl` and session logs into its cwd, which are not git-ignored
+  (`verify_mst_if.py spyglass_lint`).
+- Parameter range checks on csun.edu (no Verilator / GHDL): VCS elaboration catches the SV
+  generate `$error`; the VHDL `assert ... severity failure` needs a `./simv` run. Run a legal
+  value first as a control, so a check that always fails cannot pass.

@@ -17,7 +17,8 @@
 // Properties:
 //   a_busy_needs_req   no bus activity without an accepted request that needs the bus
 //   a_start_once       at most one bus transfer per request
-//   a_done_needs_start a completion only for a started transfer, at most once
+//   a_done_needs_start a completion only for a started transfer (in its start cycle
+//                      at the earliest: Wishbone may ACK the first STB cycle), at most once
 //   a_resp_after_done  mem_rvalid only after the bus transfer completed
 //                      (or, for a no-bus request, without any bus transfer)
 //   a_resp_err         mem_err = the bus error response (1 for a no-bus request)
@@ -170,7 +171,8 @@ module claude_mst_xfer_fv #(
 
   a_busy_needs_req:   assert property (bus_busy |-> (cap_vld && !cap_nobus));
   a_start_once:       assert property (bus_start |-> (cap_vld && !cap_nobus && !started));
-  a_done_needs_start: assert property (bus_done |-> (started && !done));
+  // In or after its start cycle: a Wishbone slave may terminate the first STB cycle.
+  a_done_needs_start: assert property (bus_done |-> ((started || bus_start) && !done));
   a_resp_after_done:  assert property (mem_rvalid |-> (cap_vld &&
                                        (cap_nobus ? (!started && !bus_busy) : done)));
   a_resp_err:         assert property (mem_rvalid |-> (mem_err == (cap_nobus || done_err_q)));

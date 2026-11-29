@@ -124,7 +124,9 @@ of adapters turns it into a protocol master port.
 
 - `claude_apb_mst_if`, `claude_ahb_mst_if`, `claude_axi4l_mst_if`, `claude_wb_mst_if`
   (SV + VHDL), plus formal checkers that reuse the existing `claude_<proto>_fv`
-  checkers in the master-side role.
+  checkers in the master-side role. **Built 2026-11-28** (spec: `IP_SPEC_mem_bus.md`,
+  "Initiator side"; verification: `IP/common/verification/mst_if/README.md`; all csun.edu
+  flows pass, standard-host re-run and the bus_matrix system test still open).
 - **Protocol bridges come free:** slave adapter → `mem_*` → master adapter. That gives
   4 + 4 adapters instead of 12 hand-written bridges (§10.1).
 - **Burst extension (`mem_len`, `mem_burst`) [D1, decided]:** an optional `BURST_EN`

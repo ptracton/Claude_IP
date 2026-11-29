@@ -73,16 +73,18 @@ import subprocess
 import sys
 
 # Protocols whose master adapter exists (the others are added as they are built).
-PROTOS = ["apb", "ahb", "axi4l"]
+PROTOS = ["apb", "ahb", "axi4l", "wb"]
 PAIRS = ["sv-sv", "sv-vhdl", "vhdl-sv", "vhdl-vhdl"]
 WIDTHS = [32, 16, 8]
 # Default widths per protocol (AXI4-Lite allows only 32 and 64).
-WIDTHS_BY_PROTO = {"axi4l": [32, 64]}
+# Wishbone port sizes are 8, 16, 32 and 64.
+WIDTHS_BY_PROTO = {"axi4l": [32, 64], "wb": [32, 16, 8, 64]}
 # Extra testbench parameter sets per protocol (each runs at every width).
 VARIANTS = {
     "apb": [{}],
     "ahb": [{"HAS_HWSTRB": 1, "HAS_HNONSEC": 1}, {"HAS_HWSTRB": 0, "HAS_HNONSEC": 0}],
     "axi4l": [{}],
+    "wb": [{"MAX_RETRY": 4}, {"MAX_RETRY": 0}],
 }
 # Protocols Icarus cannot simulate (none since the 2026-11-27 slave-adapter fix).
 ICARUS_NO = {}
@@ -90,16 +92,18 @@ SIM_TIMEOUT_S = 900
 LANGS = ["sv", "vhdl"]
 # Formal: configurations proven per protocol (each in SV and VHDL). Keys left
 # out take FORMAL_DEFAULTS. Widths beyond these are covered by simulation.
-FORMAL_DEFAULTS = {"DATA_W": 32, "ADDR_W": 32, "HAS_HWSTRB": 1, "HAS_HNONSEC": 0}
+FORMAL_DEFAULTS = {"DATA_W": 32, "ADDR_W": 32, "HAS_HWSTRB": 1, "HAS_HNONSEC": 0, "MAX_RETRY": 4}
 FORMAL_CONFIGS = {
     "apb":   [{}, {"DATA_W": 8}],
     "ahb":   [{}, {"HAS_HWSTRB": 0, "HAS_HNONSEC": 1}, {"DATA_W": 8}],
     "axi4l": [{}, {"DATA_W": 64}],
+    "wb":    [{}, {"MAX_RETRY": 0}, {"DATA_W": 8}],
 }
 # RTL parameters of each adapter (others in FORMAL_DEFAULTS are wrapper-only).
 RTL_PARAMS = {"apb": ["DATA_W", "ADDR_W"],
               "ahb": ["DATA_W", "ADDR_W", "HAS_HWSTRB", "HAS_HNONSEC"],
-              "axi4l": ["DATA_W", "ADDR_W"]}
+              "axi4l": ["DATA_W", "ADDR_W"],
+              "wb": ["DATA_W", "ADDR_W", "MAX_RETRY"]}
 
 
 def guard_env() -> str:
@@ -360,7 +364,8 @@ def sim_flow(paths, sims, protos, pairs, widths):
 # Out-of-range parameter values that must stop elaboration (sideband spec rule 6).
 BAD_PARAMS = {"apb": [("DATA_W", 12), ("DATA_W", 64), ("ADDR_W", 33)],
               "ahb": [("DATA_W", 24), ("DATA_W", 2048), ("ADDR_W", 65), ("HAS_HWSTRB", 2)],
-              "axi4l": [("DATA_W", 16), ("DATA_W", 128), ("ADDR_W", 65)]}
+              "axi4l": [("DATA_W", 16), ("DATA_W", 128), ("ADDR_W", 65)],
+              "wb": [("DATA_W", 24), ("DATA_W", 128), ("ADDR_W", 65), ("MAX_RETRY", 256)]}
 
 
 def verilator_flags(paths):
@@ -537,6 +542,8 @@ def formal_cfg_tag(cfg):
     for k in ("HAS_HWSTRB", "HAS_HNONSEC"):
         if cfg[k] != FORMAL_DEFAULTS[k]:
             tag += f"_{k[4:].lower()}{cfg[k]}"
+    if cfg["MAX_RETRY"] != FORMAL_DEFAULTS["MAX_RETRY"]:
+        tag += f"_retry{cfg['MAX_RETRY']}"
     return tag
 
 
@@ -833,7 +840,7 @@ GLS_CELLS = {
 }
 # Bench parameters matching the netlists (RTL defaults): the AHB bench's own
 # default is HAS_HNONSEC = 1, the adapter's is 0.
-GLS_TB_PARAMS = {"apb": {}, "ahb": {"HAS_HWSTRB": 1, "HAS_HNONSEC": 0}, "axi4l": {}}
+GLS_TB_PARAMS = {"apb": {}, "ahb": {"HAS_HWSTRB": 1, "HAS_HNONSEC": 0}, "axi4l": {}, "wb": {}}
 GLS_TIMEOUT_S = 3600
 
 

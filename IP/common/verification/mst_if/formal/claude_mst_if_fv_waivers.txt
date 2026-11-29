@@ -8,3 +8,4 @@ claude_ahb_mst_if_*_hwstrb0*:claude_ahb_mst_if.u_fv.c_sparse_wr   uncoverable   
 claude_axi4l_mst_if.u_fv.u_bus.c_b_backpressure   uncoverable   # spec: BREADY is high whenever a write response is expected (a_bready bounds it), so BVALID never waits
 claude_axi4l_mst_if.u_fv.u_bus.c_r_backpressure   uncoverable   # spec: RREADY is high whenever read data is expected (a_rready bounds it), so RVALID never waits
 claude_axi4l_mst_if.u_fv.u_bus.c_rd_wr_overlap    uncoverable   # one request outstanding: a read and a write are never in flight together (a_wr_kind / a_rd_kind prove it)
+claude_wb_mst_if.u_fv.u_bus.c_back2back   uncoverable   # one request outstanding: the response cycle comes between two cycles (spec: 1 transfer per 4 cycles), and the bus is idle for a clock after every termination (a_gap_after_term)

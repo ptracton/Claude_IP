@@ -101,15 +101,24 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 
 | Component | Spec | SV | VHDL | Sim | Lint | Formal | Py | Doc |
 |---|---|---|---|---|---|---|---|---|
-| `claude_apb_mst_if` | ☑ | ☑ | ☑ | ◐ | ☑ | ☐ | — | ◐ |
-| `claude_ahb_mst_if` | ☑ | ☑ | ☑ | ◐ | ☑ | ☐ | — | ◐ |
-| `claude_axi4l_mst_if` | ☑ | ☑ | ☑ | ◐ | ☑ | ☐ | — | ◐ |
-| `claude_wb_mst_if` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
+| `claude_apb_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
+| `claude_ahb_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
+| `claude_axi4l_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
+| `claude_wb_mst_if` | ☑ | ☑ | ☑ | ◐¹ | ◐¹ | ☑c | — | ☑ |
 | `claude_skid_buffer` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_stream_fmt` (fixed-point format converter) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `claude_fifo_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_async` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_stream` (incl. packet mode) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
+
+¹ Master adapters (`IP/common/verification/mst_if/README.md`): everything passes on csun.edu
+(2026-11-28, one run of all four, `verify_mst_if.py --lint --sim all --formal --dc --sta
+--gls`, 306/306: VCS + Xcelium 152, VC Formal 20, SpyGlass 4 + parameter checks 18, Design
+Compiler 32, PrimeTime 48, gate-level 32). The **standard-host** sim / lint / FPGA results
+predate the two-process state-machine refactor (2026-11-28, SpyGlass STARC05-2.11.3.1), the
+bench drive-point and reset-check changes, and `claude_wb_mst_if`: re-run
+`verify_mst_if.py --sim local --lint --fpga` there, then mark Sim and Lint `☑c`. The
+pure-VHDL Wishbone bench has run on VCS only (no GHDL on csun.edu).
 | `claude_reset_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_handshake_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_apb_if_err` (error-capable regbus bridge, new file) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
@@ -135,7 +144,7 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 
 ### 0.3 Verification infrastructure
 
-- [ ] Formal checkers: master-role use of `claude_<proto>_fv`; `claude_stream_fv`; `claude_ctl_fv`; `claude_evt_fv`; `claude_sideband_fv`; `claude_qch_fv` (Q-channel); `claude_tdr_fv` (TDR front ends); FIFO and Gray-code properties
+- [ ] Formal checkers: ~~master-role use of `claude_<proto>_fv`~~ (done 2026-11-28 for all four protocols: `MASTER_IS_ENV=0` + `claude_mst_xfer_fv`, `mst_if/formal/`; `claude_ahb_fv` gained `IDLE_STALL`, `claude_wb_fv` is given `ACK | RTY`); `claude_stream_fv`; `claude_ctl_fv`; `claude_evt_fv`; `claude_sideband_fv`; `claude_qch_fv` (Q-channel); `claude_tdr_fv` (TDR front ends); FIFO and Gray-code properties
 - [ ] SV BFM tasks (no `interface`, Icarus-safe): stream source/sink, control-stream driver/monitor, event driver/monitor, `mem_*` initiator responder
 - [x] `claude_mem_model`: behavioral SRAM as a `mem_*` target (delays, error ranges, backdoor), `IP/common/verification/models/` — written 2026-11-27 with the APB master adapter (own xorshift32 PRNG: Icarus and xsim cannot share `$urandom` seeding); used by `mst_if` loopback
 - [ ] Master-adapter system test: 2 master adapters → `bus_matrix_<proto>` (default config) → slave adapters → `claude_mem_model`, all 4 protocols, SV / VHDL / mixed (`IP_SPEC_mem_bus_initiator.md`, verification plan)
@@ -447,7 +456,8 @@ These change signed-off RTL, so each is a planned revision with its full csun.ed
 - [ ] **sram:** DFT ports + rules 2 and 5 (memory bypass / observation in test mode, BIST reachable from `mbist_ctrl`); factor SECDED out to `claude_ecc` (common); csun.edu re-runs; new tag
 - [ ] **bus_matrix:** DFT ports + rule checklist; AXI4 (full) variant after Phase 0b; csun.edu re-runs; new tag
 - [ ] **`claude_ahb_mem_if.sv` / `claude_axi4l_mem_if.sv` — edited 2026-11-27 (user-approved), csun.edu re-verification due:** one `?:` of enum values per file rewritten as `if` / `else` so Icarus 12 compiles them (needed for the master-adapter loopbacks on Icarus). Behaviour is unchanged. **Next time on csun.edu:** `verify_mem_if.py --sim all --formal --lint` (both protocols, both languages) and the sram regression (its AHB and AXI4-Lite tops use these adapters); update the signed-off records.
-- [ ] **csun.edu, first runs for the master adapters (`mst_if`):** `verify_mst_if.py --sim vcs` and `--sim xcelium` (with coverage), SpyGlass lint, Design Compiler synthesis (+ `dft_drc` waived as DFT0-free bus cells) and PrimeTime STA, VC Formal harnesses
+- [x] **csun.edu, first runs for the master adapters (`mst_if`):** VCS + Xcelium, SpyGlass lint, Design Compiler and PrimeTime (SAED90/32/14, SKY130 ss/tt/ff), VC Formal harnesses, gate-level simulation — **done 2026-11-28** for all four (306/306, see 0.2 footnote ¹)
+- [ ] **master adapters, still open on csun.edu:** code coverage (`--coverage`, as `sim_sram.py`) and Design Compiler `dft_drc` (waived as DFT0-free bus cells) are not in `verify_mst_if.py` yet
 - [ ] **common bridges / adapters:** no DFT ports needed (no state or only bus state), confirm in their docs; `mem_*` `BURST_EN` covered in Phase 0b
 
 ---
@@ -457,6 +467,7 @@ These change signed-off RTL, so each is a planned revision with its full csun.ed
 - [ ] D10: first reference SoC (deferred until Phases 0–2 are further along)
 - [ ] csun.edu: confirm licenses for SpyGlass DFT, DFT Compiler and TestMAX (if one is missing, the other check has to pass; `lint.md` item 7, `synthesis.md`)
 - [ ] FreeRTOS RV32E support (Phase 3)
+- [ ] **sram / bus_matrix synthesis (found 2026-11-28 on the master adapters, not fixed there):** their PrimeTime reports say PASS while SAED32 has `max_capacitance` violators (sram_apb 34, bus_matrix 13–32 per variant), because the pass criteria ignore DRVs. Causes and fixes as in `IP/common/synthesis/mst_if/designcompiler/synth.tcl`: `set_ideal_network -no_propagate` on clock / reset (the propagated ideal attribute hides reset-derived nets from DRV fixing), and a DC-only `set_max_capacitance` for SAED32's pin-capacitance ranges; count DRVs in the STA pass criteria (`reference_primetime_sta.md`). Needs the user's go-ahead (signed-off IP)
 - [ ] Later (user 2026-11-27, deferred): parity / ECC on stream and control-stream payloads (functional safety); RISC-V trace interface (E-Trace) for rv_core
 - [ ] Lint: check that every range-limited parameter has an elaboration check (`IP_SPEC_sideband.md` rule 6); synthesis SDC: 40 % input / output delay budgets on every IP port (IP boundary timing)
 - [x] When `IP_SPEC_fx.md` is approved: `rtl.md` gets the math-IP coding rules (R13: narrowing only through `claude_fx_conv`, signedness, VHDL `resize`), `lint.md` makes width warnings errors for math IP, `rdl.md` adds the `fx_fmt` / `flt_fmt` field properties and generated conversion helpers (R12) — **done 2026-11-27** (rtl.md §4e, lint.md item 8, rdl.md item 3b)

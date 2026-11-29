@@ -1,4 +1,24 @@
-# Handoff — SRAM, updated 2026-11-25 (Steps 10 + 12 done on csun.edu; Step 10 committed 7ba3fa7)
+# Handoff — updated 2026-11-28 (master adapters on csun.edu); SRAM sections below from 2026-11-25
+
+## Master adapters `claude_<proto>_mst_if` (2026-11-28) — read first
+Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side" (merged
+2026-11-28; `IP_SPEC_mem_bus_initiator.md` is a stub). Everything: `IP/common/verification/mst_if/README.md`.
+- **APB / AHB / AXI4-Lite** committed and pushed as `334f700` (csun.edu: sim, formal, SpyGlass,
+  DC, PT, gate-level; FSMs refactored to two-process after SpyGlass STARC05-2.11.3.1).
+- **Wishbone `claude_wb_mst_if`** built the same day, **uncommitted**: SV + VHDL, `MAX_RETRY`
+  retries after RTY (one idle clock between attempts, `mem_err` when exhausted), SV and
+  pure-VHDL loopback benches with a retry injector, formal harness, SpyGlass project.
+- **One csun.edu run of all four** (`verify_mst_if.py --lint --sim all --formal --dc --sta
+  --gls`): **306/306 PASS**; formal mutants 14/14 caught.
+- **Next:** (1) standard host: `verify_mst_if.py --sim local --lint --fpga` (results predate
+  the refactor, the bench changes and Wishbone; GHDL has never run `tb_claude_wb_mst_if.vhd`,
+  only VCS has); (2) master-adapter system test through bus_matrix (Phase 0.3); (3) coverage
+  and `dft_drc` in `verify_mst_if.py`.
+- **Found on the way, not fixed (needs the user):** sram and bus_matrix STA report PASS with
+  SAED32 `max_capacitance` violators (checklist "Open items"; fixes in `synthesis.md`).
+- Shared files changed for this work: `claude_ahb_fv.sv` (`IDLE_STALL`, default 0; mem_if AHB
+  formal re-run 2/2 PASS; bus_matrix / sram formal not re-run), new `claude_mst_xfer_fv.sv`.
+
 
 ## Step 11 cleanup (2026-11-25 late, uncommitted) — read first
 Plan §21. cleanup.sh (+ `verification/firmware/`), `.gitignore` (xsim / Vivado scratch),

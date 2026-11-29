@@ -340,6 +340,26 @@ Lite / Standard are the strictest:
 - Flags that SV and VHDL instances share are integers (0 / 1), not `bit` / `boolean`, so a
   mixed-language bench passes the same value to either.
 
+### 4h. State machines and VHDL combinational processes (found 2026-11-28)
+
+- **Two-process state machines** (`VerilogCodingStyle.md` / `VHDL2008CodingStyle.md`):
+  combinational next-state decode with defaults = current values, a comment per state, and
+  a register-only clocked block. SpyGlass enforces it (`STARC05-2.11.3.1`); for real state
+  machines the user chose to **refactor rather than waive** (master adapters, 2026-11-28).
+  Registered outputs stay registered: compute `<out>_d` in the combinational block and latch
+  it with the state.
+- **VHDL range-constrained signals in `process (all)`:** a combinational process re-runs in
+  every delta cycle, so it can see derived signals out of step (e.g. `retry` already 1,
+  `give_up` still 0). An expression like `cnt_q + 1` on a `natural range 0 to MAX` signal
+  then leaves the range for one delta and stops the simulation (VCS
+  `SIMERR_CONSTERR_INDEXEDRANGE`, Xcelium `*E,TRRANGEC`), even though the value never reaches
+  a register. Guard the arithmetic with the register itself (`cnt_q = MAX`), not with a
+  derived signal. A pure-VHDL bench that never reaches the limit does not see it; the SV bench
+  with a directed limit test did (`claude_wb_mst_if`).
+- **Unused inputs kept for a uniform interface** (e.g. `mem_prot_i` on the Wishbone master):
+  sink them into a signal named `unused_*` (Verilator's default pattern) inside
+  `//spyglass disable_block W528` / `enable_block`, and record it in `waivers.md`.
+
 ### 5. Style and documentation requirements
 
 - Every port in every module/entity is documented with an inline comment.

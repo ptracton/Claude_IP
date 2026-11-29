@@ -92,7 +92,11 @@ with `INITIATOR_IS_DUT=0`, the bus checker with `MASTER_IS_ENV=0`, and `claude_m
 in between. For AHB-Lite, `claude_ahb_fv` takes `IDLE_STALL=1` there: a master sees the
 bus-wide HREADY, which another slave can hold low outside the master's own data phase, so
 the solver may stall the address phase (otherwise `m_addr_hold` is vacuous). The default
-`IDLE_STALL=0` leaves slave checks unchanged.
+`IDLE_STALL=0` leaves slave checks unchanged. `claude_wb_fv` has no RTY: the Wishbone
+harness gives it `ACK_I | RTY_I` as its acknowledge, so RTY counts as a termination for the
+hold and bounded-response rules, and models the retry count itself (a request is done at
+ACK / ERR or at the RTY that leaves no retries). `claude_mst_xfer_fv` accepts a completion in
+the transfer's start cycle (a Wishbone slave may acknowledge the first STB cycle).
 
 ## Adding VC Formal to a new IP
 

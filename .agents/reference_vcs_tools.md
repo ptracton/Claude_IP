@@ -45,6 +45,17 @@ Open a VPD file directly: `dve -full64 -vpd vcdplus.vpd`
 - A VHDL generic whose default refers to an earlier generic takes that generic's *default*
   when SV instantiates the VHDL unit (pure VHDL is correct): pass such generics explicitly.
 - Query elaborated generics: `./simv -ucli -do q.tcl` with `show -value tb.u_x.GENERIC`.
+- **Xcelium: `-defparam` does not reach VHDL generics** (`*W,CUPPNV`, then `*W,CEXPWM` port
+  width mismatches): a top-level SV parameter set with `xrun -defparam top.P=v` leaves the
+  VHDL instance at its default, silently. Use `-gpg "top.P => v"` (path-qualified: a bare
+  `-gpg P=>v` sets every parameter of that name) with `-gverbose` to log each assignment
+  (`verify_mst_if.py run_xcelium`, 2026-11-28).
+- **Pure-VHDL benches without GHDL:** VCS runs them (`vhdlan -vhdl08` the files in order, `vcs
+  <tb>`, `-gv` for the bench's generics when no other entity shares the name), which is how
+  the GHDL benches can be checked on csun.edu before the standard host.
+- **Running a program under `-ucli -do`:** `-do` takes a script *file*; a command string such
+  as `"run 1; quit"` fails with `couldn't open run`. A design with no stimulus ends at time 0
+  under a plain `./simv` (enough for time-0 VHDL `assert ... severity failure` checks).
 - Coverage: `-lca -cm_hier_enable_moduletree_vhdl`, upper-case VHDL names in `cov_hier.cfg`;
   constant filtering does not cover VHDL toggle; urg exclusion file lines
   `INSTANCE: <path>` / `Toggle NAME [hi:lo]` / `Toggle 0to1 NAME(i)` with `-excl_bypass_checks`

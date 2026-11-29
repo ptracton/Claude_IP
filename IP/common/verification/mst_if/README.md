@@ -2,19 +2,20 @@
 
 The master adapters (`IP/common/design/rtl/{verilog,vhdl}/claude_<proto>_mst_if.*`) take
 requests on the Claude memory bus and issue them as APB4 / AHB-Lite / AXI4-Lite /
-Wishbone B4 master transfers. Specification:
+Wishbone B4 master transfers (Wishbone: classic cycles, RTY retried up to `MAX_RETRY`). Specification:
 [`.agents/IP_SPEC_mem_bus_initiator.md`](../../../../.agents/IP_SPEC_mem_bus_initiator.md)
 (rules 6–9, `mem_prot`, timing) on top of
 [`.agents/IP_SPEC_mem_bus.md`](../../../../.agents/IP_SPEC_mem_bus.md) (rules 1–5). They are
 shared, so they are verified here once.
 
-Status: **`claude_apb_mst_if`, `claude_ahb_mst_if` and `claude_axi4l_mst_if`**, SV and VHDL.
-On csun.edu, 2026-11-28, after the two-process state-machine refactor (SpyGlass
-STARC05-2.11.3.1, user decision): VCS + Xcelium 88/88, VC Formal 14/14, SpyGlass clean (one
-waiver), Design Compiler 24/24, PrimeTime 36/36 (SAED90/32/14, SKY130 ss/tt/ff) and
-gate-level simulation 24/24 with SDF and 24/24 at zero delay. **The
-standard-host runs (Icarus, GHDL, xsim, ModelSim, Verilator, Yosys, Vivado, Quartus) predate
-the refactor and must be re-run** (`--sim local --lint --fpga`). Wishbone follows.
+Status: **`claude_apb_mst_if`, `claude_ahb_mst_if`, `claude_axi4l_mst_if` and
+`claude_wb_mst_if`**, SV and VHDL. On csun.edu, 2026-11-28, one run of all four
+(`--lint --sim all --formal --dc --sta --gls`): 306/306 PASS — VCS + Xcelium 152/152, VC
+Formal 20/20, SpyGlass 4/4 (two waivers), parameter checks 18/18, Design Compiler 32/32,
+PrimeTime 48/48 (SAED90/32/14, SKY130 ss/tt/ff), gate-level 32/32. **The standard-host runs
+(Icarus, GHDL, xsim, ModelSim, Verilator, Yosys, Vivado, Quartus) predate the two-process
+refactor and the Wishbone adapter and must be re-run** (`--sim local --lint --fpga`); the
+pure-VHDL Wishbone bench was checked on VCS only (GHDL is not on csun.edu).
 
 ```
 mst_if/
@@ -62,8 +63,9 @@ python3 verify_mst_if.py --clean
 ```
 
 Each simulation runs at `DATA_W` 32, 16 and 8 (`--width`); AXI4-Lite at 32 and 64 (the
-only widths AXI4-Lite allows). AHB-Lite also runs both parameter sets
-`HAS_HWSTRB = 1, HAS_HNONSEC = 1` and `HAS_HWSTRB = 0, HAS_HNONSEC = 0`.
+only widths AXI4-Lite allows); Wishbone at 32, 16, 8 and 64 (its port sizes). AHB-Lite also
+runs both parameter sets `HAS_HWSTRB = 1, HAS_HNONSEC = 1` and `HAS_HWSTRB = 0, HAS_HNONSEC =
+0`; Wishbone runs `MAX_RETRY` 4 (default) and 0.
 
 `--sim local` runs Icarus (sv-sv), GHDL (vhdl-vhdl, the pure-VHDL benches), xsim and
 ModelSim (every pair). Icarus needed one change in the signed-off `claude_ahb_mem_if.sv` and
@@ -94,6 +96,18 @@ AWVALID and WVALID raised together, one transaction outstanding and never a read
 write at once, BREADY / RREADY only while a response is expected, every VALID / READY low in
 reset; end to end: AWADDR / ARADDR, AWPROT / ARPROT, WDATA and WSTRB.
 
+On the Wishbone side the monitor checks: STB only with CYC (and CYC = STB), a cycle held
+with the same fields until ACK / ERR / RTY, the bus idle for a clock after every termination,
+CYC / STB low in reset; end to end: WE, ADR (the byte address), SEL (= `mem_be` on reads too)
+and DAT_O on the enabled lanes, and that every retry repeats the request exactly and no cycle
+follows a request whose retries ran out. **Retry injector:** the signed-off
+`claude_wb_mem_if` never answers RTY, so for an attempt chosen in advance the bench hides STB
+from the slave and answers RTY itself one clock later. The random pass retries 20 % of the
+attempts (VHDL bench: about 1 in 4), never more than `MAX_RETRY` in a row, so every request
+completes; `test_retry` (SV bench) forces exactly `MAX_RETRY` retries on a write and a read
+(they complete) and `MAX_RETRY + 1` (`mem_err`, no write, memory unchanged, no further
+cycle).
+
 On the AHB-Lite side the monitor checks: the address phase held unchanged while HREADY is
 low, HTRANS only IDLE / NONSEQ and no new transfer
 during a data phase, HBURST SINGLE, HMASTLOCK 0, HSIZE no wider than the bus and HADDR
@@ -104,7 +118,7 @@ word-aligned address at full size for sparse writes), HWRITE, HPROT
 
 | Test | Checks |
 |---|---|
-| `test_latency` | zero-wait memory: APB response in cycle 3, one transfer per 4 cycles (spec table); AHB 4 and 5, because the signed-off AHB slave adapter adds one wait state per beat; AXI4-Lite 5 and 6, because the signed-off slave adapter registers its slots and responses |
+| `test_latency` | zero-wait memory: APB response in cycle 3, one transfer per 4 cycles (spec table); AHB 4 and 5, because the signed-off AHB slave adapter adds one wait state per beat; AXI4-Lite 5 and 6, because the signed-off slave adapter registers its slots and responses; Wishbone 3 and 4 (spec table) |
 | `test_basic_rw` | full words at both ends and the middle, back to back |
 | `test_sizes_lanes` | every naturally aligned size on every lane (rules 6, 7), read back exactly those lanes |
 | `test_sparse_strobes` | every write-strobe pattern (rule 8), read back as a whole word; AHB with `HAS_HWSTRB = 0`: every non-aligned pattern is answered with `mem_err` and **no** bus access, and memory is unchanged |
@@ -150,10 +164,21 @@ SV module or the VHDL entity by `claude_<proto>_mst_if_fv_bind.sv`, and the waiv
   byte enables (word-aligned full size for sparse writes), `HPROT = {0, 0, prot[0],
   ~prot[2]}`, HNONSEC, HBURST SINGLE, HMASTLOCK 0, no pipelining, HWDATA / HWSTRB in the
   data phase; AXI AW and W raised together, never a read and a write at once, BREADY /
-  RREADY only while that response is expected; covers of the spec's zero-wait latency.
+  RREADY only while that response is expected; Wishbone CYC = STB, WE / ADR / SEL (reads
+  too) / DAT_O on every attempt, a clock idle after every termination, no cycle after the
+  last one; covers of the spec's zero-wait latency.
+- Wishbone retries: `claude_wb_fv` has no RTY, so it is given `ACK_I | RTY_I` as its
+  acknowledge (RTY is then a termination for its hold and bounded-response rules; RTY with ACK
+  or ERR is assumed away). The wrapper models the retry count: a request's first attempt is
+  its bus start, and it is done at ACK / ERR or at the RTY that leaves no retries, answered
+  with `mem_err`. `claude_mst_xfer_fv` then proves the adapter neither gives up early nor
+  answers a retried attempt, and the `mem_*` response bound ((MAX_RETRY + 1) x (bus wait + 2)
+  + 2 cycles) proves it does retry. `claude_mst_xfer_fv` accepts a completion in the start
+  cycle itself, since a Wishbone slave may acknowledge the first STB cycle.
 
 Configurations (each in SV and VHDL): APB `DATA_W` 32 and 8; AHB 32 (`HAS_HWSTRB=1`,
-`HAS_HNONSEC=0`), 32 with `HAS_HWSTRB=0, HAS_HNONSEC=1`, and 8; AXI4-Lite 32 and 64. An SV
+`HAS_HNONSEC=0`), 32 with `HAS_HWSTRB=0, HAS_HNONSEC=1`, and 8; AXI4-Lite 32 and 64;
+Wishbone 32 (`MAX_RETRY=4`), 32 with `MAX_RETRY=0`, and 8. An SV
 bind cannot see VHDL generics, so `verify_mst_if.py` writes the configuration into
 `work/formal_cfg/<job>/claude_mst_if_fv_cfg.svh` for the bind, and sets the top's
 parameters with `-pvalue+` (SV) or a `-gfile` with the top's path (VHDL; `-gv` would also
@@ -162,7 +187,7 @@ reset" is checked in simulation only.
 
 Waived: covers that a one-outstanding master with always-ready BREADY / RREADY cannot
 reach (APB SETUP right after ACCESS, AHB pipelined phases, AXI back-pressure and
-read/write overlap), and AHB sparse writes at `DATA_W = 8` or with `HAS_HWSTRB = 0`. Each
+read/write overlap, Wishbone back-to-back cycles), and AHB sparse writes at `DATA_W = 8` or with `HAS_HWSTRB = 0`. Each
 waiver is justified in the file.
 
 The harness was checked against deliberately broken SV adapters (`--rtl <file>` proves a
@@ -179,6 +204,12 @@ the bug is observable:
 | AHB: rule-8 check removed | `a_busy_needs_req`, `a_start_once`, `a_resp_err` (with `HAS_HWSTRB = 0`, the only configuration where it matters) |
 | AXI4-Lite: WVALID dropped before WREADY | `m_w_hold`, `t_rvalid_bounded` |
 | AXI4-Lite: error taken from RRESP[0] | `a_resp_err` |
+| Wishbone: gives up one retry early | `a_resp_after_done`, `a_resp_err` (not with `MAX_RETRY = 0`, where there is no retry to cut) |
+| Wishbone: retries forever | `t_rvalid_bounded`, `a_done_needs_start`, `a_start_once`, `a_no_cycle_after_done` |
+| Wishbone: RTY treated as an error | `a_resp_after_done`, `a_resp_err` (with `MAX_RETRY = 0` that is the correct behaviour) |
+| Wishbone: no idle clock before a retry | `a_gap_after_term` (not with `MAX_RETRY = 0`) |
+| Wishbone: SEL zeroed on reads | `a_sel` |
+| Wishbone: ERR_I dropped | `a_resp_err` |
 
 ## Lint and synthesis
 

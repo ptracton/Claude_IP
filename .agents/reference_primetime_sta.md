@@ -154,3 +154,14 @@ a shared one.
 - SKY130 OpenRAM macros exist only at TT: SS / FF results are approximate on macro paths.
 - `report_constraint` DRC rows on macro pins (SAED32 read-data max_capacitance 0.025, OpenRAM
   max_transition 0.04 ns) are vendor limits, documented, not part of PASS.
+
+## DRVs that DC does not see (master adapters, 2026-11-28)
+
+- `report_net -connections -verbose <net>` shows `pin capacitance: min / max`: SAED32 RVT input
+  pins have a range (AO22X1 A1 0.349 / 0.522 fF), and `max_capacitance` is checked against the
+  max. DC sizes with the nominal value, so a 36-load net DC accepts (13.4 fF) is 19.6 fF here
+  against a 16 fF limit. Fix in DC, not by relaxing PT (`synthesis.md`, "Design rules").
+- A clean `check_timing` prints only `Information:` lines and "check_timing succeeded."; judge
+  any `Warning:` line as a failure rather than matching one message's wording.
+- `link_path` (not `link_library`) in pt_shell; both netlists of an SV / VHDL pair have the
+  same top module name, so strip the `_vhdl` file suffix for `current_design`.

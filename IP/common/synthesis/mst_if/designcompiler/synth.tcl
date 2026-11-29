@@ -6,7 +6,7 @@
 #   MST_PDK        PDK tag, used in names only (saed90 | saed32 | saed14 | sky130)
 #   MST_LIB        target library .db (worst-case corner)
 #   MST_OUT_DIR    output directory: reports/ and netlists/ are written below it
-#   MST_PROTOS     protocols (default "apb ahb axi4l")
+#   MST_PROTOS     protocols (default "apb ahb axi4l wb")
 #   MST_LANGS      languages (default "sv vhdl")
 #   IP_COMMON_PATH IP/common
 #
@@ -35,7 +35,7 @@ set PDK     [need_env MST_PDK]
 set LIB     [need_env MST_LIB]
 set OUT_DIR [need_env MST_OUT_DIR]
 set COMMON  [need_env IP_COMMON_PATH]
-set PROTOS  [expr {[info exists env(MST_PROTOS)] ? $env(MST_PROTOS) : "apb ahb axi4l"}]
+set PROTOS  [expr {[info exists env(MST_PROTOS)] ? $env(MST_PROTOS) : "apb ahb axi4l wb"}]
 set LANGS   [expr {[info exists env(MST_LANGS)]  ? $env(MST_LANGS)  : "sv vhdl"}]
 
 if { ! [file exists $LIB] } {
@@ -81,8 +81,8 @@ set MAX_FANOUT 16
 set SAED [string match "saed*" $PDK]
 set WLM_NAMES {8000 16000 35000 70000 140000 280000 540000 1000000 2000000 4000000 8000000}
 
-array set CLK_PORT { apb PCLK    ahb HCLK    axi4l ACLK }
-array set RST_PORT { apb PRESETn ahb HRESETn axi4l ARESETn }
+array set CLK_PORT { apb PCLK    ahb HCLK    axi4l ACLK    wb CLK_I }
+array set RST_PORT { apb PRESETn ahb HRESETn axi4l ARESETn wb RST_I }
 
 proc synth_variant { proto lang } {
     global CLK_PERIOD IO_DELAY MAX_FANOUT CLK_PORT RST_PORT RPT_DIR NET_DIR SAED WLM_NAMES PDK

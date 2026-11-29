@@ -114,3 +114,14 @@ lint all still pass.
   inductive at the source (sram_leaf_fv a_word_ok: "after the reset clear every stored word is
   valid", read from the clear engine's state). Bind lemmas only where they converge (generated
   `define, e.g. SRAM_FV_LEAF_CLR_BIND); an inconclusive helper is worse than none.
+- **Bus masters (master adapters, 2026-11-28, `IP/common/verification/mst_if/formal/`):** the bus
+  checker with `MASTER_IS_ENV=0` (master rules asserted), `claude_mem_fv` with
+  `INITIATOR_IS_DUT=0` (the DUT is the `mem_*` target) and `claude_mst_xfer_fv` (one bus
+  transfer and one response per request; it also assumes initiator rules 6–9). A completion may
+  come in the start cycle (Wishbone ACK in the first STB cycle). `claude_ahb_fv IDLE_STALL=1`
+  lets HREADY drop outside the master's data phase (else `m_addr_hold` is vacuous). A protocol
+  feature the shared checker lacks (Wishbone RTY) can be folded into an existing input
+  (`ACK_O = ACK_I | RTY_I`) and modelled in the wrapper, instead of editing the checker.
+- **Check the harness with mutants:** `verify_mst_if.py --formal --rtl <broken.sv>` proves a
+  replacement adapter; every mutant must fail where its bug is observable (14 for the master
+  adapters, listed in their README).

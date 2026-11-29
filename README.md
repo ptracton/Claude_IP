@@ -55,6 +55,7 @@ has registers), `doc/` and a `README.md` with all results. Each IP's
 |----|------|------|-----|------|------|------|------|
 | timer | 16/16 PASS | PASS | 1/1 PASS on xsim (standard host; not run on csun.edu) | 8/8 PASS | SAED90 -0.40 ns accepted; others MET | SAED32/14, SKY130 PASS; SAED90 known fail | 12/16 (SAED90 skipped) |
 | bus_matrix | 16/16 PASS (82 checks each) | PASS | 5/5 PASS on VCS, 100 % coverage | 10/10 PASS | SAED90 -0.56 ns accepted; others MET | 16/16 PASS | 16/16 |
+| master adapters `claude_<proto>_mst_if` (common; 2026-11-28) | 152/152 PASS (4 protocols x 4 SV/VHDL pairings x widths / options) | 4/4 PASS (+ 18 parameter checks) | — | 20/20 PASS; mutants 14/14 | 32 netlists MET; STA 48/48 at 6 targets (setup, hold, DRVs) | 32/32 PASS (SDF and zero delay) | — |
 | sram | 80/80 PASS (4 buses x SV/VHDL x 5 technologies) | 24/24 PASS (20 lint + 4 CDC) | 1440/1440 PASS on VCS + Xcelium; mutants 9/9 | 26/26 PASS (bounded waivers) | 96 netlists; SAED32/14, SKY130 MET (STA at 6 targets); SAED90 -0.2 to -1.4 ns accepted | 24/24 PASS; SAED90 known fail | 36/36 (SAED90 skipped; SAED32 macro power not valid) |
 
 ### Verification status (standard-host flow)
@@ -84,6 +85,10 @@ The [IP/common/](IP/common/) directory contains components shared by all IPs:
   `claude_<proto>_if` turns APB4, AHB-Lite, AXI4-Lite or Wishbone B4 into a
   simple register bus; `claude_<proto>_mem_if` turns it into a pipelined
   memory bus (request / grant / response, used by the sram);
+  `claude_<proto>_mst_if` (master adapters, 2026-11-28) take requests on that
+  memory bus and issue them as APB4, AHB-Lite, AXI4-Lite or Wishbone B4 master
+  transfers, for initiators such as a DMA or a CPU (a slave adapter followed by
+  a master adapter is a protocol bridge; spec `.agents/IP_SPEC_mem_bus.md`);
   `claude_sync` / `claude_pulse_sync` are clock-domain synchronizers.
 - **BFM task libraries** (`verification/tasks/`): handshake-correct bus
   masters for directed tests, configurable address width and timeout, with an
@@ -93,6 +98,8 @@ The [IP/common/](IP/common/) directory contains components shared by all IPs:
 - **Formal checkers** (`verification/formal/`):
   - `claude_<proto>_fv`, SVA protocol checkers usable on either side of a bus;
   - `claude_reg_fv`, a register read-back checker;
+  - `claude_mem_fv`, `claude_mem_xfer_fv` and `claude_mst_xfer_fv`, the memory-bus
+    checker and the end-to-end checkers of the slave and master adapters;
   - the VC Formal run script.
 - **Python tool libraries** (`verification/tools/`):
   - `claude_vcf.py`, the VC Formal driver with waivers;
@@ -102,7 +109,10 @@ The [IP/common/](IP/common/) directory contains components shared by all IPs:
     SRAM-macro and standard-cell simulation models (SAED14 / SKY130 macro
     model bugs, SKY130 gate-level read delay, SAED90 set/reset flip-flop
     priority); the vendor files are never edited;
-  - `verify_mem_if.py`, the memory-adapter verification runner.
+  - `verify_mem_if.py`, the memory-adapter verification runner;
+  - `verify_mst_if.py`, the master-adapter runner (simulation on every
+    simulator, lint, VC Formal, Design Compiler, PrimeTime, gate-level, FPGA);
+    master-adapter synthesis scripts are in `synthesis/mst_if/`.
 - **Library caches** (`synthesis/designcompiler/`):
   `build_sky130_libs.py` compiles SKY130's standard-cell and OpenRAM SRAM
   `.lib` files to `.db` with Library Compiler, for DC, PrimeTime and
