@@ -5,6 +5,12 @@
 // `include this file inside a test-bench module (no interface, no classes, no
 // queues: Icarus 12 runs it). It adds a source engine, a sink engine and the
 // tasks that steer them.
+// Icarus (OSS CAD Suite 13.0-devel, 2026-11-29): no string-valued ?: as a task
+// argument (ivl assertion in draw_eval_vec4); use if / else instead. The code also
+// avoids continue / return and $fgets into a string, which older Icarus rejects.
+// On Verilator 5.043, $sscanf returns -1 when the input ends before the format does, so
+// lines are split by counting fields first (str_n_fields). (A comment must not start with
+// the tool's name: it is read as a directive.)
 //
 // Required in the including scope:
 //   parameters (int unsigned)  DW, UW, IW, HAS_KEEP   (stream parameters)
@@ -279,16 +285,18 @@ endtask
 // them all (timeout in cycles).
 task automatic stream_run(input int unsigned n, input int unsigned timeout);
   int unsigned c;
+  logic        timed_out;
   src_total = src_total + n;
   c = 0;
-  while (snk_recv < src_total) begin
+  timed_out = 1'b0;
+  while (snk_recv < src_total && !timed_out) begin
     @(posedge clk);
     c = c + 1;
     if (c > timeout) begin
       $display("FAIL [tasks_stream] timeout: %0d of %0d beats received (%0d accepted)",
                snk_recv, src_total, src_sent);
       str_errors = str_errors + 1;
-      return;
+      timed_out = 1'b1;
     end
   end
 endtask
@@ -315,11 +323,33 @@ task automatic str_hex(input string s, output logic [StrBw-1:0] v, output logic 
   end
 endtask
 
+// Number of whitespace-separated fields in s (space, tab, CR, LF).
+function automatic int str_n_fields(input string s);
+  int  n;
+  byte c;
+  logic in_f;
+  n    = 0;
+  in_f = 1'b0;
+  for (int k = 0; k < s.len(); k++) begin
+    c = s[k];
+    if (c == " " || c == "\t" || c == "\n" || c == "\r" || c == 0) begin
+      in_f = 1'b0;
+    end else if (!in_f) begin
+      in_f = 1'b1;
+      n    = n + 1;
+    end
+  end
+  str_n_fields = n;
+endfunction
+
 // Load a claude stream vector file into str_vec[] (src_mode 2). Checks the magic
 // line and the DW / UW / IW / HAS_KEEP of the header against the bench.
 task automatic stream_load_vectors(input string path);
   integer           fd, r, dw, uw, iw, kp, w, fl, sg, cx, ln;
   string            line, f0, f1, f2, f3, f4, fmt;
+  // $fgets reads into a reg buffer, then a string (Icarus 12 rejects a string
+  // as $fgets's first argument). 1024 characters per line is plenty.
+  logic [8*1024-1:0] line_r;
   logic [StrBw-1:0] d, l, u, i, k;
   logic             ok, ok1, ok2, ok3, ok4;
   int unsigned      want, got_hdr;
@@ -327,68 +357,88 @@ task automatic stream_load_vectors(input string path);
   if (fd == 0) begin
     $display("FAIL [tasks_stream] cannot open vector file %s", path);
     str_errors = str_errors + 1;
-    return;
-  end
-  str_vec_n = 0;
-  got_hdr   = 0;
-  want      = 2 + (UW > 0) + (IW > 0) + (HAS_KEEP != 0);
-  r = $fgets(line, fd);
-  if (line != "# claude stream vectors v1\n" && line != "# claude stream vectors v1") begin
-    $display("FAIL [tasks_stream] %s: not a claude stream vector file", path);
-    str_errors = str_errors + 1;
-  end
-  while ($fgets(line, fd) > 0) begin
-    if (line.len() > 0 && line[0] == "#") begin
-      // The header layout is fixed (claude_stream_vec.py FMT_KEYS); one format string.
-      r = $sscanf(line, "# FMT=%s W=%d FRAC_W=%d SIGNED=%d CPLX=%d LANES=%d DW=%d UW=%d IW=%d HAS_KEEP=%d",
-                  fmt, w, fl, sg, cx, ln, dw, uw, iw, kp);
-      if (r == 10) begin
-        got_hdr = 1;
-        if (dw != DW || uw != UW || iw != IW || kp != HAS_KEEP) begin
-          $display("FAIL [tasks_stream] %s: header DW/UW/IW/HAS_KEEP %0d/%0d/%0d/%0d, bench %0d/%0d/%0d/%0d",
-                   path, dw, uw, iw, kp, DW, UW, IW, HAS_KEEP);
+  end else begin
+    str_vec_n = 0;
+    got_hdr   = 0;
+    want      = 2 + (UW > 0) + (IW > 0) + (HAS_KEEP != 0);
+    r = $fgets(line_r, fd);
+    line = string'(line_r);
+    if (line != "# claude stream vectors v1\n" && line != "# claude stream vectors v1") begin
+      $display("FAIL [tasks_stream] %s: not a claude stream vector file", path);
+      str_errors = str_errors + 1;
+    end
+    while ($fgets(line_r, fd) > 0) begin
+      line = string'(line_r);
+      if (line.len() > 0 && line[0] == "#") begin
+        // The header layout is fixed (claude_stream_vec.py FMT_KEYS); one format string.
+        r = $sscanf(line, "# FMT=%s W=%d FRAC_W=%d SIGNED=%d CPLX=%d LANES=%d DW=%d UW=%d IW=%d HAS_KEEP=%d",
+                    fmt, w, fl, sg, cx, ln, dw, uw, iw, kp);
+        if (r == 10) begin
+          got_hdr = 1;
+          if (dw != DW || uw != UW || iw != IW || kp != HAS_KEEP) begin
+            $display("FAIL [tasks_stream] %s: header DW/UW/IW/HAS_KEEP %0d/%0d/%0d/%0d, bench %0d/%0d/%0d/%0d",
+                     path, dw, uw, iw, kp, DW, UW, IW, HAS_KEEP);
+            str_errors = str_errors + 1;
+          end
+        end
+      end else begin
+        // Count the fields first, then $sscanf exactly that many: Verilator returns -1
+        // (not the number matched) when the line runs out before the format does.
+        r = str_n_fields(line);
+        case (r)
+          1:       r = $sscanf(line, "%s", f0);
+          2:       r = $sscanf(line, "%s %s", f0, f1);
+          3:       r = $sscanf(line, "%s %s %s", f0, f1, f2);
+          4:       r = $sscanf(line, "%s %s %s %s", f0, f1, f2, f3);
+          5:       r = $sscanf(line, "%s %s %s %s %s", f0, f1, f2, f3, f4);
+          default: ;                                    // 0 (blank) or > 5 (bad line)
+        endcase
+        if (r <= 0) begin
+          // blank line: skipped
+        end else if (r != want || got_hdr == 0 || str_vec_n >= `CLAUDE_STREAM_VEC_MAX) begin
+          $display("FAIL [tasks_stream] %s: bad beat line '%s'", path, line);
           str_errors = str_errors + 1;
+        end else begin
+          str_hex(f0, d, ok);
+          str_hex(f1, l, ok1);
+          u = '0;
+          i = '0;
+          k = '0;
+          ok2 = 1'b1;
+          ok3 = 1'b1;
+          ok4 = 1'b1;
+          r = 2;
+          if (UW > 0) begin
+            if (r == 2) str_hex(f2, u, ok2);
+            else        str_hex(f3, u, ok2);
+            r = r + 1;
+          end
+          if (IW > 0) begin
+            if (r == 2)      str_hex(f2, i, ok3);
+            else if (r == 3) str_hex(f3, i, ok3);
+            else             str_hex(f4, i, ok3);
+            r = r + 1;
+          end
+          if (HAS_KEEP != 0) begin
+            if (r == 2)      str_hex(f2, k, ok4);
+            else if (r == 3) str_hex(f3, k, ok4);
+            else             str_hex(f4, k, ok4);
+          end
+          if (!(ok && ok1 && ok2 && ok3 && ok4)) begin
+            $display("FAIL [tasks_stream] %s: bad hex in '%s'", path, line);
+            str_errors = str_errors + 1;
+          end
+          str_vec[str_vec_n] = str_pack(d[DW-1:0], l[0], u[StrUwP-1:0], i[StrIwP-1:0],
+                                        k[StrKwP-1:0]);
+          str_vec_n = str_vec_n + 1;
         end
       end
-    end else begin
-      r = $sscanf(line, "%s %s %s %s %s", f0, f1, f2, f3, f4);
-      if (r <= 0) continue;
-      if (r != want || got_hdr == 0 || str_vec_n >= `CLAUDE_STREAM_VEC_MAX) begin
-        $display("FAIL [tasks_stream] %s: bad beat line '%s'", path, line);
-        str_errors = str_errors + 1;
-        continue;
-      end
-      str_hex(f0, d, ok);
-      str_hex(f1, l, ok1);
-      u = '0;
-      i = '0;
-      k = '0;
-      ok2 = 1'b1;
-      ok3 = 1'b1;
-      ok4 = 1'b1;
-      r = 2;
-      if (UW > 0) begin
-        str_hex((r == 2) ? f2 : f3, u, ok2);
-        r = r + 1;
-      end
-      if (IW > 0) begin
-        str_hex((r == 2) ? f2 : ((r == 3) ? f3 : f4), i, ok3);
-        r = r + 1;
-      end
-      if (HAS_KEEP != 0) str_hex((r == 2) ? f2 : ((r == 3) ? f3 : f4), k, ok4);
-      if (!(ok && ok1 && ok2 && ok3 && ok4)) begin
-        $display("FAIL [tasks_stream] %s: bad hex in '%s'", path, line);
-        str_errors = str_errors + 1;
-      end
-      str_vec[str_vec_n] = str_pack(d[DW-1:0], l[0], u[StrUwP-1:0], i[StrIwP-1:0],
-                                    k[StrKwP-1:0]);
-      str_vec_n = str_vec_n + 1;
     end
-  end
-  $fclose(fd);
-  if (got_hdr == 0) begin
-    $display("FAIL [tasks_stream] %s: no format header line", path);
-    str_errors = str_errors + 1;
+    $fclose(fd);
+    if (got_hdr == 0) begin
+      $display("FAIL [tasks_stream] %s: no format header line", path);
+      str_errors = str_errors + 1;
+    end
   end
 endtask
 
@@ -398,12 +448,12 @@ task automatic stream_open_out(input string path);
   if (str_out_fd == 0) begin
     $display("FAIL [tasks_stream] cannot create %s", path);
     str_errors = str_errors + 1;
-    return;
+  end else begin
+    $fdisplay(str_out_fd, "# claude stream vectors v1");
+    $fdisplay(str_out_fd, "# fields: tdata tlast tuser tid tkeep   (hex, no 0x; tuser/tid/tkeep only if present)");
+    $fdisplay(str_out_fd, "# FMT=FIXED W=%0d FRAC_W=0 SIGNED=0 CPLX=0 LANES=1 DW=%0d UW=%0d IW=%0d HAS_KEEP=%0d",
+              DW, DW, UW, IW, HAS_KEEP);
   end
-  $fdisplay(str_out_fd, "# claude stream vectors v1");
-  $fdisplay(str_out_fd, "# fields: tdata tlast tuser tid tkeep   (hex, no 0x; tuser/tid/tkeep only if present)");
-  $fdisplay(str_out_fd, "# FMT=FIXED W=%0d FRAC_W=0 SIGNED=0 CPLX=0 LANES=1 DW=%0d UW=%0d IW=%0d HAS_KEEP=%0d",
-            DW, DW, UW, IW, HAS_KEEP);
 endtask
 
 task automatic stream_write_beat(input logic [StrBw-1:0] b);

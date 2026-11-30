@@ -51,6 +51,19 @@
 
 // Deviation: tasks defined in a standalone file for `include inside TB modules.
 
+`ifndef CLAUDE_BFM_DRV
+// Drive skew (as the sram bench's TB_DRV): with --timing, Verilator 5.x lets a nonblocking
+// assignment made by a task resumed at a clock edge reach the flops clocked by that same
+// edge, so a DUT input driven "<= at the edge" is taken one cycle early. On Verilator the
+// BFM drives 1 ns after the edge (after its samples); everywhere else the macro is empty
+// and the code is unchanged.
+`ifdef VERILATOR
+`define CLAUDE_BFM_DRV #1
+`else
+`define CLAUDE_BFM_DRV
+`endif
+`endif
+
 `ifndef CLAUDE_BFM_ADDR_W
 `define CLAUDE_BFM_ADDR_W 12
 `endif
@@ -99,6 +112,7 @@ task automatic apply_reset;
 `endif
     bfm_err  = 1'b0;
     for (idx_r = 0; idx_r < n_cycles; idx_r = idx_r + 1) @(posedge clk);
+    `CLAUDE_BFM_DRV;
     rst_n <= 1'b1;
     @(posedge clk);
   end
@@ -114,6 +128,7 @@ task automatic write_reg;
   begin
     // Address phase: present address and control (HTRANS=NONSEQ)
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     HSEL   <= 1'b1;
     HADDR  <= addr;
     HTRANS <= 2'b10; // NONSEQ
@@ -122,6 +137,7 @@ task automatic write_reg;
     HSIZE  <= 3'b010; // word
 `endif
     ahb_wait_ready("write address phase");
+    `CLAUDE_BFM_DRV;
     // Data phase: present write data; return to IDLE
     HWDATA <= data;
     HWSTRB <= strb;
@@ -145,6 +161,7 @@ task automatic read_reg;
   output logic [31:0]                   rdata;
   begin
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     HSEL   <= 1'b1;
     HADDR  <= addr;
     HTRANS <= 2'b10; // NONSEQ
@@ -153,6 +170,7 @@ task automatic read_reg;
     HSIZE  <= 3'b010; // word
 `endif
     ahb_wait_ready("read address phase");
+    `CLAUDE_BFM_DRV;
     HTRANS <= 2'b00; // IDLE
     HSEL   <= 1'b0;
     ahb_wait_ready("read data phase");
@@ -216,12 +234,14 @@ task automatic write_sized;
   input  logic [3:0]                    strb;
   begin
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     HSEL   <= 1'b1;
     HADDR  <= addr;
     HTRANS <= 2'b10; // NONSEQ
     HWRITE <= 1'b1;
     HSIZE  <= size;
     ahb_wait_ready("sized write address phase");
+    `CLAUDE_BFM_DRV;
     HWDATA <= data;
     HWSTRB <= strb;
     HTRANS <= 2'b00; // IDLE
@@ -239,12 +259,14 @@ task automatic read_sized;
   output logic [31:0]                   rdata;
   begin
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     HSEL   <= 1'b1;
     HADDR  <= addr;
     HTRANS <= 2'b10; // NONSEQ
     HWRITE <= 1'b0;
     HSIZE  <= size;
     ahb_wait_ready("sized read address phase");
+    `CLAUDE_BFM_DRV;
     HTRANS <= 2'b00; // IDLE
     HSEL   <= 1'b0;
     HSIZE  <= 3'b010;
@@ -269,6 +291,7 @@ task automatic burst_incr4_write;
   begin
     err_any = 1'b0;
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     HSEL   <= 1'b1;
     HADDR  <= base_addr;
     HTRANS <= 2'b10; // NONSEQ
@@ -276,6 +299,7 @@ task automatic burst_incr4_write;
     HSIZE  <= 3'b010;
     ahb_wait_ready("burst write beat 0 address");
     for (beat = 1; beat < 4; beat = beat + 1) begin
+      `CLAUDE_BFM_DRV;   // after the previous edge's samples
       // Data for the previous beat.
       case (beat)
         1:       HWDATA <= d0;
@@ -288,11 +312,13 @@ task automatic burst_incr4_write;
         HTRANS <= 2'b01; // BUSY: ends the previous data phase, no transfer
         ahb_wait_ready("burst write BUSY");
         err_any = err_any | HRESP;
+        `CLAUDE_BFM_DRV;
       end
       HTRANS <= 2'b11; // SEQ
       ahb_wait_ready("burst write beat address");
       err_any = err_any | HRESP;
     end
+    `CLAUDE_BFM_DRV;
     HWDATA <= d3;
     HTRANS <= 2'b00; // IDLE
     HSEL   <= 1'b0;
@@ -312,6 +338,7 @@ task automatic burst_incr4_read;
   begin
     err_any = 1'b0;
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     HSEL   <= 1'b1;
     HADDR  <= base_addr;
     HTRANS <= 2'b10; // NONSEQ
@@ -319,12 +346,14 @@ task automatic burst_incr4_read;
     HSIZE  <= 3'b010;
     ahb_wait_ready("burst read beat 0 address");
     for (beat = 1; beat < 4; beat = beat + 1) begin
+      `CLAUDE_BFM_DRV;   // after the previous edge's samples
       HADDR <= base_addr + (beat * 4);
       if (insert_busy && beat == 2) begin
         HTRANS <= 2'b01; // BUSY: ends the previous data phase, no transfer
         ahb_wait_ready("burst read BUSY");
         r1      = HRDATA;
         err_any = err_any | HRESP;
+        `CLAUDE_BFM_DRV;
         HTRANS <= 2'b11; // SEQ
         ahb_wait_ready("burst read beat address");
       end else begin
@@ -338,6 +367,7 @@ task automatic burst_incr4_read;
         err_any = err_any | HRESP;
       end
     end
+    `CLAUDE_BFM_DRV;
     HTRANS <= 2'b00; // IDLE
     HSEL   <= 1'b0;
     ahb_wait_ready("burst read last data phase");

@@ -18,13 +18,14 @@ random gaps / stalls and writes what the DUT delivered, and the two files are
 compared bit-exactly.
 
   --sim icarus    sv-sv (Icarus has no VHDL)
+  --sim verilator sv-sv (Verilator --binary --timing; no VHDL)
   --sim ghdl      vhdl-vhdl
   --sim xsim      sv-sv, sv-vhdl (Vivado xsim)
   --sim modelsim  sv-sv, sv-vhdl
   --sim vcs       sv-sv, sv-vhdl (csun.edu)
   --sim xcelium   sv-sv, sv-vhdl (csun.edu)
   --sim vcs_vhdl  vhdl-vhdl, the pure-VHDL bench on VCS-MX (csun.edu has no GHDL)
-  --sim local     icarus + ghdl + xsim + modelsim (standard hosts)
+  --sim local     icarus + verilator + ghdl + xsim + modelsim (standard hosts)
   --sim all       every simulator found in PATH
   --set NAME,...  parameter sets (default: all of the component's SETS)
   --coverage      with --sim vcs (or all): VCS code coverage of the DUT, urg reports in
@@ -48,6 +49,10 @@ compared bit-exactly.
   --sta           PrimeTime STA of those netlists (SKY130 at ss / tt / ff).
   --gls           gate-level simulation (VCS) of every netlist with the SV bench
                   (tests only), with DC's SDF (+notimingcheck); --no-sdf: zero delay.
+  --uvm           UVM tests (uvm_common.py, stream/uvm/): the shared stream source / sink
+                  agents (tasks/uvm/), scoreboard and coverage, every parameter set, SV
+                  and VHDL DUT, five tests each, plus the UVM mutants (each must fail a
+                  test); xsim on the standard hosts, VCS on csun.edu (--sim picks)
   --fpga          out-of-context Vivado (xc7z010) and Quartus (5CSEMA4U23C6)
                   synthesis of every component, SV and VHDL, when the tools are in PATH.
 
@@ -197,6 +202,34 @@ def run_icarus(paths, comp, pair, p, wdir, rtl=None):
     vin, vout = make_vectors(comp, p, wdir), os.path.join(wdir, "vec_out.txt")
     vlog = os.path.join(wdir, "vec.log")
     run(["vvp", "-n", vvp, f"+VEC_IN={vin}", f"+VEC_OUT={vout}"], wdir, vlog)
+    return judge_vectors(vlog, top, vin, vout)
+
+
+def run_verilator(paths, comp, pair, p, wdir, rtl=None):
+    """Verilator --binary --timing build of the SV bench (sv-sv: Verilator has no VHDL);
+    one build, then the directed tests and the vector pass, as run_icarus."""
+    if pair != "sv-sv":
+        return None, ""
+    c = COMPONENTS[comp]
+    top, log = c["tb"], os.path.join(wdir, "sim.log")
+    obj = os.path.join(wdir, "obj")
+    gp = [f"-G{k}={v}" for k, v in p.items()]
+    rc, _ = run(["verilator", "--binary", "--timing", "-j", "4", "--top-module", top,
+                 "--timescale", "1ns/1ps", "-Mdir", obj,
+                 # lint is --lint's job; keep the build to errors
+                 "-Wno-fatal", "-Wno-lint", "-Wno-style", f"-I{paths.tasks}"] + gp
+                + [dut_file(paths, comp, "sv", rtl), os.path.join(paths.tb, f"{top}.sv")],
+                wdir, log)
+    if rc != 0:
+        return False, "verilator build failed"
+    exe = os.path.join(obj, f"V{top}")
+    run([exe], wdir, log)
+    ok, why = judge_sim(log, top)
+    if not ok:
+        return ok, why
+    vin, vout = make_vectors(comp, p, wdir), os.path.join(wdir, "vec_out.txt")
+    vlog = os.path.join(wdir, "vec.log")
+    run([exe, f"+VEC_IN={vin}", f"+VEC_OUT={vout}"], wdir, vlog)
     return judge_vectors(vlog, top, vin, vout)
 
 
@@ -410,7 +443,8 @@ def run_xcelium(paths, comp, pair, p, wdir, rtl=None):
     return judge_vectors(vlog, top, vin, vout)
 
 
-SIMS = {"icarus": ("iverilog", run_icarus), "ghdl": ("ghdl", run_ghdl), "xsim": ("xvlog", run_xsim),
+SIMS = {"icarus": ("iverilog", run_icarus), "verilator": ("verilator", run_verilator),
+        "ghdl": ("ghdl", run_ghdl), "xsim": ("xvlog", run_xsim),
         "modelsim": ("vsim", run_modelsim), "vcs": ("vcs", run_vcs),
         "vcs_vhdl": ("vhdlan", run_vcs_vhdl), "xcelium": ("xrun", run_xcelium)}
 
@@ -1039,6 +1073,7 @@ def main() -> int:
     ap.add_argument("--gls", action="store_true")
     ap.add_argument("--no-sdf", action="store_true")
     ap.add_argument("--fpga", action="store_true")
+    ap.add_argument("--uvm", action="store_true")
     ap.add_argument("--pdk", default="all", help="comma-separated (saed90,saed32,saed14,sky130)")
     ap.add_argument("--clean", action="store_true", help="remove the work directory and exit")
     args = ap.parse_args()
@@ -1048,7 +1083,7 @@ def main() -> int:
         print(f"Removed {paths.work}")
         return 0
     if args.sim == "none" and not (args.lint or args.formal or args.mutants or args.dc
-                                   or args.sta or args.gls or args.fpga):
+                                   or args.sta or args.gls or args.fpga or args.uvm):
         ap.error("nothing to do")
     comps = list(COMPONENTS) if args.comp == "all" else [args.comp]
     pairs = PAIRS if args.pair == "all" else [args.pair]
@@ -1061,7 +1096,7 @@ def main() -> int:
     for pk in pdks:
         if pk not in vm.PDKS:
             ap.error(f"unknown PDK '{pk}'")
-    sims = {"local": ["icarus", "ghdl", "xsim", "modelsim"], "all": list(SIMS),
+    sims = {"local": ["icarus", "verilator", "ghdl", "xsim", "modelsim"], "all": list(SIMS),
             "none": []}.get(args.sim, [args.sim])
     if args.coverage and "vcs" not in sims:
         ap.error("--coverage needs --sim vcs (or --sim all)")
@@ -1090,6 +1125,17 @@ def main() -> int:
     if args.coverage:
         print("=== Code coverage ===")
         results += coverage_flow(paths, comps, args.jobs)
+    if args.uvm:
+        print("=== UVM ===")
+        import uvm_common as uc
+        uvm_sims = [s for s in sims if s in uc.SIMS] or [
+            "xsim" if shutil.which("xvlog") else "vcs"]
+        for s in uvm_sims:
+            if "skid_buffer" in comps:
+                results += uc.uvm_flow(paths.common, uc.skid_configs(sets), langs, s,
+                                       jobs=max(args.jobs, 4))
+                results += uc.mutant_flow(paths.common, ["skid_buffer"], s,
+                                          jobs=max(args.jobs, 4))
     if args.formal:
         print("=== Formal ===")
         results += formal_flow(paths, comps, langs, args.max_time, args.traces, args.jobs)

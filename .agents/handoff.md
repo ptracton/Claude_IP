@@ -1,4 +1,51 @@
-# Handoff — updated 2026-11-29 (skid buffer on csun.edu); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+
+## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
+Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
+records named in each item, then delete the item from this list (and tick it in
+`IP_PHASE_CHECKLIST.md`, "Retrofit track", where it has a line there).
+1. **`claude_ahb_mem_if.sv` and `claude_axi4l_mem_if.sv` (slave adapters), edited 2026-11-27,
+   user-approved:** one `?:` of enum values per file rewritten as `if` / `else` for Icarus;
+   and 2026-11-30 (user-approved) `claude_ahb_mem_if.sv`'s `lane_mask` assigns its result
+   instead of `return` (rtl.md 4g, Yosys); behaviour unchanged, never re-verified on csun.edu.
+   Also re-run Design Compiler on the sram AHB tops if the regression does not cover it. Run, with any IP's `setup.sh` sourced:
+   `python3 IP/common/verification/tools/verify_mem_if.py --sim all --formal --lint`
+   (all four protocols, SV and VHDL), then the sram regression, whose AHB and AXI4-Lite tops
+   instantiate both adapters: `source IP/system/sram/setup.sh &&
+   bash IP/system/sram/verification/regression/run_regression.sh`. Update the
+   `IP/common/verification/mem_if/` records, the sram `verification/regression/report.md`, and
+   the checklist retrofit line. (The mst_if csun.edu runs of 2026-11-28, incl. `--sys`, already
+   used the edited files and passed.) Bench code the same run compiles changed 2026-11-30 for
+   the standard-host simulators, without changing what VCS / Xcelium compile: the shared
+   `tasks_ahb.sv` / `tasks_axi4l.sv` got the Verilator-only `` `CLAUDE_BFM_DRV `` skew (empty
+   elsewhere), `mem_if/tb/claude_mem_tb_target.sv` an `ifdef` for the Icarus / xsim `$urandom`
+   seeding. Use `verify_mem_if.py --sim all --formal --lint` (now also runs on the standard
+   host: SpyGlass shows SKIPPED there, Verilator / GHDL show SKIPPED on csun.edu).
+2. **`claude_skid_buffer` bench re-run:** `IP/common/verification/tasks/tasks_stream.sv` was
+   changed 2026-11-29/30 for Icarus (string `?:` task arguments, `continue`, task `return`,
+   `$fgets` into a string) and Verilator (fields counted before `$sscanf`); behaviour
+   unchanged, after the 118/118 csun.edu run. Re-run what
+   compiles it: `python3 IP/common/verification/tools/verify_stream.py --sim all --coverage
+   --mutants --gls --jobs 3`. Formal, DC, PrimeTime and SpyGlass results stand. Update
+   `IP/common/verification/stream/README.md` (Status, Results).
+3. **Master-adapter system test re-run:** `IP/common/verification/mst_if/sys/sys_tests.sv` was
+   changed 2026-11-29 for Vivado xsim (every `fork` branch is now a named block, `begin :
+   g_fork_<n>`; xsim 2023.2 crashed its kernel on the unnamed ones; behaviour unchanged) after
+   the 32/32 csun.edu `--sys` run. Re-run: `python3 IP/common/verification/tools/verify_mst_if.py
+   --sys` (VCS + Xcelium, 32 runs; Icarus / xsim / ModelSim show as SKIPPED there). Update
+   `IP/common/verification/mst_if/README.md` ("System test" results).
+4. **UVM on VCS — never run (written 2026-11-30, xsim only so far):** the new UVM
+   environments of the skid buffer and the master adapters (`IP/common/verification/
+   {stream,mst_if}/uvm/`, shared agents in `tasks/uvm/`) have a VCS path in
+   `IP/common/verification/tools/uvm_common.py` (`vhdlan` / `vlogan -ntb_opts uvm-1.2` /
+   `vcs -pvalue+`, as `uvm_bus_matrix.py --sim vcs`) that has not run yet. Run:
+   `python3 IP/common/verification/tools/uvm_common.py --sim vcs` (290 tests: skid buffer
+   50, master adapters 120, memory adapters 120) and `... --sim vcs --mutants` (13 mutants,
+   each must be killed). The memory adapters use the shared bus master agent
+   `tasks/uvm/claude_uvm_bus_pkg.sv`, ported from the sram UVM agent (sram unchanged). Fix the runner, not the
+   bench, if VCS needs different flags. Update the UVM sections of both READMEs and the
+   checklist UVM column (`☑` -> `☑c`).
+
 
 ## `claude_skid_buffer` + shared stream verification (2026-11-29, uncommitted) - read first
 Spec `.agents/IP_SPEC_skid_buffer.md` v1.0 (approved, D-S1..D-S4 as recommended). Everything:
@@ -13,9 +60,10 @@ Spec `.agents/IP_SPEC_skid_buffer.md` v1.0 (approved, D-S1..D-S4 as recommended)
 - SKY130: DC-only `max_transition 1.42` (one VHDL net was 1.53 of 1.5 ns).
 - Bench lesson: drive every input incl. reset at the rising edge and start the clock at 0 with
   the first edge a full period in (SAED90 GLS with SDF failed on a falling-edge reset).
-- **Next:** standard host `verify_stream.py --sim local --lint --fpga` (never run: Icarus, GHDL,
-  xsim, ModelSim, Verilator, Yosys, Vivado, Quartus); then the next 0.2 component
-  (`claude_stream_fmt` or the FIFOs).
+- **Standard host 2026-11-30:** `verify_stream.py --sim local --lint --fpga --uvm`
+  **118/118 PASS** (incl. Verilator 5, UVM 50 + mutants 3) after bench fixes in
+  `tasks_stream.sv` for Icarus and Verilator. csun.edu re-runs queued (top of this file).
+- **Next:** the next 0.2 component (`claude_stream_fmt` or the FIFOs).
 
 ## Master adapters `claude_<proto>_mst_if` (2026-11-28) — read first
 Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side" (merged
@@ -39,11 +87,26 @@ Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side"
   GHDL `--synth`, Yosys, Vivado, Quartus; `tb_claude_wb_mst_if.sv` on Icarus / xsim /
   ModelSim, `tb_claude_wb_mst_if.vhd` on GHDL; the two-process RTL of all four; the bench
   changes (`drv` event, `rst_prev_q`, `MST_POSTSYN`).
-- **Next:** (1) standard host: `verify_mst_if.py --sim local --lint --fpga` (results predate
-  the refactor, the bench changes and Wishbone; GHDL has never run `tb_claude_wb_mst_if.vhd`,
-  only VCS has), and wire `--sys` for xsim / ModelSim / Icarus. Coverage (`--coverage`) and
-  `dft_drc` (`--dc`) were added 2026-11-28 (README "Code coverage"); the new SV bench tests
-  (`test_addr_bits`, reset sweep) also need Icarus / xsim / ModelSim on the standard host.
+- **Standard host 2026-11-29:** `verify_mst_if.py --sim local --lint --fpga` **236/236 PASS**
+  (all four, incl. GHDL on `tb_claude_wb_mst_if.vhd` and the new SV bench tests on Icarus /
+  xsim / ModelSim). One Verilator `-Wall` WIDTHTRUNC on `CntMax` in `claude_wb_mst_if.sv`
+  waived in `mst_if/lint/verilator_waivers.vlt` (config file, RTL unchanged, no csun.edu
+  re-run). `verify_mem_if.py` gained `--fpga` (Vivado + Quartus, 16/16). Rule added to
+  `directed_tests.md`: SV benches and designs must pass on the OSS CAD Suite Icarus.
+- **Standard host 2026-11-30:** `verify_mst_if.py --sim local --lint --fpga --sys --uvm`
+  **420/420 PASS**: system test 40 (xsim 16, ModelSim 16, Icarus 4, Verilator 4; fork
+  branches named in `sys_tests.sv` for xsim), Verilator loopback 19, UVM 120 + mutants 5.
+- **IP/common regression (2026-11-30):** `IP/common/verification/tools/regression_common.py`
+  runs the skid buffer, master and memory adapter runners with this host's flows (or
+  `--collect`s their results.log) into `IP/common/verification/regression/report*.md`;
+  required flows per host and a stale-result guard. On csun.edu: run it after the queue
+  above to produce `report.md`.
+- **UVM and Verilator for IP/common (user 2026-11-30):** shared agents
+  `IP/common/verification/tasks/uvm/`, environments `stream/uvm/`, `mst_if/uvm/`, runner
+  `tools/uvm_common.py` (`--uvm` in both component runners). Rules for future common
+  components: `Claude_IP.md` (Common Components Rule), `uvm.md` ("IP/common components"),
+  `directed_tests.md` (Verilator). UVM on VCS queued (top of file).
+- Coverage (`--coverage`) and `dft_drc` (`--dc`) were added 2026-11-28 (README "Code coverage").
 - **sram / bus_matrix SAED32 design-rule fix done 2026-11-28** (user-approved; checklist).
   bus_matrix SAED90 setup -0.81 ns accepted (user); sram SKY130 marginal max_capacitance
   fixed with a DC-only 5 % library max_capacitance derate (SKY130 pin-capacitance ranges). Coverage now gated per run (waiver file); pure-VHDL

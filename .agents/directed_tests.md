@@ -91,6 +91,35 @@ use explicit individual signals. Using `interface` / `modport` / `virtual interf
 quality-gate failure. (Icarus Verilog does not support them; keeping this rule ensures
 testbenches remain portable across all supported simulators.)
 
+**RULE — Every SV bench and design must pass on Icarus** (user 2026-11-29): the Icarus that
+`setup.sh` puts in PATH, OSS CAD Suite 13.0-devel (`/opt/oss-cad-suite/bin`). One version
+only; the older `/usr/bin/iverilog` (12.0) is not a target. Found on `tasks_stream.sv`:
+- no string-valued `?:` as a task argument (Icarus 13 `ivl` assertion in `draw_eval_vec4`);
+  select the argument with `if` / `else`.
+
+**RULE — SV benches also run on Verilator** (user 2026-11-30; `IP/common` components and IPs
+alike): `verilator --binary --timing --timescale 1ns/1ps -Wno-fatal -Wno-lint -Wno-style`
+(lint is Step 5's job), parameters with `-G`, part of `--sim local`. Found on the
+`IP/common` benches (Verilator 5.043, OSS CAD Suite):
+- `$sscanf` returns -1 (not the number matched) when the input ends before the format does:
+  count the fields first, then `$sscanf` exactly that many (`tasks_stream.sv`,
+  `str_n_fields`).
+- `fork ... join` inside tasks of a large bench: the generated C++ does not compile
+  (`__Vfork_N__sync` not declared) unless built with `--output-split-cfuncs 0
+  --output-split 0` (runner flag, `verify_mst_if.py` system test).
+- A comment that starts with the word "verilator" (`// verilator ...`) is parsed as a
+  directive and fails the build; reword it (also in `.vlt` waiver files).
+- A nonblocking drive from a task resumed at a clock edge reaches the flops of that same
+  edge (one cycle early). BFMs that sample at the edge and then drive must skew the drives:
+  `` `CLAUDE_BFM_DRV; `` (`#1` on Verilator, empty elsewhere) after the last sample and
+  before the first drive, as `tasks_ahb.sv` / `tasks_axi4l.sv` (and the sram bench's
+  `TB_DRV`). VCS / Xcelium compile the same code as before.
+
+**RULE — Name every `fork` branch** (`begin : g_<name> ... end`), found 2026-11-29 on
+`mst_if/sys/sys_tests.sv`: Vivado xsim 2023.2 (`xelab --O0`) crashes its kernel in
+`iki_vlog_create_fork_invocation` on unnamed branches. Keep xsim at `--O0`: at `--O2` it
+silently mis-evaluates `case` functions whose items share a value.
+
 ## Responsibilities
 
 Because each bus protocol is a **separate top-level entity** (`IP_NAME_ahb`,

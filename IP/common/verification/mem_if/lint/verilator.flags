@@ -1,0 +1,13 @@
+# verilator.flags — Verilator lint flags for the memory adapters (claude_<proto>_mem_if).
+#
+# Used by verification/tools/verify_mem_if.py --lint (one flag per line; '#' lines and
+# blank lines are ignored). Same flags as the master adapters (mst_if/lint/verilator.flags).
+
+# Lint-only mode: static checks, no C++ generated.
+--lint-only
+
+# Every warning; any un-waived warning fails the lint (see waivers.md).
+-Wall
+
+# Waivers (verilator_config file, path relative to this lint/ directory; see waivers.md).
+verilator_waivers.vlt

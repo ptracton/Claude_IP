@@ -6,8 +6,8 @@ top-level per bus protocol (APB4, AHB-Lite, AXI4-Lite, Wishbone B4). Each IP is
 verified, linted, synthesized and documented through the same flow.
 
 Two tool flows are supported, and every script picks one from the host name:
-- **Open-source / FPGA (standard hosts):** Icarus Verilog, GHDL, ModelSim,
-  Verilator, Vivado (xsim and synthesis), Quartus, Yosys and SymbiYosys.
+- **Open-source / FPGA (standard hosts):** Icarus Verilog, Verilator, GHDL,
+  ModelSim, Vivado (xsim, UVM and synthesis), Quartus, Yosys and SymbiYosys.
 - **Commercial ASIC (`*.csun.edu` hosts):** Synopsys VCS, Cadence Xcelium,
   VC Formal, SpyGlass, VC LP, Design Compiler, PrimeTime and PrimePower. It
   targets the SAED90/32/14 and SkyWater SKY130 PDKs.
@@ -15,7 +15,9 @@ Two tool flows are supported, and every script picks one from the host name:
 The [timer](IP/system/timer/) is the reference implementation: new IPs follow
 its structure, scripts and documentation. The [sram](IP/system/sram/) is the
 reference for memory IP, vendor macros, several synthesized configurations
-and power intent (UPF).
+and power intent (UPF). Shared components in [IP/common/](IP/common/) are verified
+once, to the same depth as an IP (directed sims on every simulator, UVM, lint, formal,
+FPGA and ASIC synthesis), and summarized by one regression report.
 
 ## Project Structure
 
@@ -25,7 +27,9 @@ Claude_IP/
 │   ├── common/          Shared components (bus bridges, BFMs, formal checkers, test packages, tool libraries)
 │   ├── interface/       Bus interconnect and interface IP
 │   └── system/          System peripherals (timer, sram)
-├── .agents/             Sub-agent workflow definitions (12-step IP development process) and tool notes
+├── .agents/             Sub-agent workflow definitions (12-step IP development process), specs,
+│                        plan, checklist, handoff (current state + csun.edu queue) and tool notes
+├── CLAUDE.md            Entry point for Claude Code sessions (on csun.edu: run the queued re-runs first)
 └── virtualenv/          Python virtual environment for PeakRDL, volare and tool scripts
 ```
 
@@ -49,20 +53,46 @@ has registers), `doc/` and a `README.md` with all results. Each IP's
 |----|-------------|-----------|--------|
 | [bus_matrix](IP/interface/bus_matrix/) | Crossbar interconnect, 1–16 masters × 1–32 slaves. Base/mask address map with decode errors, per-slave round-robin or fixed-priority arbitration with grant lock, error propagation. Default config: CPU + DMA, 4-region map | APB4, AHB-Lite, AXI4-Lite, WB | Complete on the csun.edu flow; standard-host scripts ported, not yet re-run |
 
+### Shared components (IP/common)
+
+| Component | Description | Status |
+|----|-------------|--------|
+| `claude_<proto>_mst_if` master adapters | memory bus (`mem_*`) -> APB4 / AHB-Lite / AXI4-Lite / WB master | csun.edu signed off (2026-11-28); standard host 420/420 incl. UVM and system test (2026-11-30) |
+| `claude_<proto>_mem_if` memory adapters | APB4 / AHB-Lite / AXI4-Lite / WB slave -> memory bus | csun.edu signed off (re-verification queued); standard host 187/187 incl. UVM (2026-11-30) |
+| `claude_skid_buffer` | 2-entry full-throughput claude stream register slice | csun.edu 118/118 (2026-11-29; bench re-run queued); standard host 118/118 incl. UVM (2026-11-30) |
+| `claude_<proto>_if`, `claude_sync`, `claude_pulse_sync` | register bridges, CDC synchronizers | verified through the timer / sram / bus_matrix flows; Vivado and Quartus synthesis of every file checked 2026-11-29 |
+
+Regression report of the shared components:
+`IP/common/verification/regression/report_standard_host.md` — **725/725 PASS**
+(2026-11-30, `IP/common/verification/tools/regression_common.py`).
+
 ### Verification status (csun.edu flow)
 
 | IP | Directed sim (VCS + Xcelium, SV + VHDL) | Lint (SpyGlass SV) | UVM | Formal (VC Formal) | DC + PrimeTime (4 PDKs) | Gate-level sim | Power |
 |----|------|------|-----|------|------|------|------|
 | timer | 16/16 PASS | PASS | 1/1 PASS on xsim (standard host; not run on csun.edu) | 8/8 PASS | SAED90 -0.40 ns accepted; others MET | SAED32/14, SKY130 PASS; SAED90 known fail | 12/16 (SAED90 skipped) |
 | bus_matrix | 16/16 PASS (82 checks each) | PASS | 5/5 PASS on VCS, 100 % coverage | 10/10 PASS | SAED90 -0.56 ns accepted; others MET | 16/16 PASS | 16/16 |
-| master adapters `claude_<proto>_mst_if` (common; 2026-11-28) | 152/152 PASS (4 protocols x 4 SV/VHDL pairings x widths / options) | 4/4 PASS (+ 18 parameter checks) | — | 20/20 PASS; mutants 14/14 | 32 netlists MET; STA 48/48 at 6 targets (setup, hold, DRVs) | 32/32 PASS (SDF and zero delay) | — |
+| master adapters `claude_<proto>_mst_if` (common; 2026-11-28) | 152/152 PASS (4 protocols x 4 SV/VHDL pairings x widths / options); system test through bus_matrix 32/32 | 4/4 PASS (+ 18 parameter checks) | 120/120 on xsim (standard host); VCS run queued | 20/20 PASS; mutants 14/14 | 32 netlists MET; STA 48/48 at 6 targets (setup, hold, DRVs) | 32/32 PASS (SDF and zero delay) | — |
+| `claude_skid_buffer` (common; 2026-11-29) | 25/25 PASS (VCS, Xcelium, VCS-MX; 5 parameter sets), coverage 100 % SV | 5/5 PASS (+ 7 parameter checks) | 50/50 on xsim (standard host); VCS run queued | 10/10 PASS; mutants 3/3 | 16 netlists MET; STA 24/24 | 16/16 PASS | — |
 | sram | 80/80 PASS (4 buses x SV/VHDL x 5 technologies) | 24/24 PASS (20 lint + 4 CDC) | 1440/1440 PASS on VCS + Xcelium; mutants 9/9 | 26/26 PASS (bounded waivers) | 96 netlists; SAED32/14, SKY130 MET (STA at 6 targets); SAED90 -0.2 to -1.4 ns accepted | 24/24 PASS; SAED90 known fail | 36/36 (SAED90 skipped; SAED32 macro power not valid) |
 
 ### Verification status (standard-host flow)
 
-| IP | Directed sim | Lint | Firmware | FPGA / open-source synthesis | Regression |
-|----|------|------|------|------|------|
-| sram | Verilator 4/4 (SV, generic tech); Vivado xsim 20/20 (SV + VHDL tops, generic / Xilinx XPM / Altera altsyncram; 4 combinations xsim cannot run are skipped); 12 tests per run | Verilator 20/20, GHDL 40/40 configurations | 152/152 host checks, ARM Cortex-M33 and RISC-V cross builds | Vivado 24/24 (block RAM, 100 MHz met), Quartus 24/24 (M10K), Yosys 24/24 | 513/513 PASS (2026-11-25) |
+| IP | Directed sim | Lint | UVM (xsim) | Firmware | FPGA / open-source synthesis | Regression |
+|----|------|------|------|------|------|------|
+| sram | Verilator 4/4 (SV, generic tech); Vivado xsim 20/20 (SV + VHDL tops, generic / Xilinx XPM / Altera altsyncram; 4 combinations xsim cannot run are skipped); 12 tests per run | Verilator 20/20, GHDL 40/40 configurations | — (VCS only) | 152/152 host checks, ARM Cortex-M33 and RISC-V cross builds | Vivado 24/24 (block RAM, 100 MHz met), Quartus 24/24 (M10K), Yosys 24/24 | 513/513 PASS (2026-11-25) |
+| master adapters (common) | Icarus 19, Verilator 19, GHDL 19, xsim 76, ModelSim 76; system test 40 (xsim, ModelSim, Icarus, Verilator) | Verilator 4, GHDL 4, parameter checks 14 | 120/120; mutants 5/5 | — | Vivado 8, Quartus 8, Yosys 8 | IP/common report 725/725 (2026-11-30) |
+| memory adapters (common) | Icarus 5, Verilator 5, xsim 10, ModelSim 10 | Verilator 4, GHDL 4 | 120/120 (shared bus master agent); mutants 5/5 | — | Vivado 8, Quartus 8, Yosys 8 | (same report) |
+| `claude_skid_buffer` (common) | Icarus 5, Verilator 5, GHDL 5, xsim 10, ModelSim 10 (tests + vector pass) | Verilator 5, GHDL 5, parameter checks 6 | 50/50; mutants 3/3 | — | Vivado 2, Quartus 2, Yosys 10 | (same report) |
+
+The timer and bus_matrix SV directed benches were re-run on Icarus, xsim and ModelSim
+on 2026-11-30 (4/4 each) after a change to the shared bus BFMs; their full standard-host
+regressions were not re-run.
+
+**Pending on csun.edu** (queued in [.agents/handoff.md](.agents/handoff.md), "csun.edu: DO
+THESE FIRST"): re-verification of the edited `claude_ahb_mem_if` / `claude_axi4l_mem_if`
+(with the sram regression), the skid buffer and master-adapter system-test bench re-runs,
+and the first UVM run on VCS (290 tests, 13 mutants).
 
 The sram's formal (VC Formal) and UVM flows run only on csun.edu; they have
 not been ported to open-source tools. The standard-host work changed only RTL that no csun.edu flow
@@ -90,9 +120,18 @@ The [IP/common/](IP/common/) directory contains components shared by all IPs:
   transfers, for initiators such as a DMA or a CPU (a slave adapter followed by
   a master adapter is a protocol bridge; spec `.agents/IP_SPEC_mem_bus.md`);
   `claude_sync` / `claude_pulse_sync` are clock-domain synchronizers.
+- **Stream register slice** `claude_skid_buffer` (`design/rtl/`), spec
+  `.agents/IP_SPEC_skid_buffer.md`.
 - **BFM task libraries** (`verification/tasks/`): handshake-correct bus
   masters for directed tests, configurable address width and timeout, with an
-  error flag.
+  error flag (Verilator-safe: drives skewed with `` `CLAUDE_BFM_DRV ``); the claude
+  stream source / sink BFM in SV (`tasks_stream.sv`) and VHDL
+  (`claude_stream_bfm_pkg.vhd`).
+- **UVM agents** (`verification/tasks/uvm/`): stream source / sink, `mem_*` initiator,
+  bus master for APB4 / AHB-Lite (bursts, BUSY) / AXI4-Lite (transfers in flight) /
+  Wishbone, and a bench-control interface; reusable by any IP.
+- **Models** (`verification/models/`): `claude_mem_model`, a `mem_*` memory target with
+  delays, an error range, rule checks and a backdoor.
 - **Test packages** (`verification/tests/`): `ip_test_pkg` for SV and
   VHDL-2008.
 - **Formal checkers** (`verification/formal/`):
@@ -109,10 +148,16 @@ The [IP/common/](IP/common/) directory contains components shared by all IPs:
     SRAM-macro and standard-cell simulation models (SAED14 / SKY130 macro
     model bugs, SKY130 gate-level read delay, SAED90 set/reset flip-flop
     priority); the vendor files are never edited;
-  - `verify_mem_if.py`, the memory-adapter verification runner;
+  - `verify_mem_if.py`, the memory-adapter runner (simulation on every simulator, lint,
+    UVM, VC Formal, FPGA);
   - `verify_mst_if.py`, the master-adapter runner (simulation on every
-    simulator, lint, VC Formal, Design Compiler, PrimeTime, gate-level, FPGA);
-    master-adapter synthesis scripts are in `synthesis/mst_if/`.
+    simulator, system test through bus_matrix, UVM, lint, VC Formal, Design Compiler,
+    PrimeTime, gate-level, FPGA); master-adapter synthesis scripts are in
+    `synthesis/mst_if/`;
+  - `verify_stream.py` (stream components) and `claude_stream_vec.py` (stream vector
+    files);
+  - `uvm_common.py`, the UVM runner of every shared component (xsim or VCS) with
+    mutants; `regression_common.py`, the shared-component regression and report.
 - **Library caches** (`synthesis/designcompiler/`):
   `build_sky130_libs.py` compiles SKY130's standard-cell and OpenRAM SRAM
   `.lib` files to `.db` with Library Compiler, for DC, PrimeTime and
@@ -125,22 +170,26 @@ The [IP/common/](IP/common/) directory contains components shared by all IPs:
 ## Development Workflow
 
 Each IP follows a 12-step sub-agent workflow defined in
-[.agents/Claude_IP.md](.agents/Claude_IP.md):
+[.agents/Claude_IP.md](.agents/Claude_IP.md). Shared `IP/common` components follow the
+Common Components Rule there (same verification depth, no registers or firmware), and
+[.agents/IP_PHASE_CHECKLIST.md](.agents/IP_PHASE_CHECKLIST.md) tracks both:
 
 1. **setup**: directory tree, `setup.sh` (host detection), `cleanup.sh`,
    tool skeletons
 2. **rdl**: SystemRDL register definitions and code generation (PeakRDL).
    Only for IPs with registers.
 3. **rtl**: core logic and bus adapters in SV and VHDL-2008
-4. **directed_tests**: testbenches on Icarus/GHDL/ModelSim/Verilator/xsim,
-   or on VCS/Xcelium on csun.edu
+4. **directed_tests**: testbenches on Icarus/Verilator/GHDL/ModelSim/xsim,
+   or on VCS/Xcelium on csun.edu. Every SV bench must pass on the OSS CAD Suite Icarus
+   and on Verilator (`directed_tests.md` lists the tool pitfalls).
 5. **lint**: Verilator and GHDL, or SpyGlass on csun.edu. Zero un-waived
    findings.
 6. **uvm**: UVM environment on Vivado xsim, or on VCS on csun.edu
 7. **formal**: SymbiYosys BMC, or VC Formal unbounded proofs with shared
    protocol checkers (SV and VHDL)
 8. **regression**: `run_regression.py` with full pass/fail reporting (directed,
-   lint, UVM, formal). Synthesis starts only once it passes.
+   lint, UVM, formal). Synthesis starts only once it passes. Shared components:
+   `regression_common.py` (required flows per host, stale-result guard).
 9. **firmware**: C99 device driver (or, for the register-less sram, memory
    tests and side-band helpers), cross-compiled for ARM Cortex-M33 and RISC-V.
    Runs in parallel with Steps 3-8.
@@ -162,12 +211,12 @@ Each IP follows a 12-step sub-agent workflow defined in
 
 | Tool | Purpose |
 |------|---------|
-| Icarus Verilog 11+ | SV directed simulation |
+| Icarus Verilog 13.0-devel (OSS CAD Suite) | SV directed simulation (the target version; `setup.sh` puts it first in PATH) |
 | GHDL 3.0+ | VHDL-2008 directed simulation |
 | Verilator 5.043 (OSS CAD Suite) | SV linting and SV directed simulation |
 | Yosys 0.60 (slang and ghdl plugins) / SymbiYosys | Open-source synthesis and formal verification |
-| ModelSim ASE 21.1 | Mixed-language simulation (optional) |
-| Vivado 2023.2 | xsim directed (mixed SV/VHDL, Xilinx XPM) and UVM simulation, Zynq-7010 synthesis |
+| ModelSim (Intel FPGA edition) 21.1 | Mixed-language simulation |
+| Vivado 2023.2 | xsim directed (mixed SV/VHDL, Xilinx XPM) and UVM simulation (`xelab --O0`), Zynq-7010 synthesis |
 | Quartus Prime Lite 23.1 | Cyclone V SE synthesis (SystemVerilog-2005 only; SV goes through generated copies); `altera_mf` simulation models for xsim |
 
 **`*.csun.edu` hosts**

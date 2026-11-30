@@ -30,6 +30,8 @@
 //                        coverage report, every bin required
 //
 // Simulation only; no classes, queues or associative arrays.
+// Every fork branch is a named block (begin : g_fork_<n>): Vivado xsim 2023.2 (xelab --O0)
+// crashes its kernel in iki_vlog_create_fork_invocation on unnamed branches here (2026-11-29).
 
   localparam int unsigned NM    = 2;
   localparam int unsigned NS    = 4;
@@ -313,12 +315,20 @@
     int unsigned s0;
     s0 = overlap_same;
     fork
-      for (int i = 0; i < 64; i++) do_write(0, word_of(0, 1, 100 + i), 4'b1111, $urandom());
-      for (int i = 0; i < 64; i++) do_write(1, word_of(1, 1, 100 + i), 4'b1111, $urandom());
+      begin : g_fork_0
+        for (int i = 0; i < 64; i++) do_write(0, word_of(0, 1, 100 + i), 4'b1111, $urandom());
+      end
+      begin : g_fork_1
+        for (int i = 0; i < 64; i++) do_write(1, word_of(1, 1, 100 + i), 4'b1111, $urandom());
+      end
     join
     fork
-      for (int i = 0; i < 64; i++) do_read(0, word_of(0, 1, 100 + i), 4'b1111);
-      for (int i = 0; i < 64; i++) do_read(1, word_of(1, 1, 100 + i), 4'b1111);
+      begin : g_fork_2
+        for (int i = 0; i < 64; i++) do_read(0, word_of(0, 1, 100 + i), 4'b1111);
+      end
+      begin : g_fork_3
+        for (int i = 0; i < 64; i++) do_read(1, word_of(1, 1, 100 + i), 4'b1111);
+      end
     join
     for (int i = 0; i < 64; i++) begin
       check_backdoor(word_of(0, 1, 100 + i));
@@ -335,13 +345,17 @@
     int unsigned s0;
     s0 = overlap_split;
     fork
-      for (int i = 0; i < 48; i++) begin
-        do_write(0, word_of(0, 0, 200 + i), 4'b1111, $urandom());
-        do_read (0, word_of(0, 0, 200 + i), 4'b1111);
+      begin : g_fork_4
+        for (int i = 0; i < 48; i++) begin
+          do_write(0, word_of(0, 0, 200 + i), 4'b1111, $urandom());
+          do_read (0, word_of(0, 0, 200 + i), 4'b1111);
+        end
       end
-      for (int i = 0; i < 48; i++) begin
-        do_write(1, word_of(1, 3, 200 + i), 4'b1111, $urandom());
-        do_read (1, word_of(1, 3, 200 + i), 4'b1111);
+      begin : g_fork_5
+        for (int i = 0; i < 48; i++) begin
+          do_write(1, word_of(1, 3, 200 + i), 4'b1111, $urandom());
+          do_read (1, word_of(1, 3, 200 + i), 4'b1111);
+        end
       end
     join
     if (overlap_split == s0) begin
@@ -356,12 +370,16 @@
     for (int m = 0; m < NM; m++) e0[m] = n_errs[m];
     // M0: every unmapped address, read and write; M1 meanwhile only legal traffic.
     fork
-      for (int u = 0; u < NUnmapped; u++) begin
-        do_write(0, UNMAPPED(u), 4'b1111, $urandom());
-        do_read (0, UNMAPPED(u), 4'b1111);
-        do_read (0, word_of(0, 1, 300 + u), 4'b1111);            // next transfer OKAY
+      begin : g_fork_6
+        for (int u = 0; u < NUnmapped; u++) begin
+          do_write(0, UNMAPPED(u), 4'b1111, $urandom());
+          do_read (0, UNMAPPED(u), 4'b1111);
+          do_read (0, word_of(0, 1, 300 + u), 4'b1111);            // next transfer OKAY
+        end
       end
-      for (int i = 0; i < 24; i++) do_read(1, word_of(1, 1, 300 + i), 4'b1111);
+      begin : g_fork_7
+        for (int i = 0; i < 24; i++) do_read(1, word_of(1, 1, 300 + i), 4'b1111);
+      end
     join
     if (n_errs[0] - e0[0] != 2 * NUnmapped || n_errs[1] != e0[1]) begin
       $display("FAIL [sys] test_errors: decode errors M0 %0d (expected %0d), M1 %0d (expected 0)",
@@ -371,12 +389,16 @@
     // M1: the S2 error range; M0 meanwhile only legal traffic.
     for (int m = 0; m < NM; m++) e0[m] = n_errs[m];
     fork
-      for (int i = 0; i < 4; i++) begin
-        do_write(1, S2_ERR_LO + 4 * i, 4'b1111, $urandom());
-        do_read (1, S2_ERR_HI - 3 - 4 * i, 4'b1111);
-        do_read (1, word_of(1, 2, 10 + i), 4'b1111);             // next transfer OKAY
+      begin : g_fork_8
+        for (int i = 0; i < 4; i++) begin
+          do_write(1, S2_ERR_LO + 4 * i, 4'b1111, $urandom());
+          do_read (1, S2_ERR_HI - 3 - 4 * i, 4'b1111);
+          do_read (1, word_of(1, 2, 10 + i), 4'b1111);             // next transfer OKAY
+        end
       end
-      for (int i = 0; i < 24; i++) do_read(0, word_of(0, 2, 10 + i), 4'b1111);
+      begin : g_fork_9
+        for (int i = 0; i < 24; i++) do_read(0, word_of(0, 2, 10 + i), 4'b1111);
+      end
     join
     if (n_errs[1] - e0[1] != 8 || n_errs[0] != e0[0]) begin
       $display("FAIL [sys] test_errors: S2 errors M1 %0d (expected 8), M0 %0d (expected 0)",
@@ -414,8 +436,12 @@
   task automatic test_random(input int unsigned n);
     int unsigned missing;
     fork
-      random_traffic(0, n);
-      random_traffic(1, n);
+      begin : g_fork_10
+        random_traffic(0, n);
+      end
+      begin : g_fork_11
+        random_traffic(1, n);
+      end
     join
     missing = 0;
     for (int m = 0; m < NM; m++)

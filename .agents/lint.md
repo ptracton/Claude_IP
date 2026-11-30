@@ -172,8 +172,15 @@ out of the RTL (first used by the sram IP, 2026-11-25):
   `lint_off -rule UNUSEDSIGNAL -file "*/sram_core.sv" -match "*'rst_b_n'"`. A new finding on
   another signal or file is then still reported. Port-only vendor stubs are waived whole
   with `lint_off -file "*/lint/stubs/*"`.
-  - Pitfall: a `//` comment in a `.vlt` file that contains words such as `verilator` followed
-    by a rule-like token can be read as a meta-comment; keep comments plain prose.
+  - Pitfall: a comment that **starts with the word "verilator"** (`// verilator.flags
+    lists ...`) is parsed as a directive and fails every Verilator run (BADVLTPRAGMA /
+    syntax error) — in `.vlt` files and in `.sv` sources alike (hit 2026-11-29 and
+    2026-11-30). Reword it.
+  - `IP/common` components keep the same files per group:
+    `verification/<group>/lint/{verilator.flags, verilator_waivers.vlt, waivers.md}`; the
+    runner resolves a relative `.vlt` named in `verilator.flags` against that `lint/`
+    directory (Verilator runs in the work directory). Lint runs SKIPPED, not FAIL, for a
+    tool that is not on the host, so one `--lint` works on both hosts.
 - **GHDL:** per-file option tables in `lint_IP_NAME.py` (e.g. `-frelaxed` for one file's
   shared variable, `-Wno-hide` for named files), each referencing a `waivers.md` class.
 - `waivers.md` lists every such waiver by class (W1, W2, ...) with the matching SpyGlass rule,

@@ -1,0 +1,15 @@
+`verilator_config
+// File: Verilator lint waivers of the memory adapters (claude_<proto>_mem_if), standard hosts.
+//
+// Listed in verilator.flags, so verify_mem_if.py --lint passes it to every Verilator run
+// (the runner resolves the relative path against this lint/ directory). Do not start a
+// comment with the tool's name: it is parsed as a directive.
+// The waivers are kept here, not as pragmas in the RTL, so the RTL signed off on csun.edu is
+// unchanged. Each entry names the file, the rule and the signal (-match on the message
+// text); see waivers.md. A new finding on another signal or in another file is not hidden.
+
+// ---------------------------------------------------------------------------
+// claude_ahb_mem_if: HTRANS[0] unused. A slave only needs HTRANS[1] (NONSEQ / SEQ = a
+// transfer, IDLE / BUSY = none); BUSY and IDLE are treated alike.
+// ---------------------------------------------------------------------------
+lint_off -rule UNUSEDSIGNAL -file "*/claude_ahb_mem_if.sv" -match "*'HTRANS'*"

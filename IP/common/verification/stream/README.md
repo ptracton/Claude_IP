@@ -1,8 +1,11 @@
 # Verification of the claude stream components
 
-Status (2026-11-29): `claude_skid_buffer` (spec `.agents/IP_SPEC_skid_buffer.md` v1.0) verified on
-csun.edu; results below. Standard-host tools (Icarus, GHDL, xsim, ModelSim, Verilator, Yosys,
-Vivado, Quartus) have not run this code yet: the runners are written, see "Standard host".
+Status (2026-11-30): `claude_skid_buffer` (spec `.agents/IP_SPEC_skid_buffer.md` v1.0) verified on
+csun.edu (118/118, 2026-11-29) and on the standard host (118/118, incl. Verilator and UVM,
+2026-11-30); results below. **After the csun.edu run, `tasks_stream.sv` was changed for Icarus
+and Verilator (see "Standard host"), so the csun.edu runs that compile it are due again:**
+`verify_stream.py --sim all --coverage --mutants --gls --jobs 3`; and UVM on VCS
+(`--sim vcs --uvm`) has not run yet.
 
 The stream FIFO (`claude_fifo_stream`) and the format converter (`claude_stream_fmt`) join this
 directory and the same runner (`COMPONENTS` in `verify_stream.py`).
@@ -31,11 +34,17 @@ Source any IP's `setup.sh` (sets `IP_COMMON_PATH`), then:
 ```
 python3 IP/common/verification/tools/verify_stream.py --sim all --coverage --lint --formal \
         --mutants --dc --sta --gls --jobs 3          # csun.edu, everything
-python3 IP/common/verification/tools/verify_stream.py --sim local --lint --fpga   # standard host
+python3 IP/common/verification/tools/verify_stream.py --sim local --lint --fpga --uvm   # standard host
+python3 IP/common/verification/tools/verify_stream.py --sim vcs --uvm            # csun.edu: UVM on VCS
+python3 IP/common/verification/tools/uvm_common.py --comp skid_buffer --set reg0 # UVM only
 python3 IP/common/verification/tools/verify_stream.py --sim vcs --set keep --pair sv-vhdl
 ```
 
 Results: `stream/results.log` (one line per run), work files in `stream/work/` (`--clean`).
+
+All shared components at once, with the flows this host requires and a stale-result guard:
+`python3 IP/common/verification/tools/regression_common.py` (report in
+`IP/common/verification/regression/`; `--collect` only reads the results).
 `--jobs` is the number of parallel tool runs; keep it at 3 or less on csun.edu.
 
 ## What is checked
@@ -119,9 +128,48 @@ DC-only `max_capacitance 5.0`; SKY130 gets a DC-only `max_transition 1.42` (a VH
 net with fan-out 17 was left at 1.53 ns of the library's 1.5 ns). PrimeTime signs off
 against the library limits.
 
+## UVM (`--uvm`, 2026-11-30)
+
+`stream/uvm/` with the shared agents of `tasks/uvm/` (`claude_uvm_stream_pkg`: source and sink
+agents, monitor with the stream output rules); runner `tools/uvm_common.py`, also run by
+`verify_stream.py --uvm`. Bench `tb_skid_buffer_uvm.sv` (DUT parameters from the top, SV or
+VHDL DUT), environment and tests `skid_buffer_uvm_pkg.sv`:
+
+- Scoreboard: every delivered beat equals the next accepted one (absent outputs 0), at most
+  CAP held, a reset drops what was held, nothing left at the end; in full-rate mode one beat
+  per clock and latency exactly REG. Same-edge handshakes (`REG = 0`) are matched in either
+  monitor order.
+- Coverage: input / output handshake states, fill level 0..CAP, tlast; the random test
+  requires every reachable bin.
+- Tests: `skid_random_test`, `skid_full_rate_test`, `skid_backpressure_test`,
+  `skid_ready_toggle_test`, `skid_reset_test`.
+- Mutants (`uvm_common.py --mutants`): the three spec mutants, each killed.
+
+Results (xsim 2023.2, `--O0`): **50/50** (5 tests x 5 parameter sets x SV / VHDL DUT),
+mutants **3/3** killed. VCS (`--sim vcs`, csun.edu): not run yet (`.agents/handoff.md`).
+
 ## Standard host
 
-Not run yet (no such tools on csun.edu): `--sim local` (Icarus `sv-sv`, GHDL `vhdl-vhdl`,
-xsim / ModelSim `sv-sv` + `sv-vhdl`), `--lint` (Verilator `-Wall` and GHDL synthesis per
-parameter set, Yosys SV and GHDL plugin, parameter checks), `--fpga` (Vivado, Quartus). The
-code was reviewed against `rtl.md` 4g and the Icarus-safe bench rules.
+2026-11-30, `verify_stream.py --sim local --lint --fpga --uvm`: **118/118 PASS** (UVM rows
+in "UVM" above).
+
+| Flow | Result |
+|---|---|
+| Icarus (OSS CAD Suite 13.0-devel), `sv-sv`, 5 sets (tests + vector pass) | 5/5 |
+| Verilator 5.043 (`--binary --timing`), `sv-sv`, 5 sets (tests + vector pass) | 5/5 |
+| GHDL, pure-VHDL bench, 5 sets | 5/5 |
+| xsim, `sv-sv` + `sv-vhdl`, 5 sets | 10/10 |
+| ModelSim, `sv-sv` + `sv-vhdl`, 5 sets | 10/10 |
+| Verilator `-Wall`, GHDL analysis + synthesis, per set | 5/5, 5/5 |
+| Parameter checks (Verilator + GHDL, out-of-range sets) | 6/6 |
+| Yosys (SV), Yosys + GHDL plugin (VHDL), per set | 5/5, 5/5 |
+| Vivado (xc7z010, OOC), Quartus (5CSEMA4U23C6), SV and VHDL | 2/2, 2/2 |
+
+Bench fixes (`tasks/tasks_stream.sv`, shared bench code, behaviour unchanged): for Icarus, the
+vector loader passed string-valued `?:` expressions as task arguments, which crashes Icarus
+13.0-devel (`ivl` assertion in `draw_eval_vec4`) whenever `UW` or `IW` > 0; they are `if` /
+`else` now. The same edit also removed `continue`, `return` from a task and `$fgets` into a
+`string` (older Icarus rejects them). For Verilator, whose `$sscanf` returns -1 when a line has
+fewer fields than the format, the loader counts the fields first (`str_n_fields`). Checked: corrupt vector lines are still reported. VCS
+and Xcelium compile this file, so the csun.edu sim / coverage / mutant / gate-level runs are
+due again (Status above); formal, DC, PrimeTime, SpyGlass and the pure-VHDL bench do not use it.

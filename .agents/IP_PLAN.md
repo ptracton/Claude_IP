@@ -126,7 +126,10 @@ of adapters turns it into a protocol master port.
   (SV + VHDL), plus formal checkers that reuse the existing `claude_<proto>_fv`
   checkers in the master-side role. **Built 2026-11-28** (spec: `IP_SPEC_mem_bus.md`,
   "Initiator side"; verification: `IP/common/verification/mst_if/README.md`; all csun.edu
-  flows pass, including the system test through bus_matrix; standard-host re-run still open).
+  flows pass, including the system test through bus_matrix; standard-host flows 420/420
+  2026-11-30, incl. Verilator, the system test and UVM). `claude_skid_buffer`: csun.edu
+  118/118 (2026-11-29) and standard host 118/118 incl. Verilator and UVM (2026-11-30);
+  csun.edu re-runs due (`.agents/handoff.md`).
 - **Protocol bridges come free:** slave adapter → `mem_*` → master adapter. That gives
   4 + 4 adapters instead of 12 hand-written bridges (§10.1).
 - **Burst extension (`mem_len`, `mem_burst`) [D1, decided]:** an optional `BURST_EN`

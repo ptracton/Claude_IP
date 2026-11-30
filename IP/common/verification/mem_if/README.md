@@ -14,6 +14,8 @@ mem_if/
 │   ├── mem_if_tests.sv          protocol-neutral tests (`include'd by every testbench)
 │   ├── claude_mem_tb_target.sv  memory model: random stalls, error region, protocol checks
 │   └── claude_mem_if_elab.sv    all adapters at DATA_W 8/16/64 + AHB lane self-check
+├── uvm/                         UVM: mem_if_uvm_pkg.sv (env, scoreboard, tests), tb_mem_if_uvm_<proto>.sv
+├── lint/                        Verilator flags + waiver file, waivers.md
 ├── formal/                      VC Formal harnesses, bound into each adapter
 │   ├── claude_<proto>_mem_if_fv.sv       bus checker + memory-bus checker + end-to-end checker
 │   ├── claude_<proto>_mem_if_fv_bind.sv  bind-only module (works for SV and VHDL tops)
@@ -27,16 +29,66 @@ mem_if/
 ```bash
 source IP/system/timer/setup.sh        # any IP's setup.sh sets IP_COMMON_PATH
 cd $IP_COMMON_PATH/verification/tools
-python3 verify_mem_if.py --sim all --formal          # everything (csun.edu)
+python3 verify_mem_if.py --sim local --lint --fpga --uvm   # standard host: everything there
+python3 verify_mem_if.py --sim all --formal --lint   # csun.edu (VCS, Xcelium, VC Formal, SpyGlass)
+python3 verify_mem_if.py --sim vcs --uvm             # csun.edu: UVM on VCS
 python3 verify_mem_if.py --sim vcs --proto ahb --lang vhdl
 python3 verify_mem_if.py --formal --proto axi4l --max-time 2H --traces
 python3 verify_mem_if.py --clean
 ```
 
-Simulators: VCS and Xcelium (both languages through one SV testbench).
-Formal: VC Formal, using the shared `claude_vcf.py` driver. These are the
-csun.edu tools. Icarus/GHDL/SymbiYosys runs are not set up here: the SRAM IP
-exercises the adapters through its own per-language testbenches.
+All shared components at once, with the flows this host requires and a stale-result guard:
+`python3 IP/common/verification/tools/regression_common.py` (report in
+`IP/common/verification/regression/`; `--collect` only reads the results).
+
+Simulators: Icarus and Verilator (SV adapter), xsim and ModelSim (SV and VHDL adapter,
+mixed language), VCS and Xcelium on csun.edu — one SV testbench per protocol. Lint:
+Verilator `-Wall`, GHDL analysis + synthesis and Yosys (SV with its own reader, VHDL
+through the GHDL plugin) on the standard hosts, SpyGlass on csun.edu (`lint/waivers.md`).
+Formal: VC Formal (csun.edu), using the shared `claude_vcf.py` driver. A tool that is not
+in PATH is reported SKIPPED.
+
+## Standard host (2026-11-30)
+
+`verify_mem_if.py --sim local --lint --fpga --uvm`: **187/187 PASS** (SpyGlass SKIPPED).
+
+| Flow | Result |
+|---|---|
+| Icarus, Verilator: 4 benches + `claude_mem_if_elab`, SV adapter | 5/5, 5/5 |
+| xsim, ModelSim: the same, SV and VHDL adapter | 10/10, 10/10 |
+| Verilator `-Wall` (one waiver), GHDL analysis + synthesis | 4/4, 4/4 |
+| Yosys SV (own reader), Yosys + GHDL (VHDL) | 4/4, 4/4 |
+| Vivado (xc7z010), Quartus (5CSEMA4U23C6), SV and VHDL | 8/8, 8/8 |
+| UVM (xsim), 5 tests x 12 configurations x SV / VHDL adapter | 120/120 |
+| UVM mutants (each killed) | 5/5 |
+
+Bench changes for these simulators, none visible to VCS / Xcelium: the shared
+`tasks_ahb.sv` / `tasks_axi4l.sv` drive 1 ns after the edge on Verilator only
+(`` `CLAUDE_BFM_DRV ``; Verilator makes a nonblocking drive from a resumed task visible
+to the same edge); `claude_mem_tb_target.sv` seeds `$urandom` through a variable on Icarus
+and not at all on xsim (neither accepts a parameter seed).
+
+## UVM (`--uvm`)
+
+`mem_if/uvm/` with the shared **bus master agent** `tasks/uvm/claude_uvm_bus_pkg.sv` (ported
+from the sram IP's agent: APB4; AHB-Lite with INCR / WRAP bursts, BUSY and HSIZE lanes;
+AXI4-Lite with up to four transfers in flight per direction and random BREADY / RREADY;
+Wishbone classic with stray STB / ADR / WE outside a cycle). Bench
+`tb_mem_if_uvm_<proto>.sv`: agent -> adapter (SV or VHDL) -> `claude_mem_model` (1024
+words, out-of-range = error, error window, delays and backdoor from the tests).
+
+- Scoreboard: byte-lane reference memory; every beat's response predicted (out of range,
+  error window), errored writes dropped, reads compared on the beat's lanes; at the end the
+  whole model compared through the backdoor, and the model's count of `mem_*` rule
+  violations by the adapter must be 0.
+- Coverage gate in the random test: direction x size x response (sub-word reads on AHB
+  only), AHB burst beats.
+- Tests: `memif_rw_test`, `memif_random_test`, `memif_error_test`, `memif_stall_test`,
+  `memif_b2b_test`; configurations APB / WB 32-16-8, AHB 32-16-8-64, AXI4-Lite 32-64.
+- Mutants: APB PSLVERR dropped, AHB HWSTRB ignored, AHB address bit 6 flipped, AXI4-Lite
+  WSTRB ignored, Wishbone ERR_O dropped — each killed.
+
+VCS (`--sim vcs --uvm`, csun.edu): not run yet (`.agents/handoff.md`).
 
 ## What the simulation checks
 

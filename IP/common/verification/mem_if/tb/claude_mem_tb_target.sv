@@ -78,8 +78,17 @@ module claude_mem_tb_target #(
   logic [StrbW-1:0]    prev_be;
   logic [DATA_W-1:0]   prev_wdata;
 
+`ifdef __ICARUS__
+  int unsigned seed_v = SEED;          // Icarus: the seed must be a variable
+`endif
   initial begin
+`ifdef XILINX_SIMULATOR
+    // xsim does not support seeding $urandom: its default seed is used.
+`elsif __ICARUS__
+    void'($urandom(seed_v));
+`else
     void'($urandom(SEED));
+`endif
     for (int i = 0; i < WORDS; i++) mem[i] = '0;
   end
 

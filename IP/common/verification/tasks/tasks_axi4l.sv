@@ -37,6 +37,19 @@
 
 // Deviation: tasks defined in a standalone file for `include inside TB modules.
 
+`ifndef CLAUDE_BFM_DRV
+// Drive skew (as the sram bench's TB_DRV): with --timing, Verilator 5.x lets a nonblocking
+// assignment made by a task resumed at a clock edge reach the flops clocked by that same
+// edge, so a DUT input driven "<= at the edge" is taken one cycle early. On Verilator the
+// BFM drives 1 ns after the edge (after its samples); everywhere else the macro is empty
+// and the code is unchanged.
+`ifdef VERILATOR
+`define CLAUDE_BFM_DRV #1
+`else
+`define CLAUDE_BFM_DRV
+`endif
+`endif
+
 `ifndef CLAUDE_BFM_ADDR_W
 `define CLAUDE_BFM_ADDR_W 12
 `endif
@@ -79,6 +92,7 @@ task automatic apply_reset;
     RREADY  <= 1'b0;
     bfm_err  = 1'b0;
     for (idx_r = 0; idx_r < n_cycles; idx_r = idx_r + 1) @(posedge clk);
+    `CLAUDE_BFM_DRV;
     rst_n <= 1'b1;
     @(posedge clk);
   end
@@ -94,8 +108,10 @@ task automatic write_reg;
   integer cycles;
   logic   aw_pend;
   logic   w_pend;
+  logic   aw_hs, w_hs;   // handshakes sampled at the edge (Verilator branch)
   begin
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     AWVALID <= 1'b1;
     AWADDR  <= addr;
     WVALID  <= 1'b1;
@@ -110,6 +126,20 @@ task automatic write_reg;
       @(posedge clk);
       cycles = cycles + 1;
       axi_timeout_check(cycles, "AWREADY/WREADY");
+`ifdef VERILATOR
+      // Sample both READYs at the edge, then drive after the skew.
+      aw_hs = aw_pend && AWREADY === 1'b1;
+      w_hs  = w_pend && WREADY === 1'b1;
+      `CLAUDE_BFM_DRV;
+      if (aw_hs) begin
+        aw_pend  = 1'b0;
+        AWVALID <= 1'b0;
+      end
+      if (w_hs) begin
+        w_pend  = 1'b0;
+        WVALID <= 1'b0;
+      end
+`else
       if (aw_pend && AWREADY === 1'b1) begin
         aw_pend  = 1'b0;
         AWVALID <= 1'b0;
@@ -118,6 +148,7 @@ task automatic write_reg;
         w_pend  = 1'b0;
         WVALID <= 1'b0;
       end
+`endif
     end
     // Write response
     @(posedge clk);
@@ -128,6 +159,7 @@ task automatic write_reg;
       axi_timeout_check(cycles, "BVALID");
     end
     bfm_err = BRESP[1];
+    `CLAUDE_BFM_DRV;
     BREADY <= 1'b0;
   end
 endtask
@@ -141,6 +173,7 @@ task automatic read_reg;
   integer cycles;
   begin
     @(posedge clk);
+    `CLAUDE_BFM_DRV;
     ARVALID <= 1'b1;
     ARADDR  <= addr;
     RREADY  <= 1'b1;
@@ -152,6 +185,7 @@ task automatic read_reg;
       cycles = cycles + 1;
       axi_timeout_check(cycles, "ARREADY");
     end
+    `CLAUDE_BFM_DRV;
     ARVALID <= 1'b0;
     // Read data
     @(posedge clk);
@@ -163,6 +197,7 @@ task automatic read_reg;
     end
     rdata   = RDATA;
     bfm_err = RRESP[1];
+    `CLAUDE_BFM_DRV;
     RREADY <= 1'b0;
   end
 endtask

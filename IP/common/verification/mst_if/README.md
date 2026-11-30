@@ -16,10 +16,14 @@ PrimeTime 48/48 (SAED90/32/14, SKY130 ss/tt/ff), gate-level 32/32, system test t
 bus_matrix 32/32. Later the same day, after the coverage work: `--dc` with `dft_drc` 32/32
 (0 DFT violations, every flop scan-ready), `--sta` 48/48, and `--sim all --coverage --gls`
 287/287 (VCS 76, pure-VHDL benches on VCS 19, Xcelium 76, coverage 84 = 76 runs + 8
-adapters, gate-level 32). **The standard-host runs
-(Icarus, GHDL, xsim, ModelSim, Verilator, Yosys, Vivado, Quartus) predate the two-process
-refactor and the Wishbone adapter and must be re-run** (`--sim local --lint --fpga`); the
-pure-VHDL benches run on VCS (`--sim vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu.
+adapters, gate-level 32). On the standard host, 2026-11-30 (`--sim local --lint --fpga
+--sys --uvm`, all four adapters, SV and VHDL): **420/420 PASS** — Icarus 19, Verilator 19,
+GHDL 19 (pure-VHDL benches), xsim 76, ModelSim 76 (every pair and width), system test 40,
+UVM 120 + mutants 5 ("UVM" below), Verilator `-Wall` 4, GHDL analysis + synthesis 4,
+parameter checks 14, Yosys 4 + Yosys/GHDL 4, Vivado 8, Quartus 8. One new Verilator waiver
+for `claude_wb_mst_if` (`lint/waivers.md`, `lint/verilator_waivers.vlt`; config file only, RTL
+unchanged, no csun.edu re-run needed). The pure-VHDL benches also run on VCS (`--sim
+vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu. UVM on VCS has not run yet.
 
 ```
 mst_if/
@@ -60,13 +64,20 @@ first; mixed pairs need a mixed-language simulator).
 ```bash
 source IP/system/timer/setup.sh        # any IP's setup.sh sets IP_COMMON_PATH
 cd $IP_COMMON_PATH/verification/tools
-python3 verify_mst_if.py --sim local --lint --fpga   # every tool on a standard host
+python3 verify_mst_if.py --sim local --lint --fpga --sys --uvm   # every tool on a standard host
+python3 verify_mst_if.py --sim verilator --sys  # Verilator only, loopback + system test
+python3 uvm_common.py --comp mst_if --proto ahb --lang vhdl   # UVM only
+python3 verify_mst_if.py --sim vcs --uvm        # csun.edu: UVM on VCS
 python3 verify_mst_if.py --sim xsim --pair vhdl-sv --width 32
 python3 verify_mst_if.py --sim vcs              # csun.edu
 python3 verify_mst_if.py --sim vcs --coverage   # csun.edu, code coverage (below)
 python3 verify_mst_if.py --sim vcs_vhdl         # csun.edu: the pure-VHDL benches on VCS (no GHDL there)
 python3 verify_mst_if.py --clean
 ```
+
+All shared components at once, with the flows this host requires and a stale-result guard:
+`python3 IP/common/verification/tools/regression_common.py` (report in
+`IP/common/verification/regression/`; `--collect` only reads the results).
 
 Each simulation runs at `DATA_W` 32, 16 and 8 (`--width`); AXI4-Lite at 32 and 64 (the
 only widths AXI4-Lite allows); Wishbone at 32, 16, 8 and 64 (its port sizes). AHB-Lite also
@@ -245,8 +256,47 @@ Results (csun.edu, 2026-11-28): **32/32 PASS** — APB, AHB, AXI4-Lite, Wishbone
 SV / VHDL x bus_matrix SV / VHDL) x VCS / Xcelium; about 2000 transfers per master, every
 coverage bin hit, 3000–6500 cycles of same-slave contention per run. Negative check: the
 AXI4-Lite adapter with the error taken from RRESP[0] and the APB adapter with PSLVERR
-dropped both FAIL in every run (bus_matrix decode errors lost). Not wired up yet for the
-standard-host simulators (xsim, ModelSim; Icarus for SV only).
+dropped both FAIL in every run (bus_matrix decode errors lost).
+
+Standard host, 2026-11-30 (`--sim local --sys`): **40/40 PASS** — xsim 16 and ModelSim 16
+(every protocol x adapters SV / VHDL x bus_matrix SV / VHDL), Icarus 4 and Verilator 4 (SV
+adapters + SV bus_matrix; no VHDL). Verilator builds it with `--output-split-cfuncs 0
+--output-split 0` (its fork code does not compile otherwise). `--sys` uses the `--sim` selection; without `--sim` it runs
+every system-test simulator in PATH. For xsim every `fork` branch in `sys_tests.sv` is a
+named block (xsim 2023.2 crashed its kernel on unnamed branches); that bench edit came after
+the csun.edu run above, so `--sys` on VCS + Xcelium is due again (`.agents/handoff.md`).
+
+## UVM (`--uvm`, 2026-11-30)
+
+`mst_if/uvm/` with the shared `mem_*` initiator agent of `tasks/uvm/` (`claude_uvm_mem_pkg`);
+runner `tools/uvm_common.py`, also run by `verify_mst_if.py --uvm`. One bench per protocol,
+`tb_mst_if_uvm_<proto>.sv`: agent -> DUT (SV or VHDL) -> signed-off `claude_<proto>_mem_if`
+-> `claude_mem_model` (delays, error range and backdoor from the tests through
+`claude_uvm_ctl_if`). Environment and tests: `mst_if_uvm_pkg.sv`.
+
+- Agent: requests held from 3 ns after the edge until the grant (rule 1), one outstanding
+  (rule 2); its monitor checks the DUT's target rules (response only for an accepted
+  request, no X on `mem_err` / enabled read lanes, `mem_gnt` low in reset) and the stimulus
+  (rule 9).
+- Scoreboard: reference memory indexed like the model; predicts every `mem_err` (error
+  range; rule 8 for AHB without `HWSTRB`) and the enabled read lanes. At the end of every
+  test the whole model is compared with the reference through the backdoor (catches an
+  address bit flipped for reads and writes alike), and the model's rule-violation count
+  (the slave adapter as an initiator) must be 0.
+- Coverage: direction x size (1 / 2 / 4 / 8 bytes, sparse) x response; the random test
+  requires every reachable bin.
+- Tests: `mst_rw_test` (every size and lane), `mst_random_test`, `mst_error_test`,
+  `mst_stall_test` (grant / response delays up to 12), `mst_b2b_test`.
+- Configurations: every protocol and width of the loopback runs (APB / AHB / WB 32, 16, 8;
+  AXI4-Lite 32, 64) plus AHB `HAS_HWSTRB = 0`, SV and VHDL DUT.
+- Mutants (`uvm_common.py --mutants`): APB PSLVERR dropped, APB PADDR bit 5 flipped, AHB
+  rule-8 check removed, AXI4-Lite error from RRESP[0], Wishbone ERR_I dropped; each killed
+  (the PADDR mutant only by the backdoor compare).
+
+Results (xsim 2023.2, `--O0`): **120/120** (5 tests x 12 configurations x SV / VHDL DUT),
+mutants **5/5** killed. VCS (`--sim vcs`, csun.edu): not run yet (`.agents/handoff.md`).
+Bus-protocol rules on the DUT's master side are covered by formal and the loopback monitors,
+not by the UVM environment.
 
 ## Formal (VC Formal, csun.edu)
 

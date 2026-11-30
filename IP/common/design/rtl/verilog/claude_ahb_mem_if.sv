@@ -90,7 +90,7 @@ module claude_ahb_mem_if #(
     if (StrbW == 1) begin
       mask = '1;
     end
-    return mask;
+    lane_mask = mask;   // assignment form, no `return` (rtl.md 4g: Yosys read_verilog)
   endfunction
 
   // -------------------------------------------------------------------------

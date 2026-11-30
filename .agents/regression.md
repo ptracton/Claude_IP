@@ -15,6 +15,21 @@ Steps 4–7 complete (directed tests, lint, UVM, and formal verification passing
 - `verification/tools/run_regression.py` skeleton exists from Step 1.
 - `CLAUDE_<IP_NAME>_PATH` is set (sourced from `setup.sh`).
 
+## IP/common components (2026-11-30)
+
+The shared components are not IPs (no `setup.sh`, registers or firmware); their regression
+is `IP/common/verification/tools/regression_common.py`:
+- runs every component runner (`verify_stream.py`, `verify_mst_if.py`,
+  `verify_mem_if.py`, ...) with the flows this host requires, or `--collect`s their
+  `results.log`;
+- writes `IP/common/verification/regression/report_standard_host.md` (standard hosts) or
+  `report.md` (csun.edu): overall result, per component x flow table, every entry;
+- FAILs a component that is missing a required flow ("not run") or whose `results.log` is
+  older than any of its sources (RTL, benches, UVM, shared tasks, its runner) — the stale
+  guard caught a real case on its first run.
+A new common component joins `COMPONENTS` there (runner, flags per host, required flows,
+source globs). Run it last on each host, after any re-run.
+
 ## Machine-Specific Environment: *.csun.edu
 
 When the agent is running on the host `*.csun.edu`, the following tools are

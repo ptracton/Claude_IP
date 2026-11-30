@@ -334,6 +334,43 @@ Replace the `[TBD]` placeholder in **UVM Verification Results** with:
 
 Include Vivado version and date.
 
+## IP/common components (user 2026-11-30)
+
+**RULE — Every shared component in `IP/common/` gets a UVM environment too**, not only the
+IPs. The common flow is not the 12-step flow (no registers, no per-IP `setup.sh`), so it is
+organized differently:
+
+| Where | What |
+|---|---|
+| `IP/common/verification/tasks/uvm/` | **shared agents** — the only place SV `interface`s are allowed: `claude_uvm_stream_if` + `claude_uvm_stream_pkg` (stream source / sink agents, monitor with the stream output rules), `claude_uvm_mem_if` + `claude_uvm_mem_pkg` (`mem_*` initiator agent, monitor with the target rules), `claude_uvm_bus_if` + `claude_uvm_bus_pkg` (bus **master** agent for APB4 / AHB-Lite with INCR/WRAP bursts, BUSY and HSIZE / AXI4-Lite with transfers in flight and random BREADY/RREADY / Wishbone; one item per observed beat; ported from the sram IP's agent, which stays as it is), `claude_uvm_ctl_if` (reset request, `claude_mem_model` knobs and backdoor). Any IP with a bus slave port can use the bus agent. Interfaces have fixed maximum widths; the agent cfg carries the real ones. Reuse them; add new shared agents (control stream, event, JTAG, Q-channel) here. |
+| `IP/common/verification/<group>/uvm/` | the component's `<comp>_uvm_pkg.sv` (scoreboard, coverage, env, sequences, tests) and `tb_<comp>_uvm*.sv` (DUT parameters as top parameters; SV or VHDL DUT picked by the file list) |
+| `IP/common/verification/tools/uvm_common.py` | one runner for all components: `COMPONENTS` configurations (every parameter set / protocol / width the directed flow runs), SV and VHDL DUT, xsim (`--O0`) or VCS (`-ntb_opts uvm-1.2`, csun.edu), and `MUTANTS` |
+| `verify_<group>.py --uvm` | runs the component's UVM tests and mutants into its `results.log` |
+
+What each component's environment must have (skid buffer, master and memory adapters,
+2026-11-30):
+- A scoreboard against a reference model that predicts **every** response (data and errors),
+  plus end-of-test checks (nothing left in flight; for memories the whole storage compared
+  through the backdoor — read-back alone misses an address bit flipped for both reads and
+  writes).
+- Functional coverage with a gate in the random test (every bin that the configuration can
+  reach; leave out the unreachable ones explicitly, e.g. sparse strobes on a 2-lane bus).
+- Directed-style tests next to the random one: full rate / back-to-back, back-pressure and
+  stalls, errors, reset in mid-traffic.
+- **Mutants** (`uvm_common.py MUTANTS`): broken copies of the SV RTL, each must fail at least
+  one UVM test. A surviving mutant is a hole in the environment, not a pass.
+- `TEST PASSED` / `TEST FAILED` from the test's report phase (UVM_ERROR + UVM_FATAL count).
+
+xsim pitfalls found here: keep `xelab --O0` (at `--O2` xsim mis-evaluates `case` functions
+whose items share a value); name every `fork` branch (`directed_tests.md`); never name a
+component method `compare` (it overrides `uvm_object::compare` and crashed xelab); a
+replication `{{(MAX - W){1'b0}}, x}` is zero-width at the maximum — assign the narrow
+vector (zero-extends) instead; never use a sized cast of a function result such as
+`8'($urandom())` (xsim returns 0 or X: a "retry until non-zero" loop then never ends) —
+pick bits with `$urandom_range`. Two monitors that publish at the same clock edge may run in
+either order: a scoreboard must not assume the input side arrives first (`REG = 0` skid
+buffer).
+
 ## Outputs
 
 | Artifact | Description |

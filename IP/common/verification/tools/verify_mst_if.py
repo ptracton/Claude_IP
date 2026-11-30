@@ -12,6 +12,7 @@ and checks both sides of the DUT. The DUT and the slave adapter can each be the 
 or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
 
   --sim icarus    sv-sv only (Icarus has no VHDL)
+  --sim verilator sv-sv only (Verilator --binary --timing; no VHDL)
   --sim ghdl      vhdl-vhdl only, with the pure-VHDL benches tb_claude_<proto>_mst_if.vhd
   --sim xsim      every pair (mixed-language), Vivado xsim
   --sim modelsim  every pair (mixed-language), ModelSim (Intel FPGA edition)
@@ -19,7 +20,7 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
   --sim xcelium   every pair (csun.edu)
   --sim vcs_vhdl  vhdl-vhdl only, the pure-VHDL benches (as GHDL) on VCS-MX (csun.edu has
                   no GHDL)
-  --sim local     icarus + ghdl + xsim + modelsim (standard hosts)
+  --sim local     icarus + verilator + ghdl + xsim + modelsim (standard hosts)
   --sim all       every simulator found in PATH
   --width W,...   DATA_W values (default 32,16,8)
   --lint          Verilator -Wall on the SV adapter and GHDL analysis + synthesis
@@ -49,12 +50,20 @@ or the VHDL version ("pairs": sv-sv, sv-vhdl, vhdl-sv, vhdl-vhdl, master first).
                   the signed-off bus_matrix_<proto> (default configuration) to four slave
                   adapters and claude_mem_model, IP/common/verification/mst_if/sys/. Every
                   protocol in four language combinations (adapters SV / VHDL x bus_matrix
-                  SV / VHDL), on VCS and Xcelium.
+                  SV / VHDL) on xsim, ModelSim, VCS and Xcelium; Icarus and Verilator run SV
+                  adapters + SV bus_matrix only. Uses the --sim selection (--sim local:
+                  Icarus, Verilator, xsim, ModelSim); without --sim, every one of these
+                  simulators in PATH.
   --coverage      with --sim vcs (or all): VCS code coverage (line, condition, toggle,
                   FSM, branch) of the DUT in every VCS run, urg reports in work/coverage/.
                   Gate: each adapter (protocol x DUT language), all of its runs merged
                   (urg -flex_merge modules), scores >= 90. per_run.txt lists every run
                   (not gated: one parameter set alone cannot reach every item).
+  --uvm           UVM tests (uvm_common.py, mst_if/uvm/): the shared mem_* initiator agent
+                  (tasks/uvm/) in front of each adapter, SV and VHDL DUT, every protocol
+                  and width (+ AHB HAS_HWSTRB 0), five tests each, against the reference
+                  memory, plus the UVM mutants (each must fail a test); xsim on the
+                  standard hosts, VCS on csun.edu (--sim picks)
   --fpga          out-of-context synthesis of every adapter, SV and VHDL, in Vivado
                   (xc7z010, Zybo-Z7) and Quartus (5CSEMA4U23C6, DE0-Nano-SoC), when
                   vivado / quartus_map are in PATH
@@ -225,6 +234,31 @@ def run_icarus(paths, proto, pair, width, variant, wdir):
     return judge_sim(log, top)
 
 
+def verilator_build(top, sources, incdirs, gp, wdir, log, extra=()):
+    """Verilator --binary --timing build of an SV bench; returns the executable or None."""
+    obj = os.path.join(wdir, "obj")
+    rc, _ = run(["verilator", "--binary", "--timing", "-j", "4", "--top-module", top,
+                 "--timescale", "1ns/1ps", "-Mdir", obj,
+                 # lint is --lint's job; keep the build to errors
+                 "-Wno-fatal", "-Wno-lint", "-Wno-style"] + [f"-I{d}" for d in incdirs]
+                + list(extra) + gp + sources, wdir, log)
+    return os.path.join(obj, f"V{top}") if rc == 0 else None
+
+
+def run_verilator(paths, proto, pair, width, variant, wdir):
+    top = f"tb_claude_{proto}_mst_if"
+    log = os.path.join(wdir, "sim.log")
+    sv, vhdl = sources_by_lang(paths, proto, pair)
+    if vhdl:
+        return None, "Verilator has no VHDL"
+    gp = [f"-G{k}={v}" for k, v in gparams(width, variant).items()]
+    exe = verilator_build(top, sv + paths.tb_sources(proto), [paths.tb], gp, wdir, log)
+    if exe is None:
+        return False, "verilator build failed"
+    run([exe], wdir, log)
+    return judge_sim(log, top)
+
+
 def run_ghdl(paths, proto, pair, width, variant, wdir):
     top = f"tb_claude_{proto}_mst_if"
     log = os.path.join(wdir, "sim.log")
@@ -379,7 +413,8 @@ COV_METRICS = "line+cond+fsm+tgl+branch"
 COV_TARGET = 90.0       # score of the DUT module, every run (as the sram)
 
 
-SIMS = {"icarus": ("iverilog", run_icarus), "ghdl": ("ghdl", run_ghdl), "xsim": ("xvlog", run_xsim),
+SIMS = {"icarus": ("iverilog", run_icarus), "verilator": ("verilator", run_verilator),
+        "ghdl": ("ghdl", run_ghdl), "xsim": ("xvlog", run_xsim),
         "modelsim": ("vsim", run_modelsim),
         "vcs": ("vcs", run_vcs), "vcs_vhdl": ("vhdlan", run_vcs_vhdl), "xcelium": ("xrun", run_xcelium)}
 
@@ -739,13 +774,20 @@ BAD_PARAMS = {"apb": [("DATA_W", 12), ("DATA_W", 64), ("ADDR_W", 33)],
 
 
 def verilator_flags(paths):
-    """Flags from mst_if/lint/verilator.flags ('#' comments and blank lines ignored)."""
+    """Flags from mst_if/lint/verilator.flags ('#' comments and blank lines ignored).
+
+    A relative *.vlt entry (waiver file) is resolved against mst_if/lint/, since
+    Verilator runs in the work directory."""
+    lint_dir = os.path.join(paths.mst_if, "lint")
     flags = []
-    with open(os.path.join(paths.mst_if, "lint", "verilator.flags")) as fh:
+    with open(os.path.join(lint_dir, "verilator.flags")) as fh:
         for line in fh:
             line = line.strip()
             if line and not line.startswith("#"):
-                flags += line.split()
+                for tok in line.split():
+                    if tok.endswith(".vlt") and not os.path.isabs(tok):
+                        tok = os.path.join(lint_dir, tok)
+                    flags.append(tok)
     return flags
 
 
@@ -1209,6 +1251,9 @@ def judge_sta(out, target, name, done):
 # ---------------------------------------------------------------------------
 
 SYS_LANGS = [("sv", "sv"), ("vhdl", "vhdl"), ("sv", "vhdl"), ("vhdl", "sv")]  # (adapters, bus_matrix)
+# Simulators with a system-test runner (run_sys). Icarus and Verilator run SV adapters + SV
+# bus_matrix only (no VHDL).
+SYS_SIMS = ["icarus", "verilator", "xsim", "modelsim", "vcs", "xcelium"]
 
 
 def bus_matrix_files(paths, proto, lang):
@@ -1258,22 +1303,71 @@ def run_sys(paths, sim, proto, alang, blang, wdir, rtl=None):
         if ok and rc != 0:
             return False, f"xrun exit code {rc}"
         return ok, why
-    return None, f"{sim}: system test not wired up for this simulator yet"
+    if sim == "icarus":
+        if vhdl:
+            return None, "Icarus has no VHDL"
+        vvp = os.path.join(wdir, "sim.vvp")
+        rc, _ = run(["iverilog", "-g2012", "-I", sysdir, "-o", vvp] + sv + bench, wdir, log)
+        if rc != 0:
+            return False, "iverilog compile failed"
+        run(["vvp", "-n", vvp], wdir, log, timeout=SIM_TIMEOUT_S)
+        return judge_sim(log, top)
+    if sim == "verilator":
+        if vhdl:
+            return None, "Verilator has no VHDL"
+        # No C++ function / file splitting: Verilator 5.043 then emits fork-join code that
+        # does not compile (`__Vfork_N__sync` not declared) for sys_tests.sv's forks.
+        exe = verilator_build(top, sv + bench, [sysdir], [], wdir, log,
+                              extra=["--output-split-cfuncs", "0", "--output-split", "0"])
+        if exe is None:
+            return False, "verilator build failed"
+        run([exe], wdir, log, timeout=SIM_TIMEOUT_S)
+        return judge_sim(log, top)
+    if sim == "xsim":
+        if vhdl:
+            rc, _ = run(["xvhdl", "-2008"] + vhdl, wdir, log)
+            if rc != 0:
+                return False, "xvhdl failed"
+        rc, _ = run(["xvlog", "-sv", "-i", sysdir] + sv + bench, wdir, log)
+        if rc != 0:
+            return False, "xvlog failed"
+        # --O0 and -timescale as run_xsim (xelab optimizer time; RTL without `timescale).
+        rc, _ = run(["xelab", "-debug", "off", "--O0", "-timescale", "1ns/1ps", top,
+                     "-s", "snap"], wdir, log)
+        if rc != 0:
+            return False, "xelab failed"
+        run(["xsim", "snap", "-R"], wdir, log, timeout=SIM_TIMEOUT_S)
+        return judge_sim(log, top)
+    if sim == "modelsim":
+        run(["vlib", "work"], wdir, log)
+        if vhdl:
+            rc, _ = run(["vcom", "-2008", "-quiet"] + vhdl, wdir, log)
+            if rc != 0:
+                return False, "vcom failed"
+        rc, _ = run(["vlog", "-sv", "-quiet", "-timescale", "1ns/1ps", "+incdir+" + sysdir]
+                    + sv + bench, wdir, log)
+        if rc != 0:
+            return False, "vlog failed"
+        run(["vsim", "-c", "-quiet", "-t", "1ps", "-do", "run -all; quit -f", top], wdir, log,
+            timeout=SIM_TIMEOUT_S)
+        return judge_sim(log, top)
+    return None, f"{sim}: system test not wired up for this simulator"
 
 
 def sys_flow(paths, protos, sims, jobs, rtl=None, langs=None):
     runs, results = [], []
     for sim in sims:
         tool = SIMS.get(sim, (sim, None))[0]
-        if sim not in ("vcs", "xcelium"):
-            results.append((None, f"SKIPPED: sys {sim}  (system test runs on VCS and Xcelium "
-                                  "only so far)"))
+        if sim not in SYS_SIMS:
+            results.append((None, f"SKIPPED: sys {sim}  (no system-test runner for {sim})"))
             continue
         if not shutil.which(tool):
             results.append((None, f"SKIPPED: sys {sim}  ({tool} not in PATH)"))
             continue
         for proto in protos:
             for alang, blang in SYS_LANGS:
+                if sim in ("icarus", "verilator") and (alang, blang) != ("sv", "sv"):
+                    continue                  # no VHDL: SV adapters + SV bus_matrix only
                 if rtl and alang not in (langs or LANGS):
                     continue                  # --rtl replaces the master adapter of one language
                 runs.append((sim, proto, alang, blang))
@@ -1457,6 +1551,8 @@ def main() -> int:
                          "(needs one --proto and --lang; used to check that the "
                          "harness catches a deliberately broken adapter)")
     ap.add_argument("--fpga", action="store_true", help="Vivado + Quartus synthesis smoke test")
+    ap.add_argument("--uvm", action="store_true",
+                    help="UVM tests (uvm_common.py): xsim / vcs per --sim, else whichever is in PATH")
     ap.add_argument("--dc", action="store_true", help="Design Compiler synthesis (csun.edu)")
     ap.add_argument("--sta", action="store_true", help="PrimeTime STA of the DC netlists (csun.edu)")
     ap.add_argument("--gls", action="store_true", help="gate-level simulation of the DC netlists")
@@ -1478,8 +1574,9 @@ def main() -> int:
         print(f"Removed {paths.work}")
         return 0
     if args.sim == "none" and not (args.lint or args.formal or args.fpga or args.dc or args.sta
-                                   or args.gls or args.sys):
-        ap.error("nothing to do: give --sim, --lint, --fpga, --dc, --sta, --gls and/or --formal")
+                                   or args.gls or args.sys or args.uvm):
+        ap.error("nothing to do: give --sim, --lint, --fpga, --dc, --sta, --gls, --sys, --uvm "
+                 "and/or --formal")
     pdks = list(PDKS) if args.pdk == "all" else args.pdk.split(",")
     for pk in pdks:
         if pk not in PDKS:
@@ -1489,7 +1586,7 @@ def main() -> int:
     pairs = PAIRS if args.pair == "all" else [args.pair]
     widths = [int(w) for w in args.width.split(",")] if args.width else None
     if args.sim == "local":
-        sims = ["icarus", "ghdl", "xsim", "modelsim"]
+        sims = ["icarus", "verilator", "ghdl", "xsim", "modelsim"]
     elif args.sim == "all":
         sims = list(SIMS)
     elif args.sim == "none":
@@ -1518,8 +1615,22 @@ def main() -> int:
         langs = LANGS if args.lang == "all" else [args.lang]
         if args.rtl and (len(protos) != 1 or len(langs) != 1):
             ap.error("--rtl needs one --proto and one --lang")
-        results += sys_flow(paths, protos, ["vcs", "xcelium"], args.jobs,
+        # The --sim selection (local, all, one simulator); without --sim, every system-test
+        # simulator (SKIPPED when not in PATH).
+        sys_sims = [s for s in (sims or SYS_SIMS) if s in SYS_SIMS]
+        results += sys_flow(paths, protos, sys_sims, args.jobs,
                             rtl=os.path.abspath(args.rtl) if args.rtl else None, langs=langs)
+    if args.uvm:
+        print("=== UVM ===")
+        import uvm_common as uc
+        uvm_sims = [s for s in sims if s in uc.SIMS] or [
+            "xsim" if shutil.which("xvlog") else "vcs"]
+        for s in uvm_sims:
+            results += uc.uvm_flow(paths.common,
+                                   uc.mst_configs(protos, widths),
+                                   LANGS if args.lang == "all" else [args.lang], s,
+                                   jobs=max(args.jobs, 4))
+            results += uc.mutant_flow(paths.common, ["mst_if"], s, jobs=max(args.jobs, 4))
     if args.coverage and "vcs" not in sims:
         ap.error("--coverage needs --sim vcs (or --sim all)")
     COVERAGE["on"] = args.coverage

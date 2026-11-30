@@ -672,7 +672,16 @@ Reference implementation: `IP/system/sram/synthesis/` and
   FPGA flows synthesize with `CLK_GATE_EN` = 0 (gates pass-through) and report it.
 
 **Standard hosts:**
-- Yosys completes without errors for all SV and VHDL variants.
+- **Every design file — IP and `IP/common` alike — synthesizes in Vivado and Quartus**
+  (user 2026-11-29), SV and VHDL. The pass rule is that the tool completes synthesis
+  without an error. Latches are acceptable where designed as such, and warnings are not
+  gated; review them, do not fail on them (a latch / critical-warning gate was tried and
+  removed, 2026-11-29). `IP/common` components run it as `verify_<group>.py --fpga`
+  (xc7z010 out of context, 5CSEMA4U23C6 Analysis & Synthesis, default parameters).
+- Yosys completes without errors for all SV and VHDL variants. Use Yosys's own
+  `read_verilog -sv` for SV where possible: it is the strictest about `rtl.md` §4g (it
+  rejects `return` in a function); the `yosys-slang` plugin is the fallback for IPs that
+  need it (sram).
 - Vivado exits 0; `utilization.rpt` and `timing_summary.rpt` written; WNS ≥ 0 at 100 MHz.
 - Quartus exits 0; `*.map.rpt` is written.
 - `synthesis/run_vendor_synth.py` exits 0 with all available tools passing.

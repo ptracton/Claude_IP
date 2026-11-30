@@ -62,6 +62,7 @@ IP/common/
 │       │   ├── claude_axi4l_if.sv    # AXI4-Lite → regbus bridge
 │       │   ├── claude_wb_if.sv       # Wishbone B4 → regbus bridge
 │       │   ├── claude_<proto>_mem_if.sv  # APB4/AHB-Lite/AXI4-Lite/WB → memory bus (mem_*)
+│       │   ├── claude_<proto>_mst_if.sv  # memory bus (mem_*) → APB4/AHB-Lite/AXI4-Lite/WB master
 │       │   ├── claude_sync.sv        # N-flop level synchronizer (CDC)
 │       │   ├── claude_pulse_sync.sv  # toggle-based pulse synchronizer (CDC)
 │       │   ├── claude_skid_buffer.sv # 2-entry full-throughput claude stream register slice
@@ -72,6 +73,7 @@ IP/common/
 │           ├── claude_axi4l_if.vhd
 │           ├── claude_wb_if.vhd
 │           ├── claude_<proto>_mem_if.vhd
+│           ├── claude_<proto>_mst_if.vhd
 │           ├── claude_sync.vhd
 │           ├── claude_pulse_sync.vhd
 │           ├── claude_skid_buffer.vhd
@@ -83,7 +85,13 @@ IP/common/
 │   │   ├── axi4lite_bfm.sv
 │   │   ├── wishbone_bfm.sv
 │   │   ├── tasks_stream.sv          # claude stream source / sink BFM (SV, Icarus-safe)
-│   │   └── claude_stream_bfm_pkg.vhd # the same BFM in VHDL-2008 (bit-identical beats)
+│   │   ├── claude_stream_bfm_pkg.vhd # the same BFM in VHDL-2008 (bit-identical beats)
+│   │   └── uvm/                     # shared UVM agents (the only place for SV interfaces):
+│   │                                #  stream source / sink, mem_* initiator, bus master
+│   │                                #  (APB / AHB / AXI4-Lite / WB), bench control
+│   ├── mem_if/           # memory adapters: benches, UVM, formal
+│   ├── regression/       # report.md (csun.edu) / report_standard_host.md (regression_common.py)
+│   ├── mst_if/           # master adapters: benches, system test, UVM, formal, lint, waivers
 │   ├── stream/           # claude stream components: benches, formal harnesses, lint, waivers
 │   ├── tests/            # Generic test helper packages (shared by all IPs)
 │   │   ├── ip_test_pkg.sv    # SV: check_eq, test_start, test_done
@@ -104,6 +112,10 @@ IP/common/
 │       ├── claude_vcf.py     # VC Formal driver (jobs, report parsing, waivers)
 │       ├── claude_stream_vec.py # claude stream vector files: read / write / compare
 │       ├── verify_stream.py  # runner for the stream components (sim, coverage, lint, formal, DC)
+│       ├── verify_mst_if.py  # runner for the master adapters (same flows + system test)
+│       ├── verify_mem_if.py  # runner for the memory adapters (sim, formal, lint, FPGA)
+│       ├── uvm_common.py     # UVM runner for every component (xsim / VCS) and UVM mutants
+│       ├── regression_common.py # runs every component runner for this host -> regression/report*.md
 │       ├── pdk_sram_models.py # vendor SRAM-macro simulation models, bugs fixed in copies
 │       │                      #  (SAED14, SKY130; gate_level=True: SKY130 liberty read delay)
 │       └── pdk_cell_models.py # vendor standard-cell models, bugs fixed in copies (SAED90 SSR flops)
@@ -117,6 +129,27 @@ IP/common/
 │       └── riscv32.cmake         # RISC-V 32-bit bare-metal cross-compilation
 └── doc/                  # Shared documentation templates
 ```
+
+**RULE — Every new `IP/common/` component is verified to the same depth as a full IP**
+(user 2026-11-30), in `IP/common/verification/<group>/` with a `verify_<group>.py` runner:
+- directed SV and pure-VHDL benches on Icarus, **Verilator**, GHDL, xsim and ModelSim
+  (`--sim local`), every SV / VHDL pairing; VCS and Xcelium on csun.edu, with code coverage;
+- **UVM** (`uvm.md`, "IP/common components"): shared agents from
+  `verification/tasks/uvm/`, a reference-model scoreboard, a coverage gate and mutants
+  (`--uvm`; xsim here, VCS on csun.edu);
+- lint (Verilator, GHDL; SpyGlass on csun.edu) with out-of-range parameter checks;
+- formal (VC Formal, csun.edu) with mutants;
+- synthesis: Yosys, Vivado and Quartus (`--fpga`, both languages); Design Compiler,
+  PrimeTime and gate-level simulation on csun.edu;
+- a system test when the component only makes sense in a system (master adapters through
+  `bus_matrix`, `--sys`).
+Results go to the runner's `results.log` and the component README; the checklist
+(`IP_PHASE_CHECKLIST.md`, Phase 0) tracks them per column. A new component also joins
+`verification/tools/regression_common.py` (`COMPONENTS`: runner, flags and required flows
+per host, source globs for the stale-result guard), whose report
+(`verification/regression/report.md` on csun.edu, `report_standard_host.md` elsewhere) is
+the sign-off summary of all shared components. No firmware, register
+generation or per-IP `setup.sh`: shared components have none.
 
 **Bus bridge components (`claude_*_if`)** are the canonical adapters between standard bus
 protocols (APB4, AHB-Lite, AXI4-Lite, Wishbone B4) and the internal Claude IP register-file
@@ -136,6 +169,25 @@ HSIZE byte lanes, and serialized AXI4-Lite reads and writes. The spec is
 these adapters rather than the register bridges. Their AHB port has `HSIZE` and separate
 `HREADY` (in) / `HREADYOUT` (out). Their AHB testbenches define `CLAUDE_BFM_AHB_HSIZE` before
 including `tasks_ahb.sv`, which enables the BFM's sized-transfer and INCR4 burst tasks.
+
+**Master adapters (`claude_<proto>_mst_if`)** run the memory bus the other way: an IP that
+starts transactions (DMA, CPU, jtag2bus, uart2bus, VGA, NPU) issues `mem_*` requests, and
+the adapter is their `mem_*` target and an APB4, AHB-Lite, AXI4-Lite or Wishbone B4
+**master** on the bus (`bus_matrix`, a bridge, or a single slave). Spec:
+`.agents/IP_SPEC_mem_bus.md`, "Initiator side" (rules 6–9, `mem_prot`, timing).
+- One transfer at a time; every bus output registered. `mem_err` reports the bus error
+  response (APB PSLVERR, AHB HRESP, AXI BRESP/RRESP[1], Wishbone ERR_I).
+- Per protocol: AHB `HAS_HWSTRB` (0: a write whose byte enables are not a naturally aligned
+  block answers `mem_err` without a bus access, rule 8) and `HAS_HNONSEC`; Wishbone classic
+  cycles with RTY retried up to `MAX_RETRY` times; AXI4-Lite `DATA_W` 32 or 64.
+- A slave adapter followed by a master adapter is a complete protocol bridge (4 + 4 adapters
+  instead of 12 bridges).
+**RULE — An IP that starts bus transactions instantiates `claude_<proto>_mst_if` from common;
+it does not drive a bus protocol itself.** Verified once in `IP/common/verification/mst_if/`
+(`verification/tools/verify_mst_if.py`): loopback benches against the signed-off slave
+adapters and `claude_mem_model`, a system test through `bus_matrix` (`--sys`), UVM with the
+shared `mem_*` initiator agent, formal with the protocol checkers in the master-checked
+role.
 
 **Stream register slice (`claude_skid_buffer`)** is the 2-entry, full-throughput register
 slice of the claude stream (`.agents/IP_SPEC_stream.md`, component spec

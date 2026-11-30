@@ -6,5 +6,8 @@
 # Lint-only mode: static checks, no C++ generated.
 --lint-only
 
-# Every warning; any warning fails the lint (no waivers so far, see waivers.md).
+# Every warning; any un-waived warning fails the lint (see waivers.md).
 -Wall
+
+# Waivers (verilator_config file, path relative to this lint/ directory; see waivers.md).
+verilator_waivers.vlt

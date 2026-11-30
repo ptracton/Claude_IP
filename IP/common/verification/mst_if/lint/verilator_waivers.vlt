@@ -1,0 +1,16 @@
+`verilator_config
+// File: Verilator lint waivers of the master adapters (claude_<proto>_mst_if), standard hosts.
+//
+// Listed in verilator.flags, so verify_mst_if.py --lint passes it to every Verilator run
+// (the runner resolves the relative path against this lint/ directory). Do not start a
+// comment with the word "verilator": Verilator parses such a comment as a directive.
+// The waivers are kept here, not as pragmas in the RTL, so the RTL that was signed off on
+// csun.edu (SpyGlass, VCS, Xcelium, VC Formal, Design Compiler) is unchanged.
+// Each entry names the file, the rule and the signal (-match on the message text); see
+// waivers.md. A new finding on another signal or in another file is not hidden.
+
+// ---------------------------------------------------------------------------
+// claude_wb_mst_if: CntMax = MAX_RETRY (32-bit parameter into the CntW-bit constant).
+// CntW = $clog2(MAX_RETRY + 1), so the value always fits; flagged by Verilator 5.043.
+// ---------------------------------------------------------------------------
+lint_off -rule WIDTHTRUNC -file "*/claude_wb_mst_if.sv" -match "*'CntMax'*"
