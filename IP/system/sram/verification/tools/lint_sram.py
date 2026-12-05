@@ -59,7 +59,7 @@ TECH_NUM = {"generic": 0, "xilinx": 1, "altera": 2, "saed90": 3, "saed32": 4, "s
 
 # Compile order (dependencies first), as sim_sram.py
 SRAM_RTL = [
-    "sram_pkg", "sram_ecc_enc", "sram_ecc_dec",
+    "sram_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
@@ -115,7 +115,7 @@ def sv_files(ip: str, proto: str, top: str) -> list:
     crtl = os.path.join(common_path(ip), "design", "rtl", "verilog")
     rtl = os.path.join(ip, "design", "rtl", "verilog")
     files = [os.path.join(crtl, f) for f in
-             ("claude_sync.sv", "claude_pulse_sync.sv", f"claude_{proto}_mem_if.sv")]
+             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv")]
     files += [os.path.join(rtl, f"{m}.sv") for m in SRAM_RTL]
     files.append(os.path.join(rtl, f"{top}.sv"))
     return files
@@ -184,7 +184,7 @@ def gen_pdk_stubs(ip: str, tech: str) -> str:
 def vhdl_files(ip: str) -> list:
     crtl = os.path.join(common_path(ip), "design", "rtl", "vhdl")
     rtl = os.path.join(ip, "design", "rtl", "vhdl")
-    files = [os.path.join(crtl, f) for f in ("claude_sync.vhd", "claude_pulse_sync.vhd")]
+    files = [os.path.join(crtl, f) for f in ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd")]
     files += [os.path.join(crtl, f"claude_{p}_mem_if.vhd") for p in PROTOS]
     files += [os.path.join(rtl, f"{m}.vhd") for m in SRAM_RTL]
     files += [os.path.join(rtl, f"sram_{p}{s}.vhd") for p in PROTOS for s in ("", "_dp")]

@@ -95,7 +95,7 @@ def rtl_sv(proto: str, sram_path: str, rtl_dir: str = "") -> list:
     crtl = os.path.join(common, "design", "rtl", "verilog")
     rtl = rtl_dir or os.path.join(sram_path, "design", "rtl", "verilog")
     return ([os.path.join(crtl, f) for f in
-             ("claude_sync.sv", "claude_pulse_sync.sv", f"claude_{proto}_mem_if.sv")]
+             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv")]
             + [os.path.join(rtl, f"{m}.sv") for m in ss.SRAM_RTL]
             + [os.path.join(rtl, f"sram_{proto}.sv"), os.path.join(rtl, f"sram_{proto}_dp.sv")])
 
@@ -105,7 +105,7 @@ def rtl_vhdl(proto: str, sram_path: str) -> list:
     crtl = os.path.join(common, "design", "rtl", "vhdl")
     rtl = os.path.join(sram_path, "design", "rtl", "vhdl")
     return ([os.path.join(crtl, f) for f in
-             ("claude_sync.vhd", "claude_pulse_sync.vhd", f"claude_{proto}_mem_if.vhd")]
+             ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd", f"claude_{proto}_mem_if.vhd")]
             + [os.path.join(rtl, f"{m}.vhd") for m in ss.SRAM_RTL]
             + [os.path.join(rtl, f"sram_{proto}.vhd"),
                os.path.join(rtl, f"sram_{proto}_dp.vhd")])

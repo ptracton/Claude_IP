@@ -12,10 +12,11 @@ read_file -type verilog { \
   ../../../work/lint_stubs/stubs_saed90.sv \
   ../../../../../../common/design/rtl/verilog/claude_sync.sv \
   ../../../../../../common/design/rtl/verilog/claude_pulse_sync.sv \
+  ../../../../../../common/design/rtl/verilog/claude_ecc_pkg.sv \
+  ../../../../../../common/design/rtl/verilog/claude_ecc_enc.sv \
+  ../../../../../../common/design/rtl/verilog/claude_ecc_dec.sv \
   ../../../../../../common/design/rtl/verilog/claude_apb_mem_if.sv \
   ../../../../design/rtl/verilog/sram_pkg.sv \
-  ../../../../design/rtl/verilog/sram_ecc_enc.sv \
-  ../../../../design/rtl/verilog/sram_ecc_dec.sv \
   ../../../../design/rtl/verilog/sram_macro_generic.sv \
   ../../../../design/rtl/verilog/sram_macro_saed90.sv \
   ../../../../design/rtl/verilog/sram_macro_saed32.sv \

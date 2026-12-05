@@ -143,6 +143,12 @@ IP/common/
   PrimeTime and gate-level simulation on csun.edu;
 - a system test when the component only makes sense in a system (master adapters through
   `bus_matrix`, `--sys`).
+Runners: a new component group describes itself in a `GROUP` dictionary and calls
+`verification/tools/verify_comp.py` (the shared runner core: every flow above, the result
+lines the regression reads; its docstring lists the keys). `verify_ecc.py`,
+`verify_fifo.py` and `verify_if_err.py` work this way. Extend the core with optional keys
+whose default keeps the old behaviour (as `incdirs` and `dc_in2out_ok` were added) rather
+than writing a new runner.
 Results go to the runner's `results.log` and the component README; the checklist
 (`IP_PHASE_CHECKLIST.md`, Phase 0) tracks them per column. A new component also joins
 `verification/tools/regression_common.py` (`COMPONENTS`: runner, flags and required flows
@@ -158,6 +164,18 @@ acts as a bus slave instantiates one of these common bridges — never a per-IP 
 modules have no IP-specific logic and are parameterized by `DATA_W` and `ADDR_W`.
 
 **RULE — New IP blocks must instantiate `claude_*_if` from common, not write their own.**
+
+**Error-capable bridges (`claude_<proto>_if_err`, spec `.agents/IP_SPEC_if_err.md`)** add two
+inputs from the regfile, `wr_err` (valid with `wr_en`) and `rd_err` (valid with `rd_data`), and
+return them as the protocol's error response (APB PSLVERR, AHB two-cycle ERROR, AXI SLVERR,
+Wishbone ERR_O). The bridge does not decide what is an error; the regfile does. With both
+inputs 0 the bridge is cycle-identical to `claude_<proto>_if`. New register IP uses these
+(`rtl.md`); signed-off IP keeps `claude_<proto>_if`. Verified once in
+`IP/common/verification/if_err/` (`verify_if_err.py`). That group has three things later work
+can reuse: a regfile model with an address map (`if_err/tb/claude_regfile_model.{sv,vhd}`:
+RW / RO / WO / unmapped words, `err_en`, sticky `reg_err`, X outside the valid cycles); the
+old bridge run on the same bus and compared every cycle until the first error; and a formal
+miter against the old bridge.
 
 **Memory adapters (`claude_<proto>_mem_if`)** are the counterpart for memory-like IP (SRAM,
 ROM, flash controllers). They connect the same four bus protocols to the Claude memory bus

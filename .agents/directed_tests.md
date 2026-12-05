@@ -65,6 +65,18 @@ When `ON_CSUN` is `True`:
   protocol mechanics belong in `${IP_COMMON_PATH}/verification/tasks/`.
 - All references to common tasks must use `IP_COMMON_PATH`, never a hardcoded path.
 
+- The shared `tasks_<proto>.sv` BFMs are 32-bit and go idle after every transfer. A bench
+  that needs other widths, back-to-back transfers or a VHDL twin carries its own small
+  `DATA_W`-wide masters plus a monitor that feeds one shared scoreboard
+  (`IP/common/verification/if_err/tb/`: `if_err_common.svh`, VHDL `if_err_tb_pkg.vhd` +
+  `if_err_seq.vhd`). Record the reason in the spec's implementation notes.
+- When a new design replaces a signed-off one with an added feature, run the old design on
+  the same bus in the bench. Compare every output every cycle until the feature is first
+  used (`if_err` benches).
+- A regfile model with an address map (RW / RO / WO / unmapped, `err_en`, sticky `reg_err`,
+  X outside the valid cycles, access-bus rule counters) is
+  `if_err/tb/claude_regfile_model.{sv,vhd}`. Reuse it behind any `claude_<proto>_if_err`.
+
 **Check `${IP_COMMON_PATH}/verification/tools/` for the Python base class.**
 
 - `${IP_COMMON_PATH}/verification/tools/ip_tool_base.py` provides the env-var guard,

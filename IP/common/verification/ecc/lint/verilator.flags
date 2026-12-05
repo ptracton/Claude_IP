@@ -1,0 +1,8 @@
+# verilator.flags - Verilator lint flags for claude_ecc (verify_ecc.py --lint; one flag per
+# line, '#' and blank lines ignored). Same flags as the stream components (.agents/lint.md).
+
+# Lint-only mode: static checks, no C++ generated.
+--lint-only
+
+# Every warning; any warning fails the lint (waivers: waivers.md).
+-Wall

@@ -2,7 +2,7 @@ PASS
 
 # sram Regression Report
 
-**Generated:** 2026-11-25 22:47 on standard host (collect only: no step was run), 0 min
+**Generated:** 2026-12-01 22:34 on standard host (collect only: no step was run), 0 min
 
 **Overall Result:** PASS — 513/513 entries pass
 
@@ -10,10 +10,10 @@ PASS
 
 | Step | Entries | Pass | Result | Source (timestamp) |
 |---|---|---|---|---|
-| sim | 288 | 288 | PASS | `verification/work/results.log` (2026-11-25 22:47) |
-| lint | 1 | 1 | PASS | `verification/lint/lint_results.log` (2026-11-25 21:08) |
-| firmware | 152 | 152 | PASS | `verification/firmware/fw_results.log` (2026-11-25 21:08) |
-| synth | 72 | 72 | PASS | `synthesis/vivado/report.txt` (2026-11-25 21:17) |
+| sim | 288 | 288 | PASS | `verification/work/results.log` (2026-12-01 22:01) |
+| lint | 1 | 1 | PASS | `verification/lint/lint_results.log` (2026-12-01 22:02) |
+| firmware | 152 | 152 | PASS | `verification/firmware/fw_results.log` (2026-12-01 22:02) |
+| synth | 72 | 72 | PASS | `synthesis/vivado/report.txt` (2026-12-01 22:26) |
 | uvm | - | - | SKIP | not run on this host |
 | mutants | - | - | SKIP | not run on this host |
 | formal | - | - | SKIP | not run on this host |

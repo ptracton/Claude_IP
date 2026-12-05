@@ -543,6 +543,18 @@ Target device: **`5CSEMA4U23C6`** (Cyclone V SE A4 — DE0-Nano-SoC / Arrow SoCK
 - Invokes each TCL script via `subprocess.run` with `stdout=PIPE, stderr=STDOUT`.
 - Exits 0 only when all requested tools pass.
 
+### IP/common components: Design Compiler through `synthesis/comp/` (2026-12-04)
+
+The component runners (`verify_comp.py` `--dc` / `--sta` / `--gls`) use the shared
+`IP/common/synthesis/comp/designcompiler/synth.tcl`. That script expects ports `clk` /
+`rst_n`. A component with protocol port names (`PCLK`, `HRESETn`, `RST_I`, ...) synthesizes
+a pass-through wrapper `<top>_syn` (`if_err/synth/`, generated from the port list).
+The IN2OUT gate fails on any combinational input -> output port path. A component whose
+protocol makes some paths combinational (APB, Wishbone, a bridge's `rd_data` -> read data)
+lists exactly those pairs in `dc_in2out_ok` (input glob, output glob). They reach DC as
+`COMP_IN2OUT_OK`; the proc `in2out_allowed` reports them as `IN2OUT_OK`, and any other pair
+still fails (report `reports/<name>_in2out.rpt`). Without the key the gate is unchanged.
+
 ### Common
 
 - All synthesis flows are batch/TCL only — no GUI, no interactive steps.

@@ -47,7 +47,7 @@ PROTOCOLS = ["apb", "ahb", "axi4l", "wb"]
 
 # Compile order (dependencies first), as in sim_sram.py
 SRAM_RTL = [
-    "sram_pkg", "sram_ecc_enc", "sram_ecc_dec",
+    "sram_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
@@ -56,7 +56,7 @@ SRAM_RTL = [
     "sram_macro", "sram_macro_dp", "sram_array", "sram_pwr_ctrl", "sram_clr", "sram_bist",
     "sram_port", "sram_cdc", "sram_core",
 ]
-COMMON_RTL = ["claude_sync", "claude_pulse_sync"]
+COMMON_RTL = ["claude_sync", "claude_pulse_sync", "claude_ecc_pkg", "claude_ecc_enc", "claude_ecc_dec"]
 
 VCF_DIR = "verification/formal/vcf"
 WAIVERS = f"{VCF_DIR}/sram_fv_waivers.txt"

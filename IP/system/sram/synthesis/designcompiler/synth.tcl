@@ -187,7 +187,7 @@ array set RST_PORT { apb PRESETn ahb HRESETn axi4l ARESETn wb RST_I }
 
 # Compile order (dependencies first), as sim_sram.py / lint_sram.py.
 set SRAM_UNITS {
-    sram_pkg sram_ecc_enc sram_ecc_dec
+    sram_pkg
     sram_macro_generic sram_macro_saed90 sram_macro_saed32 sram_macro_saed14
     sram_macro_sky130 sram_macro_xilinx sram_macro_altera
     sram_macro_dp_generic sram_macro_dp_saed90 sram_macro_dp_saed32
@@ -204,7 +204,8 @@ proc analyze_lang { lang proto top } {
     global SRAM_UNITS
     set ext   [expr {$lang eq "sv" ? "sv" : "vhd"}]
     set fmt   [expr {$lang eq "sv" ? "sverilog" : "vhdl"}]
-    set files [list "claude_sync.$ext" "claude_pulse_sync.$ext" "claude_${proto}_mem_if.$ext"]
+    set files [list "claude_sync.$ext" "claude_pulse_sync.$ext" "claude_ecc_pkg.$ext" \
+                   "claude_ecc_enc.$ext" "claude_ecc_dec.$ext" "claude_${proto}_mem_if.$ext"]
     foreach u $SRAM_UNITS { lappend files "$u.$ext" }
     lappend files "$top.$ext"
     analyze -format $fmt $files

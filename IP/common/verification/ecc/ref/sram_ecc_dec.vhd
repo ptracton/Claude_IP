@@ -1,3 +1,9 @@
+-- FROZEN REFERENCE (verification only, since 2026-12-01): the sram's original SECDED cell,
+-- moved here from IP/system/sram/design/rtl when the sram switched to claude_ecc_enc /
+-- claude_ecc_dec (.agents/IP_SPEC_ecc.md). Kept unchanged as the bit-exact reference of
+-- verify_ecc.py (benches and formal 'sram_equiv'). Needs IP/system/sram's sram_pkg. Do not
+-- use in designs.
+--
 -- sram_ecc_dec.vhd — SECDED (extended Hamming) decoder for the sram IP.
 --
 -- VHDL-2008 twin of sram_ecc_dec.sv. Input layout as produced by

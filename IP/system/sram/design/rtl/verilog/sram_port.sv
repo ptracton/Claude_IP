@@ -311,7 +311,7 @@ module sram_port #(
 
   if (ECC_EN) begin : g_ecc
     for (genvar c = 0; c < NCW; c++) begin : g_cw
-      sram_ecc_dec #(
+      claude_ecc_dec #(
         .K(CW)
       ) u_dec (
         .code_i  (x_rdata[c * CWS +: CWS]),
@@ -319,7 +319,7 @@ module sram_port #(
         .single_o(cw_single[c]),
         .double_o(cw_double[c])
       );
-      sram_ecc_enc #(
+      claude_ecc_enc #(
         .K(CW)
       ) u_enc (
         .data_i(enc_data[c * CW +: CW]),

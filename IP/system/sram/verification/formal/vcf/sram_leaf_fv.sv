@@ -4,7 +4,7 @@
 // Bound into every sram_macro_generic by sram_fv_block_binds.svh, with the
 // leaf geometry as literals from sram_fv_cfg.svh (an SV bind cannot see VHDL
 // generics). With ECC each write lane of the leaf is one stored SECDED
-// codeword ({overall, check, data}, see sram_ecc_enc).
+// codeword ({overall, check, data}, see claude_ecc_enc).
 //
 // Why: the end-to-end data check (sram_core_fv a_data) needs the fact that
 // the stored codeword of the symbolic word is valid, so the decoder passes
@@ -66,7 +66,7 @@ module sram_leaf_fv #(
   localparam int unsigned R = hamming_bits(K);
 
   // COVER[i*K +: K]: data bits whose Hamming position has bit i set (the
-  // same position sequence as sram_ecc_enc).
+  // same position sequence as claude_ecc_enc).
   function automatic logic [R*K-1:0] cover_masks();
     logic [R*K-1:0] m;
     int unsigned pos;

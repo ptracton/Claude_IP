@@ -316,7 +316,7 @@ begin
   ---------
   gen_ecc : if ECC_EN /= 0 generate
     gen_cw : for c in 0 to NCW_C - 1 generate
-      u_dec : entity work.sram_ecc_dec(rtl)
+      u_dec : entity work.claude_ecc_dec(rtl)
         generic map (
           K => CW
         )
@@ -326,7 +326,7 @@ begin
           single_o => cw_single(c),
           double_o => cw_double(c)
         );
-      u_enc : entity work.sram_ecc_enc(rtl)
+      u_enc : entity work.claude_ecc_enc(rtl)
         generic map (
           K => CW
         )

@@ -128,6 +128,16 @@ Use `IP/system/timer/verification/formal/vcf/` as the worked example.
    `claude_vcf.run_job()`. The helpers `common_bridge_file()` and
    `common_checker_files()` supply the common files.
 
+### Error-capable bridges (`claude_<proto>_if_err`)
+
+`IP/common/verification/if_err/formal/` binds a harness into each bridge's pass-through
+wrapper. The harness uses the bus checker (`MASTER_IS_ENV=1`), the shared regfile-side
+properties (`if_err_fv_common.svh`) and a miter against the old `claude_<proto>_if`. The
+regfile's `rd_data`, `wr_err` and `rd_err` are free inputs. The properties check that the
+error response matches the error input of that access, and that every output equals the old
+bridge's until the first error input is used. An IP built on these bridges inherits all of
+this and only adds properties for its own registers.
+
 ### Memory IPs (`claude_<proto>_mem_if` + `mem_*` bus)
 
 Memories use the `claude_<proto>_mem_if` adapters instead of the register

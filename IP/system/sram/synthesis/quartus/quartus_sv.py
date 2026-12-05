@@ -133,7 +133,15 @@ def transform(text: str) -> str:
     pieces, pos = [], 0
     for m in re.finditer(r"\bmodule\b.*?\bendmodule\b", code, re.S):
         pieces.append(text[pos:m.start()])
-        pieces.append(_module(text[m.start():m.end()]))
+        mod = text[m.start():m.end()]
+        # A module that already has explicit generate regions was written to the
+        # Quartus-safe rules (rtl.md 4f / 4g: explicit generate, genvar declared apart,
+        # e.g. IP/common claude_ecc_enc / _dec): wrapping it again would nest generate
+        # regions, which Quartus rejects. Pass it through unchanged.
+        if re.search(r"\bgenerate\b", strip_comments(mod)):
+            pieces.append(mod)
+        else:
+            pieces.append(_module(mod))
         pos = m.end()
     pieces.append(text[pos:])
     return "".join(pieces)

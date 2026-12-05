@@ -1,5 +1,17 @@
 # sram
 
+> **2026-12-01: ECC cells replaced (user request).** `sram_port` now instantiates the shared
+> `claude_ecc_enc` / `claude_ecc_dec` (`IP/common`, `.agents/IP_SPEC_ecc.md`) instead of the
+> sram's own `sram_ecc_enc` / `sram_ecc_dec`. The codeword is bit-identical (checked in every
+> `verify_ecc.py` run against the old cells, now frozen as a verification reference in
+> `IP/common/verification/ecc/ref/`), so behaviour and memory contents are unchanged;
+> `sram_pkg`'s ECC sizing functions stay. Every tool's file list (simulation, UVM, lint and
+> its SpyGlass projects, formal, Design Compiler, Vivado / Quartus / Yosys) takes the three
+> `claude_ecc_*` files from `IP/common`. Results below that name `sram_ecc_*` predate the
+> switch. The signed-off csun.edu results must be re-run (queued in `.agents/handoff.md`).
+> Standard host after the switch (2026-12-01): regression 513/513 PASS
+> (`verification/regression/report_standard_host.md`).
+
 ## Overview
 
 Configurable on-chip SRAM with a bus slave port. One RTL source targets
@@ -43,7 +55,7 @@ them share one protocol-independent core. A top-level contains only wiring.
  ├── claude_<proto>_mem_if   (IP/common; one per port)   bus -> Claude memory bus
  └── sram_core
      ├── sram_port            per bus port: checks, ECC, read-modify-write, response
-     │   ├── sram_ecc_enc / sram_ecc_dec   SECDED, one per codeword (ECC_EN)
+     │   ├── claude_ecc_enc / claude_ecc_dec   SECDED, one per codeword (ECC_EN; IP/common)
      ├── sram_cdc             port B on its own clock (COMMON_CLK = 0): permission
      │                        handshake, claude_sync / claude_pulse_sync (IP/common)
      ├── sram_pwr_ctrl        one power state machine per domain (whole array or bank)

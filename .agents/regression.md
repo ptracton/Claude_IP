@@ -29,6 +29,16 @@ is `IP/common/verification/tools/regression_common.py`:
   guard caught a real case on its first run.
 A new common component joins `COMPONENTS` there (runner, flags per host, required flows,
 source globs). Run it last on each host, after any re-run.
+- The stale guard compares file modification times. An edit to a shared file
+  (`verification/tasks/uvm/*`, `tasks/*`, `synthesis/comp/*`, `verify_comp.py`) makes every
+  component that lists it out of date, even when the default behaviour is unchanged. Prefer
+  component-local fixes. After a shared edit, re-run the affected components, or say in the
+  handoff which ones are out of date and why. (2026-12-04: the DC `synth.tcl` allow-list for
+  `if_err` left `ecc` and `fifo_sync` out of date. A temporary edit to `claude_uvm_bus_pkg.sv`
+  was reverted to HEAD and its time restored to its sibling's, which brought five other
+  components back.)
+- Components on 2026-12-04: `skid_buffer`, `mst_if`, `mem_if`, `ecc`, `fifo_sync`,
+  `if_err`. `if_err` needs `--uvm` and `--mutants` on both hosts.
 
 ## Machine-Specific Environment: *.csun.edu
 

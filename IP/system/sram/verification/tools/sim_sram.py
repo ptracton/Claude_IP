@@ -146,7 +146,7 @@ UNSUPPORTED = {
 
 # Compile order of the sram RTL (dependencies first)
 SRAM_RTL = [
-    "sram_pkg", "sram_ecc_enc", "sram_ecc_dec",
+    "sram_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
@@ -166,7 +166,7 @@ def sv_files(proto: str, sram_path: str) -> list:
                                        "design", "rtl", "verilog"))
     tb = os.path.join(sram_path, "verification", "testbench")
     files = [os.path.join(crtl, f) for f in
-             ("claude_sync.sv", "claude_pulse_sync.sv", f"claude_{proto}_mem_if.sv")]
+             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv")]
     files += [os.path.join(rtl, f"{m}.sv") for m in SRAM_RTL]
     files += [os.path.join(rtl, f"sram_{proto}.sv"), os.path.join(rtl, f"sram_{proto}_dp.sv")]
     files += [os.path.join(bm, f"{m}.sv") for m in
@@ -188,7 +188,7 @@ def vhdl_files(proto: str, sram_path: str) -> list:
     bm = os.path.normpath(os.path.join(sram_path, "..", "..", "interface", "bus_matrix",
                                        "design", "rtl", "vhdl"))
     files = [os.path.join(crtl, f) for f in
-             ("claude_sync.vhd", "claude_pulse_sync.vhd", f"claude_{proto}_mem_if.vhd")]
+             ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd", f"claude_{proto}_mem_if.vhd")]
     files += [os.path.join(rtl, f"{m}.vhd") for m in SRAM_RTL]
     files += [os.path.join(rtl, f"sram_{proto}.vhd"), os.path.join(rtl, f"sram_{proto}_dp.vhd")]
     files += [os.path.join(bm, f"{m}.vhd") for m in

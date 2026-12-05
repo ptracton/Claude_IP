@@ -1,0 +1,2 @@
+# Simulation, lint, synthesis, formal and UVM work directories (verify_fifo.py --clean removes them)
+work/

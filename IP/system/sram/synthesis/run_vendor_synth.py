@@ -349,7 +349,7 @@ def run_design_compiler(synth_dir: Path, pdks: list, cfgs: list, jobs: int,
 
 # Compile order (dependencies first), as synth.tcl / sim_sram.py / lint_sram.py
 SRAM_UNITS = [
-    "sram_pkg", "sram_ecc_enc", "sram_ecc_dec",
+    "sram_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
@@ -371,7 +371,8 @@ def rtl_files(lang: str, proto: str, top: str) -> list:
     crtl = Path(_IP_COMMON_PATH) / "design" / "rtl" / sub
     rtl = get_ip_path() / "design" / "rtl" / sub
     files = [crtl / f"claude_sync.{ext}", crtl / f"claude_pulse_sync.{ext}",
-             crtl / f"claude_{proto}_mem_if.{ext}"]
+             crtl / f"claude_ecc_pkg.{ext}", crtl / f"claude_ecc_enc.{ext}",
+             crtl / f"claude_ecc_dec.{ext}", crtl / f"claude_{proto}_mem_if.{ext}"]
     files += [rtl / f"{u}.{ext}" for u in SRAM_UNITS]
     files.append(rtl / f"{top}.{ext}")
     return [str(f) for f in files]

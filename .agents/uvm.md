@@ -361,6 +361,33 @@ What each component's environment must have (skid buffer, master and memory adap
   one UVM test. A surviving mutant is a hole in the environment, not a pass.
 - `TEST PASSED` / `TEST FAILED` from the test's report phase (UVM_ERROR + UVM_FATAL count).
 
+Using the shared bus agent in front of a slave (error-capable bridges, `if_err/uvm/`,
+2026-12-04):
+- **The AXI driver keeps up to 4 transfers in flight per direction.** A slave that holds
+  AWREADY / WREADY / ARREADY high and keeps only one transfer per channel (`claude_axi4l_if`,
+  `claude_axi4l_if_err`) loses the queued ones: wrong responses and data appear without any
+  protocol error. Put a shim in the bench top that withholds the READYs until the B / R
+  handshake (`if_err/uvm/tb_if_err_uvm_axi4l.sv`, `p_one_xfer`). To the agent this is legal
+  back-pressure.
+- **The monitor reports responses, not slave-side protocol rules.** For example, it counts
+  Wishbone ERR as an error response even when ACK comes with it. Check those rules in the
+  bench top and report them with `uvm_report_error` (`p_bus_chk` in each `if_err` top: APB
+  PREADY / PSLVERR, AHB two-cycle ERROR, AXI response codes, Wishbone ACK / ERR exclusive
+  and inside CYC & STB). Without these checks the Wishbone "ACK with ERR" mutant survived
+  every UVM test.
+- **Do not change a shared file under `tasks/uvm/` for one component.** The regression's
+  stale guard then marks every component that uses it as out of date, so all of them must
+  be re-run. Solve the problem in the component's own bench (shim, checks, configuration).
+  If the shared file really must change, re-run every user, or keep the default exactly as
+  before and say so in the handoff.
+- Bench-controlled DUT surroundings (address map, `err_en`) go through a small
+  component-specific interface (`if_err_uvm_ctl_if`). Change them only with the bus idle
+  (`sqr.wait_idle()`), so the scoreboard predicts from the value at the beat.
+- A runner built on `verify_comp.py` takes `uvm` (`top` per component: one top per protocol)
+  and `uvm_mutants` keys; `uvm_common.py` is the runner of the older groups. `uvm_common`'s
+  `uvm_flow` is called with `jobs=6` by `verify_mem_if.py`: on the standard host call it
+  with `jobs=1` (memory).
+
 xsim pitfalls found here: keep `xelab --O0` (at `--O2` xsim mis-evaluates `case` functions
 whose items share a value); name every `fork` branch (`directed_tests.md`); never name a
 component method `compare` (it overrides `uvm_object::compare` and crashed xelab); a

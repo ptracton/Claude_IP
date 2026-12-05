@@ -1,6 +1,6 @@
 ==============================================================================
 Yosys Synthesis Report — sram IP (generic cells, TECH = GENERIC)
-Run date : 2026-11-25
+Run date : 2026-12-01
 ==============================================================================
 
 STATUS: PASS — 24/24 variants
@@ -16,16 +16,16 @@ sram_ahb_vhdl         389    69   4         PASS
 sram_axi4l_vhdl       529    171  4         PASS  
 sram_wb_vhdl          288    31   4         PASS  
 sram_apb_opts         1435   217  2         PASS  
-sram_ahb_opts         1531   253  2         PASS  
-sram_axi4l_opts       1631   355  2         PASS  
+sram_ahb_opts         1542   253  2         PASS  
+sram_axi4l_opts       1658   355  2         PASS  
 sram_wb_opts          1396   215  2         PASS  
 sram_apb_opts_vhdl    1461   217  2         PASS  
 sram_ahb_opts_vhdl    1521   253  2         PASS  
 sram_axi4l_opts_vhdl  1676   355  2         PASS  
 sram_wb_opts_vhdl     1427   215  2         PASS  
 sram_apb_dp           2050   317  13        PASS  
-sram_ahb_dp           2178   388  13        PASS  
-sram_axi4l_dp         2451   546  13        PASS  
+sram_ahb_dp           2206   388  13        PASS  
+sram_axi4l_dp         2465   546  13        PASS  
 sram_wb_dp            1604   176  13        PASS  
 sram_apb_dp_vhdl      2573   549  8         PASS  
 sram_ahb_dp_vhdl      2701   620  8         PASS  

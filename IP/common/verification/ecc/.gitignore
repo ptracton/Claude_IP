@@ -1,0 +1,2 @@
+# Simulation, lint, synthesis, formal and UVM work directories (verify_ecc.py --clean removes them)
+work/

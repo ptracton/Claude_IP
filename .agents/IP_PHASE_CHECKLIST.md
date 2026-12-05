@@ -110,15 +110,17 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 | `claude_wb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑ | ☑c¹ | ☑c | — | ☑ |
 | `claude_skid_buffer` (`.agents/IP_SPEC_skid_buffer.md`, approved 2026-11-29) | ☑ | ☑ | ☑ | ◐² | ☑ | ☑c² | ☑c | ☑ | ☑ |
 | `claude_stream_fmt` (fixed-point format converter) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `claude_fifo_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
+| `claude_ecc_enc` / `claude_ecc_dec` (SECDED, `.agents/IP_SPEC_ecc.md`, approved 2026-12-01; sram codeword; the sram uses it since 2026-12-01) | ☑ | ☑ | ☑ | ☑⁵ | ☑ | ☑⁵ | ☐ | ☑ | ☑ |
+| `claude_fifo_sync` (`.agents/IP_SPEC_fifo.md` v1.1, approved 2026-12-01; native core, flops / RAM / sram macro, ECC) | ☑ | ☑ | ☑ | ☑⁴ | ☑ | ☑⁴ | ☐ | — | ☑ |
+| `fifo_sync_<proto>` (bus versions, `IP/system/fifo`, needs `claude_<proto>_if_err`) | ☑ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_async` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_stream` (incl. packet mode) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_reset_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_handshake_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
-| `claude_apb_if_err` (error-capable regbus bridge, new file) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
-| `claude_ahb_if_err` (error-capable regbus bridge, new file) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
-| `claude_axi4l_if_err` (error-capable regbus bridge, new file) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
-| `claude_wb_if_err` (error-capable regbus bridge, new file) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
+| `claude_apb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
+| `claude_ahb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
+| `claude_axi4l_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
+| `claude_wb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
 | `claude_evt_sync` (lossless event crossing, merge report) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_gray_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_edge_detect` / `claude_glitch_filter` / `claude_debounce` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
@@ -155,6 +157,11 @@ mutants 3, DC 16, PT 24, gate-level 16). Standard host 2026-11-29, `--sim local 
 Quartus 2), after Icarus and Verilator fixes in the shared bench include `tasks_stream.sv`. Sim stays `◐` until the csun.edu bench re-run (retrofit track) passes;
 then mark it `☑c`. Py = `claude_stream_vec.py`. Shared pieces built with it (0.3):
 `tasks_stream.sv`, `claude_stream_bfm_pkg.vhd`, `claude_stream_fv.sv`.
+
+⁵ Standard host 2026-12-01 (`verify_ecc.py --sim local --lint --fpga --uvm --mutants`, 297/297; `IP/common/verification/ecc/README.md`). csun.edu flows queued (`.agents/handoff.md` item 5).
+⁴ Standard host 2026-12-01 (`verify_fifo.py --sim local --lint --fpga --uvm --mutants`, 386/386; `IP/common/verification/fifo/README.md`). csun.edu flows (VCS / Xcelium, coverage, SpyGlass, VC Formal, DC / PT / gate level, UVM on VCS) queued (`.agents/handoff.md` item 5); Formal stays `☐` until VC Formal has run.
+
+⁶ RTL written 2026-12-02 (SV + VHDL). Standard host 2026-12-04 (`verify_if_err.py --sim local --lint --fpga --mutants --uvm`, 530/530: sim 224, lint 64, parameter checks 12, Yosys / Vivado / Quartus 80, UVM 128 + UVM mutants 11, mutants 11; `IP/common/verification/if_err/README.md`). csun.edu flows (VCS / Xcelium, coverage, SpyGlass, VC Formal incl. the old / new miter, DC / PT / gate level, UVM on VCS) queued (`.agents/handoff.md` item 7); Formal stays `☐` until VC Formal has run.
 
 ### 0.3 Verification infrastructure
 

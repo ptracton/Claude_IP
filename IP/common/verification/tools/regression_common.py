@@ -14,6 +14,9 @@ results.log and the flows it must have on each host):
   skid_buffer  verify_stream.py   stream/results.log
   mst_if       verify_mst_if.py   mst_if/results.log
   mem_if       verify_mem_if.py   mem_if/results.log
+  ecc          verify_ecc.py      ecc/results.log      (shared runner core verify_comp.py)
+  fifo_sync    verify_fifo.py     fifo/results.log     (shared runner core verify_comp.py)
+  if_err       verify_if_err.py   if_err/results.log   (shared runner core verify_comp.py)
 
 Every result line of a results.log ("PASS: <flow> ...", "FAIL: ...", "SKIPPED: ...") is one
 entry; the flow is its first word (sim, sys, lint, param-check, synth, uvm, uvm-mutant,
@@ -82,6 +85,47 @@ COMPONENTS = {
                  "verification/models/*", "verification/tasks/tasks_*.sv",
                  "verification/tasks/uvm/*", "verification/tools/verify_mem_if.py",
                  "verification/tools/uvm_common.py"]),
+    "ecc": dict(
+        runner="verify_ecc.py", dir="ecc",
+        std=["--sim", "local", "--lint", "--fpga", "--uvm", "--mutants"],
+        csun=["--sim", "all", "--coverage", "--lint", "--formal", "--mutants", "--dc", "--sta",
+              "--gls", "--uvm", "--jobs", "3"],
+        need_std=["sim", "lint", "param-check", "synth", "uvm", "uvm-mutant", "mutant"],
+        need_csun=["sim", "coverage", "lint", "param-check", "formal", "mutant", "dc", "sta",
+                   "gls", "uvm", "uvm-mutant"],
+        sources=["design/rtl/*/claude_ecc_*", "verification/ecc/tb/*", "verification/ecc/synth/*",
+                 "verification/ecc/formal/*", "verification/ecc/uvm/*",
+                 "verification/tools/verify_ecc.py", "verification/tools/verify_comp.py",
+                 "verification/tools/claude_ecc.py", "synthesis/comp/*/*"]),
+    "fifo_sync": dict(
+        runner="verify_fifo.py", dir="fifo",
+        std=["--sim", "local", "--lint", "--fpga", "--uvm", "--mutants"],
+        csun=["--sim", "all", "--coverage", "--lint", "--formal", "--mutants", "--dc", "--sta",
+              "--gls", "--uvm", "--jobs", "3"],
+        need_std=["sim", "lint", "param-check", "synth", "uvm", "uvm-mutant", "mutant"],
+        need_csun=["sim", "coverage", "lint", "param-check", "formal", "mutant", "dc", "sta",
+                   "gls", "uvm", "uvm-mutant"],
+        sources=["design/rtl/*/claude_fifo_*", "design/rtl/*/claude_ecc_*",
+                 "verification/fifo/tb/*", "verification/fifo/formal/*",
+                 "verification/fifo/uvm/*", "verification/fifo/lint/*",
+                 "verification/fifo/lint/blackbox/*", "verification/tools/verify_fifo.py",
+                 "verification/tools/verify_comp.py", "synthesis/comp/*/*"]),
+    "if_err": dict(
+        runner="verify_if_err.py", dir="if_err",
+        std=["--sim", "local", "--lint", "--fpga", "--mutants", "--uvm"],
+        csun=["--sim", "all", "--coverage", "--lint", "--formal", "--mutants", "--dc", "--sta",
+              "--gls", "--uvm", "--jobs", "3"],
+        need_std=["sim", "lint", "param-check", "synth", "mutant", "uvm", "uvm-mutant"],
+        need_csun=["sim", "coverage", "lint", "param-check", "formal", "mutant", "dc", "sta",
+                   "gls", "uvm", "uvm-mutant"],
+        sources=["design/rtl/*/claude_*_if_err.*", "design/rtl/*/claude_apb_if.*",
+                 "design/rtl/*/claude_ahb_if.*", "design/rtl/*/claude_axi4l_if.*",
+                 "design/rtl/*/claude_wb_if.*", "verification/if_err/tb/*",
+                 "verification/if_err/synth/*", "verification/if_err/lint/*",
+                 "verification/if_err/formal/*", "verification/if_err/uvm/*",
+                 "verification/tasks/uvm/claude_uvm_bus_*", "verification/formal/claude_*_fv.sv",
+                 "verification/tools/verify_if_err.py", "verification/tools/verify_comp.py",
+                 "synthesis/comp/*/*"]),
 }
 
 

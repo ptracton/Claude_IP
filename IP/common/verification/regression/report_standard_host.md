@@ -1,10 +1,10 @@
-PASS
+FAIL
 
 # IP/common Regression Report
 
-**Generated:** 2026-11-30 10:56 on standard host (collect only: no runner was started), 0 min
+**Generated:** 2026-12-04 22:33 on standard host (collect only: no runner was started), 0 min
 
-**Overall Result:** PASS — 725/725 entries pass
+**Overall Result:** FAIL — 1938/1940 entries pass
 
 Required flows on this host, stale-result guard and entry format: `verification/tools/regression_common.py`. SKIPPED entries (tool not on this host) are listed, not counted.
 
@@ -15,6 +15,9 @@ Required flows on this host, stale-result guard and entry format: `verification/
 | skid_buffer | 118 | 118 | PASS | lint 10/10, synth 14/14, param-check 6/6, sim 35/35, uvm 50/50, uvm-mutant 3/3 | `verification/stream/results.log` (2026-11-30 10:56) |
 | mst_if | 420 | 420 | PASS | lint 8/8, param-check 14/14, synth 24/24, sys 40/40, uvm 120/120, uvm-mutant 5/5, sim 209/209 | `verification/mst_if/results.log` (2026-11-30 10:16) |
 | mem_if | 187 | 187 | PASS | lint 8/8 (+1 skipped), synth 24/24, sim 30/30, uvm 120/120, uvm-mutant 5/5 | `verification/mem_if/results.log` (2026-11-30 09:45) |
+| ecc | 298 | 297 | FAIL | lint 64/64, synth 68/68 (+4 skipped), param-check 4/4, sim 112/112 (+10 skipped), uvm 40/40, uvm-mutant 3/3, mutant 6/6, stale 0/1 | `verification/ecc/results.log` (2026-12-01 20:47) |
+| fifo_sync | 387 | 386 | FAIL | lint 52/52, synth 64/64, param-check 10/10, sim 182/182, uvm 70/70, uvm-mutant 4/4, mutant 4/4, stale 0/1 | `verification/fifo/results.log` (2026-12-01 20:25) |
+| if_err | 530 | 530 | PASS | lint 64/64, synth 80/80, param-check 12/12, sim 224/224, uvm 128/128, uvm-mutant 11/11, mutant 11/11 | `verification/if_err/results.log` (2026-12-04 22:33) |
 
 ## All Entries
 
@@ -764,3 +767,1253 @@ Run: `verify_mem_if.py --sim local --lint --fpga --uvm  (2026-11-30 09:45)`
 | uvm-mutant xsim/mem_if/memif_ahb_addr_bit6  (killed by memif_rw_test, memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
 | uvm-mutant xsim/mem_if/memif_axi4l_wstrb_ignored  (killed by memif_rw_test, memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
 | uvm-mutant xsim/mem_if/memif_wb_err_dropped  (killed by memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
+
+### ecc
+
+Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-01 20:47)`
+
+| Entry | Result |
+|---|---|
+| lint verilator claude_ecc_enc/default | PASS |
+| lint ghdl claude_ecc_enc/default | PASS |
+| synth yosys claude_ecc_enc/default (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/default (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k1 | PASS |
+| lint ghdl claude_ecc_enc/k1 | PASS |
+| synth yosys claude_ecc_enc/k1 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k1 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k2 | PASS |
+| lint ghdl claude_ecc_enc/k2 | PASS |
+| synth yosys claude_ecc_enc/k2 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k2 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k4 | PASS |
+| lint ghdl claude_ecc_enc/k4 | PASS |
+| synth yosys claude_ecc_enc/k4 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k4 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k8 | PASS |
+| lint ghdl claude_ecc_enc/k8 | PASS |
+| synth yosys claude_ecc_enc/k8 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k8 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k11 | PASS |
+| lint ghdl claude_ecc_enc/k11 | PASS |
+| synth yosys claude_ecc_enc/k11 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k11 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k26 | PASS |
+| lint ghdl claude_ecc_enc/k26 | PASS |
+| synth yosys claude_ecc_enc/k26 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k26 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k57 | PASS |
+| lint ghdl claude_ecc_enc/k57 | PASS |
+| synth yosys claude_ecc_enc/k57 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k57 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k64 | PASS |
+| lint ghdl claude_ecc_enc/k64 | PASS |
+| synth yosys claude_ecc_enc/k64 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k64 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k120 | PASS |
+| lint ghdl claude_ecc_enc/k120 | PASS |
+| synth yosys claude_ecc_enc/k120 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k120 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k128 | PASS |
+| lint ghdl claude_ecc_enc/k128 | PASS |
+| synth yosys claude_ecc_enc/k128 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k128 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k247 | PASS |
+| lint ghdl claude_ecc_enc/k247 | PASS |
+| synth yosys claude_ecc_enc/k247 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k247 (vhdl) | PASS |
+| lint verilator claude_ecc_enc/k1024 | PASS |
+| lint ghdl claude_ecc_enc/k1024 | PASS |
+| synth yosys claude_ecc_enc/k1024  (heavy set) | SKIPPED |
+| lint verilator claude_ecc_enc/k4096 | PASS |
+| lint ghdl claude_ecc_enc/k4096 | PASS |
+| synth yosys claude_ecc_enc/k4096  (heavy set) | SKIPPED |
+| param-check claude_ecc_enc K=0 | PASS |
+| param-check claude_ecc_enc K=4097 | PASS |
+| lint verilator claude_ecc_dec/default | PASS |
+| lint ghdl claude_ecc_dec/default | PASS |
+| synth yosys claude_ecc_dec/default (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/default (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k1 | PASS |
+| lint ghdl claude_ecc_dec/k1 | PASS |
+| synth yosys claude_ecc_dec/k1 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k1 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k2 | PASS |
+| lint ghdl claude_ecc_dec/k2 | PASS |
+| synth yosys claude_ecc_dec/k2 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k2 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k4 | PASS |
+| lint ghdl claude_ecc_dec/k4 | PASS |
+| synth yosys claude_ecc_dec/k4 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k4 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k8 | PASS |
+| lint ghdl claude_ecc_dec/k8 | PASS |
+| synth yosys claude_ecc_dec/k8 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k8 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k11 | PASS |
+| lint ghdl claude_ecc_dec/k11 | PASS |
+| synth yosys claude_ecc_dec/k11 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k11 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k26 | PASS |
+| lint ghdl claude_ecc_dec/k26 | PASS |
+| synth yosys claude_ecc_dec/k26 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k26 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k57 | PASS |
+| lint ghdl claude_ecc_dec/k57 | PASS |
+| synth yosys claude_ecc_dec/k57 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k57 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k64 | PASS |
+| lint ghdl claude_ecc_dec/k64 | PASS |
+| synth yosys claude_ecc_dec/k64 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k64 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k120 | PASS |
+| lint ghdl claude_ecc_dec/k120 | PASS |
+| synth yosys claude_ecc_dec/k120 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k120 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k128 | PASS |
+| lint ghdl claude_ecc_dec/k128 | PASS |
+| synth yosys claude_ecc_dec/k128 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k128 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k247 | PASS |
+| lint ghdl claude_ecc_dec/k247 | PASS |
+| synth yosys claude_ecc_dec/k247 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k247 (vhdl) | PASS |
+| lint verilator claude_ecc_dec/k1024 | PASS |
+| lint ghdl claude_ecc_dec/k1024 | PASS |
+| synth yosys claude_ecc_dec/k1024  (heavy set) | SKIPPED |
+| lint verilator claude_ecc_dec/k4096 | PASS |
+| lint ghdl claude_ecc_dec/k4096 | PASS |
+| synth yosys claude_ecc_dec/k4096  (heavy set) | SKIPPED |
+| param-check claude_ecc_dec K=0 | PASS |
+| param-check claude_ecc_dec K=4097 | PASS |
+| lint verilator claude_ecc_pipe/default | PASS |
+| lint ghdl claude_ecc_pipe/default | PASS |
+| synth yosys claude_ecc_pipe/default (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/default (vhdl) | PASS |
+| lint verilator claude_ecc_pipe/k1 | PASS |
+| lint ghdl claude_ecc_pipe/k1 | PASS |
+| synth yosys claude_ecc_pipe/k1 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/k1 (vhdl) | PASS |
+| lint verilator claude_ecc_pipe/k8 | PASS |
+| lint ghdl claude_ecc_pipe/k8 | PASS |
+| synth yosys claude_ecc_pipe/k8 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/k8 (vhdl) | PASS |
+| lint verilator claude_ecc_pipe/k64 | PASS |
+| lint ghdl claude_ecc_pipe/k64 | PASS |
+| synth yosys claude_ecc_pipe/k64 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/k64 (vhdl) | PASS |
+| synth vivado claude_ecc_dec (sv) | PASS |
+| synth quartus claude_ecc_dec (sv) | PASS |
+| synth vivado claude_ecc_dec (vhdl) | PASS |
+| synth quartus claude_ecc_dec (vhdl) | PASS |
+| synth vivado claude_ecc_enc (sv) | PASS |
+| synth quartus claude_ecc_enc (sv) | PASS |
+| synth vivado claude_ecc_enc (vhdl) | PASS |
+| synth quartus claude_ecc_enc (vhdl) | PASS |
+| synth vivado claude_ecc_pipe (sv) | PASS |
+| synth quartus claude_ecc_pipe (sv) | PASS |
+| synth vivado claude_ecc_pipe (vhdl) | PASS |
+| synth quartus claude_ecc_pipe (vhdl) | PASS |
+| sim icarus/ecc/sv-sv/default | PASS |
+| sim icarus/ecc/sv-sv/k1 | PASS |
+| sim icarus/ecc/sv-sv/k2 | PASS |
+| sim icarus/ecc/sv-sv/k4 | PASS |
+| sim icarus/ecc/sv-sv/k8 | PASS |
+| sim icarus/ecc/sv-sv/k11 | PASS |
+| sim icarus/ecc/sv-sv/k26 | PASS |
+| sim icarus/ecc/sv-sv/k57 | PASS |
+| sim icarus/ecc/sv-sv/k64 | PASS |
+| sim icarus/ecc/sv-sv/k120 | PASS |
+| sim icarus/ecc/sv-sv/k128 | PASS |
+| sim icarus/ecc/sv-sv/k247 | PASS |
+| sim icarus/ecc/sv-sv/k1024 | PASS |
+| sim icarus/ecc/sv-sv/k4096 | PASS |
+| sim icarus/ecc_pipe/sv-sv/default | PASS |
+| sim icarus/ecc_pipe/sv-sv/k1 | PASS |
+| sim icarus/ecc_pipe/sv-sv/k8 | PASS |
+| sim icarus/ecc_pipe/sv-sv/k64 | PASS |
+| sim verilator/ecc/sv-sv/k1024  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim verilator/ecc/sv-sv/k4096  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim verilator/ecc/sv-sv/default | PASS |
+| sim verilator/ecc/sv-sv/k1 | PASS |
+| sim verilator/ecc/sv-sv/k2 | PASS |
+| sim verilator/ecc/sv-sv/k4 | PASS |
+| sim verilator/ecc/sv-sv/k8 | PASS |
+| sim verilator/ecc/sv-sv/k11 | PASS |
+| sim verilator/ecc/sv-sv/k26 | PASS |
+| sim verilator/ecc/sv-sv/k57 | PASS |
+| sim verilator/ecc/sv-sv/k64 | PASS |
+| sim verilator/ecc/sv-sv/k120 | PASS |
+| sim verilator/ecc/sv-sv/k128 | PASS |
+| sim verilator/ecc/sv-sv/k247 | PASS |
+| sim verilator/ecc_pipe/sv-sv/default | PASS |
+| sim verilator/ecc_pipe/sv-sv/k1 | PASS |
+| sim verilator/ecc_pipe/sv-sv/k8 | PASS |
+| sim verilator/ecc_pipe/sv-sv/k64 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/default | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k1 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k2 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k4 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k8 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k11 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k26 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k57 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k64 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k120 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k128 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k247 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k1024 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k4096 | PASS |
+| sim xsim/ecc/sv-sv/k1024  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim xsim/ecc/sv-sv/k4096  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim xsim/ecc/sv-vhdl/k1024  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim xsim/ecc/sv-vhdl/k4096  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim xsim/ecc/sv-sv/default | PASS |
+| sim xsim/ecc/sv-sv/k1 | PASS |
+| sim xsim/ecc/sv-sv/k2 | PASS |
+| sim xsim/ecc/sv-sv/k4 | PASS |
+| sim xsim/ecc/sv-sv/k8 | PASS |
+| sim xsim/ecc/sv-sv/k11 | PASS |
+| sim xsim/ecc/sv-sv/k26 | PASS |
+| sim xsim/ecc/sv-sv/k57 | PASS |
+| sim xsim/ecc/sv-sv/k64 | PASS |
+| sim xsim/ecc/sv-sv/k120 | PASS |
+| sim xsim/ecc/sv-sv/k128 | PASS |
+| sim xsim/ecc/sv-sv/k247 | PASS |
+| sim xsim/ecc/sv-vhdl/default | PASS |
+| sim xsim/ecc/sv-vhdl/k1 | PASS |
+| sim xsim/ecc/sv-vhdl/k2 | PASS |
+| sim xsim/ecc/sv-vhdl/k4 | PASS |
+| sim xsim/ecc/sv-vhdl/k8 | PASS |
+| sim xsim/ecc/sv-vhdl/k11 | PASS |
+| sim xsim/ecc/sv-vhdl/k26 | PASS |
+| sim xsim/ecc/sv-vhdl/k57 | PASS |
+| sim xsim/ecc/sv-vhdl/k64 | PASS |
+| sim xsim/ecc/sv-vhdl/k120 | PASS |
+| sim xsim/ecc/sv-vhdl/k128 | PASS |
+| sim xsim/ecc/sv-vhdl/k247 | PASS |
+| sim xsim/ecc_pipe/sv-sv/default | PASS |
+| sim xsim/ecc_pipe/sv-sv/k1 | PASS |
+| sim xsim/ecc_pipe/sv-sv/k8 | PASS |
+| sim xsim/ecc_pipe/sv-sv/k64 | PASS |
+| sim xsim/ecc_pipe/sv-vhdl/default | PASS |
+| sim xsim/ecc_pipe/sv-vhdl/k1 | PASS |
+| sim xsim/ecc_pipe/sv-vhdl/k8 | PASS |
+| sim xsim/ecc_pipe/sv-vhdl/k64 | PASS |
+| sim modelsim/ecc/sv-sv/k1024  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim modelsim/ecc/sv-sv/k4096  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim modelsim/ecc/sv-vhdl/k1024  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim modelsim/ecc/sv-vhdl/k4096  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim modelsim/ecc/sv-sv/default | PASS |
+| sim modelsim/ecc/sv-sv/k1 | PASS |
+| sim modelsim/ecc/sv-sv/k2 | PASS |
+| sim modelsim/ecc/sv-sv/k4 | PASS |
+| sim modelsim/ecc/sv-sv/k8 | PASS |
+| sim modelsim/ecc/sv-sv/k11 | PASS |
+| sim modelsim/ecc/sv-sv/k26 | PASS |
+| sim modelsim/ecc/sv-sv/k57 | PASS |
+| sim modelsim/ecc/sv-sv/k64 | PASS |
+| sim modelsim/ecc/sv-sv/k120 | PASS |
+| sim modelsim/ecc/sv-sv/k128 | PASS |
+| sim modelsim/ecc/sv-sv/k247 | PASS |
+| sim modelsim/ecc/sv-vhdl/default | PASS |
+| sim modelsim/ecc/sv-vhdl/k1 | PASS |
+| sim modelsim/ecc/sv-vhdl/k2 | PASS |
+| sim modelsim/ecc/sv-vhdl/k4 | PASS |
+| sim modelsim/ecc/sv-vhdl/k8 | PASS |
+| sim modelsim/ecc/sv-vhdl/k11 | PASS |
+| sim modelsim/ecc/sv-vhdl/k26 | PASS |
+| sim modelsim/ecc/sv-vhdl/k57 | PASS |
+| sim modelsim/ecc/sv-vhdl/k64 | PASS |
+| sim modelsim/ecc/sv-vhdl/k120 | PASS |
+| sim modelsim/ecc/sv-vhdl/k128 | PASS |
+| sim modelsim/ecc/sv-vhdl/k247 | PASS |
+| sim modelsim/ecc_pipe/sv-sv/default | PASS |
+| sim modelsim/ecc_pipe/sv-sv/k1 | PASS |
+| sim modelsim/ecc_pipe/sv-sv/k8 | PASS |
+| sim modelsim/ecc_pipe/sv-sv/k64 | PASS |
+| sim modelsim/ecc_pipe/sv-vhdl/default | PASS |
+| sim modelsim/ecc_pipe/sv-vhdl/k1 | PASS |
+| sim modelsim/ecc_pipe/sv-vhdl/k8 | PASS |
+| sim modelsim/ecc_pipe/sv-vhdl/k64 | PASS |
+| uvm xsim/ecc/k1/sv/ecc_random_test | PASS |
+| uvm xsim/ecc/k1/sv/ecc_single_test | PASS |
+| uvm xsim/ecc/k1/sv/ecc_double_test | PASS |
+| uvm xsim/ecc/k1/sv/ecc_corner_test | PASS |
+| uvm xsim/ecc/k1/vhdl/ecc_random_test | PASS |
+| uvm xsim/ecc/k1/vhdl/ecc_single_test | PASS |
+| uvm xsim/ecc/k1/vhdl/ecc_double_test | PASS |
+| uvm xsim/ecc/k1/vhdl/ecc_corner_test | PASS |
+| uvm xsim/ecc/k8/sv/ecc_random_test | PASS |
+| uvm xsim/ecc/k8/sv/ecc_single_test | PASS |
+| uvm xsim/ecc/k8/sv/ecc_double_test | PASS |
+| uvm xsim/ecc/k8/sv/ecc_corner_test | PASS |
+| uvm xsim/ecc/k8/vhdl/ecc_random_test | PASS |
+| uvm xsim/ecc/k8/vhdl/ecc_single_test | PASS |
+| uvm xsim/ecc/k8/vhdl/ecc_double_test | PASS |
+| uvm xsim/ecc/k8/vhdl/ecc_corner_test | PASS |
+| uvm xsim/ecc/default/sv/ecc_random_test | PASS |
+| uvm xsim/ecc/default/sv/ecc_single_test | PASS |
+| uvm xsim/ecc/default/sv/ecc_double_test | PASS |
+| uvm xsim/ecc/default/sv/ecc_corner_test | PASS |
+| uvm xsim/ecc/default/vhdl/ecc_random_test | PASS |
+| uvm xsim/ecc/default/vhdl/ecc_single_test | PASS |
+| uvm xsim/ecc/default/vhdl/ecc_double_test | PASS |
+| uvm xsim/ecc/default/vhdl/ecc_corner_test | PASS |
+| uvm xsim/ecc/k64/sv/ecc_random_test | PASS |
+| uvm xsim/ecc/k64/sv/ecc_single_test | PASS |
+| uvm xsim/ecc/k64/sv/ecc_double_test | PASS |
+| uvm xsim/ecc/k64/sv/ecc_corner_test | PASS |
+| uvm xsim/ecc/k64/vhdl/ecc_random_test | PASS |
+| uvm xsim/ecc/k64/vhdl/ecc_single_test | PASS |
+| uvm xsim/ecc/k64/vhdl/ecc_double_test | PASS |
+| uvm xsim/ecc/k64/vhdl/ecc_corner_test | PASS |
+| uvm xsim/ecc/k128/sv/ecc_random_test | PASS |
+| uvm xsim/ecc/k128/sv/ecc_single_test | PASS |
+| uvm xsim/ecc/k128/sv/ecc_double_test | PASS |
+| uvm xsim/ecc/k128/sv/ecc_corner_test | PASS |
+| uvm xsim/ecc/k128/vhdl/ecc_random_test | PASS |
+| uvm xsim/ecc/k128/vhdl/ecc_single_test | PASS |
+| uvm xsim/ecc/k128/vhdl/ecc_double_test | PASS |
+| uvm xsim/ecc/k128/vhdl/ecc_corner_test | PASS |
+| uvm-mutant xsim/ecc/cover_mask_bit  (killed by ecc_random_test, ecc_single_test, ecc_double_test, ecc_corner_test) | PASS |
+| uvm-mutant xsim/ecc/parity_omitted  (killed by ecc_random_test, ecc_single_test, ecc_double_test, ecc_corner_test) | PASS |
+| uvm-mutant xsim/ecc/correct_on_double  (killed by ecc_random_test, ecc_double_test) | PASS |
+| mutant ecc/cover_mask_bit  (sim icarus killed (FAIL [tb] clean decode (data ffffffff err 0000000000))) | PASS |
+| mutant ecc/parity_omitted  (sim icarus killed (FAIL [tb] clean decode (data aaaaaaaa err 0000000000))) | PASS |
+| mutant ecc/correct_on_double  (sim icarus killed (FAIL [tb] double not flagged / data changed (data 9ae0e5bb err 0000000003))) | PASS |
+| mutant ecc_pipe/cover_mask_bit  (sim icarus killed (FAIL [tb] codeword 3e9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
+| mutant ecc_pipe/parity_omitted  (sim icarus killed (FAIL [tb] codeword 3f9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
+| mutant ecc_pipe/correct_on_double  (sim icarus killed (FAIL [tb] decode at 460000)) | PASS |
+| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-04 19:01): re-run | FAIL |
+
+### fifo_sync
+
+Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-01 20:25)`
+
+| Entry | Result |
+|---|---|
+| lint verilator claude_fifo_sync/default | PASS |
+| lint ghdl claude_fifo_sync/default | PASS |
+| synth yosys claude_fifo_sync/default (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/default (vhdl) | PASS |
+| lint verilator claude_fifo_sync/d1 | PASS |
+| lint ghdl claude_fifo_sync/d1 | PASS |
+| synth yosys claude_fifo_sync/d1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d1 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/d2 | PASS |
+| lint ghdl claude_fifo_sync/d2 | PASS |
+| synth yosys claude_fifo_sync/d2 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d2 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/d3 | PASS |
+| lint ghdl claude_fifo_sync/d3 | PASS |
+| synth yosys claude_fifo_sync/d3 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d3 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/d17 | PASS |
+| lint ghdl claude_fifo_sync/d17 | PASS |
+| synth yosys claude_fifo_sync/d17 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d17 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/d1000_ram | PASS |
+| lint ghdl claude_fifo_sync/d1000_ram | PASS |
+| synth yosys claude_fifo_sync/d1000_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d1000_ram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/w1 | PASS |
+| lint ghdl claude_fifo_sync/w1 | PASS |
+| synth yosys claude_fifo_sync/w1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w1 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/w8 | PASS |
+| lint ghdl claude_fifo_sync/w8 | PASS |
+| synth yosys claude_fifo_sync/w8 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w8 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/w32 | PASS |
+| lint ghdl claude_fifo_sync/w32 | PASS |
+| synth yosys claude_fifo_sync/w32 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w32 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/w129_d17 | PASS |
+| lint ghdl claude_fifo_sync/w129_d17 | PASS |
+| synth yosys claude_fifo_sync/w129_d17 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w129_d17 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/w1024_d4 | PASS |
+| lint ghdl claude_fifo_sync/w1024_d4 | PASS |
+| synth yosys claude_fifo_sync/w1024_d4 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w1024_d4 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/fwft | PASS |
+| lint ghdl claude_fifo_sync/fwft | PASS |
+| synth yosys claude_fifo_sync/fwft (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft (vhdl) | PASS |
+| lint verilator claude_fifo_sync/fwft_d1 | PASS |
+| lint ghdl claude_fifo_sync/fwft_d1 | PASS |
+| synth yosys claude_fifo_sync/fwft_d1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_d1 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ram | PASS |
+| lint ghdl claude_fifo_sync/ram | PASS |
+| synth yosys claude_fifo_sync/ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/fwft_ram | PASS |
+| lint ghdl claude_fifo_sync/fwft_ram | PASS |
+| synth yosys claude_fifo_sync/fwft_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_ram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/fwft_ram_d3 | PASS |
+| lint ghdl claude_fifo_sync/fwft_ram_d3 | PASS |
+| synth yosys claude_fifo_sync/fwft_ram_d3 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_ram_d3 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/sram | PASS |
+| lint ghdl claude_fifo_sync/sram | PASS |
+| synth yosys claude_fifo_sync/sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/sram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/fwft_sram | PASS |
+| lint ghdl claude_fifo_sync/fwft_sram | PASS |
+| synth yosys claude_fifo_sync/fwft_sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_sram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc | PASS |
+| lint ghdl claude_fifo_sync/ecc | PASS |
+| synth yosys claude_fifo_sync/ecc (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_fwft | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_ram | PASS |
+| lint ghdl claude_fifo_sync/ecc_ram | PASS |
+| synth yosys claude_fifo_sync/ecc_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_ram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_fwft_ram | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_ram | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_ram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_sram | PASS |
+| lint ghdl claude_fifo_sync/ecc_sram | PASS |
+| synth yosys claude_fifo_sync/ecc_sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_sram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_fwft_sram | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_sram | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_sram (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_w1 | PASS |
+| lint ghdl claude_fifo_sync/ecc_w1 | PASS |
+| synth yosys claude_fifo_sync/ecc_w1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_w1 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_fwft_d1 | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_d1 | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_d1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_d1 (vhdl) | PASS |
+| param-check claude_fifo_sync W=0 | PASS |
+| param-check claude_fifo_sync W=65537 | PASS |
+| param-check claude_fifo_sync DEPTH=0 | PASS |
+| param-check claude_fifo_sync DEPTH=65536 | PASS |
+| param-check claude_fifo_sync FWFT=2 | PASS |
+| param-check claude_fifo_sync MEM_STYLE=3 | PASS |
+| param-check claude_fifo_sync TECH=7 | PASS |
+| param-check claude_fifo_sync ECC_EN=2 | PASS |
+| param-check claude_fifo_sync MEM_STYLE=2,W=129 | PASS |
+| param-check claude_fifo_sync ECC_EN=1,W=4097 | PASS |
+| synth vivado fifo_flops (sv) | PASS |
+| synth quartus fifo_flops (sv) | PASS |
+| synth vivado fifo_flops (vhdl) | PASS |
+| synth quartus fifo_flops (vhdl) | PASS |
+| synth vivado fifo_ram (sv) | PASS |
+| synth quartus fifo_ram (sv) | PASS |
+| synth vivado fifo_ram (vhdl) | PASS |
+| synth quartus fifo_ram (vhdl) | PASS |
+| synth vivado fifo_ram_ecc_fwft (sv) | PASS |
+| synth quartus fifo_ram_ecc_fwft (sv) | PASS |
+| synth vivado fifo_ram_ecc_fwft (vhdl) | PASS |
+| synth quartus fifo_ram_ecc_fwft (vhdl) | PASS |
+| sim icarus/fifo_sync/sv-sv/default | PASS |
+| sim icarus/fifo_sync/sv-sv/d1 | PASS |
+| sim icarus/fifo_sync/sv-sv/d2 | PASS |
+| sim icarus/fifo_sync/sv-sv/d3 | PASS |
+| sim icarus/fifo_sync/sv-sv/d17 | PASS |
+| sim icarus/fifo_sync/sv-sv/d1000_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/w1 | PASS |
+| sim icarus/fifo_sync/sv-sv/w8 | PASS |
+| sim icarus/fifo_sync/sv-sv/w32 | PASS |
+| sim icarus/fifo_sync/sv-sv/w129_d17 | PASS |
+| sim icarus/fifo_sync/sv-sv/w1024_d4 | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_d1 | PASS |
+| sim icarus/fifo_sync/sv-sv/ram | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_ram_d3 | PASS |
+| sim icarus/fifo_sync/sv-sv/sram | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_sram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_sram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_w1 | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim verilator/fifo_sync/sv-sv/default | PASS |
+| sim verilator/fifo_sync/sv-sv/d1 | PASS |
+| sim verilator/fifo_sync/sv-sv/d2 | PASS |
+| sim verilator/fifo_sync/sv-sv/d3 | PASS |
+| sim verilator/fifo_sync/sv-sv/d17 | PASS |
+| sim verilator/fifo_sync/sv-sv/d1000_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/w1 | PASS |
+| sim verilator/fifo_sync/sv-sv/w8 | PASS |
+| sim verilator/fifo_sync/sv-sv/w32 | PASS |
+| sim verilator/fifo_sync/sv-sv/w129_d17 | PASS |
+| sim verilator/fifo_sync/sv-sv/w1024_d4 | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_d1 | PASS |
+| sim verilator/fifo_sync/sv-sv/ram | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_ram_d3 | PASS |
+| sim verilator/fifo_sync/sv-sv/sram | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_sram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_sram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_w1 | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/default | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d2 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d3 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d17 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d1000_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w8 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w32 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w129_d17 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w1024_d4 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_d1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_ram_d3 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_w1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_d1 | PASS |
+| sim xsim/fifo_sync/sv-sv/default | PASS |
+| sim xsim/fifo_sync/sv-sv/d1 | PASS |
+| sim xsim/fifo_sync/sv-sv/d2 | PASS |
+| sim xsim/fifo_sync/sv-sv/d3 | PASS |
+| sim xsim/fifo_sync/sv-sv/d17 | PASS |
+| sim xsim/fifo_sync/sv-sv/d1000_ram | PASS |
+| sim xsim/fifo_sync/sv-sv/w1 | PASS |
+| sim xsim/fifo_sync/sv-sv/w8 | PASS |
+| sim xsim/fifo_sync/sv-sv/w32 | PASS |
+| sim xsim/fifo_sync/sv-sv/w129_d17 | PASS |
+| sim xsim/fifo_sync/sv-sv/w1024_d4 | PASS |
+| sim xsim/fifo_sync/sv-sv/fwft | PASS |
+| sim xsim/fifo_sync/sv-sv/fwft_d1 | PASS |
+| sim xsim/fifo_sync/sv-sv/ram | PASS |
+| sim xsim/fifo_sync/sv-sv/fwft_ram | PASS |
+| sim xsim/fifo_sync/sv-sv/fwft_ram_d3 | PASS |
+| sim xsim/fifo_sync/sv-sv/sram | PASS |
+| sim xsim/fifo_sync/sv-sv/fwft_sram | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_fwft | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_ram | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_fwft_ram | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_sram | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_w1 | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/default | PASS |
+| sim xsim/fifo_sync/sv-vhdl/d1 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/d2 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/d3 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/d17 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/d1000_ram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/w1 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/w8 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/w32 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/w129_d17 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/w1024_d4 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/fwft | PASS |
+| sim xsim/fifo_sync/sv-vhdl/fwft_d1 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/fwft_ram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/fwft_ram_d3 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/sram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/fwft_sram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_fwft | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_ram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_fwft_ram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_sram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_fwft_sram | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_w1 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_fwft_d1 | PASS |
+| sim modelsim/fifo_sync/sv-sv/default | PASS |
+| sim modelsim/fifo_sync/sv-sv/d1 | PASS |
+| sim modelsim/fifo_sync/sv-sv/d2 | PASS |
+| sim modelsim/fifo_sync/sv-sv/d3 | PASS |
+| sim modelsim/fifo_sync/sv-sv/d17 | PASS |
+| sim modelsim/fifo_sync/sv-sv/d1000_ram | PASS |
+| sim modelsim/fifo_sync/sv-sv/w1 | PASS |
+| sim modelsim/fifo_sync/sv-sv/w8 | PASS |
+| sim modelsim/fifo_sync/sv-sv/w32 | PASS |
+| sim modelsim/fifo_sync/sv-sv/w129_d17 | PASS |
+| sim modelsim/fifo_sync/sv-sv/w1024_d4 | PASS |
+| sim modelsim/fifo_sync/sv-sv/fwft | PASS |
+| sim modelsim/fifo_sync/sv-sv/fwft_d1 | PASS |
+| sim modelsim/fifo_sync/sv-sv/ram | PASS |
+| sim modelsim/fifo_sync/sv-sv/fwft_ram | PASS |
+| sim modelsim/fifo_sync/sv-sv/fwft_ram_d3 | PASS |
+| sim modelsim/fifo_sync/sv-sv/sram | PASS |
+| sim modelsim/fifo_sync/sv-sv/fwft_sram | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_fwft | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_ram | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_fwft_ram | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_sram | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_w1 | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/default | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/d1 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/d2 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/d3 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/d17 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/d1000_ram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/w1 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/w8 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/w32 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/w129_d17 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/w1024_d4 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/fwft | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/fwft_d1 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/fwft_ram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/fwft_ram_d3 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/sram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/fwft_sram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_fwft | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_ram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_fwft_ram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_sram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_fwft_sram | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_w1 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_fwft_d1 | PASS |
+| uvm xsim/fifo_sync/default/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/default/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/default/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/default/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/default/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/default/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/default/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/default/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/default/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/default/vhdl/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/d3/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/d3/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/d3/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/d3/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/d3/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/d3/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/d3/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/d3/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/d3/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/d3/vhdl/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/fwft/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/fwft/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/fwft/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/fwft/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/fwft/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/fwft/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/fwft/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/fwft/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/fwft/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/fwft/vhdl/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/fwft_ram/vhdl/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/ecc/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/ecc/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/ecc/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/ecc/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/ecc/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/ecc/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/ecc/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/ecc/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/ecc/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/ecc/vhdl/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/ecc_fwft_ram/vhdl/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/sram/sv/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/sram/sv/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/sram/sv/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/sram/sv/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/sram/sv/fifo_ecc_test | PASS |
+| uvm xsim/fifo_sync/sram/vhdl/fifo_random_test | PASS |
+| uvm xsim/fifo_sync/sram/vhdl/fifo_full_rate_test | PASS |
+| uvm xsim/fifo_sync/sram/vhdl/fifo_fill_drain_test | PASS |
+| uvm xsim/fifo_sync/sram/vhdl/fifo_clr_reset_test | PASS |
+| uvm xsim/fifo_sync/sram/vhdl/fifo_ecc_test | PASS |
+| uvm-mutant xsim/fifo_sync/wrap_off_by_one  (killed by fifo_random_test, fifo_full_rate_test, fifo_fill_drain_test, fifo_ecc_test) | PASS |
+| uvm-mutant xsim/fifo_sync/full_from_pointers  (killed by fifo_random_test, fifo_fill_drain_test, fifo_ecc_test) | PASS |
+| uvm-mutant xsim/fifo_sync/prefetch_not_counted  (killed by fifo_random_test, fifo_full_rate_test, fifo_fill_drain_test, fifo_clr_reset_test, fifo_ecc_test) | PASS |
+| uvm-mutant xsim/fifo_sync/decoder_bypassed  (killed by fifo_random_test, fifo_ecc_test) | PASS |
+| mutant fifo_sync/wrap_off_by_one  (sim icarus killed (FAIL [tb] 290000: rd_data ea8a, model 4619)) | PASS |
+| mutant fifo_sync/full_from_pointers  (sim icarus killed (FAIL [tb] 220000: full 0 at size 16)) | PASS |
+| mutant fifo_sync/prefetch_not_counted  (sim icarus killed (FAIL [tb] 110000: head 8f3a, model 4619)) | PASS |
+| mutant fifo_sync/decoder_bypassed  (sim icarus killed (FAIL [tb] 4700000: rd_data 5679, model 5678)) | PASS |
+| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-04 19:01): re-run | FAIL |
+
+### if_err
+
+Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-04 22:33)`
+
+| Entry | Result |
+|---|---|
+| lint verilator claude_apb_if_err/default | PASS |
+| lint ghdl claude_apb_if_err/default | PASS |
+| synth yosys claude_apb_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/default (vhdl) | PASS |
+| lint verilator claude_apb_if_err/a10 | PASS |
+| lint ghdl claude_apb_if_err/a10 | PASS |
+| synth yosys claude_apb_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/a10 (vhdl) | PASS |
+| lint verilator claude_apb_if_err/a1 | PASS |
+| lint ghdl claude_apb_if_err/a1 | PASS |
+| synth yosys claude_apb_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/a1 (vhdl) | PASS |
+| lint verilator claude_apb_if_err/d8 | PASS |
+| lint ghdl claude_apb_if_err/d8 | PASS |
+| synth yosys claude_apb_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d8 (vhdl) | PASS |
+| lint verilator claude_apb_if_err/d16 | PASS |
+| lint ghdl claude_apb_if_err/d16 | PASS |
+| synth yosys claude_apb_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d16 (vhdl) | PASS |
+| lint verilator claude_apb_if_err/d64 | PASS |
+| lint ghdl claude_apb_if_err/d64 | PASS |
+| synth yosys claude_apb_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d64 (vhdl) | PASS |
+| lint verilator claude_apb_if_err/d8_a1 | PASS |
+| lint ghdl claude_apb_if_err/d8_a1 | PASS |
+| synth yosys claude_apb_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d8_a1 (vhdl) | PASS |
+| lint verilator claude_apb_if_err/d64_a10 | PASS |
+| lint ghdl claude_apb_if_err/d64_a10 | PASS |
+| synth yosys claude_apb_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d64_a10 (vhdl) | PASS |
+| param-check claude_apb_if_err DATA_W=24 | PASS |
+| param-check claude_apb_if_err DATA_W=128 | PASS |
+| param-check claude_apb_if_err ADDR_W=11 | PASS |
+| lint verilator claude_ahb_if_err/default | PASS |
+| lint ghdl claude_ahb_if_err/default | PASS |
+| synth yosys claude_ahb_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/default (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/a10 | PASS |
+| lint ghdl claude_ahb_if_err/a10 | PASS |
+| synth yosys claude_ahb_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/a10 (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/a1 | PASS |
+| lint ghdl claude_ahb_if_err/a1 | PASS |
+| synth yosys claude_ahb_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/a1 (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/d8 | PASS |
+| lint ghdl claude_ahb_if_err/d8 | PASS |
+| synth yosys claude_ahb_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d8 (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/d16 | PASS |
+| lint ghdl claude_ahb_if_err/d16 | PASS |
+| synth yosys claude_ahb_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d16 (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/d64 | PASS |
+| lint ghdl claude_ahb_if_err/d64 | PASS |
+| synth yosys claude_ahb_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d64 (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/d8_a1 | PASS |
+| lint ghdl claude_ahb_if_err/d8_a1 | PASS |
+| synth yosys claude_ahb_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d8_a1 (vhdl) | PASS |
+| lint verilator claude_ahb_if_err/d64_a10 | PASS |
+| lint ghdl claude_ahb_if_err/d64_a10 | PASS |
+| synth yosys claude_ahb_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d64_a10 (vhdl) | PASS |
+| param-check claude_ahb_if_err DATA_W=24 | PASS |
+| param-check claude_ahb_if_err DATA_W=128 | PASS |
+| param-check claude_ahb_if_err ADDR_W=11 | PASS |
+| lint verilator claude_axi4l_if_err/default | PASS |
+| lint ghdl claude_axi4l_if_err/default | PASS |
+| synth yosys claude_axi4l_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/default (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/a10 | PASS |
+| lint ghdl claude_axi4l_if_err/a10 | PASS |
+| synth yosys claude_axi4l_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/a10 (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/a1 | PASS |
+| lint ghdl claude_axi4l_if_err/a1 | PASS |
+| synth yosys claude_axi4l_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/a1 (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/d8 | PASS |
+| lint ghdl claude_axi4l_if_err/d8 | PASS |
+| synth yosys claude_axi4l_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d8 (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/d16 | PASS |
+| lint ghdl claude_axi4l_if_err/d16 | PASS |
+| synth yosys claude_axi4l_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d16 (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/d64 | PASS |
+| lint ghdl claude_axi4l_if_err/d64 | PASS |
+| synth yosys claude_axi4l_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d64 (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/d8_a1 | PASS |
+| lint ghdl claude_axi4l_if_err/d8_a1 | PASS |
+| synth yosys claude_axi4l_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d8_a1 (vhdl) | PASS |
+| lint verilator claude_axi4l_if_err/d64_a10 | PASS |
+| lint ghdl claude_axi4l_if_err/d64_a10 | PASS |
+| synth yosys claude_axi4l_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d64_a10 (vhdl) | PASS |
+| param-check claude_axi4l_if_err DATA_W=24 | PASS |
+| param-check claude_axi4l_if_err DATA_W=128 | PASS |
+| param-check claude_axi4l_if_err ADDR_W=11 | PASS |
+| lint verilator claude_wb_if_err/default | PASS |
+| lint ghdl claude_wb_if_err/default | PASS |
+| synth yosys claude_wb_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/default (vhdl) | PASS |
+| lint verilator claude_wb_if_err/a10 | PASS |
+| lint ghdl claude_wb_if_err/a10 | PASS |
+| synth yosys claude_wb_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/a10 (vhdl) | PASS |
+| lint verilator claude_wb_if_err/a1 | PASS |
+| lint ghdl claude_wb_if_err/a1 | PASS |
+| synth yosys claude_wb_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/a1 (vhdl) | PASS |
+| lint verilator claude_wb_if_err/d8 | PASS |
+| lint ghdl claude_wb_if_err/d8 | PASS |
+| synth yosys claude_wb_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d8 (vhdl) | PASS |
+| lint verilator claude_wb_if_err/d16 | PASS |
+| lint ghdl claude_wb_if_err/d16 | PASS |
+| synth yosys claude_wb_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d16 (vhdl) | PASS |
+| lint verilator claude_wb_if_err/d64 | PASS |
+| lint ghdl claude_wb_if_err/d64 | PASS |
+| synth yosys claude_wb_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d64 (vhdl) | PASS |
+| lint verilator claude_wb_if_err/d8_a1 | PASS |
+| lint ghdl claude_wb_if_err/d8_a1 | PASS |
+| synth yosys claude_wb_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d8_a1 (vhdl) | PASS |
+| lint verilator claude_wb_if_err/d64_a10 | PASS |
+| lint ghdl claude_wb_if_err/d64_a10 | PASS |
+| synth yosys claude_wb_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d64_a10 (vhdl) | PASS |
+| param-check claude_wb_if_err DATA_W=24 | PASS |
+| param-check claude_wb_if_err DATA_W=128 | PASS |
+| param-check claude_wb_if_err ADDR_W=11 | PASS |
+| synth vivado apb_if_err (sv) | PASS |
+| synth quartus apb_if_err (sv) | PASS |
+| synth vivado apb_if_err (vhdl) | PASS |
+| synth quartus apb_if_err (vhdl) | PASS |
+| synth vivado ahb_if_err (sv) | PASS |
+| synth quartus ahb_if_err (sv) | PASS |
+| synth vivado ahb_if_err (vhdl) | PASS |
+| synth quartus ahb_if_err (vhdl) | PASS |
+| synth vivado axi4l_if_err (sv) | PASS |
+| synth quartus axi4l_if_err (sv) | PASS |
+| synth vivado axi4l_if_err (vhdl) | PASS |
+| synth quartus axi4l_if_err (vhdl) | PASS |
+| synth vivado wb_if_err (sv) | PASS |
+| synth quartus wb_if_err (sv) | PASS |
+| synth vivado wb_if_err (vhdl) | PASS |
+| synth quartus wb_if_err (vhdl) | PASS |
+| sim icarus/apb/sv-sv/default | PASS |
+| sim icarus/apb/sv-sv/a10 | PASS |
+| sim icarus/apb/sv-sv/a1 | PASS |
+| sim icarus/apb/sv-sv/d8 | PASS |
+| sim icarus/apb/sv-sv/d16 | PASS |
+| sim icarus/apb/sv-sv/d64 | PASS |
+| sim icarus/apb/sv-sv/d8_a1 | PASS |
+| sim icarus/apb/sv-sv/d64_a10 | PASS |
+| sim icarus/ahb/sv-sv/default | PASS |
+| sim icarus/ahb/sv-sv/a10 | PASS |
+| sim icarus/ahb/sv-sv/a1 | PASS |
+| sim icarus/ahb/sv-sv/d8 | PASS |
+| sim icarus/ahb/sv-sv/d16 | PASS |
+| sim icarus/ahb/sv-sv/d64 | PASS |
+| sim icarus/ahb/sv-sv/d8_a1 | PASS |
+| sim icarus/ahb/sv-sv/d64_a10 | PASS |
+| sim icarus/axi4l/sv-sv/default | PASS |
+| sim icarus/axi4l/sv-sv/a10 | PASS |
+| sim icarus/axi4l/sv-sv/a1 | PASS |
+| sim icarus/axi4l/sv-sv/d8 | PASS |
+| sim icarus/axi4l/sv-sv/d16 | PASS |
+| sim icarus/axi4l/sv-sv/d64 | PASS |
+| sim icarus/axi4l/sv-sv/d8_a1 | PASS |
+| sim icarus/axi4l/sv-sv/d64_a10 | PASS |
+| sim icarus/wb/sv-sv/default | PASS |
+| sim icarus/wb/sv-sv/a10 | PASS |
+| sim icarus/wb/sv-sv/a1 | PASS |
+| sim icarus/wb/sv-sv/d8 | PASS |
+| sim icarus/wb/sv-sv/d16 | PASS |
+| sim icarus/wb/sv-sv/d64 | PASS |
+| sim icarus/wb/sv-sv/d8_a1 | PASS |
+| sim icarus/wb/sv-sv/d64_a10 | PASS |
+| sim verilator/apb/sv-sv/default | PASS |
+| sim verilator/apb/sv-sv/a10 | PASS |
+| sim verilator/apb/sv-sv/a1 | PASS |
+| sim verilator/apb/sv-sv/d8 | PASS |
+| sim verilator/apb/sv-sv/d16 | PASS |
+| sim verilator/apb/sv-sv/d64 | PASS |
+| sim verilator/apb/sv-sv/d8_a1 | PASS |
+| sim verilator/apb/sv-sv/d64_a10 | PASS |
+| sim verilator/ahb/sv-sv/default | PASS |
+| sim verilator/ahb/sv-sv/a10 | PASS |
+| sim verilator/ahb/sv-sv/a1 | PASS |
+| sim verilator/ahb/sv-sv/d8 | PASS |
+| sim verilator/ahb/sv-sv/d16 | PASS |
+| sim verilator/ahb/sv-sv/d64 | PASS |
+| sim verilator/ahb/sv-sv/d8_a1 | PASS |
+| sim verilator/ahb/sv-sv/d64_a10 | PASS |
+| sim verilator/axi4l/sv-sv/default | PASS |
+| sim verilator/axi4l/sv-sv/a10 | PASS |
+| sim verilator/axi4l/sv-sv/a1 | PASS |
+| sim verilator/axi4l/sv-sv/d8 | PASS |
+| sim verilator/axi4l/sv-sv/d16 | PASS |
+| sim verilator/axi4l/sv-sv/d64 | PASS |
+| sim verilator/axi4l/sv-sv/d8_a1 | PASS |
+| sim verilator/axi4l/sv-sv/d64_a10 | PASS |
+| sim verilator/wb/sv-sv/default | PASS |
+| sim verilator/wb/sv-sv/a10 | PASS |
+| sim verilator/wb/sv-sv/a1 | PASS |
+| sim verilator/wb/sv-sv/d8 | PASS |
+| sim verilator/wb/sv-sv/d16 | PASS |
+| sim verilator/wb/sv-sv/d64 | PASS |
+| sim verilator/wb/sv-sv/d8_a1 | PASS |
+| sim verilator/wb/sv-sv/d64_a10 | PASS |
+| sim ghdl/apb/vhdl-vhdl/default | PASS |
+| sim ghdl/apb/vhdl-vhdl/a10 | PASS |
+| sim ghdl/apb/vhdl-vhdl/a1 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d8 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d16 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d64 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d64_a10 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/default | PASS |
+| sim ghdl/ahb/vhdl-vhdl/a10 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/a1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d8 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d16 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d64 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d64_a10 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/default | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/a10 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/a1 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d8 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d16 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d64 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d64_a10 | PASS |
+| sim ghdl/wb/vhdl-vhdl/default | PASS |
+| sim ghdl/wb/vhdl-vhdl/a10 | PASS |
+| sim ghdl/wb/vhdl-vhdl/a1 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d8 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d16 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d64 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d64_a10 | PASS |
+| sim xsim/apb/sv-sv/default | PASS |
+| sim xsim/apb/sv-sv/a10 | PASS |
+| sim xsim/apb/sv-sv/a1 | PASS |
+| sim xsim/apb/sv-sv/d8 | PASS |
+| sim xsim/apb/sv-sv/d16 | PASS |
+| sim xsim/apb/sv-sv/d64 | PASS |
+| sim xsim/apb/sv-sv/d8_a1 | PASS |
+| sim xsim/apb/sv-sv/d64_a10 | PASS |
+| sim xsim/apb/sv-vhdl/default | PASS |
+| sim xsim/apb/sv-vhdl/a10 | PASS |
+| sim xsim/apb/sv-vhdl/a1 | PASS |
+| sim xsim/apb/sv-vhdl/d8 | PASS |
+| sim xsim/apb/sv-vhdl/d16 | PASS |
+| sim xsim/apb/sv-vhdl/d64 | PASS |
+| sim xsim/apb/sv-vhdl/d8_a1 | PASS |
+| sim xsim/apb/sv-vhdl/d64_a10 | PASS |
+| sim xsim/ahb/sv-sv/default | PASS |
+| sim xsim/ahb/sv-sv/a10 | PASS |
+| sim xsim/ahb/sv-sv/a1 | PASS |
+| sim xsim/ahb/sv-sv/d8 | PASS |
+| sim xsim/ahb/sv-sv/d16 | PASS |
+| sim xsim/ahb/sv-sv/d64 | PASS |
+| sim xsim/ahb/sv-sv/d8_a1 | PASS |
+| sim xsim/ahb/sv-sv/d64_a10 | PASS |
+| sim xsim/ahb/sv-vhdl/default | PASS |
+| sim xsim/ahb/sv-vhdl/a10 | PASS |
+| sim xsim/ahb/sv-vhdl/a1 | PASS |
+| sim xsim/ahb/sv-vhdl/d8 | PASS |
+| sim xsim/ahb/sv-vhdl/d16 | PASS |
+| sim xsim/ahb/sv-vhdl/d64 | PASS |
+| sim xsim/ahb/sv-vhdl/d8_a1 | PASS |
+| sim xsim/ahb/sv-vhdl/d64_a10 | PASS |
+| sim xsim/axi4l/sv-sv/default | PASS |
+| sim xsim/axi4l/sv-sv/a10 | PASS |
+| sim xsim/axi4l/sv-sv/a1 | PASS |
+| sim xsim/axi4l/sv-sv/d8 | PASS |
+| sim xsim/axi4l/sv-sv/d16 | PASS |
+| sim xsim/axi4l/sv-sv/d64 | PASS |
+| sim xsim/axi4l/sv-sv/d8_a1 | PASS |
+| sim xsim/axi4l/sv-sv/d64_a10 | PASS |
+| sim xsim/axi4l/sv-vhdl/default | PASS |
+| sim xsim/axi4l/sv-vhdl/a10 | PASS |
+| sim xsim/axi4l/sv-vhdl/a1 | PASS |
+| sim xsim/axi4l/sv-vhdl/d8 | PASS |
+| sim xsim/axi4l/sv-vhdl/d16 | PASS |
+| sim xsim/axi4l/sv-vhdl/d64 | PASS |
+| sim xsim/axi4l/sv-vhdl/d8_a1 | PASS |
+| sim xsim/axi4l/sv-vhdl/d64_a10 | PASS |
+| sim xsim/wb/sv-sv/default | PASS |
+| sim xsim/wb/sv-sv/a10 | PASS |
+| sim xsim/wb/sv-sv/a1 | PASS |
+| sim xsim/wb/sv-sv/d8 | PASS |
+| sim xsim/wb/sv-sv/d16 | PASS |
+| sim xsim/wb/sv-sv/d64 | PASS |
+| sim xsim/wb/sv-sv/d8_a1 | PASS |
+| sim xsim/wb/sv-sv/d64_a10 | PASS |
+| sim xsim/wb/sv-vhdl/default | PASS |
+| sim xsim/wb/sv-vhdl/a10 | PASS |
+| sim xsim/wb/sv-vhdl/a1 | PASS |
+| sim xsim/wb/sv-vhdl/d8 | PASS |
+| sim xsim/wb/sv-vhdl/d16 | PASS |
+| sim xsim/wb/sv-vhdl/d64 | PASS |
+| sim xsim/wb/sv-vhdl/d8_a1 | PASS |
+| sim xsim/wb/sv-vhdl/d64_a10 | PASS |
+| sim modelsim/apb/sv-sv/default | PASS |
+| sim modelsim/apb/sv-sv/a10 | PASS |
+| sim modelsim/apb/sv-sv/a1 | PASS |
+| sim modelsim/apb/sv-sv/d8 | PASS |
+| sim modelsim/apb/sv-sv/d16 | PASS |
+| sim modelsim/apb/sv-sv/d64 | PASS |
+| sim modelsim/apb/sv-sv/d8_a1 | PASS |
+| sim modelsim/apb/sv-sv/d64_a10 | PASS |
+| sim modelsim/apb/sv-vhdl/default | PASS |
+| sim modelsim/apb/sv-vhdl/a10 | PASS |
+| sim modelsim/apb/sv-vhdl/a1 | PASS |
+| sim modelsim/apb/sv-vhdl/d8 | PASS |
+| sim modelsim/apb/sv-vhdl/d16 | PASS |
+| sim modelsim/apb/sv-vhdl/d64 | PASS |
+| sim modelsim/apb/sv-vhdl/d8_a1 | PASS |
+| sim modelsim/apb/sv-vhdl/d64_a10 | PASS |
+| sim modelsim/ahb/sv-sv/default | PASS |
+| sim modelsim/ahb/sv-sv/a10 | PASS |
+| sim modelsim/ahb/sv-sv/a1 | PASS |
+| sim modelsim/ahb/sv-sv/d8 | PASS |
+| sim modelsim/ahb/sv-sv/d16 | PASS |
+| sim modelsim/ahb/sv-sv/d64 | PASS |
+| sim modelsim/ahb/sv-sv/d8_a1 | PASS |
+| sim modelsim/ahb/sv-sv/d64_a10 | PASS |
+| sim modelsim/ahb/sv-vhdl/default | PASS |
+| sim modelsim/ahb/sv-vhdl/a10 | PASS |
+| sim modelsim/ahb/sv-vhdl/a1 | PASS |
+| sim modelsim/ahb/sv-vhdl/d8 | PASS |
+| sim modelsim/ahb/sv-vhdl/d16 | PASS |
+| sim modelsim/ahb/sv-vhdl/d64 | PASS |
+| sim modelsim/ahb/sv-vhdl/d8_a1 | PASS |
+| sim modelsim/ahb/sv-vhdl/d64_a10 | PASS |
+| sim modelsim/axi4l/sv-sv/default | PASS |
+| sim modelsim/axi4l/sv-sv/a10 | PASS |
+| sim modelsim/axi4l/sv-sv/a1 | PASS |
+| sim modelsim/axi4l/sv-sv/d8 | PASS |
+| sim modelsim/axi4l/sv-sv/d16 | PASS |
+| sim modelsim/axi4l/sv-sv/d64 | PASS |
+| sim modelsim/axi4l/sv-sv/d8_a1 | PASS |
+| sim modelsim/axi4l/sv-sv/d64_a10 | PASS |
+| sim modelsim/axi4l/sv-vhdl/default | PASS |
+| sim modelsim/axi4l/sv-vhdl/a10 | PASS |
+| sim modelsim/axi4l/sv-vhdl/a1 | PASS |
+| sim modelsim/axi4l/sv-vhdl/d8 | PASS |
+| sim modelsim/axi4l/sv-vhdl/d16 | PASS |
+| sim modelsim/axi4l/sv-vhdl/d64 | PASS |
+| sim modelsim/axi4l/sv-vhdl/d8_a1 | PASS |
+| sim modelsim/axi4l/sv-vhdl/d64_a10 | PASS |
+| sim modelsim/wb/sv-sv/default | PASS |
+| sim modelsim/wb/sv-sv/a10 | PASS |
+| sim modelsim/wb/sv-sv/a1 | PASS |
+| sim modelsim/wb/sv-sv/d8 | PASS |
+| sim modelsim/wb/sv-sv/d16 | PASS |
+| sim modelsim/wb/sv-sv/d64 | PASS |
+| sim modelsim/wb/sv-sv/d8_a1 | PASS |
+| sim modelsim/wb/sv-sv/d64_a10 | PASS |
+| sim modelsim/wb/sv-vhdl/default | PASS |
+| sim modelsim/wb/sv-vhdl/a10 | PASS |
+| sim modelsim/wb/sv-vhdl/a1 | PASS |
+| sim modelsim/wb/sv-vhdl/d8 | PASS |
+| sim modelsim/wb/sv-vhdl/d16 | PASS |
+| sim modelsim/wb/sv-vhdl/d64 | PASS |
+| sim modelsim/wb/sv-vhdl/d8_a1 | PASS |
+| sim modelsim/wb/sv-vhdl/d64_a10 | PASS |
+| uvm xsim/apb/default/sv/iferr_random_test | PASS |
+| uvm xsim/apb/default/sv/iferr_error_test | PASS |
+| uvm xsim/apb/default/sv/iferr_b2b_test | PASS |
+| uvm xsim/apb/default/sv/iferr_reset_test | PASS |
+| uvm xsim/apb/default/vhdl/iferr_random_test | PASS |
+| uvm xsim/apb/default/vhdl/iferr_error_test | PASS |
+| uvm xsim/apb/default/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/apb/default/vhdl/iferr_reset_test | PASS |
+| uvm xsim/apb/a1/sv/iferr_random_test | PASS |
+| uvm xsim/apb/a1/sv/iferr_error_test | PASS |
+| uvm xsim/apb/a1/sv/iferr_b2b_test | PASS |
+| uvm xsim/apb/a1/sv/iferr_reset_test | PASS |
+| uvm xsim/apb/a1/vhdl/iferr_random_test | PASS |
+| uvm xsim/apb/a1/vhdl/iferr_error_test | PASS |
+| uvm xsim/apb/a1/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/apb/a1/vhdl/iferr_reset_test | PASS |
+| uvm xsim/apb/d8/sv/iferr_random_test | PASS |
+| uvm xsim/apb/d8/sv/iferr_error_test | PASS |
+| uvm xsim/apb/d8/sv/iferr_b2b_test | PASS |
+| uvm xsim/apb/d8/sv/iferr_reset_test | PASS |
+| uvm xsim/apb/d8/vhdl/iferr_random_test | PASS |
+| uvm xsim/apb/d8/vhdl/iferr_error_test | PASS |
+| uvm xsim/apb/d8/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/apb/d8/vhdl/iferr_reset_test | PASS |
+| uvm xsim/apb/d64_a10/sv/iferr_random_test | PASS |
+| uvm xsim/apb/d64_a10/sv/iferr_error_test | PASS |
+| uvm xsim/apb/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm xsim/apb/d64_a10/sv/iferr_reset_test | PASS |
+| uvm xsim/apb/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm xsim/apb/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm xsim/apb/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/apb/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm xsim/ahb/default/sv/iferr_random_test | PASS |
+| uvm xsim/ahb/default/sv/iferr_error_test | PASS |
+| uvm xsim/ahb/default/sv/iferr_b2b_test | PASS |
+| uvm xsim/ahb/default/sv/iferr_reset_test | PASS |
+| uvm xsim/ahb/default/vhdl/iferr_random_test | PASS |
+| uvm xsim/ahb/default/vhdl/iferr_error_test | PASS |
+| uvm xsim/ahb/default/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/ahb/default/vhdl/iferr_reset_test | PASS |
+| uvm xsim/ahb/a1/sv/iferr_random_test | PASS |
+| uvm xsim/ahb/a1/sv/iferr_error_test | PASS |
+| uvm xsim/ahb/a1/sv/iferr_b2b_test | PASS |
+| uvm xsim/ahb/a1/sv/iferr_reset_test | PASS |
+| uvm xsim/ahb/a1/vhdl/iferr_random_test | PASS |
+| uvm xsim/ahb/a1/vhdl/iferr_error_test | PASS |
+| uvm xsim/ahb/a1/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/ahb/a1/vhdl/iferr_reset_test | PASS |
+| uvm xsim/ahb/d8/sv/iferr_random_test | PASS |
+| uvm xsim/ahb/d8/sv/iferr_error_test | PASS |
+| uvm xsim/ahb/d8/sv/iferr_b2b_test | PASS |
+| uvm xsim/ahb/d8/sv/iferr_reset_test | PASS |
+| uvm xsim/ahb/d8/vhdl/iferr_random_test | PASS |
+| uvm xsim/ahb/d8/vhdl/iferr_error_test | PASS |
+| uvm xsim/ahb/d8/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/ahb/d8/vhdl/iferr_reset_test | PASS |
+| uvm xsim/ahb/d64_a10/sv/iferr_random_test | PASS |
+| uvm xsim/ahb/d64_a10/sv/iferr_error_test | PASS |
+| uvm xsim/ahb/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm xsim/ahb/d64_a10/sv/iferr_reset_test | PASS |
+| uvm xsim/ahb/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm xsim/ahb/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm xsim/ahb/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/ahb/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm xsim/axi4l/default/sv/iferr_random_test | PASS |
+| uvm xsim/axi4l/default/sv/iferr_error_test | PASS |
+| uvm xsim/axi4l/default/sv/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/default/sv/iferr_reset_test | PASS |
+| uvm xsim/axi4l/default/vhdl/iferr_random_test | PASS |
+| uvm xsim/axi4l/default/vhdl/iferr_error_test | PASS |
+| uvm xsim/axi4l/default/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/default/vhdl/iferr_reset_test | PASS |
+| uvm xsim/axi4l/a1/sv/iferr_random_test | PASS |
+| uvm xsim/axi4l/a1/sv/iferr_error_test | PASS |
+| uvm xsim/axi4l/a1/sv/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/a1/sv/iferr_reset_test | PASS |
+| uvm xsim/axi4l/a1/vhdl/iferr_random_test | PASS |
+| uvm xsim/axi4l/a1/vhdl/iferr_error_test | PASS |
+| uvm xsim/axi4l/a1/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/a1/vhdl/iferr_reset_test | PASS |
+| uvm xsim/axi4l/d8/sv/iferr_random_test | PASS |
+| uvm xsim/axi4l/d8/sv/iferr_error_test | PASS |
+| uvm xsim/axi4l/d8/sv/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/d8/sv/iferr_reset_test | PASS |
+| uvm xsim/axi4l/d8/vhdl/iferr_random_test | PASS |
+| uvm xsim/axi4l/d8/vhdl/iferr_error_test | PASS |
+| uvm xsim/axi4l/d8/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/d8/vhdl/iferr_reset_test | PASS |
+| uvm xsim/axi4l/d64_a10/sv/iferr_random_test | PASS |
+| uvm xsim/axi4l/d64_a10/sv/iferr_error_test | PASS |
+| uvm xsim/axi4l/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/d64_a10/sv/iferr_reset_test | PASS |
+| uvm xsim/axi4l/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm xsim/axi4l/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm xsim/axi4l/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/axi4l/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm xsim/wb/default/sv/iferr_random_test | PASS |
+| uvm xsim/wb/default/sv/iferr_error_test | PASS |
+| uvm xsim/wb/default/sv/iferr_b2b_test | PASS |
+| uvm xsim/wb/default/sv/iferr_reset_test | PASS |
+| uvm xsim/wb/default/vhdl/iferr_random_test | PASS |
+| uvm xsim/wb/default/vhdl/iferr_error_test | PASS |
+| uvm xsim/wb/default/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/wb/default/vhdl/iferr_reset_test | PASS |
+| uvm xsim/wb/a1/sv/iferr_random_test | PASS |
+| uvm xsim/wb/a1/sv/iferr_error_test | PASS |
+| uvm xsim/wb/a1/sv/iferr_b2b_test | PASS |
+| uvm xsim/wb/a1/sv/iferr_reset_test | PASS |
+| uvm xsim/wb/a1/vhdl/iferr_random_test | PASS |
+| uvm xsim/wb/a1/vhdl/iferr_error_test | PASS |
+| uvm xsim/wb/a1/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/wb/a1/vhdl/iferr_reset_test | PASS |
+| uvm xsim/wb/d8/sv/iferr_random_test | PASS |
+| uvm xsim/wb/d8/sv/iferr_error_test | PASS |
+| uvm xsim/wb/d8/sv/iferr_b2b_test | PASS |
+| uvm xsim/wb/d8/sv/iferr_reset_test | PASS |
+| uvm xsim/wb/d8/vhdl/iferr_random_test | PASS |
+| uvm xsim/wb/d8/vhdl/iferr_error_test | PASS |
+| uvm xsim/wb/d8/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/wb/d8/vhdl/iferr_reset_test | PASS |
+| uvm xsim/wb/d64_a10/sv/iferr_random_test | PASS |
+| uvm xsim/wb/d64_a10/sv/iferr_error_test | PASS |
+| uvm xsim/wb/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm xsim/wb/d64_a10/sv/iferr_reset_test | PASS |
+| uvm xsim/wb/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm xsim/wb/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm xsim/wb/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm xsim/wb/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm-mutant xsim/apb/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/apb/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/ahb/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/ahb/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/ahb/error_one_cycle  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/axi4l/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/axi4l/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/axi4l/rresp_from_wr_err  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/wb/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/wb/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant xsim/wb/ack_with_err  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| mutant apb/wr_err_ignored  (sim icarus killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant apb/rd_err_ignored  (sim icarus killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant ahb/wr_err_ignored  (sim icarus killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant ahb/rd_err_ignored  (sim icarus killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant ahb/error_one_cycle  (sim icarus killed (FAIL [err_unmapped] ERROR response: HRESP = 1 with HREADY = 1 without the HREADY)) | PASS |
+| mutant axi4l/wr_err_ignored  (sim icarus killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant axi4l/rd_err_ignored  (sim icarus killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant axi4l/rresp_from_wr_err  (sim icarus killed (FAIL [okay_rw] RRESP x0 (only OKAY / SLVERR) at 80000)) | PASS |
+| mutant wb/wr_err_ignored  (sim icarus killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant wb/rd_err_ignored  (sim icarus killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant wb/ack_with_err  (sim icarus killed (FAIL [err_unmapped] ACK_O and ERR_O together at 2410000)) | PASS |

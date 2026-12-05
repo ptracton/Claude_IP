@@ -3,7 +3,7 @@
 // Bound into every sram_port by sram_fv_block_binds.svh (SRAM_FV_LEAF_BIND:
 // single-port configurations, where every port has the leaf's stored width
 // and codeword lanes). With ECC the stored word is NCW SECDED codewords
-// ({overall, check, data}, see sram_ecc_enc), CWS bits each.
+// ({overall, check, data}, see claude_ecc_enc), CWS bits each.
 //
 // Why: a read-modify-write (and, with READ_LATENCY 2, every read) keeps its
 // raw stored word in rd_q for one more cycle before it is decoded in s2.
@@ -56,7 +56,7 @@ module sram_port_fv #(
   localparam int unsigned K = data_bits(LW);
   localparam int unsigned R = hamming_bits(K);
 
-  // Same position sequence as sram_ecc_enc / sram_leaf_fv.
+  // Same position sequence as claude_ecc_enc / sram_leaf_fv.
   function automatic logic [R*K-1:0] cover_masks();
     logic [R*K-1:0] m;
     int unsigned pos;

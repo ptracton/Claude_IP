@@ -1,5 +1,5 @@
-// sram_fv_ecc_top.sv — Formal harness for the SECDED code (sram_ecc_enc /
-// sram_ecc_dec), SV and VHDL.
+// sram_fv_ecc_top.sv — Formal harness for the SECDED code the sram uses (claude_ecc_enc /
+// claude_ecc_dec from IP/common since 2026-12-01; .agents/IP_SPEC_ecc.md), SV and VHDL.
 //
 // Top-level of the "ecc" job. For each data width K in 8, 16, 24, 32 and 64
 // (the codeword widths the sram uses for 8..64-bit words and narrow-port
@@ -47,7 +47,7 @@ module sram_fv_ecc_top (
     logic          single, double;
     logic          p1_ok, p2_ok;
 
-    sram_ecc_enc #(.K(K)) u_enc (.data_i(data[K-1:0]), .code_o(code));
+    claude_ecc_enc #(.K(K)) u_enc (.data_i(data[K-1:0]), .code_o(code));
 
     assign p1_ok = (pos1 < CW);
     assign p2_ok = (pos2 < CW) && (pos2 != pos1);
@@ -58,7 +58,7 @@ module sram_fv_ecc_top (
     end
     assign bad = code ^ err;
 
-    sram_ecc_dec #(.K(K)) u_dec (.code_i(bad), .data_o(dout), .single_o(single),
+    claude_ecc_dec #(.K(K)) u_dec (.code_i(bad), .data_o(dout), .single_o(single),
                                  .double_o(double));
 
     a_clean:  assert property (nflip == 2'd0 |-> dout == data[K-1:0] && !single && !double);

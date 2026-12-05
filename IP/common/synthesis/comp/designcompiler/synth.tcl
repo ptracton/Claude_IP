@@ -1,0 +1,280 @@
+# synth.tcl - Design Compiler synthesis of the shared IP/common components run by
+# verify_comp.py (claude_ecc through claude_ecc_pipe, claude_fifo_sync, ...)
+#
+# Usage: dc_shell -f synth.tcl     (normally via verify_ecc.py / verify_fifo.py --dc;
+#                                   cwd = a work dir)
+#
+# The caller sets (environment):
+#   COMP_PDK       PDK tag, used in names only (saed90 | saed32 | saed14 | sky130)
+#   COMP_LIB       target library .db (worst-case corner)
+#   COMP_MACROS    optional: SRAM macro .db files for variants that instantiate
+#                  sram_macro_dp (claude_fifo_sync MEM_STYLE = 2), linked after the
+#                  standard cells as in IP/system/sram/synthesis/designcompiler/synth.tcl
+#   COMP_OUT_DIR   output directory: reports/ and netlists/ are written below it
+#   COMP_VARIANTS  space-separated variants <name>|<top>|<lang>|<params>|<files>, e.g.
+#                  "claude_ecc_pipe_k64|claude_ecc_pipe|sv|K=64|/a/claude_ecc_pkg.sv,/a/..."
+#                  <params> "-" = RTL defaults, comma-separated otherwise; <files> the
+#                  comma-separated source files in analysis order (absolute paths)
+#   IP_COMMON_PATH IP/common
+#
+# Each variant is elaborated with its parameters and renamed to <name>, so the
+# netlist module is <name> (the gate-level bench instantiates it by that name).
+# Per variant:
+#   reports/<name>_area.rpt, _timing.rpt, _qor.rpt, _check_design.rpt, _checks.rpt
+#   netlists/<name>.v, .sdf, .sdc  (the .sdc is the constraint set PrimeTime re-applies)
+#   netlists/<name>.wlm  SAED only: the wire-load model DC used, for PrimeTime
+#   reports/<name>_constraint.rpt  report_constraint -all_violators: the design-rule
+#                 sections (max_transition / max_capacitance / max_fanout) must be empty
+#   reports/<name>_dft_drc.rpt  pre-scan dft_drc (synthesis.md "DFT"): "Total violations: 0"
+#                 and every flop a valid scan cell; no scan is inserted. "DFT DRC: SKIPPED"
+#                 if DFT Compiler is not available.
+# _checks.rpt holds the structural checks the runner judges:
+#   LATCHES <n>   level-sensitive registers (must be 0)
+#   IN2OUT  <n>   combinational paths from a data input to an output (must be 0: every
+#                 output of these variants comes from a flop or a macro output register;
+#                 variants with an allow-list, COMP_IN2OUT_OK, count only the input /
+#                 output port pairs not on it, listed in reports/<name>_in2out.rpt)
+#   IN2OUT_OK <n> port pairs on the allow-list (intended, e.g. the bus bridges' documented
+#                 combinational paths); not a failure
+
+proc need_env { name } {
+    if { ! [info exists ::env($name)] || $::env($name) eq "" } {
+        puts "ERROR: $name environment variable not set"
+        exit 1
+    }
+    return $::env($name)
+}
+
+set PDK      [need_env COMP_PDK]
+set LIB      [need_env COMP_LIB]
+set OUT_DIR  [need_env COMP_OUT_DIR]
+set COMMON   [need_env IP_COMMON_PATH]
+set VARIANTS [need_env COMP_VARIANTS]
+set MACROS   [expr {[info exists ::env(COMP_MACROS)] ? $::env(COMP_MACROS) : ""}]
+foreach m $MACROS {
+    if { ! [file exists $m] } {
+        puts "ERROR: macro library not found: $m"
+        exit 1
+    }
+}
+
+if { ! [file exists $LIB] } {
+    puts "ERROR: library not found: $LIB"
+    exit 1
+}
+puts "Design Compiler: IP/common components"
+puts "  PDK      : $PDK"
+puts "  Library  : $LIB"
+puts "  Macros   : [llength $MACROS] .db"
+puts "  Variants : [llength $VARIANTS]"
+
+set_app_var hdlin_vhdl_std    2008
+set_app_var synthetic_library dw_foundation.sldb
+set_app_var target_library    $LIB
+set_app_var link_library      [concat [list * $LIB] $MACROS [list dw_foundation.sldb]]
+set_app_var search_path [list "$COMMON/design/rtl/verilog" "$COMMON/design/rtl/vhdl"]
+
+suppress_message "WARNI*"
+suppress_message "INFOI*"
+
+set RPT_DIR "$OUT_DIR/reports"
+set NET_DIR "$OUT_DIR/netlists"
+file mkdir $RPT_DIR
+file mkdir $NET_DIR
+
+# =========================================================================
+# Constraints (as the master adapters, bus_matrix and sram)
+# =========================================================================
+# 100 MHz. The component sits between two blocks on the same clock; each gets
+# 30 % of the period on its side of every port (as the stream components).
+set CLK_PERIOD 10.0
+set IO_DELAY   [expr {0.3 * $CLK_PERIOD}]
+set MAX_FANOUT 16
+
+# SAED wire-load models: one model, top mode, chosen from the area after the
+# first compile and written next to the netlist for PrimeTime (as the master
+# adapters; see IP/common/synthesis/mst_if/designcompiler/synth.tcl).
+set SAED [string match "saed*" $PDK]
+set WLM_NAMES {8000 16000 35000 70000 140000 280000 540000 1000000 2000000 4000000 8000000}
+
+# Allow-list of intended input-to-output paths of a variant (COMP_IN2OUT_OK, set by
+# verify_comp.py from the component's "dc_in2out_ok"): space-separated
+# <name>|<in glob>><out glob>;... ; returns the list of "<in glob>><out glob>" pairs.
+proc in2out_allowed { name } {
+    if { ! [info exists ::env(COMP_IN2OUT_OK)] } { return {} }
+    foreach v $::env(COMP_IN2OUT_OK) {
+        set i [string first "|" $v]
+        if { [string range $v 0 [expr {$i - 1}]] eq $name } {
+            return [split [string range $v [expr {$i + 1}] end] ";"]
+        }
+    }
+    return {}
+}
+
+proc synth_variant { name top lang params files } {
+    global CLK_PERIOD IO_DELAY MAX_FANOUT RPT_DIR NET_DIR SAED WLM_NAMES PDK
+    puts "\n=========================================="
+    puts "Synthesizing: $name ($top, $lang, $params)"
+    puts "  Files: $files"
+    puts "=========================================="
+
+    # Analysis in the given order (packages first); each file in its own language,
+    # so a VHDL variant may still use SV-only macro wrappers and the other way round.
+    set ok 1
+    foreach f $files {
+        if { [string match "*.vhd" $f] } {
+            set ok [expr {$ok && [analyze -format vhdl [list $f]]}]
+        } else {
+            set ok [expr {$ok && [analyze -format sverilog [list $f]]}]
+        }
+    }
+    if { ! $ok } { puts "ERROR: analyze $name failed"; exit 1 }
+    if { $params eq "-" } {
+        set ok [elaborate $top]
+    } else {
+        set ok [elaborate $top -parameters $params]
+    }
+    if { ! $ok } { puts "ERROR: elaborate $name failed"; exit 1 }
+    # The elaborated design is named after the top (plus the parameters);
+    # rename it so the netlist module is the variant name.
+    set des [get_object_name [index_collection [get_designs ${top}*] 0]]
+    current_design $des
+    if { $des ne $name } {
+        rename_design $des $name
+        current_design $name
+    }
+    if { ! [link] } { puts "ERROR: link $name failed"; exit 1 }
+
+    create_clock -name clk -period $CLK_PERIOD [get_ports clk]
+    set_clock_transition 0.1 [get_clocks clk]
+    set_clock_latency    0.2 [get_clocks clk]
+    set data_in [remove_from_collection [all_inputs] [get_ports clk]]
+    set_input_delay  $IO_DELAY -clock clk $data_in
+    set_output_delay $IO_DELAY -clock clk [all_outputs]
+    # Clock and synchronous reset: ideal port nets only (-no_propagate, as the
+    # master adapters: the load enables derived from the reset stay real nets).
+    set_ideal_network -no_propagate [get_ports clk]
+    set_ideal_network -no_propagate [get_ports rst_n]
+    set_max_fanout $MAX_FANOUT [current_design]
+    set_cost_priority -delay
+    if { $SAED } {
+        set_app_var auto_wire_load_selection false
+        set_wire_load_mode top
+        set_wire_load_model -name [lindex $WLM_NAMES 0]
+    }
+
+    # Constraints as specified, for PrimeTime to re-apply to this netlist.
+    write_sdc "${NET_DIR}/${name}.sdc"
+
+    # SAED32, synthesis only (after write_sdc): pin-capacitance ranges make
+    # PrimeTime see ~1.5x the load DC sized for (reference_saed32_drv_mismatch).
+    if { $PDK eq "saed32" } {
+        set_max_capacitance 5.0 [current_design]
+    }
+    # SKY130, synthesis only: a 5 % margin on the library's 1.5 ns max_transition
+    # (1.42 ns, as the stream components: DC otherwise closes it without margin);
+    # PrimeTime signs off against the library limit.
+    if { $PDK eq "sky130" } {
+        set_max_transition 1.42 [current_design]
+    }
+
+    compile_ultra -no_autoungroup
+    if { $SAED } {
+        redirect -variable area_txt { report_area }
+        regexp {Total cell area:\s+([0-9.]+)} $area_txt -> area
+        set wlm [lindex $WLM_NAMES end]
+        foreach w $WLM_NAMES {
+            if { $area <= $w } { set wlm $w; break }
+        }
+        puts "Wire-load model: $wlm (cell area $area)"
+        set_wire_load_model -name $wlm
+        set fh [open "${NET_DIR}/${name}.wlm" w]
+        puts $fh $wlm
+        close $fh
+    }
+    compile_ultra -no_autoungroup -incremental
+
+    redirect -file ${RPT_DIR}/${name}_area.rpt         { report_area -hier }
+    redirect -file ${RPT_DIR}/${name}_timing.rpt       { report_timing -max_paths 10 }
+    redirect -file ${RPT_DIR}/${name}_qor.rpt          { report_qor }
+    redirect -file ${RPT_DIR}/${name}_check_design.rpt { check_design -summary }
+    redirect -file ${RPT_DIR}/${name}_constraint.rpt   { report_constraint -all_violators }
+
+    # Structural checks (see the header).
+    set latches [sizeof_collection [all_registers -level_sensitive]]
+    set allow [in2out_allowed $name]
+    set in2out_ok 0
+    if { [llength $allow] == 0 } {
+        set in2out  [sizeof_collection [get_timing_paths -from $data_in -to [all_outputs] \
+                                                         -max_paths 100]]
+    } else {
+        # Per input port: the output ports it reaches through logic only; a pair that
+        # matches the variant's allow-list (COMP_IN2OUT_OK) is intended, any other counts.
+        set in2out 0
+        set fh2 [open ${RPT_DIR}/${name}_in2out.rpt w]
+        foreach_in_collection ip $data_in {
+            set iname [get_object_name $ip]
+            set outs [remove_from_collection -intersect \
+                          [all_fanout -from $ip -endpoints_only -flat] [all_outputs]]
+            foreach_in_collection op $outs {
+                set oname [get_object_name $op]
+                set ok 0
+                foreach pr $allow {
+                    set fg [lindex [split $pr ">"] 0]
+                    set tg [lindex [split $pr ">"] 1]
+                    if { [string match $fg $iname] && [string match $tg $oname] } {
+                        set ok 1
+                        break
+                    }
+                }
+                if { $ok } {
+                    incr in2out_ok
+                    puts $fh2 "allowed  $iname -> $oname"
+                } else {
+                    incr in2out
+                    puts $fh2 "UNEXPECTED $iname -> $oname"
+                }
+            }
+        }
+        close $fh2
+    }
+    set fh [open ${RPT_DIR}/${name}_checks.rpt w]
+    puts $fh "LATCHES $latches"
+    puts $fh "IN2OUT  $in2out"
+    puts $fh "IN2OUT_OK $in2out_ok"
+    close $fh
+    puts "Checks: latches $latches, input-to-output paths $in2out (+ $in2out_ok intended)"
+
+    # Scan readiness (synthesis.md "DFT"): pre-scan dft_drc, no scan inserted.
+    # The clock is the scan clock; resets are synchronous (data in front of the
+    # scan mux). test_mode_i / scan_en_i, where a component has them, are unused
+    # (waiver class DFT0) and need no DFT signal definition.
+    set dft_rpt ${RPT_DIR}/${name}_dft_drc.rpt
+    if { [catch {
+        set_scan_configuration -style multiplexed_flip_flop
+        set_dft_signal -view existing_dft -type ScanClock -port clk -timing {45 55}
+        create_test_protocol
+        redirect -file $dft_rpt { dft_drc -verbose }
+    } dft_err] } {
+        set fh [open $dft_rpt w]
+        puts $fh "DFT DRC: SKIPPED ($dft_err)"
+        close $fh
+        puts "DFT DRC: SKIPPED ($dft_err)"
+    }
+
+    write -format verilog -hier -o "${NET_DIR}/${name}.v"
+    write_sdf "${NET_DIR}/${name}.sdf"
+    puts "Wrote ${NET_DIR}/${name}.v"
+
+    remove_design -all
+}
+
+foreach v $VARIANTS {
+    lassign [split $v "|"] name top lang params files
+    synth_variant $name $top $lang $params [split $files ","]
+}
+
+puts "\n=========================================="
+puts "Synthesis complete ($PDK)"
+puts "=========================================="
+exit 0

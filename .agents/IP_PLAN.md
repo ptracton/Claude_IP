@@ -109,7 +109,10 @@ Each of these is specified once in `IP/common/design/rtl/<name>.md` (the same wa
 ### 3.1 Register bus (exists)
 
 No change. The 12-bit address gives each peripheral a 4 KiB window, which maps neatly
-onto the SoC address map (§13.6).
+onto the SoC address map (§13.6). Error responses: `claude_<proto>_if_err`
+(`.agents/IP_SPEC_if_err.md`, approved 2026-12-02) adds `wr_err` / `rd_err` from the regfile.
+New register IP uses it. Standard-host verification passed 2026-12-04
+(`IP/common/verification/if_err/`); the csun.edu flows are queued.
 
 ### 3.2 Memory bus initiator and master adapters [NEW, critical path]
 

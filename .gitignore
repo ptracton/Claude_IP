@@ -216,4 +216,12 @@ virtualenv/CLAUDE_IP/*
 *.cf
 *.vvp
 */*/*/verification/work/*
+# IP/common verification groups (verify_*.py work directories: sim, lint, synthesis, formal, UVM)
+IP/common/verification/*/work/
+# Vivado / xsim scratch
+.Xil/
+xsim.dir/
+*.jou
+*.pb
+*.wdb
 CrossCompilers/

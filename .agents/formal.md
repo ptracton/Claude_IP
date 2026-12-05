@@ -40,6 +40,18 @@ Step 6 complete (UVM passing), Step 5 lint passing, and all directed tests passi
   `${IP_COMMON_PATH}/verification/tools/claude_vcf.py` — the generic VC Formal
   run script and Python driver (Section 6).
 - Full documentation: `${IP_COMMON_PATH}/verification/formal/README.md`.
+- **Equivalence miter against a signed-off design** (error-capable bridges, 2026-12-04,
+  `IP/common/verification/if_err/formal/`). Instantiate the old design inside the harness
+  on the same inputs and assert every output equal until the new feature is first used
+  (`a_equiv` in `if_err_fv_common.svh`). This proves the new design is the old one plus
+  the feature, and also that the new inputs are ignored outside their valid cycles. The
+  harness binds into a pass-through `_syn` wrapper (ports `clk` / `rst_n`), so the same bind
+  works for the SV and the VHDL DUT.
+- **Checking a harness without VC Formal** (standard host): elaborate it on xsim with its
+  binds and checkers. Then bind it into the directed SV benches and simulate: assertions
+  must not fire on the real design and must fire on its mutants. xsim does not support
+  `default disable iff` (VC Formal does), so scratch copies write `disable iff` out in each
+  property; the delivered harness keeps the default.
 - If new reusable property templates are developed, place them in
   `${IP_COMMON_PATH}/verification/formal/` for other IPs to benefit from.
 - All `read` paths in `.sby` files that reference common properties must use
