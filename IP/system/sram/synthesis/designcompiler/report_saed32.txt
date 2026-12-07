@@ -7,7 +7,7 @@ Constraints   : 100 MHz bus clock(s); 3.0 ns input and output delay on every por
                 compiled with a 0.2 ns setup margin (clock uncertainty, not in the .sdc):
                 WNS below includes it; synthesis/primetime/report_sta_*.txt has the real slack
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-11-28
+Run date      : 2026-12-05
 ================================================================================================
 
 STATUS: PASS — 24/24 netlists meet timing with SRAM macros.
@@ -16,7 +16,7 @@ Configuration base: WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
   sram_apb                     378     31      4 477770.062500 478845.599915     +3.54  MET
-  sram_ahb                     523     67      4 477770.062500 479252.738607     +3.53  MET
+  sram_ahb                     521     67      4 477770.062500 479254.009327     +3.54  MET
   sram_axi4l                   886    169      4 477770.062500 480361.060606     +3.53  MET
   sram_wb                      381     31      4 477770.062500 478843.312618     +3.53  MET
   sram_apb_vhdl                383     31      4 477770.062500 478848.141354     +3.52  MET
@@ -28,7 +28,7 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
   sram_apb_opts               1567    216     10 1194425.156250 1199264.566320     +3.35  MET
-  sram_ahb_opts               1716    252     10 1194425.156250 1199676.533747     +3.35  MET
+  sram_ahb_opts               1710    252     10 1194425.156250 1199673.484020     +3.35  MET
   sram_axi4l_opts             2079    354     10 1194425.156250 1200785.618178     +3.35  MET
   sram_wb_opts                1579    216     10 1194425.156250 1199275.494510     +3.35  MET
   sram_apb_opts_vhdl          1577    216     10 1194425.156250 1199279.814956     +3.35  MET
@@ -40,7 +40,7 @@ Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
   sram_apb_dp                 2626    230     64 1679258.625000 1686834.911809     +3.33  MET
-  sram_ahb_dp                 2997    301     64 1679258.625000 1687826.835840     +3.33  MET
+  sram_ahb_dp                 2933    301     64 1679258.625000 1687679.940616     +3.33  MET
   sram_axi4l_dp               3575    459     64 1679258.625000 1689547.644891     +3.33  MET
   sram_wb_dp                  2733    230     64 1679258.625000 1687044.580599     +3.33  MET
   sram_apb_dp_vhdl            2735    230     64 1679258.625000 1687046.105462     +3.33  MET

@@ -188,9 +188,11 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
   logic          adv_rd;          // advance the storage read pointer
   logic [AW-1:0] wr_ptr_q;        // storage write pointer
   logic [AW-1:0] rd_ptr_q;        // storage read pointer
+  logic [AW-1:0] wr_ptr_d;
+  logic [AW-1:0] rd_ptr_d;
   logic [CW-1:0] count_q;         // fill level (every entry, incl. prefetched)
   logic [CW-1:0] count_d;
-  logic          ob_empty_d;      // FWFT prefetch: output buffer empty next cycle
+  logic          empty_d;         // empty next cycle (set in the read-path generate below)
   logic          almost_full_q;
   logic          almost_empty_q;
   logic          overflow_q;
@@ -227,12 +229,13 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
     end
   end
 
-  // Empty: fill level 0, or (FWFT prefetch) nothing in the output buffer.
+  // Empty: fill level 0, or (FWFT prefetch) nothing in the output buffer;
+  // empty_d is decoded in the read-path generate (g_prefetch / g_direct_read).
   always_ff @(posedge clk) begin : p_empty
     if (!rst_n) begin
       empty_q <= 1'b1;
     end else begin
-      empty_q <= (PREF != 0) ? ob_empty_d : (count_d == '0);
+      empty_q <= empty_d;
     end
   end
 
@@ -247,14 +250,33 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
     end
   end
 
-  // Storage pointers, wrapping at DEPTH - 1.
+  // Storage pointers, wrapping at DEPTH - 1: next-state decode (defaults hold) ...
+  always_comb begin : p_ptr_d
+    wr_ptr_d = wr_ptr_q;
+    rd_ptr_d = rd_ptr_q;
+    if (clr) begin
+      wr_ptr_d = '0;
+      rd_ptr_d = '0;
+    end else begin
+      if (wr_acc) begin
+        if (wr_ptr_q == LastAddr) wr_ptr_d = '0;
+        else                      wr_ptr_d = wr_ptr_q + 1'b1;
+      end
+      if (adv_rd) begin
+        if (rd_ptr_q == LastAddr) rd_ptr_d = '0;
+        else                      rd_ptr_d = rd_ptr_q + 1'b1;
+      end
+    end
+  end
+
+  // ... and the registers only.
   always_ff @(posedge clk) begin : p_ptr
-    if (!rst_n || clr) begin
+    if (!rst_n) begin
       wr_ptr_q <= '0;
       rd_ptr_q <= '0;
     end else begin
-      if (wr_acc) wr_ptr_q <= (wr_ptr_q == LastAddr) ? '0 : wr_ptr_q + 1'b1;
-      if (adv_rd) rd_ptr_q <= (rd_ptr_q == LastAddr) ? '0 : rd_ptr_q + 1'b1;
+      wr_ptr_q <= wr_ptr_d;
+      rd_ptr_q <= rd_ptr_d;
     end
   end
 
@@ -357,7 +379,7 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
     end else begin : g_sram
 
       localparam int unsigned MD = 2 ** AW;  // macro depth: DEPTH rounded up to 2**n
-      logic [SW-1:0] unused_a_rdata;         // port A only writes
+      logic [SW-1:0] unused_a_rdata;         // port A only writes: read data not used
 
       sram_macro_dp #(
         .TECH       (TECH),
@@ -372,7 +394,10 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
         .a_addr_i    (wr_ptr_q),
         .a_wdata_i   (st_wdata),
         .a_lane_we_i (1'b1),
+        // SpyGlass reports W528 on the connection, so the block covers it.
+        //spyglass disable_block W528
         .a_rdata_o   (unused_a_rdata),
+        //spyglass enable_block W528
         .b_clk       (clk),
         .b_cs_i      (st_re),
         .b_we_i      (1'b0),
@@ -486,6 +511,8 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
       logic [W+1:0]   ob_mem [OBD];  // {uncorr, corr, data}
       logic [OPW-1:0] ob_wp_q;
       logic [OPW-1:0] ob_rp_q;
+      logic [OPW-1:0] ob_wp_d;
+      logic [OPW-1:0] ob_rp_d;
       logic [2:0]     ob_cnt_q;      // buffered entries
       logic [2:0]     ob_cnt_d;
       logic [2:0]     infl_q;        // storage reads issued, result not yet buffered
@@ -509,7 +536,26 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
           ob_cnt_d = ob_cnt_q - 3'd1;
         end
       end
-      assign ob_empty_d = (ob_cnt_d == 3'd0);
+      assign empty_d = (ob_cnt_d == 3'd0);
+
+      // Output buffer pointers, wrapping at OBD - 1: next-state decode.
+      always_comb begin : p_ob_ptr_d
+        ob_wp_d = ob_wp_q;
+        ob_rp_d = ob_rp_q;
+        if (clr) begin
+          ob_wp_d = '0;
+          ob_rp_d = '0;
+        end else begin
+          if (res_v) begin
+            if (ob_wp_q == ObLast) ob_wp_d = '0;
+            else                   ob_wp_d = ob_wp_q + 1'b1;
+          end
+          if (rd_acc) begin
+            if (ob_rp_q == ObLast) ob_rp_d = '0;
+            else                   ob_rp_d = ob_rp_q + 1'b1;
+          end
+        end
+      end
 
       // Prefetch bookkeeping.
       always_ff @(posedge clk) begin : p_pref
@@ -521,8 +567,8 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
           st_cnt_q <= '0;
         end else begin
           ob_cnt_q <= ob_cnt_d;
-          if (res_v)  ob_wp_q <= (ob_wp_q == ObLast) ? '0 : ob_wp_q + 1'b1;
-          if (rd_acc) ob_rp_q <= (ob_rp_q == ObLast) ? '0 : ob_rp_q + 1'b1;
+          ob_wp_q  <= ob_wp_d;
+          ob_rp_q  <= ob_rp_d;
           infl_q   <= infl_q + {2'b00, st_re} - {2'b00, res_v};
           st_cnt_q <= st_cnt_q + {{(CW-1){1'b0}}, wr_acc} - {{(CW-1){1'b0}}, st_re};
         end
@@ -561,7 +607,7 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
       // Standard read, or FWFT straight from the flop array: the storage read
       // pointer moves with the pop.
       assign st_re      = rd_acc & (FWFT == 0);
-      assign ob_empty_d = 1'b1;  // no output buffer
+      assign empty_d    = (count_d == '0);  // no output buffer: empty with the fill level
 
       if (FWFT != 0) begin : g_fwft_flops
         // FWFT, MEM_STYLE 0, no ECC: head straight from the flop array.

@@ -1,0 +1,33 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_<proto>_if_err.
+#
+# Used by verify_if_err.py --coverage (verify_comp.py; same format and matching as
+# IP/common/verification/mst_if/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = <proto>/<pair>/<set>, pair = bench-DUT (sv-sv, sv-vhdl), e.g. "apb/sv-vhdl/d8"
+# metric = line | cond | toggle | fsm | branch
+# item   = as work/coverage/gaps.txt names it (lower case, blanks collapsed);
+#          in the item glob only "*" is a wildcard.
+# Every waiver is constant by construction or impossible with a master that follows the
+# protocol. Reachable items are covered by the benches instead (2026-12-05: the APB bench
+# drives junk PADDR / PWRITE while idle, as the AHB / AXI4-Lite benches already did).
+# Reviewed 2026-12-05 (first csun.edu run).
+
+# --- VHDL DUT: generic range checks (rtl.md 4f) --------------------------------------------
+# Conditions on constant generics: only the in-range row occurs in a run that elaborates
+# (VCS keeps them in VHDL condition coverage; the SV form is filtered by -cm_noconst).
+*/sv-vhdl/* cond ((addr_w >= 1) and (addr_w <= 10)) | *   # generic range check (assert ... severity failure): constant per run, out-of-range rows stop elaboration
+*/sv-vhdl/* cond ((data_w = 8) or (data_w = 16) or (data_w = 32) or (data_w = 64)) | *   # generic range check: constant per run, out-of-range rows stop elaboration
+
+# --- APB: PENABLE without PSEL ---------------------------------------------------------------
+# The rows with psel = 0 and penable = 1 break the APB rule "PENABLE only while PSEL"
+# (claude_apb_fv m_enable_needs_sel); a compliant master never drives them.
+apb/*/* cond (psel & penable & pwrite) | 0 1 1   # PENABLE without PSEL: illegal APB (m_enable_needs_sel)
+apb/*/* cond (psel & penable & (pwrite ? wr_err : rd_err)) | 0 1 1   # PENABLE without PSEL: illegal APB (m_enable_needs_sel)
+apb/*/* cond (psel and penable and pwrite) | 0 1 1   # PENABLE without PSEL: illegal APB (m_enable_needs_sel)
+apb/*/* cond (psel and penable and wr_err) | 0 1 1   # PENABLE without PSEL: illegal APB (m_enable_needs_sel)
+apb/*/* cond (psel and penable and rd_err) | 0 1 1   # PENABLE without PSEL: illegal APB (m_enable_needs_sel)
+
+# --- APB: PREADY is tied high --------------------------------------------------------------
+# Zero-wait-state bridge: PREADY = '1' by design (spec), so it never toggles. The SV form is
+# a constant and filtered; the VHDL port keeps its toggle items.
+apb/sv-vhdl/* toggle pready *   # PREADY tied to 1 by design (zero wait states): constant output

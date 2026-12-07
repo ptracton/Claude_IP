@@ -162,6 +162,9 @@ def load_waivers(path: Optional[str]) -> List[Tuple[str, str]]:
     """Read a waiver file: one "<glob> <status> # justification" per line.
 
     <status> is the result being waived (e.g. uncoverable, vacuous).
+    "inconclusive>=N" is a bounded-proof waiver: an inconclusive assertion is
+    waived only when the bounded search reached depth N or more without a
+    counterexample; a shallower inconclusive result still fails.
     Globs match property names case-insensitively, so one entry covers the
     SV and VHDL runs of the same top-level. An optional "<job glob>:" prefix
     limits the waiver to matching jobs; it is compared with the job name
@@ -202,7 +205,15 @@ def _waiver_for(prop: PropResult, outcome: str,
                 continue
         # Case-insensitive: VC Formal upper-cases VHDL instance names, and
         # VHDL identifiers are case-insensitive anyway.
-        if status == outcome and fnmatch.fnmatchcase(prop.name.lower(), glob.lower()):
+        bound = re.fullmatch(r"inconclusive>=(\d+)", status)
+        if bound:
+            if not (outcome == "inconclusive" and prop.depth is not None
+                    and prop.depth >= int(bound.group(1))):
+                continue
+            why = f"bounded proof, depth {prop.depth} >= {bound.group(1)}: {why}"
+        elif status != outcome:
+            continue
+        if fnmatch.fnmatchcase(prop.name.lower(), glob.lower()):
             return why
     return None
 

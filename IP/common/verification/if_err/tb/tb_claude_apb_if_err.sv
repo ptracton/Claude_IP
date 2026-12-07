@@ -88,8 +88,10 @@ module tb_claude_apb_if_err #(
     return 12'(a << 2);
   endfunction
 
+  // Drive / sample at posedge + 3 ns = the synthesis IO_DELAY (0.3 x 10 ns): the gate-level
+  // runs with SDF see the inputs where DC / PrimeTime assume them, and the outputs settled.
   task automatic step();
-    @(posedge clk); #1;
+    @(posedge clk); #3;
   endtask
 
   task automatic drv_bus_reset();
@@ -100,7 +102,9 @@ module tb_claude_apb_if_err #(
     int unsigned n;
     n = rnd_range(gap_max);
     if (n != 0) begin
-      PSEL = 1'b0; PENABLE = 1'b0;
+      // Idle: PSEL low, address / direction are don't-care and driven with junk (as
+      // the AHB / AXI4-Lite benches), so the bridge's PADDR inputs toggle in every bit.
+      PSEL = 1'b0; PENABLE = 1'b0; PWRITE = 1'(rnd()); PADDR = 12'(rnd());
       repeat (n) step();
     end
   endtask
@@ -136,7 +140,10 @@ module tb_claude_apb_if_err #(
   // Error write; reset asserted in its ACCESS cycle (PSLVERR high), bus outputs idle in reset.
   task automatic proto_reset_mid();
     PSEL = 1'b1; PENABLE = 1'b0; PWRITE = 1'b1; PADDR = byte_addr(0); PWDATA = '1; PSTRB = '1;
-    step();
+    // ACCESS driven at posedge + 1, not step's + 3: the reset must land after PSLVERR has
+    // settled (about 2 ns through SAED90 gates) and before the negedge the monitor samples
+    // at (+ 5); + 3 + 2 hit that edge (race, VCS VHDL bench 2026-12-06).
+    @(posedge clk); #1;
     PENABLE = 1'b1;
     #2;
     if (PSLVERR !== 1'b1) fail("reset_mid: no PSLVERR in ACCESS before the reset");

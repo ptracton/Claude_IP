@@ -247,6 +247,7 @@ package ecc_uvm_pkg;
     int unsigned cv_data;     // 0 zero, 1 all ones, 2 other
 
     covergroup cg;
+      option.per_instance = 1;  // VCS: get_inst_coverage() is 0 without it
       cp_weight : coverpoint cv_weight { bins w0 = {0}; bins w1 = {1}; bins w2 = {2}; }
       cp_kind   : coverpoint cv_kind {
         bins none = {0}; bins data = {1}; bins check = {2}; bins parity = {3}; bins two = {4};

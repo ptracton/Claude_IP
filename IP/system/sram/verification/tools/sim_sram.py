@@ -47,6 +47,10 @@ Usage:
     python3 sim_sram.py --proto all --tech all --coverage --jobs 8   # VCS coverage, merged
     python3 sim_sram.py --lang all --proto all --tech all --sim all --coverage --jobs 10
                                                           # everything (80 runs)
+    python3 sim_sram.py --coverage-report                 # re-score existing coverage only
+Coverage waivers (verification/coverage_waivers.txt): items no run can cover,
+such as the constant condition of a VHDL generic range assert, are removed
+from their module's score; work/coverage/waived.txt lists each one applied.
     python3 sim_sram.py --sim xsim --lang all --proto all --tech all --jobs 4
                                                           # standard host: 24 xsim runs
 VHDL coverage also runs the SV twin of each run: VCS filters constants out of
@@ -1197,10 +1201,128 @@ def _vhdl_toggle_fix(modinfo: str, total: str, mods: dict) -> tuple:
     return total, mods
 
 
-def _parse_modlist(path: str) -> tuple:
+# ---------------------------------------------------------------------------
+# Coverage waivers (verification/coverage_waivers.txt): items no run can cover
+# (e.g. the constant condition of a VHDL generic range assert, rtl.md 4f) are
+# removed from their module's score. Format in the file's header.
+# ---------------------------------------------------------------------------
+COV_WAIVERS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "coverage_waivers.txt")
+
+
+def _cov_norm(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+def load_cov_waivers(path: str = COV_WAIVERS) -> list:
+    """[(lang, module, metric, item glob, reason)]; a waiver without a reason,
+    or with an unsupported metric, stops the run (ValueError)."""
+    out = []
+    if not os.path.isfile(path):
+        return out
+    with open(path) as fh:
+        for n, raw in enumerate(fh, 1):
+            body, _, why = raw.partition("#")
+            f = body.split(None, 3)
+            if not f:
+                continue
+            if len(f) < 4 or not why.strip() or f[2] != "cond" or f[0] not in ("sv", "vhdl", "*"):
+                raise ValueError(f"{path}:{n}: expected '<sv|vhdl|*> <module> cond <item>"
+                                 f"   # reason', got: {raw.strip()}")
+            out.append((f[0], f[1].lower(), f[2], _cov_norm(f[3]), why.strip()))
+    return out
+
+
+def _glob_match(pattern: str, text: str) -> bool:
+    import re
+    return re.fullmatch(".*".join(re.escape(x) for x in pattern.split("*")), text) is not None
+
+
+def _uncovered_cond(modinfo: str) -> dict:
+    """{(module name as in _parse_modlist, "<expression> | <row>"): count} of the
+    Not Covered condition rows in each module-definition Cond section."""
+    import re
+    head = re.compile(r"^Cond Coverage for Module : (?:([A-Za-z_0-9]+)\.)?([A-Za-z_0-9]+)"
+                      r"( [A-Za-z_0-9]+)?\s*$")
+    row = re.compile(r"^\s*([01\-](?:\s+[01\-])*)\s+Not Covered\s*$")
+    out, mod, expr = {}, None, None
+    with open(modinfo, errors="replace") as fh:
+        for line in fh:
+            m = head.match(line)
+            if m:
+                mod = m.group(2).lower() + (" (vhdl)" if m.group(1) else "")
+                expr = None
+                continue
+            if line.startswith("=====") or " Coverage for Module" in line:
+                mod = None                      # another metric or a parameter set
+                continue
+            if mod is None:
+                continue
+            m = re.match(r"^\s*(?:SUB-)?EXPRESSION\s+(.*)$", line)
+            if m:
+                expr = _cov_norm(m.group(1))
+                continue
+            m = row.match(line)
+            if m and expr is not None:
+                key = (mod, f"{expr} | {_cov_norm(m.group(1))}")
+                out[key] = out.get(key, 0) + 1
+    return out
+
+
+def _cond_totals(modinfo: str) -> dict:
+    """{module: (total, covered)} from the first Cond section of each module."""
+    import re
+    head = re.compile(r"^Cond Coverage for Module : (?:([A-Za-z_0-9]+)\.)?([A-Za-z_0-9]+)"
+                      r"( [A-Za-z_0-9]+)?\s*$")
+    out, mod = {}, None
+    with open(modinfo, errors="replace") as fh:
+        for line in fh:
+            m = head.match(line)
+            if m:
+                mod = m.group(2).lower() + (" (vhdl)" if m.group(1) else "")
+                continue
+            f = line.split()
+            if mod and f[:1] == ["Conditions"] and len(f) >= 3:
+                out.setdefault(mod, (int(f[1]), int(f[2])))
+                mod = None
+    return out
+
+
+def _apply_cov_waivers(modinfo: str, mods: dict, waivers: list, log: list) -> dict:
+    """Module scores with waived Not Covered condition rows removed from the
+    cond total (SCORE = mean of the available metrics, as in urg). log gets
+    (module, item, reason, waiver index) per waived item."""
+    if not waivers or not os.path.exists(modinfo):
+        return mods
+    unc = _uncovered_cond(modinfo)
+    tot = _cond_totals(modinfo)
+    drop = {}
+    for (mod, item), cnt in unc.items():
+        lang = "vhdl" if mod.endswith(" (vhdl)") else "sv"
+        base = mod.replace(" (vhdl)", "")
+        for i, (wl, wm, _, wi, why) in enumerate(waivers):
+            if wl in (lang, "*") and wm == base and _glob_match(wi, item):
+                drop[mod] = drop.get(mod, 0) + cnt
+                log.append((mod, item, why, i))
+                break
+    for mod, n in drop.items():
+        if mod not in mods or mod not in tot or mods[mod][2] == "--":
+            continue
+        t, c = tot[mod]
+        v = list(mods[mod])
+        v[2] = f"{100.0 * c / (t - n):.2f}" if t - n > 0 else "--"
+        nums = [float(x) for x in v[1:] if x != "--"]
+        v[0] = f"{sum(nums) / len(nums):.2f}" if nums else "--"
+        mods[mod] = tuple(v)
+    return mods
+
+
+def _parse_modlist(path: str, waivers: list = None, log: list = None) -> tuple:
     """(total line, {module: (score, line, cond, tgl, fsm, branch)}) from urg modlist.txt;
     the first row of a module is its merged (all parameter sets) result. VHDL
-    toggle exclusions are applied from modinfo.txt (_vhdl_toggle_fix)."""
+    toggle exclusions are applied from modinfo.txt (_vhdl_toggle_fix), then the
+    coverage waivers to the module scores (_apply_cov_waivers; the total line
+    stays urg's)."""
     import re
     num = r"([0-9.]+|--)"
     # SV: "sram_core"; VHDL: "DEFAULT.SRAM_CORE RTL" (reported as "sram_core (vhdl)")
@@ -1221,6 +1343,8 @@ def _parse_modlist(path: str) -> tuple:
     modinfo = os.path.join(os.path.dirname(path), "modinfo.txt")
     if os.path.exists(modinfo):
         total, mods = _vhdl_toggle_fix(modinfo, total, mods)
+        if waivers:
+            mods = _apply_cov_waivers(modinfo, mods, waivers, log if log is not None else [])
     return total, mods
 
 
@@ -1228,15 +1352,31 @@ def per_run_coverage(work_base: str, run_dirs: list, rpt: str) -> list:
     """One urg report per run (one bus x technology): coverage/per_run.txt lists
     each run's total and its weakest module, and per_run_modules.txt every
     module of every run."""
+    waivers = load_cov_waivers()
+    logs = {}
+
     def one(d):
         d = os.path.abspath(d)
         out = os.path.join(d, "cov_report")
         _run(["urg", "-full64", "-dir", os.path.join(d, "cov.vdb"), "-format", "text",
               "-report", out] + _el_args(d), d, 1800)
-        return d, _parse_modlist(os.path.join(out, "modlist.txt")) \
+        logs[d] = []
+        return d, _parse_modlist(os.path.join(out, "modlist.txt"), waivers, logs[d]) \
             if os.path.exists(os.path.join(out, "modlist.txt")) else ("", {})
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         res = sorted(ex.map(one, run_dirs))
+    used = set()
+    with open(os.path.join(rpt, "waived.txt"), "w") as fw:
+        fw.write(f"sram coverage waivers applied per run ({os.path.relpath(COV_WAIVERS, os.path.dirname(work_base))})\n")
+        for d, _ in res:
+            for mod, item, why, i in logs.get(d, []):
+                used.add(i)
+                fw.write(f"{'/'.join(d.split(os.sep)[-2:]):28}  {mod:24}  cond  {item}   # {why}\n")
+        for i, (wl, wm, wmet, wi, why) in enumerate(waivers):
+            if i not in used:
+                fw.write(f"UNUSED waiver: {wl} {wm} {wmet} {wi}   # {why}\n")
+    if waivers:
+        print(f"  [coverage] {len(used)}/{len(waivers)} waivers used -> {rpt}/waived.txt")
     hdr = f"{'run':28}{'SCORE':>7}{'LINE':>7}{'COND':>7}{'TOGGLE':>7}{'FSM':>7}{'BRANCH':>7}"
     with open(os.path.join(rpt, "per_run.txt"), "w") as fh, \
          open(os.path.join(rpt, "per_run_modules.txt"), "w") as fm:
@@ -1268,7 +1408,7 @@ def _urg_merge(work_base: str, vdbs: list, rpt: str, tag: str) -> tuple:
     if rc != 0 or not os.path.exists(os.path.join(rpt, "modlist.txt")):
         print(f"  [coverage] urg merge FAILED or empty (rc {rc}), see {log}")
         return None
-    return _parse_modlist(os.path.join(rpt, "modlist.txt"))
+    return _parse_modlist(os.path.join(rpt, "modlist.txt"), load_cov_waivers())
 
 
 def _write_summary(path: str, title: str, total: str, mods: dict) -> None:
@@ -1389,6 +1529,10 @@ def main() -> int:
                         help="VCS code coverage (line, cond, fsm, tgl, branch) of the sram RTL "
                              "(vendor macro models excluded); merged report in "
                              "verification/work/coverage/ (summary.txt, dashboard.html)")
+    parser.add_argument("--coverage-report", action="store_true",
+                        help="no simulation: rebuild verification/work/coverage/ from the "
+                             "existing VCS coverage databases (work/vcs/*/cov.vdb), e.g. after "
+                             "a change to verification/coverage_waivers.txt")
     parser.add_argument("--jobs", type=int, default=1,
                         help="runs in parallel (each run has its own work directory)")
     parser.add_argument("--postsyn", action="store_true",
@@ -1403,6 +1547,18 @@ def main() -> int:
     parser.add_argument("--pdk", default="all", help="PDK for --postsyn / --power")
     args = parser.parse_args()
 
+    if args.coverage_report:
+        work_base = os.path.join(sram_path, "verification", "work")
+        vdir = os.path.join(work_base, "vcs")
+        dirs = sorted(os.path.join(vdir, d) for d in os.listdir(vdir)
+                      if os.path.isdir(os.path.join(vdir, d, "cov.vdb"))) \
+            if os.path.isdir(vdir) else []
+        if not dirs:
+            print(f"ERROR: no coverage databases in {vdir}/*/cov.vdb (run with --coverage)")
+            return 1
+        print(f"  [coverage] report only: {len(dirs)} existing coverage databases")
+        merge_coverage(work_base, dirs)
+        return 0
     if args.power:
         return run_power(args, sram_path)
     if args.postsyn:

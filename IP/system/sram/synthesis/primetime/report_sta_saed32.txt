@@ -5,7 +5,7 @@ SRAM macros   : saed32sramlp_ss0p95v125c_i0p95v + SD/LS/DS pins (patched copy, S
 Constraints   : DC's .sdc per netlist (100 MHz, 3.0 ns I/O delay; dp port B on clk_b);
                 ideal clocks; DC's wire-load model per netlist (no parasitics)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-11-28
+Run date      : 2026-12-06
 ========================================================================================================
 
 STATUS: PASS — 24/24 netlists meet setup and hold with no design-rule violators.
@@ -14,7 +14,7 @@ Configuration base: WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb                   8000    +3.54     +3.738      0.000     0    +0.092     0.000     0     0    32  MET
-  sram_ahb                   8000    +3.53     +3.729      0.000     0    +0.068     0.000     0     0    32  MET
+  sram_ahb                   8000    +3.54     +3.739      0.000     0    +0.069     0.000     0     0    32  MET
   sram_axi4l                 8000    +3.53     +3.729      0.000     0    +0.064     0.000     0     0    32  MET
   sram_wb                    8000    +3.53     +3.730      0.000     0    +0.092     0.000     0     0    32  MET
   sram_apb_vhdl              8000    +3.52     +3.720      0.000     0    +0.092     0.000     0     0    32  MET
@@ -38,7 +38,7 @@ Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb_dp                8000    +3.33     +3.533      0.000     0    +0.133     0.000     0     0   832  MET
-  sram_ahb_dp                8000    +3.33     +3.532      0.000     0    +0.079     0.000     0     0   832  MET
+  sram_ahb_dp                8000    +3.33     +3.533      0.000     0    +0.079     0.000     0     0   832  MET
   sram_axi4l_dp             16000    +3.33     +3.531      0.000     0    +0.074     0.000     0     0   832  MET
   sram_wb_dp                 8000    +3.33     +3.532      0.000     0    +0.141     0.000     0     0   832  MET
   sram_apb_dp_vhdl           8000    +3.33     +3.533      0.000     0    +0.141     0.000     0     0   832  MET

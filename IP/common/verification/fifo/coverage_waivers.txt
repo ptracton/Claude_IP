@@ -1,0 +1,87 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_fifo_sync.
+#
+# Used by verify_fifo.py --coverage (verify_comp.py; same format and matching as
+# IP/common/verification/mst_if/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = fifo_sync/<pair>/<set>, pair = bench-DUT (sv-sv, sv-vhdl), e.g. "fifo_sync/sv-vhdl/d1"
+#          (fnmatch: "[!e]*" = every set whose name does not start with "e", i.e. without ECC)
+# metric = line | cond | toggle | fsm | branch
+# item   = as work/coverage/gaps.txt names it (lower case, blanks collapsed);
+#          in the item glob only "*" is a wildcard.
+# Every waiver is constant by construction in the runs it names: a generic, a value derived
+# from generics, or a port / signal tied off by the configuration. Reachable items are left
+# to the benches.
+# Not here: code in VHDL if-generate branches that a set does not elaborate. VCS-MX reports
+# it; verify_comp.py drops it with the "vhdl_generates" map in verify_fifo.py (and fails if
+# such code is ever covered).
+# Reviewed 2026-12-06 (first csun.edu coverage run).
+
+# --- VHDL DUT: generic range checks (rtl.md 4f) --------------------------------------------
+# Conditions on constant generics: only the in-range row occurs in a run that elaborates
+# (VCS keeps them in VHDL condition coverage; the SV form is filtered by -cm_noconst).
+*/sv-vhdl/* cond ((depth >= 1) and (depth <= 65535)) | *   # generic range check: constant per run, out-of-range rows stop elaboration
+*/sv-vhdl/* cond ((w >= 1) and (w <= 65536) and ((mem_style /= 2) or (w <= 128)) and ((ecc_en = 0) or (w <= 4096))) | *   # generic range check: constant per run
+*/sv-vhdl/* cond ((mem_style /= 2) or (w <= 128)) | *   # generic range check (sub-expression): constant per run
+*/sv-vhdl/* cond ((ecc_en = 0) or (w <= 4096)) | *   # generic range check (sub-expression): constant per run
+
+# --- VHDL DUT: elaboration-time functions and generic-derived selects -----------------------
+# ecc_bits(W, ECC_EN) and sel(c, a, b) size constants; each run calls them with one set of
+# generics, so one side is never taken. PREF_C and FWFT are constants of the run.
+*/sv-vhdl/* line if en /= 0 then / return ecc_check_bits(k);   # ecc_bits: elaboration-time constant function, ECC_EN fixed per run
+*/sv-vhdl/* line end if; / return 0;   # ecc_bits: elaboration-time constant function, ECC_EN fixed per run
+*/sv-vhdl/* line if c then / return a;   # sel: elaboration-time constant function, its condition fixed per run
+*/sv-vhdl/* line end if; / return b;   # sel: elaboration-time constant function, its condition fixed per run
+*/sv-vhdl/* branch if en /= 0 then | *   # ecc_bits: elaboration-time constant function
+*/sv-vhdl/* branch if c then | *   # sel: elaboration-time constant function
+*/sv-vhdl/* cond pref_c | *   # PREF_C: constant derived from FWFT / MEM_STYLE / ECC_EN
+*/sv-vhdl/* branch adv_rd <= st_re when pref_c else rd_acc; | *   # PREF_C: constant derived from generics
+*/sv-vhdl/* branch st_re <= rd_acc when fwft = 0 else '0'; | *   # FWFT: generic, constant per run
+
+# --- Without ECC: corrected / uncorrectable outputs tied low -------------------------------
+fifo_sync/*/[!e]* toggle ecc_corr *   # ECC_EN = 0: ecc_corr tied to 0 (spec: no ECC, no pulses)
+fifo_sync/*/[!e]* toggle ecc_uncorr *   # ECC_EN = 0: ecc_uncorr tied to 0
+fifo_sync/*/[!e]* toggle res_corr *   # ECC_EN = 0: g_no_dec ties res_corr to 0
+fifo_sync/*/[!e]* toggle res_unc *   # ECC_EN = 0: g_no_dec ties res_unc to 0
+fifo_sync/*/[!e]* toggle ecc_corr_s *   # ECC_EN = 0: internal corrected flag tied to 0
+fifo_sync/*/[!e]* toggle ecc_unc_s *   # ECC_EN = 0: internal uncorrectable flag tied to 0
+
+# --- DEPTH 1: one entry ----------------------------------------------------------------------
+# The storage pointers are always 0 (every access wraps at LAST_ADDR = 0), and a push and a
+# pop never happen in the same cycle: a push needs count 0 (not full), a pop count 1.
+fifo_sync/*/*d1 toggle wr_ptr_q *   # DEPTH 1: pointer constant 0
+fifo_sync/*/*d1 toggle rd_ptr_q *   # DEPTH 1: pointer constant 0
+fifo_sync/*/*d1 toggle wr_ptr_d *   # DEPTH 1: pointer constant 0
+fifo_sync/*/*d1 toggle rd_ptr_d *   # DEPTH 1: pointer constant 0
+fifo_sync/*/*d1 line else / wr_ptr_d <= wr_ptr_q + 1;   # DEPTH 1: every write wraps (wr_ptr_q = LAST_ADDR = 0)
+fifo_sync/*/*d1 line else / rd_ptr_d <= rd_ptr_q + 1;   # DEPTH 1: every read wraps
+fifo_sync/*/*d1 line if (wr_ptr_q == lastaddr) wr_ptr_d = '0; / else wr_ptr_d = wr_ptr_q + 1'b1;   # DEPTH 1: every write wraps
+fifo_sync/*/*d1 line if (rd_ptr_q == lastaddr) rd_ptr_d = '0; / else rd_ptr_d = rd_ptr_q + 1'b1;   # DEPTH 1: every read wraps
+fifo_sync/*/*d1 cond (wr_ptr_q == lastaddr) | 0   # DEPTH 1: wr_ptr_q is always LAST_ADDR = 0
+fifo_sync/*/*d1 cond (rd_ptr_q == lastaddr) | 0   # DEPTH 1: rd_ptr_q is always LAST_ADDR = 0
+fifo_sync/*/*d1 branch if (clr) begin | 0 1 0 - -   # DEPTH 1: write without wrap impossible
+fifo_sync/*/*d1 branch if (clr) begin | 0 - - 1 0   # DEPTH 1: read without wrap impossible
+fifo_sync/*/*d1 branch if clr = '1' then | 0 1 0 - -   # DEPTH 1: write without wrap impossible
+fifo_sync/*/*d1 branch if clr = '1' then | 0 - - 1 0   # DEPTH 1: read without wrap impossible
+fifo_sync/*/*d1 cond (wr_acc && ((!rd_acc))) | 1 0   # DEPTH 1: push and pop never together (push needs count 0, pop count 1)
+fifo_sync/*/*d1 cond (((!wr_acc)) && rd_acc) | 0 1   # DEPTH 1: push and pop never together
+fifo_sync/*/*d1 cond ((wr_acc = '1') and (rd_acc = '0')) | 1 0   # DEPTH 1: push and pop never together
+
+# --- FWFT without prefetch (flops, no ECC): the read register is not used ---------------------
+# rd_data comes straight from the flop array (mem_comb); st_re is tied to 0, so the read
+# register raw_q, st_rdata and the read-valid v1_q never change.
+fifo_sync/*/fwft toggle st_re *   # FWFT direct: st_re tied to 0
+fifo_sync/*/fwft_d1 toggle st_re *   # FWFT direct: st_re tied to 0
+fifo_sync/*/fwft toggle st_rdata* *   # FWFT direct: read register unused (st_re = 0)
+fifo_sync/*/fwft_d1 toggle st_rdata* *   # FWFT direct: read register unused (st_re = 0)
+fifo_sync/*/fwft toggle res_data* *   # FWFT direct: read result unused (st_re = 0)
+fifo_sync/*/fwft_d1 toggle res_data* *   # FWFT direct: read result unused (st_re = 0)
+fifo_sync/*/fwft toggle g_flops.raw_q* *   # FWFT direct: read register unused (st_re = 0)
+fifo_sync/*/fwft_d1 toggle g_flops.raw_q* *   # FWFT direct: read register unused (st_re = 0)
+fifo_sync/*/fwft toggle v1_q *   # FWFT direct: read-valid follows st_re = 0
+fifo_sync/*/fwft_d1 toggle v1_q *   # FWFT direct: read-valid follows st_re = 0
+fifo_sync/*/fwft toggle res_v *   # FWFT direct: read-valid follows st_re = 0
+fifo_sync/*/fwft_d1 toggle res_v *   # FWFT direct: read-valid follows st_re = 0
+fifo_sync/sv-vhdl/fwft line elsif st_re = '1' then / raw_q <= mem_comb;   # FWFT direct: st_re tied to 0
+fifo_sync/sv-vhdl/fwft_d1 line elsif st_re = '1' then / raw_q <= mem_comb;   # FWFT direct: st_re tied to 0
+fifo_sync/sv-vhdl/fwft branch if rising_edge(clk) then | 1 0 1   # FWFT direct: g_flops raw_q load (st_re = 0)
+fifo_sync/sv-vhdl/fwft_d1 branch if rising_edge(clk) then | 1 0 1   # FWFT direct: g_flops raw_q load (st_re = 0)

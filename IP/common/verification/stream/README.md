@@ -1,11 +1,10 @@
 # Verification of the claude stream components
 
-Status (2026-11-30): `claude_skid_buffer` (spec `.agents/IP_SPEC_skid_buffer.md` v1.0) verified on
+Status (2026-12-05): `claude_skid_buffer` (spec `.agents/IP_SPEC_skid_buffer.md` v1.0) verified on
 csun.edu (118/118, 2026-11-29) and on the standard host (118/118, incl. Verilator and UVM,
-2026-11-30); results below. **After the csun.edu run, `tasks_stream.sv` was changed for Icarus
-and Verilator (see "Standard host"), so the csun.edu runs that compile it are due again:**
-`verify_stream.py --sim all --coverage --mutants --gls --jobs 3`; and UVM on VCS
-(`--sim vcs --uvm`) has not run yet.
+2026-11-30); results below. The csun.edu runs that compile `tasks_stream.sv` (changed after
+2026-11-29 for Icarus and Verilator, see "Standard host") passed again on 2026-12-05 (56/56,
+"Re-run" below). UVM on VCS 50/50 + mutants 3/3 (2026-12-05, "UVM" below).
 
 The stream FIFO (`claude_fifo_stream`) and the format converter (`claude_stream_fmt`) join this
 directory and the same runner (`COMPONENTS` in `verify_stream.py`).
@@ -98,6 +97,16 @@ csun.edu).
 
 Default size: 41 flops (2 x 19 beat bits + 3); SAED32 457 um2, SKY130 1363 um2.
 
+### Re-run (csun.edu, 2026-12-05): bench edits of 2026-11-29/30
+
+`verify_stream.py --sim all --coverage --mutants --gls --jobs 2` with the edited
+`tasks_stream.sv`: **56/56 PASS**, 5 SKIPPED (Icarus, Verilator, GHDL, xsim, ModelSim: not on
+csun.edu). Same results as 2026-11-29 for every flow that compiles the file: VCS 10/10, Xcelium
+10/10, VCS-MX pure-VHDL bench 5/5, coverage 10/10 at 100.00 after waivers (69 waived, 0 open,
+0 unused; merged SV 100.00, VHDL 93.56), mutants 3/3 (formal and VCS both kill each),
+gate-level with SDF 16/16. Formal, DC, PrimeTime and SpyGlass do not compile the file; their
+2026-11-29 results stand.
+
 ## Code coverage
 
 VCS, `line+cond+fsm+tgl+branch`, DUT module only (`-cm_noconst -cm_seqnoconst`), the bench's
@@ -146,7 +155,11 @@ VHDL DUT), environment and tests `skid_buffer_uvm_pkg.sv`:
 - Mutants (`uvm_common.py --mutants`): the three spec mutants, each killed.
 
 Results (xsim 2023.2, `--O0`): **50/50** (5 tests x 5 parameter sets x SV / VHDL DUT),
-mutants **3/3** killed. VCS (`--sim vcs`, csun.edu): not run yet (`.agents/handoff.md`).
+mutants **3/3** killed. VCS Y-2026.03-SP1 (csun.edu, 2026-12-05, `uvm_common.py --sim vcs`):
+**50/50**, mutants **3/3** killed. First VCS run: the runner now compiles the UVM library in
+its own `vlogan -ntb_opts uvm-1.2` step first, and `cg_last` got `option.per_instance = 1`
+(user-approved bench edit; without it VCS returns 0 from `get_inst_coverage()` though every
+bin is hit, so `skid_random_test` failed; xsim re-run due on the standard host).
 
 ## Standard host
 
@@ -171,5 +184,5 @@ vector loader passed string-valued `?:` expressions as task arguments, which cra
 `else` now. The same edit also removed `continue`, `return` from a task and `$fgets` into a
 `string` (older Icarus rejects them). For Verilator, whose `$sscanf` returns -1 when a line has
 fewer fields than the format, the loader counts the fields first (`str_n_fields`). Checked: corrupt vector lines are still reported. VCS
-and Xcelium compile this file, so the csun.edu sim / coverage / mutant / gate-level runs are
-due again (Status above); formal, DC, PrimeTime, SpyGlass and the pure-VHDL bench do not use it.
+and Xcelium compile this file; their csun.edu sim / coverage / mutant / gate-level runs passed
+again on 2026-12-05 (56/56); formal, DC, PrimeTime, SpyGlass and the pure-VHDL bench do not use it.

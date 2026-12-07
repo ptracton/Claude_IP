@@ -32,9 +32,17 @@ GROUP keys: name, dir (IP/common/verification/<dir>), title, components. Compone
   lint                                          [(top, files(lang, p))]
   formal, formal_defaults, formal_top, formal_rtl(lang, p), formal_sva(p), formal_bind,
   formal_cfg (macro prefix)                     VC Formal
+  formal_assume_proven                          optional: proven lemmas become assumptions
+  formal_max_time: [(job glob, time)]           optional: VC Formal time limit for matching
+                                                configurations (job name without _sv / _vhdl),
+                                                instead of --max-time
+  vhdl_generates(p) / vhdl_gen_src              optional: if-generate labels of the VHDL DUT
+                                                elaborated per set (VCS-MX coverage, below)
   dc: [(suffix, params)], dc_top, dc_rtl(lang, p), gls_tb, gls_files(p), macros(p)
   dc_in2out_ok: [(input glob, output glob)]     intended combinational input-to-output
                                                 paths, not counted by the IN2OUT gate
+  known_failures: [{pdks, flows, variants, why}] accepted timing failures (dc / sta / gls),
+                                                see accept_known(); lines read "KNOWN:"
   incdirs: [dir]                                extra SV include directories of the benches
   mutants: [(name, rtl file path, original text, replacement)]
   uvm: dict(top, tests, files(lang, p) -> (vhdl, sv), sets)  (top per component: one
@@ -47,6 +55,7 @@ Requires IP_COMMON_PATH (source any IP's setup.sh).
 
 import argparse
 import datetime
+import fnmatch
 import glob
 import os
 import re
@@ -386,6 +395,45 @@ def sim_flow(paths, group, sims, comps, pairs, sets, jobs):
 # Code coverage (as verify_stream.py)
 # ---------------------------------------------------------------------------
 
+def vhdl_generate_ranges(path):
+    """{label: (first line, last line)} of the labelled if-generate statements in a VHDL
+    file ("<label> : if ... generate" .. "end generate <label>;")."""
+    starts, out = {}, {}
+    with open(path, errors="replace") as fh:
+        for n, line in enumerate(fh, 1):
+            code = line.split("--", 1)[0]
+            m = re.match(r"^\s*(\w+)\s*:\s*if\b.*\bgenerate\b", code, re.IGNORECASE)
+            if m:
+                starts[m.group(1).lower()] = n
+            m = re.match(r"^\s*end\s+generate\s+(\w+)\s*;", code, re.IGNORECASE)
+            if m and m.group(1).lower() in starts:
+                out[m.group(1).lower()] = (starts.pop(m.group(1).lower()), n)
+    return out
+
+
+def vhdl_skip_lines(c, params):
+    """Source lines of the VHDL DUT's if-generate branches not elaborated with params.
+
+    VCS-MX instruments every if-generate branch of a VHDL design unit, also the ones the
+    generics switch off, and reports their lines / conditions / branches as uncovered (the
+    SV DUT's untaken generates are not instrumented). A component lists its labels in
+    "vhdl_generates": lambda params -> {label: elaborated}, for the file "vhdl_gen_src".
+    Every labelled if-generate of the file must be in the map, and cov_items() rejects a
+    covered item on a skipped line, so a wrong map fails instead of hiding a gap."""
+    if not c.get("vhdl_generates"):
+        return set(), None
+    ranges = vhdl_generate_ranges(c["vhdl_gen_src"])
+    elab = {k.lower(): v for k, v in c["vhdl_generates"](params).items()}
+    missing = sorted(set(ranges) - set(elab))
+    if missing:
+        return set(), f"vhdl_generates misses {', '.join(missing)}"
+    skip = set()
+    for label, (a, b) in ranges.items():
+        if not elab[label]:
+            skip.update(range(a, b + 1))
+    return skip, None
+
+
 def coverage_flow(paths, group, comps, jobs):
     """Gate 1, every run and DUT module: score after the waivers in
     <dir>/coverage_waivers.txt >= COV_TARGET. Gate 2, per component, DUT module and DUT
@@ -428,7 +476,14 @@ def coverage_flow(paths, group, comps, jobs):
             if row is None:
                 results.append((False, f"FAIL: coverage {label}  (no urg row, see {d}/urg.log)"))
                 continue
-            items = vm.cov_items(os.path.join(out, "modinfo.txt"), None, dut=dut)
+            skip, err = (vhdl_skip_lines(group["components"][comp],
+                                         params_of(group["components"][comp], s))
+                         if pair.split("-")[1] == "vhdl" else (set(), None))
+            if err:
+                results.append((False, f"FAIL: coverage {label}  ({err})"))
+                continue
+            items = vm.cov_items(os.path.join(out, "modinfo.txt"), None, dut=dut,
+                                 skip_lines=skip)
             if isinstance(items, str):
                 results.append((False, f"FAIL: coverage {label}  (report not understood: {items})"))
                 continue
@@ -457,8 +512,23 @@ def coverage_flow(paths, group, comps, jobs):
                 if row is None:
                     results.append((False, f"FAIL: coverage {label}  (urg merge failed, see {log})"))
                     continue
+                # Waivers apply to the merge only if they hold in every merged run (an
+                # item constant in all of them, e.g. a VHDL generic range check): the
+                # waiver's run glob must match each run's label.
+                rlabels = [f"{c_}/{pair}/{s_}" + (f"/{dut}" if len(duts_of(comp)) > 1 else "")
+                           for c_, pair, s_, _ in runs
+                           if c_ == comp and pair.split("-")[1] == lang]
+                every = [w for w in waivers
+                         if all(fnmatch.fnmatchcase(rl.lower(), w[0]) for rl in rlabels)]
+                nw = 0
+                if every and rlabels:
+                    items = vm.cov_items(os.path.join(out, "modinfo.txt"), None, dut=dut)
+                    if not isinstance(items, str):
+                        row, waived, _ = vm.apply_cov_waivers(items, rlabels[0], every, set())
+                        nw = len(waived)
                 merged.append((label, row))
-                results.append(vm._cov_line(float(row[0]) >= COV_TARGET, label, row))
+                results.append(vm._cov_line(float(row[0]) >= COV_TARGET, label, row,
+                                            f"; {nw} waived (in every run)" if nw else ""))
     with open(os.path.join(rpt, "per_run.txt"), "w") as fh:
         fh.write(f"{group['name']} code coverage per VCS run (target {COV_TARGET:.0f}, after "
                  f"waivers in {os.path.relpath(wfile, paths.common)})\n")
@@ -502,16 +572,29 @@ def spyglass_project(path, top, files, over):
         fh.write(f"# SpyGlass project - {top} SV lint (generated by verify_comp.py)\n")
         fh.write("set_option projectwdir .\nset_option enableSV yes\n")
         fh.write(f"set_option top {top}\n")
+        # Wide parameter sets (claude_ecc K = 4096: R x K = 53k-bit vectors) are
+        # otherwise skipped by W123 / W528 ("size too big thus not processed").
+        fh.write("set_parameter handle_large_bus yes\n")
         if over:
             fh.write("set_option param { " + " ".join(f"{top}.{k}={v}" for k, v in over.items())
                      + " }\n")
         fh.write("read_file -type verilog { \\\n" + "".join(f"  {f} \\\n" for f in files) + "}\n")
 
 
+SPYGLASS_LOOP_LIMIT = 16384     # generate loops up to K = 4096 (default 2048)
+
+
 def spyglass_lint(paths, prj, top, name, wdir):
+    """vc_static_shell on a script of our own instead of spyglass_vc -project, so
+    that lint_max_loop_limit (an app variable, which a .prj cannot set) is raised
+    before the project is read: otherwise LINT_LOOP_LIMIT_EXHAUST at K = 4096."""
     log = os.path.join(wdir, "spyglass.log")
-    run(["spyglass_vc", "-project", prj, "-goal", vm.SPYGLASS_GOAL, "-batch", "-app", "lint"],
-        wdir, log)
+    tcl = prj + ".run.tcl"
+    with open(tcl, "w") as fh:
+        fh.write(f"set_app_var lint_max_loop_limit {SPYGLASS_LOOP_LIMIT}\n"
+                 f"sg_read_project -project {prj} -goal {vm.SPYGLASS_GOAL} -app lint -run\n"
+                 "quit\n")
+    run(["vc_static_shell", "-full64", "-f", tcl], wdir, log)
     found = [os.path.join(r, f) for r, _, fs in os.walk(os.path.join(wdir, "vcst_rtdb"))
              for f in fs if f == "moresimple.rpt"]
     if not found:
@@ -702,12 +785,29 @@ def formal_jobs(paths, cv, group, comps, langs, max_time, rtl=None, cfgs=None, t
                     rtl_files=rtl_files, sva_files=c["formal_sva"](p),
                     bind_module=c["formal_bind"], incdirs=[cfg_dir, os.path.dirname(
                         c["formal_sva"](p)[-1])],
-                    max_time=max_time, clock="clk", reset="rst_n", reset_sense="low",
+                    max_time=next((t for g, t in c.get("formal_max_time", [])
+                                   if fnmatch.fnmatchcase(f"{top}{formal_tag(c, over)}", g)),
+                                  max_time),
+                    clock="clk", reset="rst_n", reset_sense="low",
+                    assume_proven=bool(c.get("formal_assume_proven")),
                     elab_opts=" ".join(elab)))
     return jobs
 
 
-def formal_flow(paths, group, comps, langs, max_time, traces, n_jobs):
+def _vcf_seconds(t):
+    """VC Formal time limit ("30M", "4H", "90S", "45") in seconds."""
+    m = re.fullmatch(r"(\d+)([HMS]?)", str(t).strip().upper())
+    return int(m.group(1)) * {"H": 3600, "M": 60, "S": 1, "": 60}[m.group(2)] if m else 0
+
+
+# VC Formal starts 4 prover workers per job. Its time limit is wall-clock time, so jobs
+# that share the CPUs reach less: on csun.edu (8 CPUs) three jobs at once turned a 15-minute
+# proof into an inconclusive one (claude_fifo_sync SRAM + ECC, 2026-12-06). At most
+# cpu_count / 4 formal jobs run at once.
+VCF_WORKERS = 4
+
+
+def formal_flow(paths, group, comps, langs, max_time, traces, n_jobs, only=None):
     cv = _vcf()
     vcf = cv.find_vcf()
     if not vcf:
@@ -716,6 +816,13 @@ def formal_flow(paths, group, comps, langs, max_time, traces, n_jobs):
     wf = os.path.join(paths.gdir, "formal", "formal_waivers.txt")
     waivers = cv.load_waivers(wf) if os.path.isfile(wf) else []
     jobs = formal_jobs(paths, cv, group, comps, langs, max_time)
+    # Longest time limit first (formal_max_time), so a long job does not start last.
+    jobs.sort(key=lambda j: -_vcf_seconds(j.max_time))
+    if only:   # --formal-job: only the matching jobs
+        jobs = [j for j in jobs if any(fnmatch.fnmatchcase(j.name, g) for g in only)]
+        if not jobs:
+            return [(False, f"FAIL: formal  (no job matches {only})")]
+    n_jobs = max(1, min(n_jobs, (os.cpu_count() or VCF_WORKERS) // VCF_WORKERS))
 
     def one(job):
         r = cv.run_job(job, os.path.join(paths.work, "formal", job.name), waivers,
@@ -826,6 +933,45 @@ def macro_dbs(paths, pdk):
 
 TECH_OF = {"saed90": 3, "saed32": 4, "saed14": 5, "sky130": 6}
 
+# Vendor SRAM macros inside a component (sram_macro_dp / sram_macro_dp_sky130, instance
+# u_leaf, macros u_prim*): design-rule rows on the nets their read-data pins drive and
+# their dft_drc TEST-451 black boxes are not part of PASS, as in the sram
+# (IP/system/sram/synthesis/known_issues.md: macro-pin limits are vendor limits, left to
+# physical design; a macro has no test model). Names as DC writes them for SV and VHDL.
+MACRO_NET_RE = r"u_leaf/[ab]_row_rdata\["
+MACRO_CELL_RE = r"u_leaf/(?:.*\.)?u_prim[^/]*$"
+MACRO_PIN_RE = r"u_leaf/(?:.*\.)?u_prim[^/]*/[^/]+$"
+
+
+def has_macros(group, comp, p):
+    c = group["components"][comp]
+    return bool(c.get("macros") and c["macros"](dict(c["defaults"], **dict(p))))
+
+
+# Accepted known failures ("known_failures" component key): a list of
+# {"pdks": (...), "flows": ("dc", "sta", "gls"), "variants": <regex on the netlist name>,
+#  "why": <text, with the known_issues.md that records the decision>}.
+# Only a timing failure is accepted: dc with "timing VIOLATED" as its only reason, sta with
+# setup (and its setup violators) only, gls when it compiled and annotated but the bench
+# failed (the consequence of the missed timing, as sim_sram.py POSTSYN_KNOWN_FAILURES).
+# Any other reason (DRV, latches, hold, dft, compile, SDF) still fails. Lines read "KNOWN:".
+KNOWN_REASON_RE = {
+    "dc": r"  \(timing VIOLATED\)$",
+    "sta": r"  \(setup(?:, \d+ violators)?\)$",
+    "gls": r"  \((?!compile failed|netlist|cell models|models not found|no SDF|Error-\[SDF).*\)$",
+}
+
+
+def accept_known(group, comp, flow, pdk, name, res):
+    ok, line = res
+    if ok:
+        return res
+    for k in group["components"][comp].get("known_failures", []):
+        if (pdk in k["pdks"] and flow in k["flows"] and re.search(k["variants"], name)
+                and re.search(KNOWN_REASON_RE[flow], line)):
+            return (True, "KNOWN:" + line[len("FAIL:"):] + f"  [accepted: {k['why']}]")
+    return res
+
 
 def dc_flow(paths, group, comps, pdks, jobs):
     if not shutil.which("dc_shell"):
@@ -872,7 +1018,11 @@ def dc_flow(paths, group, comps, pdks, jobs):
         print(f"  [dc/{pdk}] running ...", flush=True)
         rc, text = run(["dc_shell", "-f", tcl], run_dir, log, timeout=vm.DC_TIMEOUT_S, env=env)
         done = rc == 0 and "Synthesis complete" in text
-        lines = [vm.judge_dc(out, pdk, n, done, text) for n, _, _, _ in variants]
+        lines = [accept_known(group, comp, "dc", pdk, n,
+                              vm.judge_dc(out, pdk, n, done, text,
+                                          *((MACRO_NET_RE, MACRO_CELL_RE)
+                                            if has_macros(group, comp, p) else ("", ""))))
+                 for n, comp, _, p in variants]
         for ok, line in lines:
             print("  " + line, flush=True)
         return lines
@@ -904,7 +1054,10 @@ def sta_flow(paths, group, comps, pdks, jobs):
         rc, text = run(["pt_shell", "-f", tcl], run_dir, os.path.join(out, "pt.log"),
                        timeout=vm.DC_TIMEOUT_S, env=env)
         done = "PrimeTime STA complete" in text
-        lines = [vm.judge_sta(out, target, n, done) for n in names]
+        lines = [accept_known(group, comp, "sta", pdk, n,
+                              vm.judge_sta(out, target, n, done,
+                                           MACRO_PIN_RE if has_macros(group, comp, p) else ""))
+                 for n, comp, _, p in variants]
         for ok, line in lines:
             print("  " + line, flush=True)
         return lines
@@ -963,6 +1116,8 @@ def gls_flow(paths, group, comps, pdks, jobs, sdf=True):
         pdk, name, comp, p = r
         wdir = fresh_dir(os.path.join(paths.work, "gls" if sdf else "gls_nosdf", pdk, name))
         res = run_gls(paths, group, name, comp, p, pdk, sdf, wdir)
+        if sdf:   # without SDF the netlist is checked functionally: no timing to excuse
+            res = accept_known(group, comp, "gls", pdk, name, res)
         print("  " + res[1], flush=True)
         return res
 
@@ -1052,6 +1207,10 @@ def uvm_build(sim, files, params, top, wdir, log):
                     + gp + [top, "-s", "snap"], wdir, log)
         return None if rc == 0 else "xelab failed"
     _vcs_setup(wdir)
+    # The UVM library first, on its own (as uvm_common.py / uvm_sram.py): uvm_pkg
+    # must be analyzed before the bench packages import it.
+    if run(["vlogan", "-full64", "-sverilog", "-ntb_opts", "uvm-1.2"], wdir, log)[0] != 0:
+        return "vlogan (uvm-1.2 library) failed"
     if vhdl and run(["vhdlan", "-full64", "-vhdl08"] + _uniq(vhdl), wdir, log)[0] != 0:
         return "vhdlan failed"
     if run(["vlogan", "-full64", "-sverilog", "-ntb_opts", "uvm-1.2", "-timescale=1ns/1ps"]
@@ -1172,6 +1331,8 @@ def main(group) -> int:
     ap.add_argument("--mutants", action="store_true")
     ap.add_argument("--lang", choices=LANGS + ["all"], default="all")
     ap.add_argument("--max-time", default="30M")
+    ap.add_argument("--formal-job", action="append", metavar="GLOB",
+                    help="with --formal: run only the formal jobs whose name matches (repeatable)")
     ap.add_argument("--jobs", type=int, default=3 if ON_CSUN else 1,
                     help="parallel jobs (default 1 on the standard host, 3 on csun.edu)")
     ap.add_argument("--traces", action="store_true")
@@ -1236,7 +1397,8 @@ def main(group) -> int:
             results += uvm_mutant_flow(paths, group, comps, s, args.jobs)
     if args.formal:
         print("=== Formal ===")
-        results += formal_flow(paths, group, comps, langs, args.max_time, args.traces, args.jobs)
+        results += formal_flow(paths, group, comps, langs, args.max_time, args.traces, args.jobs,
+                               args.formal_job)
     if args.mutants:
         print("=== Mutants ===")
         results += mutant_flow(paths, group, comps, args.max_time, args.jobs)

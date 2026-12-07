@@ -88,12 +88,12 @@ begin
               op_data => op_data, op_strb => op_strb, req => req, ack => ack, n_wr => n_wr,
               n_rd => n_rd, proto_errors => proto_errors);
 
-  -- Driver: changes at rising edge + 1 ns.
+  -- Driver: changes at rising edge + 3 ns (the synthesis IO_DELAY, as the SV benches).
   p_drv : process
     procedure step is
     begin
       wait until rising_edge(clk);
-      wait for 1 ns;
+      wait for 3 ns;
     end procedure;
 
     procedure bus_idle is
@@ -107,7 +107,10 @@ begin
     begin
       n := sb.rnd_range(sb.gap_max);
       if n /= 0 then
+        -- Idle: address / direction are don't-care, driven with junk (as the SV bench).
         PSEL <= '0'; PENABLE <= '0';
+        if sb.rnd mod 2 = 1 then PWRITE <= '1'; else PWRITE <= '0'; end if;
+        PADDR  <= std_ulogic_vector(to_unsigned(sb.rnd mod 4096, 12));
         for i in 1 to n loop step; end loop;
       end if;
     end procedure;
@@ -138,7 +141,11 @@ begin
     begin
       PSEL <= '1'; PENABLE <= '0'; PWRITE <= '1'; PADDR <= (others => '0');
       PWDATA <= (others => '1'); PSTRB <= (others => '1');
-      step;
+      -- ACCESS driven at rising edge + 1 ns, not step's + 3 ns: the reset must land after
+      -- PSLVERR has settled (about 2 ns through SAED90 gates) and before the falling edge
+      -- the monitor samples at (+ 5 ns); + 3 + 2 ns hit that edge (race, VCS 2026-12-06).
+      wait until rising_edge(clk);
+      wait for 1 ns;
       PENABLE <= '1';
       wait for 2 ns;
       if PSLVERR /= '1' then sb.fail("reset_mid: no PSLVERR in ACCESS before the reset"); end if;

@@ -1,9 +1,9 @@
 # Verification of `claude_fifo_sync` (native interface)
 
-Status (2026-12-01): RTL and verification written on the standard host; standard-host flows
-being run (results below). **csun.edu flows not run yet** (VCS / Xcelium / VCS-MX, coverage,
-SpyGlass, VC Formal, formal mutants, Design Compiler, PrimeTime, gate level, UVM on VCS):
-queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+Status (2026-12-06): standard-host flows (2026-12-01) and csun.edu flows (2026-12-06, first
+run) pass; results below. The RTL pointer refactor and the bench / runner edits from the
+csun.edu run still need a standard-host re-run (`.agents/handoff.md`, "Standard host: re-run
+queue").
 
 Spec: `.agents/IP_SPEC_fifo.md` (v1.1). The bus versions (`fifo_sync_<proto>`,
 `IP/system/fifo`) are verified by that IP's own flow.
@@ -78,6 +78,71 @@ depth), ECC with W 1.
   memory bits).
 
 ## Results
+
+### csun.edu (2026-12-06, first run)
+
+The full run `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm
+--jobs 2` (run 4, after the fixes below) gave **449/451 PASS**, 86 skipped (standard-host
+tools). The 2 failures were formal on the FWFT + RAM + ECC configuration, below the
+bounded-proof floor.
+That configuration then moved to DEPTH 4 (user decision), and formal was run again
+(`--formal`, run 6, and `--formal-job` for the one job that lost out to CPU sharing, run 7):
+**12/12 configurations x SV / VHDL PASS**.
+
+| Flow | Result |
+|---|---|
+| VCS (`sv-sv` + `sv-vhdl`), Xcelium (`sv-sv` + `sv-vhdl`), 26 sets | 52/52, 52/52 |
+| VCS-MX, pure-VHDL bench (`vhdl-vhdl`), 26 sets | 26/26 |
+| Code coverage (VCS / urg), per run (gate: each run, after waivers) | 52/52 (lowest 94.8 %); merged SV DUT 98.86 %, VHDL DUT 99.50 % (target 90) |
+| SpyGlass (SV), parameter checks | 26/26 (0 findings, no waiver on the pointers), 11/11 |
+| VC Formal, 6 configurations x SV / VHDL | 12/12 (runs 6 and 7). Proven outright: flops DEPTH 3, FWFT DEPTH 4, FWFT + RAM + ECC DEPTH 4, SRAM + ECC. `a_order` bounded (waiver floor 32), every other assertion proven: FWFT + RAM DEPTH 5 (depth 54 / 57), ECC DEPTH 3 (depth 33 / 32) |
+| Mutants (4): VC Formal and VCS | 4/4 killed by both (every one by `a_order`) |
+| Design Compiler, 4 PDKs x 5 variants x SV / VHDL | 34/40 + 6 SAED90 ECC known (accepted) |
+| PrimeTime (SAED90 / 32 / 14, SKY130 ss / tt / ff) | 54/60 + 6 SAED90 ECC known |
+| Gate level with SDF (SV bench), 4 PDKs | 34/40 + 6 SAED90 ECC known |
+| UVM on VCS: 7 sets x SV / VHDL DUT x 5 tests; UVM mutants | 70/70; 4/4 killed |
+
+Accepted, user decisions 2026-12-06:
+- **SAED90 timing with ECC:** the three ECC variants miss 100 MHz on SAED90 (DC / PT
+  -28 to -57 ns), because of the wire-load model that their area selects.
+  - Details: `IP/common/synthesis/comp/known_issues.md`.
+  - The runner reports these lines as `KNOWN:` (`known_failures` in `verify_fifo.py`).
+  - Only a setup failure, or a gate-level bench failure caused by it, is accepted.
+- **Bounded proof of `a_order`:** `formal/formal_waivers.txt` waives an inconclusive
+  `a_order` on the RAM, SRAM and ECC configurations only when the search reached depth 32
+  with no counterexample. The black-box harness cannot state what is stored in those read
+  pipelines.
+  - The flop configurations prove `a_order`.
+  - So does FWFT + RAM + ECC at DEPTH 4; at DEPTH 5 it reached only depth 26 / 27 in 4 h.
+
+Fixed on the way:
+- **RTL** (user: refactor, don't waive):
+  - The storage and output-buffer pointers use the two-process form.
+  - `empty_d` is decoded per read path.
+  - The `W528` pragma on `unused_a_rdata` wraps the port connection, where SpyGlass reports
+    it. Behaviour is unchanged.
+- **Synthesis** (shared comp `synth.tcl`, `drv_check.py`):
+  - SAED32 compiles against `max_capacitance` 4.9 and reports against 5.0.
+  - DC writes the nets on the SRAM macro pins (`<name>_macro_nets.rpt`).
+  - The DC, PrimeTime and `dft_drc` judges leave out vendor macro-pin limits and TEST-451
+    macro black boxes, as the sram does.
+- **Coverage:** VCS-MX instruments VHDL if-generate branches that are not elaborated. The
+  runner drops them using the `vhdl_generates` map (and fails if such code is ever covered).
+  `coverage_waivers.txt` (reviewed) holds only items that are constant by construction.
+- **Formal harness:**
+  - `c_corr` is only checked with ECC.
+  - In the DIRECT FWFT path, `a_empty_direct` replaces `a_visible`, which was vacuous there.
+  - The sequence counters are now 4 bits.
+  - New lemmas `l_seq`, `l_tvalid` and `l_due` are proven and then assumed
+    (`formal_assume_proven`).
+- **Formal runner** (`verify_comp.py`):
+  - `formal_max_time` sets a per-configuration time limit (4 h for FWFT + RAM + ECC).
+  - The longest jobs start first.
+  - At most `cpu_count / 4` formal jobs run at once.
+  - `--formal-job` re-runs only the named jobs.
+- **UVM:** the covergroup sets `option.per_instance = 1` (the same as the skid buffer,
+  user-approved class of edit).
+- **Mutants:** `wrap_off_by_one` now targets the two-process pointer code.
 
 ### Standard host (2026-12-01)
 

@@ -69,6 +69,7 @@ package skid_buffer_uvm_pkg;
     endgroup
 
     covergroup cg_last with function sample(bit last);
+      option.per_instance = 1;                   // VCS: get_inst_coverage() is 0 without it
       cp_last: coverpoint last;
     endgroup
 

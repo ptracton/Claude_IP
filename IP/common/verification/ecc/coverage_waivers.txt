@@ -1,0 +1,33 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_ecc (enc / dec).
+#
+# Used by verify_ecc.py --coverage (verify_comp.py; same format and matching as
+# IP/common/verification/mst_if/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = <component>/<pair>/<set>/<DUT module>, e.g. "ecc/sv-vhdl/k1/claude_ecc_enc"
+# metric = line | cond | toggle | fsm | branch
+# item   = as work/coverage/gaps.txt names it (lower case, blanks collapsed);
+#          in the item glob only "*" is a wildcard.
+# Every waiver is constant for the run's K. Reviewed 2026-12-05 (first csun.edu run).
+
+# --- VHDL DUT: the generic range check (rtl.md 4f) ------------------------------------
+# A condition on a constant generic: only the in-range row occurs in a run that
+# elaborates (VCS keeps it in VHDL condition coverage; the SV form is filtered).
+ecc/sv-vhdl/*/claude_ecc_enc cond ((k >= 1) and (k <= 4096)) | *   # generic range check (assert ... severity failure): constant per run, out-of-range rows stop elaboration
+ecc/sv-vhdl/*/claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check (assert ... severity failure): constant per run, out-of-range rows stop elaboration
+
+# --- K <= 3: the check bits' overall parity is constant 0 ------------------------------
+# Data bits sit at Hamming positions 3, 5, 6 (binary 11, 101, 110): each has an even
+# number of set bits, so it enters an even number of check bits and ^check is 0 for
+# every data word. The overall-parity XOR never sees ^check = 1 (rows "0 1" / "1 1").
+ecc/*/k1/claude_ecc_enc cond (((^data_i)) ^ ((^check))) | * 1   # K = 1: ^check is constant 0 (position 3 = 0b11 feeds two check bits)
+ecc/*/k2/claude_ecc_enc cond (((^data_i)) ^ ((^check))) | * 1   # K = 2: ^check is constant 0 (positions 3, 5 each feed two check bits)
+
+# --- VHDL DUT, K = 1: the elaboration-time cover-mask function -------------------------
+# VCS counts the lines / branches of the VHDL function evaluated at elaboration. With
+# one data bit (position 3 = 0b11, R = 2) the power-of-two skip is never taken and no
+# examined position bit is 0.
+ecc/sv-vhdl/k1/claude_ecc_enc line if ecc_is_pow2(pos) then* / pos := pos + 1;   # K = 1: position 3 is the only data position, never a power of two
+ecc/sv-vhdl/k1/claude_ecc_dec line if ecc_is_pow2(pos) then* / pos := pos + 1;   # K = 1: position 3 is the only data position, never a power of two
+ecc/sv-vhdl/k1/claude_ecc_enc branch if ecc_is_pow2(pos) then* | 1   # K = 1: the skip branch is never taken (position 3 only)
+ecc/sv-vhdl/k1/claude_ecc_dec branch if ecc_is_pow2(pos) then* | 1   # K = 1: the skip branch is never taken (position 3 only)
+ecc/sv-vhdl/k1/claude_ecc_enc branch if (pos / 2 ** i) mod 2 = 1 then | 0   # K = 1: position 3 = 0b11, every examined bit is 1

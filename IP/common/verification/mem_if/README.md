@@ -48,6 +48,25 @@ through the GHDL plugin) on the standard hosts, SpyGlass on csun.edu (`lint/waiv
 Formal: VC Formal (csun.edu), using the shared `claude_vcf.py` driver. A tool that is not
 in PATH is reported SKIPPED.
 
+## csun.edu (2026-12-05)
+
+`verify_mem_if.py --sim all --formal --lint`: **32/32 PASS** (16 standard-host tools SKIPPED).
+Re-verification of the 2026-11-27 / 2026-11-30 Icarus / Yosys edits to
+`claude_ahb_mem_if.sv` and `claude_axi4l_mem_if.sv`, with the 2026-11-30 bench changes.
+
+| Flow | Result |
+|---|---|
+| SpyGlass lint / lint_rtl, each SV adapter | 4/4 (0 findings) |
+| VCS: 4 benches + `claude_mem_if_elab`, SV and VHDL adapter | 10/10 |
+| Xcelium: the same | 10/10 |
+| VC Formal Y-2026.03-SP1, SV and VHDL adapter (asserts proven / covers hit) | 8/8: APB 13/13, 14/14; AHB 14/14, 19/19; AXI4-Lite 29/29, 18/18; WB 14/14, 14/14 |
+
+The sram regression, whose AHB and AXI4-Lite tops instantiate both edited adapters, passed the
+same day: **2749/2749** (sim 960, UVM 1440, mutants 9, formal 26, lint, firmware 150, coverage
+163; `IP/system/sram/verification/regression/report.md`). sram Design Compiler on every bus
+(`run_vendor_synth.py --dc`): SAED32 / SAED14 / SKY130 PASS, SAED90 the accepted 100 MHz miss
+(`synthesis/known_issues.md`), as before the edits.
+
 ## Standard host (2026-11-30)
 
 `verify_mem_if.py --sim local --lint --fpga --uvm`: **187/187 PASS** (SpyGlass SKIPPED).
@@ -88,7 +107,8 @@ words, out-of-range = error, error window, delays and backdoor from the tests).
 - Mutants: APB PSLVERR dropped, AHB HWSTRB ignored, AHB address bit 6 flipped, AXI4-Lite
   WSTRB ignored, Wishbone ERR_O dropped — each killed.
 
-VCS (`--sim vcs --uvm`, csun.edu): not run yet (`.agents/handoff.md`).
+VCS Y-2026.03-SP1 (csun.edu, 2026-12-05, `uvm_common.py --sim vcs`): **120/120**, mutants
+**5/5** killed (no bench change; the runner now compiles the UVM library first).
 
 ## What the simulation checks
 

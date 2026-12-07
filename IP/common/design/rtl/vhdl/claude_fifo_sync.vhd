@@ -153,9 +153,11 @@ architecture rtl of claude_fifo_sync is
   signal adv_rd         : std_ulogic;              -- advance the storage read pointer
   signal wr_ptr_q       : unsigned(AW_C - 1 downto 0);
   signal rd_ptr_q       : unsigned(AW_C - 1 downto 0);
+  signal wr_ptr_d       : unsigned(AW_C - 1 downto 0);
+  signal rd_ptr_d       : unsigned(AW_C - 1 downto 0);
   signal count_q        : unsigned(CW - 1 downto 0);
   signal count_d        : unsigned(CW - 1 downto 0);
-  signal ob_empty_d     : std_ulogic;              -- FWFT prefetch: buffer empty next cycle
+  signal empty_d        : std_ulogic;              -- empty next cycle (read-path generate)
   signal almost_full_q  : std_ulogic;
   signal af_zero        : std_ulogic;              -- af_thresh = 0 (reset value of almost_full)
   signal full_d         : std_ulogic;              -- flags for count_d
@@ -248,16 +250,15 @@ begin
     end if;
   end process p_count;
 
-  -- Empty: fill level 0, or (FWFT prefetch) nothing in the output buffer.
+  -- Empty: fill level 0, or (FWFT prefetch) nothing in the output buffer;
+  -- empty_d is decoded in the read-path generate (g_prefetch / g_direct_read).
   p_empty : process (clk)
   begin
     if rising_edge(clk) then
       if rst_n = '0' then
         empty_q <= '1';
-      elsif PREF_C then
-        empty_q <= ob_empty_d;
       else
-        empty_q <= cnt_empty_d;
+        empty_q <= empty_d;
       end if;
     end if;
   end process p_empty;
@@ -276,28 +277,42 @@ begin
     end if;
   end process p_sticky;
 
-  -- Storage pointers, wrapping at DEPTH - 1.
+  -- Storage pointers, wrapping at DEPTH - 1: next-state decode (defaults hold) ...
+  p_ptr_d : process (all)
+  begin
+    wr_ptr_d <= wr_ptr_q;
+    rd_ptr_d <= rd_ptr_q;
+    if clr = '1' then
+      wr_ptr_d <= (others => '0');
+      rd_ptr_d <= (others => '0');
+    else
+      if wr_acc = '1' then
+        if wr_ptr_q = LAST_ADDR_C then
+          wr_ptr_d <= (others => '0');
+        else
+          wr_ptr_d <= wr_ptr_q + 1;
+        end if;
+      end if;
+      if adv_rd = '1' then
+        if rd_ptr_q = LAST_ADDR_C then
+          rd_ptr_d <= (others => '0');
+        else
+          rd_ptr_d <= rd_ptr_q + 1;
+        end if;
+      end if;
+    end if;
+  end process p_ptr_d;
+
+  -- ... and the registers only.
   p_ptr : process (clk)
   begin
     if rising_edge(clk) then
-      if rst_n = '0' or clr = '1' then
+      if rst_n = '0' then
         wr_ptr_q <= (others => '0');
         rd_ptr_q <= (others => '0');
       else
-        if wr_acc = '1' then
-          if wr_ptr_q = LAST_ADDR_C then
-            wr_ptr_q <= (others => '0');
-          else
-            wr_ptr_q <= wr_ptr_q + 1;
-          end if;
-        end if;
-        if adv_rd = '1' then
-          if rd_ptr_q = LAST_ADDR_C then
-            rd_ptr_q <= (others => '0');
-          else
-            rd_ptr_q <= rd_ptr_q + 1;
-          end if;
-        end if;
+        wr_ptr_q <= wr_ptr_d;
+        rd_ptr_q <= rd_ptr_d;
       end if;
     end if;
   end process p_ptr;
@@ -540,6 +555,8 @@ begin
     signal ob_mem     : ob_t;
     signal ob_wp_q    : natural range 0 to OBD_C - 1;
     signal ob_rp_q    : natural range 0 to OBD_C - 1;
+    signal ob_wp_d    : natural range 0 to OBD_C - 1;
+    signal ob_rp_d    : natural range 0 to OBD_C - 1;
     signal ob_cnt_q   : unsigned(2 downto 0);   -- buffered entries
     signal ob_cnt_d   : unsigned(2 downto 0);
     signal infl_q     : unsigned(2 downto 0);   -- reads issued, result not yet buffered
@@ -566,7 +583,33 @@ begin
         ob_cnt_d <= ob_cnt_q - 1;
       end if;
     end process p_ob_cnt_d;
-    ob_empty_d <= '1' when ob_cnt_d = 0 else '0';
+    empty_d <= '1' when ob_cnt_d = 0 else '0';
+
+    -- Output buffer pointers, wrapping at OBD - 1: next-state decode.
+    p_ob_ptr_d : process (all)
+    begin
+      ob_wp_d <= ob_wp_q;
+      ob_rp_d <= ob_rp_q;
+      if clr = '1' then
+        ob_wp_d <= 0;
+        ob_rp_d <= 0;
+      else
+        if res_v = '1' then
+          if ob_wp_q = OBD_C - 1 then
+            ob_wp_d <= 0;
+          else
+            ob_wp_d <= ob_wp_q + 1;
+          end if;
+        end if;
+        if rd_acc = '1' then
+          if ob_rp_q = OBD_C - 1 then
+            ob_rp_d <= 0;
+          else
+            ob_rp_d <= ob_rp_q + 1;
+          end if;
+        end if;
+      end if;
+    end process p_ob_ptr_d;
 
     -- Prefetch bookkeeping.
     p_pref : process (clk)
@@ -580,20 +623,8 @@ begin
           st_cnt_q <= (others => '0');
         else
           ob_cnt_q <= ob_cnt_d;
-          if res_v = '1' then
-            if ob_wp_q = OBD_C - 1 then
-              ob_wp_q <= 0;
-            else
-              ob_wp_q <= ob_wp_q + 1;
-            end if;
-          end if;
-          if rd_acc = '1' then
-            if ob_rp_q = OBD_C - 1 then
-              ob_rp_q <= 0;
-            else
-              ob_rp_q <= ob_rp_q + 1;
-            end if;
-          end if;
+          ob_wp_q  <= ob_wp_d;
+          ob_rp_q  <= ob_rp_d;
           if st_re = '1' and res_v = '0' then
             infl_q <= infl_q + 1;
           elsif st_re = '0' and res_v = '1' then
@@ -643,7 +674,7 @@ begin
   g_direct_read : if not PREF_C generate
     -- Standard read, or FWFT straight from the flop array.
     st_re      <= rd_acc when FWFT = 0 else '0';
-    ob_empty_d <= '1';  -- no output buffer
+    empty_d    <= cnt_empty_d;  -- no output buffer: empty with the fill level
 
     -- FWFT, MEM_STYLE 0, no ECC: head straight from the flop array.
     g_fwft_flops : if FWFT /= 0 generate

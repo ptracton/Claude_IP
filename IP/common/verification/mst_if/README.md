@@ -23,7 +23,7 @@ UVM 120 + mutants 5 ("UVM" below), Verilator `-Wall` 4, GHDL analysis + synthesi
 parameter checks 14, Yosys 4 + Yosys/GHDL 4, Vivado 8, Quartus 8. One new Verilator waiver
 for `claude_wb_mst_if` (`lint/waivers.md`, `lint/verilator_waivers.vlt`; config file only, RTL
 unchanged, no csun.edu re-run needed). The pure-VHDL benches also run on VCS (`--sim
-vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu. UVM on VCS has not run yet.
+vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu. UVM on VCS: 120/120 + mutants 5/5 (2026-12-05).
 
 ```
 mst_if/
@@ -264,7 +264,11 @@ adapters + SV bus_matrix; no VHDL). Verilator builds it with `--output-split-cfu
 --output-split 0` (its fork code does not compile otherwise). `--sys` uses the `--sim` selection; without `--sim` it runs
 every system-test simulator in PATH. For xsim every `fork` branch in `sys_tests.sv` is a
 named block (xsim 2023.2 crashed its kernel on unnamed branches); that bench edit came after
-the csun.edu run above, so `--sys` on VCS + Xcelium is due again (`.agents/handoff.md`).
+the csun.edu run above.
+
+Re-run with the named fork blocks (csun.edu, 2026-12-05, `--sys --jobs 2`): **32/32 PASS** —
+VCS 16 and Xcelium 16 (every protocol x adapters SV / VHDL x bus_matrix SV / VHDL); Icarus,
+Verilator, xsim and ModelSim SKIPPED (not on csun.edu).
 
 ## UVM (`--uvm`, 2026-11-30)
 
@@ -294,7 +298,9 @@ runner `tools/uvm_common.py`, also run by `verify_mst_if.py --uvm`. One bench pe
   (the PADDR mutant only by the backdoor compare).
 
 Results (xsim 2023.2, `--O0`): **120/120** (5 tests x 12 configurations x SV / VHDL DUT),
-mutants **5/5** killed. VCS (`--sim vcs`, csun.edu): not run yet (`.agents/handoff.md`).
+mutants **5/5** killed. VCS Y-2026.03-SP1 (csun.edu, 2026-12-05, `uvm_common.py --sim vcs`):
+**120/120**, mutants **5/5** killed (no bench change; the runner now compiles the UVM library
+first).
 Bus-protocol rules on the DUT's master side are covered by formal and the loopback monitors,
 not by the UVM environment.
 

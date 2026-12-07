@@ -23,6 +23,7 @@
 #   reports/<name>_area.rpt, _timing.rpt, _qor.rpt, _check_design.rpt, _checks.rpt
 #   netlists/<name>.v, .sdf, .sdc  (the .sdc is the constraint set PrimeTime re-applies)
 #   netlists/<name>.wlm  SAED only: the wire-load model DC used, for PrimeTime
+#   reports/<name>_macro_nets.rpt  nets on SRAM macro pins (judged apart, see below)
 #   reports/<name>_constraint.rpt  report_constraint -all_violators: the design-rule
 #                 sections (max_transition / max_capacitance / max_fanout) must be empty
 #   reports/<name>_dft_drc.rpt  pre-scan dft_drc (synthesis.md "DFT"): "Total violations: 0"
@@ -168,8 +169,11 @@ proc synth_variant { name top lang params files } {
 
     # SAED32, synthesis only (after write_sdc): pin-capacitance ranges make
     # PrimeTime see ~1.5x the load DC sized for (reference_saed32_drv_mismatch).
+    # Compiled against 4.9 and reported against 5.0 (below, before the reports): DC
+    # otherwise stops at the limit and leaves nets at 5.00 / 5.00 ("increase significant
+    # digits") or just over it on a hierarchy boundary (FIFO st_rdata 5.08, 2026-12-05).
     if { $PDK eq "saed32" } {
-        set_max_capacitance 5.0 [current_design]
+        set_max_capacitance 4.9 [current_design]
     }
     # SKY130, synthesis only: a 5 % margin on the library's 1.5 ns max_transition
     # (1.42 ns, as the stream components: DC otherwise closes it without margin);
@@ -193,12 +197,37 @@ proc synth_variant { name top lang params files } {
         close $fh
     }
     compile_ultra -no_autoungroup -incremental
+    # The larger wire-load model chosen above can leave a few nets just over a
+    # design-rule limit (claude_ecc_pipe_k64, SAED32: max_capacitance 5.09 / 5.0):
+    # up to two design-rule-only incremental passes, only while violators remain.
+    # A clean netlist is not touched.
+    for {set pass 1} {$pass <= 2} {incr pass} {
+        redirect -variable drv_txt { report_constraint -all_violators -max_capacitance -max_transition -max_fanout }
+        if { ! [regexp {VIOLATED} $drv_txt] } { break }
+        puts "Design-rule violators after compile: design-rule pass $pass"
+        compile_ultra -no_autoungroup -incremental -only_design_rule
+    }
 
+    if { $PDK eq "saed32" } {
+        set_max_capacitance 5.0 [current_design]
+    }
     redirect -file ${RPT_DIR}/${name}_area.rpt         { report_area -hier }
     redirect -file ${RPT_DIR}/${name}_timing.rpt       { report_timing -max_paths 10 }
     redirect -file ${RPT_DIR}/${name}_qor.rpt          { report_qor }
     redirect -file ${RPT_DIR}/${name}_check_design.rpt { check_design -summary }
     redirect -file ${RPT_DIR}/${name}_constraint.rpt   { report_constraint -all_violators }
+    # Nets on SRAM macro pins (instances u_prim* of sram_macro_dp's leaves), one per line:
+    # their design-rule limits come from the vendor macro pins (SKY130 OpenRAM 0.04 ns
+    # address / chip-select transition, SAED32 read-data 0.025 fF), which the sram leaves to
+    # physical design; verify_comp.py's DC judge counts them apart.
+    set mcells [get_cells -hier -quiet -filter "is_hierarchical == false && full_name =~ *u_prim*"]
+    set fh [open ${RPT_DIR}/${name}_macro_nets.rpt w]
+    if { [sizeof_collection $mcells] > 0 } {
+        foreach_in_collection n [get_nets -quiet -of_objects [get_pins -of_objects $mcells]] {
+            puts $fh [get_object_name $n]
+        }
+    }
+    close $fh
 
     # Structural checks (see the header).
     set latches [sizeof_collection [all_registers -level_sensitive]]

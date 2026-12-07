@@ -1,9 +1,8 @@
 # Verification of `claude_ecc` (SECDED encoder / decoder)
 
-Status (2026-12-01): RTL and verification written on the standard host; standard-host flows
-run (results below). **csun.edu flows not run yet** (VCS / Xcelium / VCS-MX simulation,
-coverage, SpyGlass, VC Formal, mutants on formal, Design Compiler, PrimeTime, gate-level, UVM on
-VCS): queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+Status (2026-12-06): standard-host flows (2026-12-01) and csun.edu flows (2026-12-06, first
+run, 306/306) pass; results below. The UVM bench edits from the csun.edu run still need a
+standard-host (xsim) re-run (`.agents/handoff.md`, "Standard host: re-run queue").
 
 Spec: `.agents/IP_SPEC_ecc.md`. The codeword is bit-identical to the sram's `sram_ecc_enc` /
 `sram_ecc_dec`; every simulation run with `K` ≤ 128 compares the two bit for bit.
@@ -70,6 +69,44 @@ registered wrapper; K 1, 8, 32, 64; pairs `sv-sv`, `sv-vhdl`).
   for the encoder, the decoder and the wrapper.
 
 ## Results
+
+### csun.edu (2026-12-06, first run)
+
+Full run `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm
+--jobs 1` (run 3, after the fixes below): **306/306 PASS**, 106 skipped (standard-host tools,
+not installed on csun.edu).
+
+| Flow | Result |
+|---|---|
+| VCS (`sv-sv` + `sv-vhdl`), Xcelium (`sv-sv` + `sv-vhdl`): `ecc` 14 sets incl. K 1024 / 4096, `ecc_pipe` 4 sets | 36/36, 36/36 |
+| VCS-MX, pure-VHDL bench (`vhdl-vhdl`), 14 sets | 14/14 |
+| Code coverage (VCS / urg), per run | 64/64; merged per cell and DUT language 6/6 (99.34 to 100 %, target 90) |
+| SpyGlass (SV), parameter checks | 32/32, 7/7 |
+| VC Formal `claude_ecc_pipe` (K 8 / 64 / default x SV / VHDL) | 6/6 (5/5 asserts proven, 4/4 covers) |
+| Mutants: VC Formal and VCS | 6/6 killed |
+| Design Compiler, 4 PDKs x `claude_ecc_pipe` K 32 / 64 x SV / VHDL | 16/16 |
+| PrimeTime (SAED90 / 32 / 14, SKY130 ss / tt / ff) | 24/24 |
+| Gate level with SDF (SV bench), 4 PDKs | 16/16 |
+| UVM on VCS: K 1 / 8 / 64 / 128 / default x SV / VHDL DUT x 4 tests; UVM mutants | 40/40; 3/3 killed |
+
+Coverage waivers: `coverage_waivers.txt` (9, reviewed). Each waived item is constant by
+construction:
+- the VHDL generic range check on K;
+- for K = 1 and 2, the parity of the check bits is always 0, and the VHDL position loop has
+  only position 3, so its power-of-two skip branch is never taken.
+
+Fixed on the way (runner and bench only; the RTL is unchanged):
+- `verify_comp.py`:
+  - UVM on VCS compiles the UVM library in its own `vlogan -ntb_opts uvm-1.2` step.
+  - SpyGlass runs with `handle_large_bus` and a raised `vc_static_shell` loop limit, for
+    K 4096.
+  - Merged coverage applies a waiver only if it matches every run in the merge.
+- `IP/common/synthesis/comp/designcompiler/synth.tcl`: extra design-rule-only compile passes.
+- `uvm/tb_ecc_uvm.sv`: the DUT inputs go through sized wires (VCS COMPINST-PSIZE-NMATCH with
+  the VHDL entity).
+- `uvm/ecc_uvm_pkg.sv`: the covergroup sets `option.per_instance = 1`, the same edit as the
+  skid buffer (user-approved 2026-12-05). Without it, VCS returns 0 from
+  `get_inst_coverage()`.
 
 ### Standard host (2026-12-01)
 

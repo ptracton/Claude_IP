@@ -8,7 +8,9 @@
 > `sram_pkg`'s ECC sizing functions stay. Every tool's file list (simulation, UVM, lint and
 > its SpyGlass projects, formal, Design Compiler, Vivado / Quartus / Yosys) takes the three
 > `claude_ecc_*` files from `IP/common`. Results below that name `sram_ecc_*` predate the
-> switch. The signed-off csun.edu results must be re-run (queued in `.agents/handoff.md`).
+> switch. csun.edu re-runs after the switch (all as signed off): 2026-12-05 full regression
+> 2749/2749 (simulation, coverage, formal incl. the ecc job, SpyGlass) and Design Compiler;
+> 2026-12-06 PrimeTime and gate level (rows below).
 > Standard host after the switch (2026-12-01): regression 513/513 PASS
 > (`verification/regression/report_standard_host.md`).
 
@@ -1103,8 +1105,8 @@ re-run (power unchanged).
 | Flow | Runner | Result |
 |---|---|---|
 | Design Compiler (24 netlists per PDK: base / opts / dp x 4 buses x SV / VHDL, SRAM macros, 0.2 ns setup margin) | `synthesis/run_vendor_synth.py --dc` | SAED32, SAED14, SKY130 24/24 met; SAED90 2/24 (accepted known failure) |
-| PrimeTime STA (setup and hold; SKY130 at SS / TT / FF with TT macros; since 2026-11-28 also no design-rule violator outside the SRAM macro pins) | `synthesis/run_primetime_sta.py` | 2026-11-28: SAED32, SAED14, SKY130 SS / TT / FF 24/24; worst setup +3.53 / +1.34 / +0.18 / +1.28 / +1.42 ns; SAED90 accepted |
-| Gate-level simulation (3 netlists per bus, SDF, 2448 checks per run) | `verification/tools/sim_sram.py --postsyn` | 24/24 PASS (SAED32, SAED14, SKY130 x 4 buses x SV / VHDL netlists); SAED90 8 known (pass with `--no-sdf`) |
+| PrimeTime STA (setup and hold; SKY130 at SS / TT / FF with TT macros; since 2026-11-28 also no design-rule violator outside the SRAM macro pins) | `synthesis/run_primetime_sta.py` | 2026-12-06 (`claude_ecc_*` netlists of 2026-12-05): SAED32, SAED14, SKY130 SS / TT / FF 24/24; worst setup +3.53 / +1.34 / +0.19 / +1.28 / +1.42 ns, worst hold +0.05 ns (SAED32); SAED90 2/24 accepted. Same as 2026-11-28 to within 0.01 ns |
+| Gate-level simulation (3 netlists per bus, SDF, 2448 checks per run) | `verification/tools/sim_sram.py --postsyn` | 2026-12-06 (`claude_ecc_*` netlists): 24/24 PASS (SAED32, SAED14, SKY130 x 4 buses x SV / VHDL netlists); SAED90 8 known (pass with `--no-sdf`) |
 | UPF (VC LP) | `verification/tools/lp_sram.py` | 12/12 PASS |
 | PrimePower (Step 12) | `verification/tools/sim_sram.py --power` | 36/36 PASS (SAED90 skipped); see Power Analysis |
 | Vivado 2023.2 (xc7z010clg400-1, OOC, 100 MHz, TECH = XILINX) | `synthesis/run_vendor_synth.py --vivado` (standard host) | 24/24: every array in block RAM, every netlist meets 100 MHz |

@@ -11,8 +11,9 @@
 //   a_full       full  = (count == DEPTH)
 //   a_empty_std  FWFT = 0: empty = (count == 0)
 //   a_empty_fwft FWFT = 1: not empty -> count > 0, and empty -> rd_data = 0
-//   a_visible    FWFT = 1: count > 0 while empty -> not empty within WLAT edges (bounded
-//                prefetch latency, spec "Timing")
+//   a_visible    FWFT = 1 with prefetch: count > 0 while empty -> not empty within WLAT
+//                edges (bounded prefetch latency, spec "Timing"); without prefetch (flops,
+//                no ECC) a_empty_direct: empty = (count == 0)
 //   a_not_both   never full and empty together
 //   a_ovf / a_unf  the sticky flags follow refused writes / reads exactly
 //   a_order      tracked entry: the push with sequence number `pick` (a free constant)
@@ -21,6 +22,7 @@
 //                proves order, no loss and no duplicate.
 //   a_no_uncorr  never an uncorrectable pulse (no double injection)
 //   covers       full, empty after full, a pop of the tracked entry, a corrected pulse
+//                (ECC_EN = 1 only)
 // Parameters come from the bind (claude_fifo_sync_fv_cfg.svh).
 
 module claude_fifo_sync_fv #(
@@ -91,16 +93,32 @@ module claude_fifo_sync_fv #(
     end else begin : g_fwft
       a_empty_fwft : assert property (@(posedge clk) disable iff (!rst_n)
                                       (!empty |-> count != 0) and (empty |-> rd_data == '0));
-      a_visible    : assert property (@(posedge clk) disable iff (!rst_n || clr)
-                                      (count != 0 && empty) |-> ##[1:WLAT] (!empty || clr));
+      if (DIRECT) begin : g_direct
+        // No prefetch (flop array read directly): empty follows the fill level, so the
+        // a_visible antecedent never holds (vacuous, VC Formal 2026-12-06); check equality.
+        a_empty_direct : assert property (@(posedge clk) disable iff (!rst_n)
+                                          empty == (count == 0));
+      end else begin : g_pref
+        a_visible    : assert property (@(posedge clk) disable iff (!rst_n || clr)
+                                        (count != 0 && empty) |-> ##[1:WLAT] (!empty || clr));
+      end
     end
   endgenerate
 
   // ---- Tracked entry ------------------------------------------------------------------
-  // Sequence numbers count accepted pushes / pops since reset or clr (8 bits: the tracked
-  // entry is one of the first 256; with a_count the property covers every entry).
-  logic [7:0]   pick;                  // free constant chosen by the solver
-  logic [7:0]   wr_seq, rd_seq;
+  // Sequence numbers count accepted pushes / pops since reset or clr, modulo 2**SQ. At most
+  // DEPTH entries are in the FIFO (a_count), and a popped entry reaches rd_data within RL
+  // edges, so wr_seq - rd_seq <= DEPTH and the next push with seq = pick comes only after
+  // the previous one has been delivered while 2**SQ > DEPTH + RL: every push with
+  // seq = pick (mod 2**SQ) is checked, i.e. one entry in 2**SQ, from the first on. 4 bits
+  // (was 8, first VC Formal run 2026-12-06: a_order inconclusive in 30 min on the FWFT /
+  // ECC / SRAM configurations) keeps the state small for the provers.
+  localparam int unsigned SQ = 4;
+  if (DEPTH + RL + 1 >= 2 ** SQ) begin : g_sq_check
+    $error("claude_fifo_sync_fv: DEPTH + RL too large for %0d-bit sequence numbers", SQ);
+  end
+  logic [SQ-1:0] pick;                 // free constant chosen by the solver
+  logic [SQ-1:0] wr_seq, rd_seq;
   logic [W-1:0] tdata;
   logic         tvalid;                // tracked entry is in the FIFO
   logic [RL:0]  due;                   // FWFT 0: delivery countdown (bit RL-1 = this cycle)
@@ -116,14 +134,14 @@ module claude_fifo_sync_fv #(
     end else begin
       due <= due << 1;
       if (wr_acc) begin
-        wr_seq <= wr_seq + 8'd1;
+        wr_seq <= wr_seq + 1'b1;
         if (wr_seq == pick) begin
           tdata  <= wr_data;
           tvalid <= 1'b1;
         end
       end
       if (rd_acc) begin
-        rd_seq <= rd_seq + 8'd1;
+        rd_seq <= rd_seq + 1'b1;
         if (rd_seq == pick) begin
           tvalid <= 1'b0;
           due[0] <= 1'b1;              // FWFT 0: on rd_data after RL - 1 more edges
@@ -131,6 +149,16 @@ module claude_fifo_sync_fv #(
       end
     end
   end
+
+  // Helper lemmas on the tracking state (proved first and then used as assumptions,
+  // verify_fifo.py "formal_assume_proven"): the sequence numbers differ by the fill level,
+  // and the tracked entry is in the FIFO exactly while pick lies between them.
+  wire [SQ-1:0] in_fifo  = wr_seq - rd_seq;
+  wire [SQ-1:0] ahead    = pick - rd_seq;
+  l_seq    : assert property (@(posedge clk) disable iff (!rst_n || clr) in_fifo == SQ'(cnt));
+  l_tvalid : assert property (@(posedge clk) disable iff (!rst_n || clr)
+                              tvalid == (ahead < in_fifo));
+  l_due    : assert property (@(posedge clk) disable iff (!rst_n || clr) (|due) |-> !tvalid);
 
   generate
     if (FWFT == 0) begin : g_order_std
@@ -145,6 +173,10 @@ module claude_fifo_sync_fv #(
   c_full       : cover property (@(posedge clk) disable iff (!rst_n) full);
   c_drain      : cover property (@(posedge clk) disable iff (!rst_n) full ##[1:$] empty);
   c_tracked    : cover property (@(posedge clk) disable iff (!rst_n) rd_acc && rd_seq == pick && tvalid);
-  c_corr       : cover property (@(posedge clk) disable iff (!rst_n) ecc_corr);
+  generate
+    if (ECC_EN != 0) begin : g_cov_ecc   // no corrected pulse without ECC (uncoverable)
+      c_corr     : cover property (@(posedge clk) disable iff (!rst_n) ecc_corr);
+    end
+  endgenerate
 
 endmodule : claude_fifo_sync_fv

@@ -220,6 +220,11 @@ def build_vcs(common, cfg, lang, wdir, log):
     with open(os.path.join(wdir, "synopsys_sim.setup"), "w") as fh:
         fh.write("WORK > DEFAULT\nDEFAULT : ./work_lib\n")
     os.makedirs(os.path.join(wdir, "work_lib"), exist_ok=True)
+    # The UVM library first, on its own (as uvm_sram.py): vlogan analyzes files
+    # in order, and uvm_pkg must exist before the agent packages import it.
+    rc, _ = run(["vlogan", "-full64", "-sverilog", "-ntb_opts", "uvm-1.2"], wdir, log)
+    if rc != 0:
+        return "vlogan (uvm-1.2 library) failed"
     if vhdl:
         rc, _ = run(["vhdlan", "-full64", "-vhdl08"] + vhdl, wdir, log)
         if rc != 0:

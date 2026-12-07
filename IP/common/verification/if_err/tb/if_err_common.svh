@@ -62,10 +62,13 @@ function automatic int unsigned rnd_range(int unsigned n); // 0 .. n
 endfunction
 
 function automatic logic [DATA_W-1:0] rnd_data();
-  logic [DATA_W-1:0] d;
+  // Filled in whole 32-bit words, then cut to DATA_W: a part-select that runs past
+  // the vector (d[0 +: 32] with DATA_W 8 / 16) is written by VCS, but Xcelium
+  // leaves the whole target X.
+  logic [((DATA_W + 31) / 32) * 32 - 1:0] d;
   for (int i = 0; i < DATA_W; i += 32)
-    d[i +: 32] = rnd();     // DATA_W 8 / 16: upper part dropped
-  return d;
+    d[i +: 32] = rnd();
+  return d[DATA_W-1:0];
 endfunction
 
 function automatic logic [DATA_W-1:0] init_word(int unsigned a);
@@ -159,13 +162,13 @@ task automatic sb_reset_state();
 endtask
 
 task automatic do_reset();
-  @(posedge clk); #1;
+  @(posedge clk); #3;                  // posedge + IO_DELAY, as step()
   rst_n = 1'b0;
   drv_bus_reset();
   repeat (3) @(posedge clk);
   sb_reset_state();
-  #1 rst_n = 1'b1;
-  @(posedge clk); #1;
+  #3 rst_n = 1'b1;
+  @(posedge clk); #3;
 endtask
 
 task automatic flush_check();

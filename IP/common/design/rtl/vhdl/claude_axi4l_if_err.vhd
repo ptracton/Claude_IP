@@ -74,6 +74,11 @@ end entity claude_axi4l_if_err;
 architecture rtl of claude_axi4l_if_err is
 
   -- Write path registers
+  -- Internal copies of the ready outputs, read back below (Design Compiler does
+  -- not accept reading an out port, rtl.md / VHDL-2008 subset).
+  signal awready_i     : std_ulogic;
+  signal wready_i      : std_ulogic;
+  signal arready_i     : std_ulogic;
   signal aw_captured_q : std_ulogic;
   signal aw_addr_q     : std_ulogic_vector(ADDR_W - 1 downto 0);
   signal w_captured_q  : std_ulogic;
@@ -118,7 +123,7 @@ begin
         bslverr_q     <= '0';
       else
         -- Capture write address
-        if AWVALID = '1' and AWREADY = '1' then
+        if AWVALID = '1' and awready_i = '1' then
           aw_captured_q <= '1';
           aw_addr_q     <= AWADDR(ADDR_W + 1 downto 2);
         elsif aw_captured_q = '1' and w_captured_q = '1' then
@@ -126,7 +131,7 @@ begin
         end if;
 
         -- Capture write data
-        if WVALID = '1' and WREADY = '1' then
+        if WVALID = '1' and wready_i = '1' then
           w_captured_q <= '1';
           w_data_q     <= WDATA;
           w_strb_q     <= WSTRB;
@@ -150,8 +155,10 @@ begin
   wr_data <= w_data_q;
   wr_strb <= w_strb_q;
 
-  AWREADY <= '1';
-  WREADY  <= '1';
+  awready_i <= '1';
+  wready_i  <= '1';
+  AWREADY   <= awready_i;
+  WREADY    <= wready_i;
   BVALID  <= bvalid_q;
   BRESP   <= bslverr_q & '0';  -- OKAY (00) or SLVERR (10)
 
@@ -170,7 +177,7 @@ begin
         rslverr_q       <= '0';
       else
         -- Stage 1: capture AR
-        if ARVALID = '1' and ARREADY = '1' then
+        if ARVALID = '1' and arready_i = '1' then
           ar_captured_q <= '1';
           ar_addr_q     <= ARADDR(ADDR_W + 1 downto 2);
         else
@@ -193,7 +200,8 @@ begin
   rd_en   <= ar_captured_q;
   rd_addr <= ar_addr_q;
 
-  ARREADY <= '1';
+  arready_i <= '1';
+  ARREADY   <= arready_i;
   RVALID  <= rvalid_q;
   RDATA   <= rdata_q;
   RRESP   <= rslverr_q & '0';  -- OKAY (00) or SLVERR (10)

@@ -104,23 +104,23 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 
 | Component | Spec | SV | VHDL | Sim | UVM | Lint | Formal | Py | Doc |
 |---|---|---|---|---|---|---|---|---|---|
-| `claude_apb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑ | ☑c¹ | ☑c | — | ☑ |
-| `claude_ahb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑ | ☑c¹ | ☑c | — | ☑ |
-| `claude_axi4l_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑ | ☑c¹ | ☑c | — | ☑ |
-| `claude_wb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑ | ☑c¹ | ☑c | — | ☑ |
-| `claude_skid_buffer` (`.agents/IP_SPEC_skid_buffer.md`, approved 2026-11-29) | ☑ | ☑ | ☑ | ◐² | ☑ | ☑c² | ☑c | ☑ | ☑ |
+| `claude_apb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑c | ☑c¹ | ☑c | — | ☑ |
+| `claude_ahb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑c | ☑c¹ | ☑c | — | ☑ |
+| `claude_axi4l_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑c | ☑c¹ | ☑c | — | ☑ |
+| `claude_wb_mst_if` | ☑ | ☑ | ☑ | ☑c¹ | ☑c | ☑c¹ | ☑c | — | ☑ |
+| `claude_skid_buffer` (`.agents/IP_SPEC_skid_buffer.md`, approved 2026-11-29) | ☑ | ☑ | ☑ | ☑c² | ☑c | ☑c² | ☑c | ☑ | ☑ |
 | `claude_stream_fmt` (fixed-point format converter) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `claude_ecc_enc` / `claude_ecc_dec` (SECDED, `.agents/IP_SPEC_ecc.md`, approved 2026-12-01; sram codeword; the sram uses it since 2026-12-01) | ☑ | ☑ | ☑ | ☑⁵ | ☑ | ☑⁵ | ☐ | ☑ | ☑ |
-| `claude_fifo_sync` (`.agents/IP_SPEC_fifo.md` v1.1, approved 2026-12-01; native core, flops / RAM / sram macro, ECC) | ☑ | ☑ | ☑ | ☑⁴ | ☑ | ☑⁴ | ☐ | — | ☑ |
+| `claude_ecc_enc` / `claude_ecc_dec` (SECDED, `.agents/IP_SPEC_ecc.md`, approved 2026-12-01; sram codeword; the sram uses it since 2026-12-01) | ☑ | ☑ | ☑ | ☑c⁵ | ☑c | ☑c⁵ | ☑c | ☑ | ☑ |
+| `claude_fifo_sync` (`.agents/IP_SPEC_fifo.md` v1.1, approved 2026-12-01; native core, flops / RAM / sram macro, ECC) | ☑ | ☑ | ☑ | ☑c⁴ | ☑c | ☑c⁴ | ☑c | — | ☑ |
 | `fifo_sync_<proto>` (bus versions, `IP/system/fifo`, needs `claude_<proto>_if_err`) | ☑ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_async` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_stream` (incl. packet mode) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_reset_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_handshake_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
-| `claude_apb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
-| `claude_ahb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
-| `claude_axi4l_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
-| `claude_wb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑⁶ | ☑ | ☑⁶ | ☐ | — | ☑ |
+| `claude_apb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑c⁶ | ☑c | ☑c⁶ | ☑c | — | ☑ |
+| `claude_ahb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑c⁶ | ☑c | ☑c⁶ | ☑c | — | ☑ |
+| `claude_axi4l_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑c⁶ | ☑c | ☑c⁶ | ☑c | — | ☑ |
+| `claude_wb_if_err` (error-capable regbus bridge, `.agents/IP_SPEC_if_err.md`, approved 2026-12-02) | ☑ | ☑ | ☑ | ☑c⁶ | ☑c | ☑c⁶ | ☑c | — | ☑ |
 | `claude_evt_sync` (lossless event crossing, merge report) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_gray_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_edge_detect` / `claude_glitch_filter` / `claude_debounce` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
@@ -146,22 +146,22 @@ host 2026-11-30, `verify_mst_if.py --sim local --lint --fpga --sys --uvm`: 420/4
 Verilator 19, GHDL 19, xsim 76, ModelSim 76, system test 40, UVM 120 + mutants 5, Verilator
 lint 4, GHDL lint 4, parameter checks 14, Yosys 8, Vivado 8, Quartus 8). One Verilator waiver for `claude_wb_mst_if` (`mst_if/lint/verilator_waivers.vlt`,
 config file only, RTL unchanged, no csun.edu re-run). The system test needed named fork
-branches in `sys_tests.sv` for xsim (csun.edu `--sys` re-run queued, retrofit track). UVM
-on VCS not run yet (retrofit track).
+branches in `sys_tests.sv` for xsim (csun.edu `--sys` re-run 32/32, 2026-12-05). UVM
+on VCS 120/120 + mutants 5/5 (2026-12-05).
 ² `claude_skid_buffer` (`IP/common/verification/stream/README.md`): csun.edu 2026-11-29, one clean
 run of `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta --gls`,
 118/118 (VCS + Xcelium + VCS-MX 25, coverage 12, SpyGlass 5 + parameter checks 7, VC Formal 10,
 mutants 3, DC 16, PT 24, gate-level 16). Standard host 2026-11-29, `--sim local --lint
 --fpga --uvm` (2026-11-30): 118/118 (Icarus 5, Verilator 5, GHDL 5, xsim 10, ModelSim 10, UVM
 50 + mutants 3, Verilator lint 5, GHDL lint 5, parameter checks 6, Yosys 10, Vivado 2,
-Quartus 2), after Icarus and Verilator fixes in the shared bench include `tasks_stream.sv`. Sim stays `◐` until the csun.edu bench re-run (retrofit track) passes;
-then mark it `☑c`. Py = `claude_stream_vec.py`. Shared pieces built with it (0.3):
+Quartus 2), after Icarus and Verilator fixes in the shared bench include `tasks_stream.sv`. csun.edu re-run of the bench with the edited include, 2026-12-05:
+56/56 (sim 25, coverage 12, mutants 3, gate-level 16); Sim `☑c`. Py = `claude_stream_vec.py`. Shared pieces built with it (0.3):
 `tasks_stream.sv`, `claude_stream_bfm_pkg.vhd`, `claude_stream_fv.sv`.
 
-⁵ Standard host 2026-12-01 (`verify_ecc.py --sim local --lint --fpga --uvm --mutants`, 297/297; `IP/common/verification/ecc/README.md`). csun.edu flows queued (`.agents/handoff.md` item 5).
-⁴ Standard host 2026-12-01 (`verify_fifo.py --sim local --lint --fpga --uvm --mutants`, 386/386; `IP/common/verification/fifo/README.md`). csun.edu flows (VCS / Xcelium, coverage, SpyGlass, VC Formal, DC / PT / gate level, UVM on VCS) queued (`.agents/handoff.md` item 5); Formal stays `☐` until VC Formal has run.
+⁵ Standard host 2026-12-01 (`verify_ecc.py --sim local --lint --fpga --uvm --mutants`, 297/297). csun.edu 2026-12-06 (`verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm`, 306/306: VCS / Xcelium / VCS-MX, coverage ≥ 99.3 % merged, SpyGlass, VC Formal 6/6, DC / PT / gate level on 4 PDKs, UVM on VCS 40/40). `IP/common/verification/ecc/README.md`. UVM bench edits from the csun.edu run: standard-host xsim re-run queued (`.agents/handoff.md`).
+⁴ Standard host 2026-12-01 (`verify_fifo.py --sim local --lint --fpga --uvm --mutants`, 386/386). csun.edu 2026-12-06 (`verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm`, run 4 449/451, then formal 12/12 after FWFT + RAM + ECC moved to DEPTH 4): VCS / Xcelium / VCS-MX, coverage ≥ 94.8 % per run, SpyGlass, VC Formal (bounded-proof waiver on `a_order` for RAM / ECC, user decision 2026-12-06), mutants, DC / PT / gate level on 4 PDKs (SAED90 ECC timing accepted, `IP/common/synthesis/comp/known_issues.md`), UVM on VCS 70/70. `IP/common/verification/fifo/README.md`. RTL pointer refactor and bench edits: standard-host re-run queued (`.agents/handoff.md`).
 
-⁶ RTL written 2026-12-02 (SV + VHDL). Standard host 2026-12-04 (`verify_if_err.py --sim local --lint --fpga --mutants --uvm`, 530/530: sim 224, lint 64, parameter checks 12, Yosys / Vivado / Quartus 80, UVM 128 + UVM mutants 11, mutants 11; `IP/common/verification/if_err/README.md`). csun.edu flows (VCS / Xcelium, coverage, SpyGlass, VC Formal incl. the old / new miter, DC / PT / gate level, UVM on VCS) queued (`.agents/handoff.md` item 7); Formal stays `☐` until VC Formal has run.
+⁶ RTL written 2026-12-02 (SV + VHDL). Standard host 2026-12-04 (`verify_if_err.py --sim local --lint --fpga --mutants --uvm`, 530/530: sim 224, lint 64, parameter checks 12, Yosys / Vivado / Quartus 80, UVM 128 + UVM mutants 11, mutants 11; `IP/common/verification/if_err/README.md`). csun.edu 2026-12-05 / 06 (first run, `--sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm`): 550/558, the 8 APB VCS-MX `reset_mid` failures (bench race) fixed and the APB bench flows re-run 68/68: VCS / VCS-MX / Xcelium 160, coverage 64 + merged 8, SpyGlass 32 + parameter checks 16, VC Formal 16 (incl. the old / new miter), mutants 11/11 killed by formal and VCS, DC 32, PT 48, gate level 32, UVM on VCS 128 + mutants 11. RTL fix: `claude_axi4l_if_err.vhd` internal readies (DC); bench fixes listed in the README. Standard-host re-run of the bench edits queued (`.agents/handoff.md`).
 
 ### 0.3 Verification infrastructure
 
@@ -476,10 +476,10 @@ These change signed-off RTL, so each is a planned revision with its full csun.ed
 - [ ] **timer:** DFT ports + rule checklist; control-stream port (`CTL_PORT`, D11, default 0 keeps today's behavior); README, regression, csun.edu re-runs; new tag
 - [ ] **sram:** DFT ports + rules 2 and 5 (memory bypass / observation in test mode, BIST reachable from `mbist_ctrl`); factor SECDED out to `claude_ecc` (common); csun.edu re-runs; new tag
 - [ ] **bus_matrix:** DFT ports + rule checklist; AXI4 (full) variant after Phase 0b; csun.edu re-runs; new tag
-- [ ] **`claude_ahb_mem_if.sv` / `claude_axi4l_mem_if.sv` — edited 2026-11-27 and 2026-11-30 (user-approved), csun.edu re-verification due:** one `?:` of enum values per file rewritten as `if` / `else` so Icarus 12 compiles them (needed for the master-adapter loopbacks on Icarus); `claude_ahb_mem_if.sv` `lane_mask`: `return` replaced by the assignment form (rtl.md 4g, Yosys `read_verilog`). Behaviour is unchanged. **Next time on csun.edu:** `verify_mem_if.py --sim all --formal --lint` (both protocols, both languages) and the sram regression (its AHB and AXI4-Lite tops use these adapters); update the signed-off records. Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
-- [ ] **`tasks_stream.sv` (shared stream bench include) — edited 2026-11-29 for Icarus, csun.edu re-run due:** string-valued `?:` task arguments (Icarus 13.0-devel `ivl` crash), `continue`, task `return` and `$fgets` into a `string` rewritten; behaviour unchanged, corrupt vectors still reported. Standard host 60/60 after the fix. **Next time on csun.edu:** `verify_stream.py --sim all --coverage --mutants --gls --jobs 3` (formal, DC, PrimeTime and SpyGlass do not compile it); update `stream/README.md` and mark `claude_skid_buffer` Sim `☑c` (0.2, footnote ²). Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
-- [ ] **`mst_if/sys/sys_tests.sv` (master-adapter system test) — edited 2026-11-29 for xsim, csun.edu re-run due:** every `fork` branch named (`begin : g_fork_<n>`; Vivado xsim 2023.2 crashed its kernel on unnamed branches); behaviour unchanged. **Next time on csun.edu:** `verify_mst_if.py --sys` (VCS + Xcelium, 32 runs); update `mst_if/README.md`. Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
-- [ ] **UVM on VCS (skid buffer, master and memory adapters) — written 2026-11-30 on xsim, VCS path never run:** `uvm_common.py --sim vcs` (290 tests) and `--sim vcs --mutants` (13); then mark the UVM cells `☑c`. Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+- [x] **`claude_ahb_mem_if.sv` / `claude_axi4l_mem_if.sv` — edited 2026-11-27 and 2026-11-30 (user-approved); csun.edu re-verification done 2026-12-05 (`verify_mem_if.py` 32/32, sram regression 2749/2749, sram DC as before; `mem_if/README.md`):** one `?:` of enum values per file rewritten as `if` / `else` so Icarus 12 compiles them (needed for the master-adapter loopbacks on Icarus); `claude_ahb_mem_if.sv` `lane_mask`: `return` replaced by the assignment form (rtl.md 4g, Yosys `read_verilog`). Behaviour is unchanged. **Next time on csun.edu:** `verify_mem_if.py --sim all --formal --lint` (both protocols, both languages) and the sram regression (its AHB and AXI4-Lite tops use these adapters); update the signed-off records. Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+- [x] **`tasks_stream.sv` (shared stream bench include) — edited 2026-11-29 for Icarus; csun.edu re-run done 2026-12-05 (56/56 PASS, `stream/README.md` "Re-run"):** string-valued `?:` task arguments (Icarus 13.0-devel `ivl` crash), `continue`, task `return` and `$fgets` into a `string` rewritten; behaviour unchanged, corrupt vectors still reported. Standard host 60/60 after the fix. **Next time on csun.edu:** `verify_stream.py --sim all --coverage --mutants --gls --jobs 3` (formal, DC, PrimeTime and SpyGlass do not compile it); update `stream/README.md` and mark `claude_skid_buffer` Sim `☑c` (0.2, footnote ²). Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+- [x] **`mst_if/sys/sys_tests.sv` (master-adapter system test) — edited 2026-11-29 for xsim; csun.edu `--sys` re-run done 2026-12-05 (32/32 PASS, VCS 16 + Xcelium 16):** every `fork` branch named (`begin : g_fork_<n>`; Vivado xsim 2023.2 crashed its kernel on unnamed branches); behaviour unchanged. **Next time on csun.edu:** `verify_mst_if.py --sys` (VCS + Xcelium, 32 runs); update `mst_if/README.md`. Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+- [x] **UVM on VCS (skid buffer, master and memory adapters) — written 2026-11-30 on xsim; VCS done 2026-12-05 (290/290, mutants 13/13; runner: UVM library compiled first; skid bench `cg_last` per_instance, user-approved):** `uvm_common.py --sim vcs` (290 tests) and `--sim vcs --mutants` (13); then mark the UVM cells `☑c`. Also queued in `.agents/handoff.md`, "csun.edu: DO THESE FIRST".
 - [x] **csun.edu, first runs for the master adapters (`mst_if`):** VCS + Xcelium, SpyGlass lint, Design Compiler and PrimeTime (SAED90/32/14, SKY130 ss/tt/ff), VC Formal harnesses, gate-level simulation — **done 2026-11-28** for all four (306/306, see 0.2 footnote ¹)
 - [x] **master adapters, csun.edu:** code coverage (`verify_mst_if.py --sim vcs --coverage`: every run >= 90 after reviewed waivers, `mst_if/coverage_waivers.txt`; every adapter merged >= 90) and Design Compiler `dft_drc` (`--dc`, 0 violations, every flop scan-ready, 32 netlists); pure-VHDL benches in line with the SV ones and run on VCS (`--sim vcs_vhdl`) — **done 2026-11-28**
 - [ ] **common bridges / adapters:** no DFT ports needed (no state or only bus state), confirm in their docs; `mem_*` `BURST_EN` covered in Phase 0b

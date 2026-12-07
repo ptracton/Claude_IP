@@ -501,15 +501,24 @@ def _norm(text):
     return " ".join(text.split()).lower()
 
 
-def cov_items(modinfo, proto, dut=None):
+def cov_items(modinfo, proto, dut=None, skip_lines=None):
     """Totals and uncovered items of the DUT module in a urg text modinfo.txt.
 
     Returns {metric: {"total": n, "covered": n, "items": [(key, weight)]}}.
     Weights add up to total - covered for every metric (checked: a mismatch
-    means the report format changed and is returned as an error string)."""
+    means the report format changed and is returned as an error string).
+
+    skip_lines (set of source line numbers, verify_comp.py): line / cond / branch items on
+    these lines are removed from the items and the totals. VCS-MX instruments the code of
+    VHDL if-generate branches that are not elaborated; verify_comp passes their line
+    ranges. A covered item on a skipped line is an error (the generate map is wrong)."""
     dut = (dut or f"claude_{proto}_mst_if").lower()
     res = {m: {"total": 0, "covered": 0, "items": []} for m in COV_METRICS_ORDER}
     metric, expr, src, hdr, in_trans, prev = None, None, "", "", False, ""
+    skip = skip_lines or set()
+    skipped = {m: 0 for m in COV_METRICS_ORDER}
+    bad = []                       # covered items on skipped lines
+    cond_no, src_no, hdr_no = None, None, None
     with open(modinfo, errors="replace") as fh:
         lines = fh.read().splitlines()
     for line in lines:
@@ -529,7 +538,11 @@ def cov_items(modinfo, proto, dut=None):
             if f[:1] == ["TOTAL"] and len(f) >= 3:
                 r["total"], r["covered"] = int(f[1]), int(f[2])
             mm = re.match(r"^\s*\d+\s+(\d+)/(\d+)\s+(?:==>)?\s*(.*)$", line)
-            if mm and int(mm.group(1)) < int(mm.group(2)):
+            if mm and skip and int(f[0]) in skip:
+                if int(mm.group(1)) > 0:
+                    bad.append(f"line {f[0]}")
+                skipped["line"] += int(mm.group(2))
+            elif mm and int(mm.group(1)) < int(mm.group(2)):
                 r["items"].append((f"{prev} / {_norm(mm.group(3))}",
                                    int(mm.group(2)) - int(mm.group(1))))
             mt = mm or re.match(r"^\s*\d+\s+()()(.*\S)\s*$", line)
@@ -538,12 +551,21 @@ def cov_items(modinfo, proto, dut=None):
         elif metric == "cond":
             if f[:1] == ["Conditions"] and len(f) >= 3:
                 r["total"], r["covered"] = int(f[1]), int(f[2])
+            mm = re.match(r"^\s*LINE\s+(\d+)\s*$", line)
+            if mm:
+                cond_no = int(mm.group(1))
+                continue
             mm = re.match(r"^\s*(?:SUB-)?EXPRESSION\s+(.*)$", line)
             if mm:
                 expr = _norm(mm.group(1))
                 continue
             mm = re.match(r"^\s*([01\-](?:\s+[01\-])*)\s+" + _COV_STATUS + r"\s*$", line)
-            if mm and expr is not None and mm.group(2) == "Not Covered":
+            if mm and expr is not None and skip and cond_no in skip:
+                if mm.group(2) == "Covered":
+                    bad.append(f"cond line {cond_no}")
+                elif mm.group(2) == "Not Covered":
+                    skipped["cond"] += 1
+            elif mm and expr is not None and mm.group(2) == "Not Covered":
                 r["items"].append((f"{expr} | {_norm(mm.group(1))}", 1))
         elif metric == "toggle":
             if line.startswith(("Total Bits 0->1", "Total Bits 1->0")):
@@ -576,14 +598,24 @@ def cov_items(modinfo, proto, dut=None):
                 r["total"], r["covered"] = int(f[1]), int(f[2])
                 continue
             if re.match(r"^\s+-1-\s*$", line) and src:
-                hdr = src                              # the branch's first source line
-            mm = re.match(r"^\d+\s+(.*\S)\s*$", line)
+                hdr, hdr_no = src, src_no              # the branch's first source line
+            mm = re.match(r"^(\d+)\s+(.*\S)\s*$", line)
             if mm:
-                src = _norm(mm.group(1))
+                src, src_no = _norm(mm.group(2)), int(mm.group(1))
             mm = re.match(r"^\s*(\S+(?:\s+\S+)*?)\s+" + _COV_STATUS + r"\s*$", line)
-            if mm and hdr and mm.group(2) == "Not Covered" and not line.startswith("-1-"):
+            if (mm and hdr and skip and hdr_no in skip and not line.startswith("-1-")
+                    and mm.group(2) in ("Covered", "Not Covered")):
+                if mm.group(2) == "Covered":
+                    bad.append(f"branch line {hdr_no}")
+                else:
+                    skipped["branch"] += 1
+            elif mm and hdr and mm.group(2) == "Not Covered" and not line.startswith("-1-"):
                 r["items"].append((f"{hdr} | {_norm(mm.group(1))}", 1))
+    if bad:
+        return (f"covered item(s) inside a generate marked not elaborated: "
+                f"{', '.join(bad[:5])} ({modinfo})")
     for name, r in res.items():
+        r["total"] -= skipped[name]
         miss = sum(w for _, w in r["items"])
         if miss != r["total"] - r["covered"]:
             return (f"{name}: {miss} uncovered items parsed, urg reports "
@@ -1110,7 +1142,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from drv_check import DRV_SECTIONS, count_drv_violations  # noqa: E402,F401
 
 
-def judge_dc(out, pdk, name, done, log_text):
+def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re=""):
+    """macro_net_re / macro_cell_re (component SRAM variants, verify_comp.py): design-rule
+    rows on nets driven by vendor SRAM macro pins, and dft_drc TEST-451 black boxes that are
+    SRAM macros, are not counted (the sram rule: macro-pin limits are left to physical
+    design, IP/system/sram/synthesis/known_issues.md)."""
     rpt = lambda kind: os.path.join(out, "reports", f"{name}_{kind}.rpt")  # noqa: E731
     netlist = os.path.join(out, "netlists", f"{name}.v")
     if not done or not os.path.isfile(netlist) or not os.path.isfile(rpt("checks")):
@@ -1130,8 +1166,15 @@ def judge_dc(out, pdk, name, done, log_text):
     met = bool(slacks) and all(m == "MET" for m, _ in slacks)
     latches, in2out = int(checks.get("LATCHES", -1)), int(checks.get("IN2OUT", -1))
     with open(rpt("constraint")) as fh:
-        drv = count_drv_violations(fh.read())
-    dft_bad, dft_note = judge_dft_drc(rpt("dft_drc"))
+        drv_text = fh.read()
+    if macro_net_re and os.path.isfile(rpt("macro_nets")):
+        # Nets on SRAM macro pins as synth.tcl lists them, and the macro pins themselves.
+        with open(rpt("macro_nets")) as fh:
+            nets = [l.strip() for l in fh if l.strip()]
+        macro_net_re = "|".join([macro_net_re, r"u_prim[^/]*/[^/]+$"]
+                                + [f"^{re.escape(n)}$" for n in nets])
+    drv = count_drv_violations(drv_text, macro_net_re)
+    dft_bad, dft_note = judge_dft_drc(rpt("dft_drc"), macro_cell_re)
     ok = met and latches == 0 and in2out == 0 and drv == 0 and not dft_bad
     why = [] if ok else [w for w, bad in (("timing VIOLATED", not met),
                                           (f"{drv} constraint violators", drv != 0),
@@ -1141,7 +1184,7 @@ def judge_dc(out, pdk, name, done, log_text):
     return _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note)
 
 
-def judge_dft_drc(path):
+def judge_dft_drc(path, macro_cell_re=""):
     """(failed, note) from synth.tcl's <name>_dft_drc.rpt (pre-scan dft_drc).
 
     Gate (synthesis.md "DFT"): zero DRC violations and every flop a valid scan
@@ -1155,9 +1198,34 @@ def judge_dft_drc(path):
         return False, "dft_drc SKIPPED"
     viol = re.search(r"Total violations:\s*(\d+)", text)
     seq = re.search(r"(\d+) out of (\d+) sequential cells have violations", text)
+    if viol and not seq and "There are no sequential cells in this design" in text:
+        # A purely combinational design (e.g. claude_apb_if_err): nothing to scan. Its
+        # only possible finding is D8 "clock cannot capture data" (no flop to capture
+        # into); any other violation class still fails.
+        classes = set(re.findall(r"^\s*\d+ .*\((\w+)\)\s*$", text.split("DRC Report", 1)[-1],
+                                 re.MULTILINE))
+        if classes <= {"D8"}:
+            return False, "dft_drc n/a (no sequential cells; D8 only)"
+        return True, f"dft_drc violations {sorted(classes)} in a design without flops"
     if not viol or not seq:
         return True, "dft_drc report unreadable"
     nv, nbad, nseq = int(viol.group(1)), int(seq.group(1)), int(seq.group(2))
+    if nv and not nbad and macro_cell_re:
+        # SRAM macros have no test model: each is one TEST-451 "unknown (black box)"
+        # violation. Not counted when every violation is TEST-451 and every cell listed
+        # for it (TEST-283) is an SRAM macro instance.
+        summary = text.split("DRC Report", 1)[-1].split("Sequential Cell Report", 1)[0]
+        classes = re.findall(r"^\s*(\d+) .*\((TEST-\d+)\)\s*$", summary, re.MULTILINE)
+        cells = []
+        for m in re.finditer(r"\(TEST-451\)\s*\n(?:Information: Cells with this violation :"
+                             r"(.*?)\. \(TEST-283\))?", text):
+            cells += [c.strip() for c in (m.group(1) or "").split(",") if c.strip()]
+        rx = re.compile(macro_cell_re)
+        if (classes and all(t == "TEST-451" for _, t in classes)
+                and sum(int(n) for n, _ in classes) == nv
+                and len(set(cells)) == nv and all(rx.search(c) for c in cells)):
+            return False, (f"dft_drc 0 violations outside {nv} SRAM macros (TEST-451), "
+                           f"{nseq}/{nseq} scan-ready")
     if nv or nbad:
         return True, f"dft_drc {nv} violations, {nbad}/{nseq} flops not scannable"
     return False, f"dft_drc 0 violations, {nseq}/{nseq} scan-ready"
@@ -1210,7 +1278,31 @@ def sta_flow(paths, protos, pdks, jobs):
     return [r for rs in run_parallel(one, sta_targets(paths, pdks), jobs) for r in rs]
 
 
-def judge_sta(out, target, name, done):
+def count_violated(text, exclude=""):
+    """(counted, excluded) VIOLATED rows of a report_constraint -all_violators report.
+    exclude: regex on the row's pin / net name (on the row, or alone on the line before it
+    when the name is long); matching rows are counted apart."""
+    rx = re.compile(exclude) if exclude else None
+    n = x = 0
+    name = ""
+    for line in text.splitlines():
+        f = line.split()
+        if "(VIOLATED" in line:
+            if f and not re.fullmatch(r"-?[\d.]+", f[0]):
+                name = f[0]
+            if rx and name and rx.search(name):
+                x += 1
+            else:
+                n += 1
+            name = ""
+        elif len(f) == 1 and not f[0].startswith("-"):
+            name = f[0]
+    return n, x
+
+
+def judge_sta(out, target, name, done, macro_pin_re=""):
+    """macro_pin_re (component SRAM variants, verify_comp.py): violators on vendor SRAM
+    macro pins are not counted (the sram rule, column mDRV of its STA report)."""
     rdir = os.path.join(out, "reports")
     qor_p = os.path.join(rdir, f"{name}_qor.rpt")
     if not done or not os.path.isfile(qor_p):
@@ -1230,7 +1322,7 @@ def judge_sta(out, target, name, done):
         else:
             hold = v if hold is None else min(hold, v)
     with open(os.path.join(rdir, f"{name}_constraint.rpt")) as fh:
-        viol = fh.read().count("(VIOLATED")
+        viol, mviol = count_violated(fh.read(), macro_pin_re)
     with open(os.path.join(rdir, f"{name}_check_timing.rpt")) as fh:
         ct = fh.read()
     # Any check_timing warning fails (unconstrained endpoints, no clock, missing
@@ -1243,7 +1335,9 @@ def judge_sta(out, target, name, done):
                             (f"{viol} violators", viol != 0),
                             (f"{ct_warn} check_timing warnings", ct_warn != 0)) if bad]
     return (ok, f"{'PASS' if ok else 'FAIL'}: sta {target} {name}  setup {f(setup)} ns, "
-                f"hold {f(hold)} ns, violators {viol}" + (f"  ({', '.join(why)})" if why else ""))
+                f"hold {f(hold)} ns, violators {viol}"
+                + (f" (+{mviol} on SRAM macro pins)" if mviol else "")
+                + (f"  ({', '.join(why)})" if why else ""))
 
 
 # ---------------------------------------------------------------------------

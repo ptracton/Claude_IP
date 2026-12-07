@@ -98,12 +98,12 @@ begin
               op_data => op_data, op_strb => op_strb, req => req, ack => ack, n_wr => n_wr,
               n_rd => n_rd, proto_errors => proto_errors);
 
-  -- Driver: changes at rising edge + 1 ns.
+  -- Driver: changes at rising edge + 3 ns (the synthesis IO_DELAY, as the SV benches).
   p_drv : process
     procedure step is
     begin
       wait until rising_edge(clk);
-      wait for 1 ns;
+      wait for 3 ns;
     end procedure;
 
     impure function rnd_ready return std_ulogic is

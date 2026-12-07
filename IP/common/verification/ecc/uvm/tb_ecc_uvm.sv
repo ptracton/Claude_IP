@@ -28,13 +28,21 @@ module tb_ecc_uvm #(
   logic [N-1:0] code;
   logic [K-1:0] dec_data;
 
+  // DUT inputs through wires of the DUT's width: VCS sizes a part-select of an interface
+  // signal by the whole signal (MAX_K / MAX_N) when the port belongs to a VHDL entity
+  // (COMPINST-PSIZE-NMATCH for every K but the default).
+  logic [K-1:0] enc_in;
+  logic [N-1:0] dec_in;
+  assign enc_in = vif.data[K-1:0];
+  assign dec_in = code ^ vif.err[N-1:0];
+
   claude_ecc_enc #(.K(K)) u_enc (
-    .data_i (vif.data[K-1:0]),
+    .data_i (enc_in),
     .code_o (code)
   );
 
   claude_ecc_dec #(.K(K)) u_dec (
-    .code_i   (code ^ vif.err[N-1:0]),
+    .code_i   (dec_in),
     .data_o   (dec_data),
     .single_o (vif.single),
     .double_o (vif.dbl)

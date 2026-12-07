@@ -22,16 +22,27 @@ def drv_by_section(text: str, exclude: str = "") -> Counter:
     exclude: regex on the row's pin / net name (first field); matching rows are not
     counted (e.g. the sram's vendor SRAM macro pins, whose limits are left to physical
     design: IP/system/sram/synthesis/known_issues.md)."""
-    out, section = Counter(), None
+    out, section, name = Counter(), None, ""
     rx = re.compile(exclude) if exclude else None
     for line in text.splitlines():
         head = line.strip()
         if re.fullmatch(r"[a-z_/]+", head):
-            section = head
+            section, name = head, ""
         elif "(VIOLATED" in line and section in DRV_SECTIONS:
-            if rx and head and rx.search(head.split()[0]):
+            # Without -nosplit a long pin / net name sits alone on the line before its
+            # values; the row's name is then that line's.
+            m = re.match(r"PIN\s*:\s*(\S+)", head)      # DC: "PIN : <pin>" rows
+            first = m.group(1) if m else (head.split()[0] if head else "")
+            if not re.fullmatch(r"-?[\d.]+", first):
+                name = first
+            if rx and name and rx.search(name):
                 continue
             out[section] += 1
+            name = ""
+        elif section in DRV_SECTIONS and len(head.split()) == 1 and not head.startswith("-"):
+            name = head
+        elif section in DRV_SECTIONS and re.fullmatch(r"PIN\s*:\s*\S+", head):
+            name = head.split()[-1]
     return out
 
 

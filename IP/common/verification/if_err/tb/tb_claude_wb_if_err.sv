@@ -87,8 +87,10 @@ module tb_claude_wb_if_err #(
     return 12'(a << 2);
   endfunction
 
+  // Drive / sample at posedge + 3 ns = the synthesis IO_DELAY (0.3 x 10 ns): the gate-level
+  // runs with SDF see the inputs where DC / PrimeTime assume them, and the outputs settled.
   task automatic step();
-    @(posedge clk); #1;
+    @(posedge clk); #3;
   endtask
 
   task automatic drv_bus_reset();

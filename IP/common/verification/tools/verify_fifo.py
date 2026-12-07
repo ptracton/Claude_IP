@@ -39,6 +39,21 @@ FIFO_SV = os.path.join(RSV, "claude_fifo_sync.sv")
 SRAM_DP_LEAVES = ["generic", "saed90", "saed32", "saed14", "sky130", "xilinx", "altera"]
 
 
+def vhdl_generates(p):
+    """Which if-generate branches of claude_fifo_sync.vhd a parameter set elaborates (the
+    conditions as in the VHDL; verify_comp.py drops the others from VCS-MX coverage)."""
+    ecc_on, ms, fwft = p["ECC_EN"] != 0, p["MEM_STYLE"], p["FWFT"] != 0
+    direct = ms == 0 and not ecc_on
+    pref = fwft and not direct
+    return {"g_enc": ecc_on, "g_no_enc": not ecc_on,
+            "g_flops": ms == 0, "g_ram": ms == 1, "g_sram": ms == 2,
+            "g_dec": ecc_on, "g_no_dec": not ecc_on,
+            "g_prefetch": pref, "g_direct_read": not pref,
+            "g_fwft_flops": not pref and fwft,
+            "g_hold_self": not pref and not fwft and (ecc_on or ms == 0),
+            "g_hold_mux": not pref and not fwft and not ecc_on and ms != 0}
+
+
 def ecc(lang):
     ext = "sv" if lang == "sv" else "vhd"
     d = RSV if lang == "sv" else RVH
@@ -127,8 +142,8 @@ SETS = {
 # where the mutated logic exists).
 MUTANTS = [
     ("wrap_off_by_one",    # pointer wraps one entry early
-     FIFO_SV, "if (wr_acc) wr_ptr_q <= (wr_ptr_q == LastAddr) ? '0 : wr_ptr_q + 1'b1;",
-     "if (wr_acc) wr_ptr_q <= (wr_ptr_q == LastAddr - 1'b1) ? '0 : wr_ptr_q + 1'b1;",
+     FIFO_SV, "        if (wr_ptr_q == LastAddr) wr_ptr_d = '0;",
+     "        if (wr_ptr_q == LastAddr - 1'b1) wr_ptr_d = '0;",
      {"set": "d17", "formal": 0}),
     ("full_from_pointers",  # full decoded from the pointers instead of the count
      FIFO_SV, "full_q         <= (count_d == DepthCnt);",
@@ -153,6 +168,8 @@ GROUP = {
             "rtl": lambda lang, p: fifo_rtl(lang, p),
             "tb_sv": os.path.join(FDIR, "tb", "tb_claude_fifo_sync.sv"),
             "tb_vhdl": os.path.join(FDIR, "tb", "tb_claude_fifo_sync.vhd"),
+            "vhdl_generates": vhdl_generates,
+            "vhdl_gen_src": os.path.join(RVH, "claude_fifo_sync.vhd"),
             "lint": [("claude_fifo_sync", lint_rtl)],
             "bad": [{"W": 0}, {"W": 65537}, {"DEPTH": 0}, {"DEPTH": 65536}, {"FWFT": 2},
                     {"MEM_STYLE": 3}, {"TECH": 7}, {"ECC_EN": 2},
@@ -161,7 +178,10 @@ GROUP = {
                        {"W": 8, "DEPTH": 4, "FWFT": 1},
                        {"W": 8, "DEPTH": 5, "FWFT": 1, "MEM_STYLE": 1},
                        {"W": 8, "DEPTH": 3, "ECC_EN": 1},
-                       {"W": 8, "DEPTH": 5, "FWFT": 1, "MEM_STYLE": 1, "ECC_EN": 1},
+                       # DEPTH 4: the smallest depth above the ECC prefetch buffer (OBD = 3);
+                       # DEPTH 5 reached only bounded depth 26 / 27 in 4 h (user decision
+                       # 2026-12-06, formal/formal_waivers.txt).
+                       {"W": 8, "DEPTH": 4, "FWFT": 1, "MEM_STYLE": 1, "ECC_EN": 1},
                        {"W": 8, "DEPTH": 4, "MEM_STYLE": 2, "ECC_EN": 1}],
             "formal_top": "claude_fifo_sync",
             "formal_rtl": lambda lang, p: fifo_rtl(lang, p),
@@ -169,12 +189,24 @@ GROUP = {
                                      os.path.join(FDIR, "formal", "claude_fifo_sync_fv_bind.sv")],
             "formal_bind": "claude_fifo_sync_fv_bind",
             "formal_cfg": "CLAUDE_FIFO_FV", "formal_cfg_file": "claude_fifo_sync_fv_cfg.svh",
+            # The harness's l_* lemmas, once proven, help a_order (fml_enable_assume_proof).
+            "formal_assume_proven": True,
+            # FWFT + RAM + ECC has the deepest read pipeline (WLAT 4): at DEPTH 5 the bounded
+            # search of a_order reached depth 20 in 30 min, below the waiver floor of 32
+            # (formal/formal_waivers.txt), so it gets 4 hours (2026-12-06).
+            "formal_max_time": [("*_fwft1_mem_style1_ecc_en1", "4H")],
             # DC: flops W 32 x DEPTH 16 / 17 with and without ECC; SRAM W 32 x 256 with ECC
             # (TECH is set per PDK by the runner).
             "dc": [("_w32d16", {"W": 32}), ("_w32d17", {"W": 32, "DEPTH": 17}),
                    ("_w32d16_ecc", {"W": 32, "ECC_EN": 1}),
                    ("_w32d17_ecc", {"W": 32, "DEPTH": 17, "ECC_EN": 1}),
                    ("_sram_w32d256_ecc", {"W": 32, "DEPTH": 256, "MEM_STYLE": 2, "ECC_EN": 1})],
+            # SAED90 misses 100 MHz with ECC (wire-load model; user decision 2026-12-06,
+            # IP/common/synthesis/comp/known_issues.md): timing-only failures accepted.
+            "known_failures": [{"pdks": ("saed90",), "flows": ("dc", "sta", "gls"),
+                                "variants": r"_ecc(_vhdl)?$",
+                                "why": "SAED90 ECC timing, IP/common/synthesis/comp/"
+                                       "known_issues.md"}],
             "dc_top": "claude_fifo_sync",
             "dc_rtl": lambda lang, p: fifo_rtl(lang, p, synth=True),
             "macros": lambda p: p.get("MEM_STYLE", 0) == 2,

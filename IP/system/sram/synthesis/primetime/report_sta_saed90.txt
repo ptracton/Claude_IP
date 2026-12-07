@@ -5,7 +5,7 @@ SRAM macros   : SRAM<w>x<d>_1rw / SRAM<w>x<d> (_max .db per macro)
 Constraints   : DC's .sdc per netlist (100 MHz, 3.0 ns I/O delay; dp port B on clk_b);
                 ideal clocks; DC's wire-load model per netlist (no parasitics)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-11-28
+Run date      : 2026-12-06
 ========================================================================================================
 
 STATUS: FAIL — 2/24 netlists meet setup and hold with no design-rule violators.
@@ -15,7 +15,7 @@ Configuration base: WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb                   8000    -0.40     -0.203     -6.606    44    +0.799     0.000     0     0     0  VIOLATED
-  sram_ahb                   8000    -0.40     -0.203     -6.481    32    +0.796     0.000     0     0     0  VIOLATED
+  sram_ahb                   8000    -0.40     -0.203     -6.579    33    +0.796     0.000     0     0     0  VIOLATED
   sram_axi4l                16000    +0.01     +0.206      0.000     0    +0.686     0.000     0     0     0  MET
   sram_wb                    8000    -0.40     -0.203     -6.481    32    +0.813     0.000     0     0     0  VIOLATED
   sram_apb_vhdl              8000    -0.40     -0.203     -6.481    32    +0.813     0.000     0     0     0  VIOLATED
@@ -27,7 +27,7 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb_opts             35000    -1.69     -1.491   -115.392   151    +0.794     0.000     0     0     0  VIOLATED
-  sram_ahb_opts             35000    -1.41     -1.208   -264.580   367    +0.794     0.000     0     0     0  VIOLATED
+  sram_ahb_opts             35000    -1.36     -1.160    -89.588   189    +0.793     0.000     0     0     0  VIOLATED
   sram_axi4l_opts           35000    -2.05     -1.853   -465.369   466    +0.793     0.000     0     0     0  VIOLATED
   sram_wb_opts              35000    -1.49     -1.289   -203.462   273    +0.794     0.000     0     0     0  VIOLATED
   sram_apb_opts_vhdl        35000    -1.46     -1.263   -180.009   261    +0.793     0.000     0     0     0  VIOLATED
@@ -39,7 +39,7 @@ Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb_dp               35000    -1.90     -1.702   -252.981   497    +0.800     0.000     0     0     0  VIOLATED
-  sram_ahb_dp               35000    -1.45     -1.254   -281.072   640    +0.800     0.000     0     0     0  VIOLATED
+  sram_ahb_dp               35000    -1.78     -1.582   -173.137   506    +0.806     0.000     0     0     0  VIOLATED
   sram_axi4l_dp             70000   -41.09    -40.892 -65658.969  2410    +1.208     0.000     0     0     0  VIOLATED
   sram_wb_dp                35000    -1.60     -1.398   -226.140   391    +0.800     0.000     0     0     0  VIOLATED
   sram_apb_dp_vhdl          35000    -1.48     -1.279   -442.322   973    +0.800     0.000     0     0     0  VIOLATED

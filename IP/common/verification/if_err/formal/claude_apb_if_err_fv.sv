@@ -85,6 +85,18 @@ module claude_apb_if_err_fv #(
 
   `include "if_err_fv_common.svh"
 
+  // A master is idle during reset (APB: PSEL low while PRESETn is low), so the first cycle
+  // after reset is IDLE or SETUP, never ACCESS. VC Formal computes the reset state itself
+  // (inputs free, assumptions not applied) and starts the trace in the first cycle after
+  // reset; claude_apb_fv's m_access_after_setup then reads $past() of that unconstrained
+  // state, and the solver completes a read in cycle 0 that the bridge never saw (found
+  // 2026-12-05 from the FSDB trace). post_rst_q is reset by the harness itself, so it is
+  // well defined in cycle 0. Local to this harness: in claude_apb_fv it would become an
+  // assertion on masters (MASTER_IS_ENV = 0, signed-off mst_if proofs).
+  logic post_rst_q;
+  always_ff @(posedge clk) post_rst_q <= !rst_n;
+  m_rst_idle : assume property (disable iff (1'b0) post_rst_q |-> !PENABLE);
+
   a_pready  : assert property (PREADY);
   a_pslverr : assert property (PSLVERR |-> (PSEL && PENABLE));
 

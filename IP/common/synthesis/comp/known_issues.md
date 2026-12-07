@@ -1,0 +1,52 @@
+# IP/common components: synthesis known issues
+
+Shared flow: `designcompiler/synth.tcl` and `primetime/sta.tcl`, driven by
+`IP/common/verification/tools/verify_comp.py` (`--dc`, `--sta`, `--gls`). An accepted
+failure is listed in the component's `known_failures` entry in its runner. The result line
+then reads `KNOWN:` and counts as passing. Only a timing failure is accepted:
+
+- **dc:** "timing VIOLATED" must be the only reason.
+- **sta:** setup and its setup violators only.
+- **gls with SDF:** the bench failed after a clean compile and SDF annotation.
+
+Any other reason (DRV, latches, hold, dft_drc, compile, SDF) still fails.
+
+## claude_fifo_sync: SAED90 timing with ECC (user decision 2026-12-06)
+
+The ECC variants miss 100 MHz on SAED90. The decision follows the sram, whose SAED90 miss
+was accepted on 2026-11-25 (`IP/system/sram/synthesis/known_issues.md`). The user's
+reason: "it has been a problem for a while".
+
+First csun.edu run, 2026-12-06:
+
+| Netlist | DC / PT setup (ns) |
+|---------|--------------------|
+| `claude_fifo_sync_w32d16_ecc` (SV / VHDL) | -28.75 / -34.68 |
+| `claude_fifo_sync_w32d17_ecc` (SV / VHDL) | -28.32 / -32.94 |
+| `claude_fifo_sync_sram_w32d256_ecc` (SV / VHDL) | -46.33 / -57.19 |
+
+DC and PrimeTime agree. Hold is met (at least +1.45 ns). The four variants without ECC meet
+timing on SAED90 (+0.01 to +0.03 ns). Every variant meets timing on SAED32, SAED14 and
+SKY130.
+
+Cause: the wire-load model. `synth.tcl` chooses one SAED model from the area after the first
+compile.
+
+- The flop ECC netlists (about 40 000 um²) get `70000`, whose resistance per unit length is
+  1.1e-2, against 1.3e-3 for `35000` (8.4 times as much).
+- The SRAM variants get `1000000`, because the macro area counts in the choice.
+- The encode and decode trees then cost tens of ns on SAED90.
+
+The miss comes from the wire-load estimate, not from the logic depth.
+
+Gate-level simulation with SDF fails on the same six netlists, as a consequence of the missed
+setup (`+notimingcheck`: the violating paths show up as wrong or X data). It is accepted
+with them.
+
+Scope (`verify_fifo.py`, `known_failures`):
+
+- PDK: SAED90.
+- Netlists: names containing `_ecc`.
+- Flows: dc, sta, gls.
+
+A SAED90 failure on a variant without ECC, or a new reason on these six, still fails.

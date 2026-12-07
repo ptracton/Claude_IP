@@ -115,6 +115,50 @@ Components `apb`, `ahb`, `axi4l`, `wb`; sets `default` (DATA_W 32 / ADDR_W 4), `
 
 ## Results
 
+### csun.edu (2026-12-05 / 06, first run)
+
+Full run `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta --gls
+--uvm --jobs 2` (run 3, after the fixes below): **550/558 PASS**. The 8 failures were the APB
+pure-VHDL bench on VCS (`reset_mid`, a race, see below). After the fix, the APB flows that use
+the benches were run again (`--comp apb --sim all --coverage --mutants --gls`): **68/68 PASS**.
+Skipped: standard-host tools (not installed on csun.edu), SpyGlass on the VHDL DUTs (no
+VHDL-2008 mode), Vivado / Quartus.
+
+| Flow | Result |
+|---|---|
+| VCS (`sv-sv` + `sv-vhdl`), VCS-MX (`vhdl-vhdl`), Xcelium (`sv-sv` + `sv-vhdl`), 4 bridges x 8 sets | 160/160 (APB 40 after the fix) |
+| Code coverage (VCS / urg), per run, 4 bridges x 2 DUT languages x 8 sets | 64/64; merged per bridge and language 8/8 (95.7 to 100 %, target 90) |
+| SpyGlass (SV), parameter checks | 32/32, 16/16 |
+| VC Formal: 4 bridges x DATA_W 8 / ADDR_W 2 and default x SV / VHDL | 16/16 (APB 15/15 asserts proven, 9/9 covers) |
+| Mutants (11): VC Formal and VCS | 11/11 killed by both |
+| Design Compiler, 4 PDKs x 4 bridges x SV / VHDL | 32/32 (input-to-output paths: every one on the allow-list, 0 unexpected) |
+| PrimeTime (SAED90 / 32 / 14, SKY130 ss / tt / ff) | 48/48 |
+| Gate level with SDF (SV bench), 4 PDKs | 32/32 |
+| UVM on VCS: 4 bridges x 4 sets x SV / VHDL DUT x 4 tests; UVM mutants | 128/128; 11/11 killed |
+
+Coverage waivers: `coverage_waivers.txt` (8, reviewed): VHDL generic range checks, APB rows
+with PENABLE but no PSEL (illegal APB), PREADY tied high. `claude_apb_if_err` has no flops:
+`dft_drc` reports only D8 ("clock cannot capture data"), and the judge accepts that for a
+design without sequential cells.
+
+Fixed on the way (behaviour unchanged unless noted):
+- `claude_axi4l_if_err.vhd`: the VHDL read its `out` ports `AWREADY` / `WREADY` / `ARREADY`,
+  which DC's VHDL-2008 subset rejects. They are now internal signals that drive the ports.
+- `if_err_common.svh` `rnd_data`: the random fill wrote a part-select that was partly out of
+  range, and Xcelium left X there. It now fills a padded vector.
+- APB formal: VC Formal computes the reset state with free inputs, so `$past` in cycle 0 was
+  unconstrained, and the solver completed an ACCESS the bridge never saw. The fix is a
+  harness-reset register `post_rst_q` with the assumption `post_rst_q |-> !PENABLE` (local
+  to `claude_apb_if_err_fv.sv`; the shared `claude_apb_fv` is unchanged).
+- The benches (SV and VHDL) now drive and sample at the rising edge + 3 ns (the synthesis
+  IO_DELAY) instead of + 1 ns. With + 1 ns, AHB gate level failed on SAED90 and SKY130.
+- APB benches drive junk PADDR / PWRITE while idle (as the AHB / AXI4-Lite benches already
+  did), which covers the address and direction conditions.
+- APB `reset_mid`: with + 3 ns, the reset landed exactly on the falling edge where the
+  monitor samples, and VCS-MX resolved the race the other way. The ACCESS of that one
+  test is now driven at + 1 ns, so the reset comes at + 3 ns. That is after PSLVERR settles
+  (about 2 ns through SAED90 gates) and before the falling edge.
+
 ### Standard host (2026-12-04)
 
 One run, `verify_if_err.py --sim local --lint --fpga --mutants --uvm` (sequential, 10 GB

@@ -19,6 +19,10 @@ same SVA checkers, bound into the design (verification/formal/vcf/). Jobs
 
 Results:
     ${CLAUDE_SRAM_PATH}/verification/formal/vcf/results.log
+    A run of some jobs only (--job / --lang) replaces those jobs' entries and
+    keeps the others, so one job can be re-run (e.g. with a larger --max-time)
+    without losing the rest. Each entry carries the date it was run; a budget
+    other than the default is shown as "max time: <t>".
 Run directories (vcf.log, report_fv.txt, results.log, traces/):
     ${CLAUDE_SRAM_PATH}/verification/work/vcf/<job>_<lang>/
 
@@ -28,6 +32,7 @@ VHDL designs and read internal signals, which needs VC Formal).
 Usage:
     python3 formal_sram.py                         # every job, both languages
     python3 formal_sram.py --job core_base --lang sv
+    python3 formal_sram.py --job dp_sync --lang vhdl --max-time 2H
     python3 formal_sram.py --job top_ahb --trace   # FSDB per failure
     python3 formal_sram.py --jobs 2                # parallel jobs (max 3)
     python3 formal_sram.py --clean
@@ -271,6 +276,30 @@ def build_job(cv, ip_path, name, lang, max_time):
     )
 
 
+def merge_results(results_log, new_blocks):
+    """Entries of an existing results.log with the jobs just run replaced.
+
+    An entry is a "PASS: <job> ..." / "FAIL: <job> ..." row and the indented
+    lines below it. Jobs keep the order of the existing log; jobs it does not
+    have are added at the end. Returns {job name: lines}."""
+    old = {}
+    if os.path.isfile(results_log):
+        cur = None
+        with open(results_log) as fh:
+            for line in fh.read().splitlines():
+                if line.startswith(("PASS: ", "FAIL: ")):
+                    cur = line.split()[1]
+                    old[cur] = [line]
+                elif cur and line.startswith("    "):
+                    old[cur].append(line)
+                else:
+                    cur = None
+    merged = {name: new_blocks.get(name, b) for name, b in old.items()}
+    for name, b in new_blocks.items():
+        merged.setdefault(name, b)
+    return merged
+
+
 def run_vcf_flow(ip_path, args):
     """Run the selected jobs. Returns the exit code."""
     cv = import_claude_vcf(ip_path)
@@ -302,17 +331,26 @@ def run_vcf_flow(ip_path, args):
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(run, jobs))
 
-    overall = "PASS" if results and all(r.passed for r in results) else "FAIL"
-    lines = [overall, f"Generated: {datetime.now().isoformat(timespec='seconds')}",
-             f"Tool: {cv.vcf_version(vcf)}", ""]
+    now = datetime.now().isoformat(timespec="seconds")
+    blocks = {}                                   # job name -> its lines
     for r in results:
-        lines.append(cv.summary_line(r))
-        lines += [f"    FAIL   {why:<24} {prop.name}" for prop, why in r.failures]
+        b = [cv.summary_line(r)]
+        b += [f"    FAIL   {why:<24} {prop.name}" for prop, why in r.failures]
         # Depth for waived inconclusive (bounded) results: the bound reached.
-        lines += [f"    WAIVED {prop.name}"
-                  + (f" depth={prop.depth}" if prop.depth is not None else "")
-                  + f"  ({why})" for prop, why in r.waived]
-        lines.append(f"    report: {os.path.relpath(r.report_path, ip_path)}")
+        b += [f"    WAIVED {prop.name}"
+              + (f" depth={prop.depth}" if prop.depth is not None else "")
+              + f"  ({why})" for prop, why in r.waived]
+        b.append(f"    report: {os.path.relpath(r.report_path, ip_path)}")
+        b.append(f"    run: {now}"
+                 + ("" if args.max_time == DEFAULT_MAX_TIME else f"  max time: {args.max_time}"))
+        blocks[r.job.name] = b
+    if args.job != "all" or args.lang != "all":
+        blocks = merge_results(results_log, blocks)
+    rows = [b[0] for b in blocks.values()]
+    overall = "PASS" if rows and all(x.startswith("PASS:") for x in rows) else "FAIL"
+    lines = [overall, f"Generated: {now}", f"Tool: {cv.vcf_version(vcf)}", ""]
+    for b in blocks.values():
+        lines += b
     os.makedirs(os.path.dirname(results_log), exist_ok=True)
     with open(results_log, "w") as fh:
         fh.write("\n".join(lines) + "\n")

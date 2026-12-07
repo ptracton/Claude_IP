@@ -1,0 +1,22 @@
+# sram code coverage waivers (sim_sram.py --coverage / --coverage-report)
+#
+# Items that no run can cover, removed from their module's score in
+# work/coverage/per_run.txt (the regression gate: every module >= 90 in every
+# run) and in the merged summaries. Every waived item, and every waiver that
+# matched nothing, is listed in work/coverage/waived.txt.
+#
+# One waiver per line:
+#   <lang> <module> <metric> <item>   # justification (required)
+# lang    sv | vhdl | *
+# module  module name as urg reports it, lower case (VHDL: the entity name)
+# metric  cond (the only metric supported so far)
+# item    "<expression> | <row>", as modinfo.txt shows them, lower case with
+#         blanks collapsed; e.g. "((k >= 1) and (k <= 4096)) | 1 0".
+#         "*" is the only wildcard (item names contain [ ] ( )).
+# Only Not Covered rows are removed; a waiver never lowers a score.
+
+# Generic range checks (rtl.md 4f): the condition of an elaboration assert is a
+# constant, so only its "true" row can be covered. VCS keeps it in VHDL
+# condition coverage (-cm_noconst does not drop it).
+vhdl claude_ecc_enc cond ((k >= 1) and (k <= 4096)) | *   # generic range check (elaboration assert): constant
+vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check (elaboration assert): constant

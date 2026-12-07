@@ -2,7 +2,7 @@ PASS
 
 # sram Regression Report
 
-**Generated:** 2026-11-23 21:05 on csun.edu (collect only: no step was run), 0 min
+**Generated:** 2026-12-05 21:16 on csun.edu (collect only: no step was run), 0 min
 
 **Overall Result:** PASS — 2749/2749 entries pass
 
@@ -10,19 +10,19 @@ PASS
 
 | Step | Entries | Pass | Result | Source (timestamp) |
 |---|---|---|---|---|
-| sim | 960 | 960 | PASS | `verification/work/results.log` (2026-11-23 19:55) |
-| uvm | 1440 | 1440 | PASS | `verification/work/uvm/results.log` (2026-11-23 17:16) |
-| mutants | 9 | 9 | PASS | `verification/work/uvm/mutants/results.log` (2026-11-21 13:44) |
-| formal | 26 | 26 | PASS | `verification/formal/vcf/results.log` (2026-11-15 23:41) |
-| lint | 1 | 1 | PASS | `verification/lint/lint_results.log` (2026-11-23 20:51) |
-| firmware | 150 | 150 | PASS | `verification/firmware/fw_results.log` (2026-11-23 21:05) |
+| sim | 960 | 960 | PASS | `verification/work/results.log` (2026-12-05 12:48) |
+| uvm | 1440 | 1440 | PASS | `verification/work/uvm/results.log` (2026-12-05 13:43) |
+| mutants | 9 | 9 | PASS | `verification/work/uvm/mutants/results.log` (2026-12-05 13:43) |
+| formal | 26 | 26 | PASS | `verification/formal/vcf/results.log` (2026-12-05 21:14) |
+| lint | 1 | 1 | PASS | `verification/lint/lint_results.log` (2026-12-05 15:54) |
+| firmware | 150 | 150 | PASS | `verification/firmware/fw_results.log` (2026-12-05 15:54) |
 | coverage | 163 | 163 | PASS | per_run / per_build / functional |
 
 ## Coverage
 
-- Directed code coverage: weakest module of any run sram_cdc 92.95 (vcs/ahb_sv_generic; target 90) — 2026-11-23 17:26
-- UVM code coverage: weakest module of any build sram_clr 90.19 (vcs/ahb_sv_generic_base; target 90) — 2026-11-23 17:16
-- UVM functional coverage merged per config: base 100.00, full 100.00, dp 100.00 (target 100) — 2026-11-23 17:16
+- Directed code coverage: weakest module of any run sram_cdc 92.95 (vcs/ahb_sv_generic; target 90) — 2026-12-05 20:54
+- UVM code coverage: weakest module of any build sram_clr 90.19 (vcs/ahb_sv_generic_base; target 90) — 2026-12-05 13:43
+- UVM functional coverage merged per config: base 100.00, full 100.00, dp 100.00 (target 100) — 2026-12-05 13:43
 
 ## All Entries
 

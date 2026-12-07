@@ -1,0 +1,28 @@
+# formal_waivers.txt: VC Formal waivers for claude_fifo_sync (verify_fifo.py --formal,
+# read by verify_comp.py through claude_vcf.load_waivers).
+# Format: [<job glob>:]<property glob> <result> # justification   (globs case-insensitive)
+# "inconclusive>=N" is a bounded-proof waiver. It waives an inconclusive assertion only when
+# the bounded search reached depth N or more with no counterexample; a shallower result still
+# fails, and a falsified one is never waived.
+# Reviewed 2026-12-06 (user decision: bounded-proof waiver for a_order).
+
+# a_order: data integrity and order (a free constant pick tracks one push, which must come
+# out of rd_data at its pop). The harness is black box: it sees only the ports, shared by
+# the SV and VHDL DUTs. Its lemmas l_seq, l_tvalid and l_due are proven and assumed
+# (formal_assume_proven).
+# - The flop configs (depth3, depth4_fwft1) prove a_order.
+# - The RAM, SRAM and ECC read pipelines need lemmas about what is stored. Port properties
+#   cannot state that, so induction does not close in the run time.
+#   Probe results, 2026-12-06: fwft1 mem_style1 d5 depth 67, ecc d3 depth 39, 30 min each.
+#   Run 4, 2026-12-06 (30 min): fwft1 mem_style1 d5 depth 69 / 72, ecc d3 depth 40 / 39;
+#   fwft1 mem_style1 ecc d5 (deepest pipeline) only depth 20; with 4 hours
+#   (formal_max_time) depth 26 / 27. User decision 2026-12-06: that configuration runs at
+#   DEPTH 4, the smallest depth above its prefetch buffer (OBD = RL + 1 = 3), so a backlog
+#   in storage behind a full output buffer is still covered.
+# Floor 32 = 2 x 2**SQ (16 sequence numbers, harness SQ = 4). Every pick value is reachable
+# with the counter wrapped at least once, and a FIFO of DEPTH <= 5 (plus WLAT <= 4) fills,
+# drains and wraps its pointers several times within the bound.
+# Order and integrity are also checked by the directed benches (scoreboard) and the UVM
+# scoreboard. Formal mutants must still be falsified (a falsified result is never waived).
+*mem_style*:*.a_order   inconclusive>=32   # RAM / SRAM read pipeline: storage lemmas need internal names (per language and storage style); no counterexample to depth >= 32, plus bench and UVM scoreboards
+*ecc_en1*:*.a_order     inconclusive>=32   # ECC encode / decode pipeline: same; no counterexample to depth >= 32, plus bench and UVM scoreboards

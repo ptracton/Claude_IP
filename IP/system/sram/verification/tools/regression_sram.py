@@ -292,7 +292,9 @@ def collect_firmware(ip: str) -> list:
 
 
 def _weakest(line: str):
-    m = re.search(r"^(\S+)\s.*\s(\S.*?) \(([\d.]+)\)\s*$", line)
+    # "<run>  <numbers...>  <module>[ (vhdl)] (<score>)"
+    m = re.search(r"^(\S+)(?:\s+(?:[\d.]+|--))+\s+([A-Za-z_]\S*(?: \(vhdl\))?) \(([\d.]+)\)\s*$",
+                  line)
     return (m.group(1), m.group(2), float(m.group(3))) if m else None
 
 

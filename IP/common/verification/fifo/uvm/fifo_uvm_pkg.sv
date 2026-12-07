@@ -234,6 +234,7 @@ package fifo_uvm_pkg;
     bit          cv_ovf_ev, cv_unf_ev, cv_corr, cv_unc;
 
     covergroup cg;
+      option.per_instance = 1;  // VCS: get_inst_coverage() is 0 without it
       cp_level  : coverpoint cv_level { bins empty = {0}; bins partial = {1}; bins full = {2}; }
       cp_access : coverpoint cv_access { bins none = {0}; bins push = {1}; bins pop = {2};
                                          bins both = {3}; }

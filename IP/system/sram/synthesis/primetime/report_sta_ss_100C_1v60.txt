@@ -5,7 +5,7 @@ SRAM macros   : OpenRAM sky130_sram_* at TT 1.8 V 25 C at every corner (only cor
 Constraints   : DC's .sdc per netlist (100 MHz, 3.0 ns I/O delay; dp port B on clk_b);
                 ideal clocks; DC's wire-load model per netlist (no parasitics)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-11-28
+Run date      : 2026-12-06
 ========================================================================================================
 
 STATUS: PASS — 24/24 netlists meet setup and hold with no design-rule violators.
@@ -26,7 +26,7 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb_opts             Small    +0.02     +0.191      0.000     0    +0.869     0.000     0     0   120  MET
-  sram_ahb_opts             Small    +0.01     +0.181      0.000     0    +0.869     0.000     0     0   120  MET
+  sram_ahb_opts             Small    +0.01     +0.187      0.000     0    +0.869     0.000     0     0   120  MET
   sram_axi4l_opts           Small    +0.02     +0.200      0.000     0    +0.869     0.000     0     0   120  MET
   sram_wb_opts              Small    +0.02     +0.217      0.000     0    +0.869     0.000     0     0   120  MET
   sram_apb_opts_vhdl        Small    +0.04     +0.209      0.000     0    +0.892     0.000     0     0   120  MET
@@ -38,7 +38,7 @@ Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb_dp               Small    +0.23     +0.430      0.000     0    +0.861     0.000     0     0   160  MET
-  sram_ahb_dp               Small    +0.23     +0.430      0.000     0    +0.861     0.000     0     0   304  MET
+  sram_ahb_dp               Small    +0.23     +0.430      0.000     0    +0.867     0.000     0     0   304  MET
   sram_axi4l_dp             Small    +0.23     +0.430      0.000     0    +0.861     0.000     0     0   304  MET
   sram_wb_dp                Small    +0.23     +0.430      0.000     0    +0.861     0.000     0     0   160  MET
   sram_apb_dp_vhdl          Small    +0.91     +1.105      0.000     0    +0.861     0.000     0     0   160  MET
