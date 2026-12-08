@@ -1,0 +1,144 @@
+// claude_std_regs.rdl - Standard register block of every new register IP (shared).
+//
+// Spec: .agents/IP_SPEC_sideband.md, "Standard register block" (v1.1). Every new IP's
+// .rdl includes this file and places the block at 0xFC0 (the top of its 4 KiB window):
+//
+//     `include "claude_std_regs.rdl"
+//     claude_std_regs std @ 0xFC0;
+//
+// Bit layouts the sideband spec leaves open are fixed here (first user: IP/system/fifo,
+// 2026-12-07, IP_SPEC_fifo.md v1.2 implementation notes). A register or field an IP does
+// not use reads 0 and ignores writes; each IP's README lists what it implements.
+//
+// User-defined properties, set on the IP's addrmap and read by the generators
+// (IP/common/design/systemrdl/tools/claude_rdl_gen.py):
+//   claude_ip_type    : key into claude_ip_types.yaml (the STD_ID type code)
+//   claude_ip_version : "major.minor.patch" (STD_VERSION)
+//   claude_irq_causes : "bit:NAME:sticky|level,..." - the IP's interrupt causes, the same
+//                       bits in IRQ_STATUS, IRQ_ENABLE, IRQ_SET and IRQ_OVF
+
+`ifndef CLAUDE_STD_REGS_RDL
+`define CLAUDE_STD_REGS_RDL
+
+property claude_ip_type    { type = string; component = addrmap; };
+property claude_ip_version { type = string; component = addrmap; };
+property claude_irq_causes { type = string; component = addrmap; };
+
+regfile claude_std_regs {
+    desc = "Standard register block (IP_SPEC_sideband.md), 0xFC0-0xFFF";
+    default regwidth = 32;
+
+    // 0xFC0
+    reg {
+        desc = "IP identification";
+        field { sw = r; hw = w; desc = "IP-specific instance options (parameters)"; } OPTIONS[15:0] = 0;
+        field { sw = r; hw = w; desc = "IP type code, from claude_ip_types.yaml"; } TYPE[31:16] = 0;
+    } STD_ID @ 0x00;
+
+    // 0xFC4
+    reg {
+        desc = "IP version";
+        field { sw = r; hw = w; desc = "Patch"; } PATCH[7:0] = 0;
+        field { sw = r; hw = w; desc = "Minor"; } MINOR[15:8] = 0;
+        field { sw = r; hw = w; desc = "Major"; } MAJOR[23:16] = 0;
+    } STD_VERSION @ 0x04;
+
+    // 0xFC8
+    reg {
+        desc = "Side-band features present in this instance";
+        field { sw = r; hw = w; desc = "DMA request / acknowledge ports (HAS_DMA)"; } HAS_DMA[0:0] = 0;
+        field { sw = r; hw = w; desc = "Control-stream port (CTL_PORT)"; } CTL_PORT[1:1] = 0;
+        field { sw = r; hw = w; desc = "Communications back door (HAS_BD)"; } HAS_BD[2:2] = 0;
+        field { sw = r; hw = w; desc = "Stream bus-mode block at 0xF80 (BUS_PORT)"; } BUS_PORT[3:3] = 0;
+        field { sw = r; hw = w; desc = "Sub-block clock gating (CLK_GATE_EN)"; } CLK_GATE_EN[4:4] = 0;
+        field { sw = r; hw = w; desc = "Q-channel power gating (PWR_GATE)"; } PWR_GATE[5:5] = 0;
+        field { sw = r; hw = w; desc = "Retention registers (RET_REGS)"; } RET_REGS[6:6] = 0;
+        field { sw = r; hw = w; desc = "Number of interrupt outputs (IRQ_W)"; } IRQ_W[15:8] = 0;
+        field { sw = r; hw = w; desc = "Number of event outputs"; } EVT_OUT[23:16] = 0;
+        field { sw = r; hw = w; desc = "Number of event inputs"; } EVT_IN[31:24] = 0;
+    } STD_PARAMS @ 0x08;
+
+    // 0xFCC
+    reg {
+        desc = "Standard control";
+        field { sw = rw; hw = r; desc = "Debug freeze enable: freeze counters, reads become peeks"; } DBG_FREEZE_EN[0:0] = 1;
+        field { sw = rw; hw = r; desc = "Output state on freeze: 0 hold, 1 safe, 2 continue (where used)"; } FREEZE_ACTION[2:1] = 0;
+        field { sw = rw; hw = r; desc = "Register access errors answered on the bus (1) or OKAY (0)"; } ERR_EN[3:3] = 1;
+        field { sw = rw; hw = r; singlepulse; desc = "Soft reset of the core state (write 1, self-clearing)"; } SOFT_RST[8:8] = 0;
+        field { sw = rw; hw = r; desc = "Halt at the next frame boundary"; } HALT_REQ[9:9] = 0;
+        field { sw = rw; hw = r; singlepulse; desc = "Abort now, drop partial frames (write 1, self-clearing)"; } ABORT[10:10] = 0;
+    } STD_CTRL @ 0x0C;
+
+    // 0xFD0
+    reg {
+        desc = "Interrupt causes (bits per claude_irq_causes): sticky causes W1C, level causes follow the condition";
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "Interrupt causes"; } CAUSE[31:0] = 0;
+    } IRQ_STATUS @ 0x10;
+
+    // 0xFD4
+    reg {
+        desc = "Interrupt enables, one per cause";
+        field { sw = rw; hw = r; desc = "Interrupt enables"; } ENABLE[31:0] = 0;
+    } IRQ_ENABLE @ 0x14;
+
+    // 0xFD8
+    reg {
+        desc = "Software interrupt set: write 1 sets the sticky IRQ_STATUS bit";
+        field { sw = w; hw = r; desc = "Set causes"; } SET[31:0] = 0;
+    } IRQ_SET @ 0x18;
+
+    // 0xFDC
+    reg {
+        desc = "Interrupt overflow: a sticky cause fired again while still pending (W1C)";
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "Overflow per cause"; } OVF[31:0] = 0;
+    } IRQ_OVF @ 0x1C;
+
+    // 0xFE0
+    reg {
+        desc = "Event output and input enables (IP_SPEC_event.md)";
+        field { sw = rw; hw = r; desc = "Event enables"; } EN[31:0] = 0;
+    } EVT_EN @ 0x20;
+
+    // 0xFE4
+    reg {
+        desc = "Missed event per input (W1C)";
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "Missed events"; } MISS[31:0] = 0;
+    } EVT_MISS @ 0x24;
+
+    // 0xFE8
+    reg {
+        desc = "DMA request control (IP_SPEC_sideband.md, DMA request / acknowledge)";
+        field { sw = rw; hw = r; desc = "TX (memory to IP) request enable"; } TX_EN[0:0] = 0;
+        field { sw = rw; hw = r; desc = "RX (IP to memory) request enable"; } RX_EN[1:1] = 0;
+        field { sw = rw; hw = r; desc = "DMA unit: 0 = 1, 1 = 2, 2 = 4, 3 = 8 beats"; } BURST[3:2] = 0;
+        field { sw = rw; hw = r; desc = "TX watermark: request needs at least max(unit, TX_WM) free entries"; } TX_WM[15:4] = 0;
+        field { sw = rw; hw = r; desc = "RX watermark: request needs at least max(unit, RX_WM) entries"; } RX_WM[27:16] = 0;
+    } DMA_CTRL @ 0x28;
+
+    // 0xFEC
+    reg {
+        desc = "DMA status";
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "TX acknowledge with no request outstanding (W1C)"; } TX_ACK_ERR[0:0] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "RX acknowledge with no request outstanding (W1C)"; } RX_ACK_ERR[1:1] = 0;
+        field { sw = r; hw = w; desc = "FIFO level (saturates at 0xFFFF)"; } LEVEL[31:16] = 0;
+    } DMA_STAT @ 0x2C;
+
+    // 0xFF0
+    reg {
+        desc = "Control-stream ownership / lock (IP_SPEC_ctl_stream.md)";
+        field { sw = rw; hw = r; desc = "Owner"; } OWNER[31:0] = 0;
+    } OWNER @ 0x30;
+
+    // 0xFF4
+    reg {
+        desc = "Standard status";
+        field { sw = r; hw = w; desc = "Halted (HALT_REQ or ABORT completed)"; } HALTED[0:0] = 0;
+        field { sw = r; hw = w; desc = "Soft reset in progress"; } SOFT_RST_BUSY[1:1] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "Truncated or malformed frame seen or produced (W1C)"; } FRAME_ERR[2:2] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "Access to an unmapped or forbidden register (W1C)"; } REG_ERR[3:3] = 0;
+    } STD_STAT @ 0x34;
+
+    // 0xFF8 - 0xFFC reserved, read 0
+};
+
+`endif

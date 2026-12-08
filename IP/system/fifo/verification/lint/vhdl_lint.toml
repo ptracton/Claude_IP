@@ -1,0 +1,28 @@
+# vhdl_lint.toml - VHDL lint configuration of the FIFO register IP (documentation of what
+# lint_fifo.py runs; the file lists themselves come from sim_fifo.py / verify_fifo.py).
+#
+# Each fifo_sync_<proto> top and parameter set: ghdl -a --std=08 of every file in analysis
+# order, then ghdl --synth --std=08 -g<generic>=<value> fifo_sync_<proto>. Any GHDL warning
+# (latches included) fails the lint. Yosys + GHDL plugin synthesises the same top.
+
+[tool]
+name   = "ghdl"
+std    = "08"
+synth  = true          # ghdl --synth per parameter set (elaboration + latch inference)
+
+# Analysis order (paths: IP_COMMON_PATH = IP/common, FIFO = IP/system/fifo)
+[files]
+order = [
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_std_regs_pkg.vhd",
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_std_regs.vhd",
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_ecc_pkg.vhd",            # core files: verify_fifo.lint_rtl
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_ecc_enc.vhd",
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_ecc_dec.vhd",
+  "IP_COMMON_PATH/verification/fifo/lint/blackbox/sram_macro_dp.vhd",
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_fifo_sync.vhd",
+  "IP_COMMON_PATH/design/rtl/vhdl/claude_<proto>_if_err.vhd",
+  "FIFO/design/rtl/vhdl/fifo_reg_pkg.vhd",
+  "FIFO/design/rtl/vhdl/fifo_regfile.vhd",
+  "FIFO/design/rtl/vhdl/fifo_core.vhd",
+  "FIFO/design/rtl/vhdl/fifo_sync_<proto>.vhd",
+]

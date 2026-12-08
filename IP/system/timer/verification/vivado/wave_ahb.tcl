@@ -2,7 +2,8 @@
 #
 # Sourced automatically when simulation runs (xsim.simulate.custom_tcl).
 # Can also be sourced manually from the Vivado Tcl console after
-# launching simulation.
+# launching simulation (the final run -all then does nothing once the bench has
+# finished).
 
 add_wave_divider "Clock & Reset"
 add_wave /tb_timer_ahb/clk
@@ -65,3 +66,7 @@ add_wave /tb_timer_ahb/u_dut/u_core/tick
 add_wave /tb_timer_ahb/u_dut/u_core/hw_intr_set
 add_wave /tb_timer_ahb/u_dut/u_core/hw_ovf_set
 add_wave /tb_timer_ahb/u_dut/u_core/hw_active
+
+# Vivado sources this file in place of its own run step (xsim.simulate.custom_tcl):
+# run to the bench's $finish (PASS / FAIL in the Tcl console).
+run -all

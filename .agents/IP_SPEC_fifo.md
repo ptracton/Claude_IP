@@ -1,6 +1,6 @@
-# FIFOs — `claude_fifo_sync` (+ bus versions) — v1.1 2026-12-01
+# FIFOs — `claude_fifo_sync` (+ bus versions) — v1.2 2026-12-07
 
-Spec version: **1.1** (see "Change log" at the end).
+Spec version: **1.2** (see "Change log" at the end).
 
 Location: `.agents/IP_SPEC_fifo.md` (all interface and component specs live in `.agents/`; the
 RTL headers point here).
@@ -202,7 +202,7 @@ read, so Design Compiler can gate both; the SRAM macro is selected only on an ac
 
 | Parameter | Default | Range | Meaning |
 |---|---|---|---|
-| `DATA_W` | 32 | the bridge's supported widths | bus width; **entry width `W` = `DATA_W`** (D-F3, user): one `DATA` access = one whole entry, no `W` parameter |
+| `DATA_W` | 32 | 32, 64 (D-F9; APB4: 32 only, the bridge's limit) | bus width; **entry width `W` = `DATA_W`** (D-F3, user): one `DATA` access = one whole entry, no `W` parameter |
 | `DEPTH`, `FWFT`, `MEM_STYLE`, `TECH`, `ECC_EN` | as the core | | passed through (`MEM_STYLE = 2` needs `DATA_W` ≤ 128) |
 | `BUS_SIDE` | 0 | 0, 1, 2 | BOTH / PUSH / POP (above) |
 | `HAS_DMA` | 0 | 0, 1 | DMA request / ack ports (`IP_SPEC_sideband.md`) |
@@ -360,6 +360,144 @@ The approved text above is unchanged except where noted here.
   Verilator `-Wall` clean in every configuration (SRAM style with the sram SV models); GHDL
   `--synth` clean for the flop / RAM styles.
 
+## Implementation notes v1.2 (2026-12-07, bus versions, Steps 1-3)
+
+The approved text above is unchanged except where noted here. The user reviewed these notes
+on 2026-12-07: the standard-block layouts, `SOFT_RST` and `PEEK` choices are approved, the
+standard block became the shared RTL block `claude_std_regs`, and `idle_o` was redefined
+(below).
+
+- **Hierarchy** (rtl.md "exactly three submodules"): each top is `claude_<proto>_if_err` +
+  `fifo_regfile` + `fifo_core`. `fifo_core` holds `claude_fifo_sync` and the functional logic
+  outside the registers (`BUS_SIDE` routing, overflow / underflow events, DMA requests,
+  `idle_o`). The diagram in "Purpose and structure" shows the same blocks with the core
+  unwrapped.
+- **Standard block**: registers from `IP/common/design/systemrdl/claude_std_regs.rdl` (new,
+  shared), implemented by the shared RTL block `claude_std_regs` (`IP/common/design/rtl`, SV
+  and VHDL; user 2026-12-07: shared now, so it is verified once in `IP/common` and not again
+  in every IP). `fifo_regfile` instantiates it with `IRQ_N` = 7, `IRQ_STICKY` = `0x78`,
+  `HAS_DMA` passed through and the halt / frame / event features off. Bit layouts the
+  sideband spec leaves open are fixed in that file: `STD_VERSION` `[23:16]` major,
+  `[15:8]` minor, `[7:0]` patch; `STD_PARAMS` `[0] HAS_DMA`, `[1] CTL_PORT`, `[2] HAS_BD`,
+  `[3] BUS_PORT`, `[4] CLK_GATE_EN`, `[5] PWR_GATE`, `[6] RET_REGS`, `[15:8] IRQ_W`,
+  `[23:16]` event outputs, `[31:24]` event inputs; `DMA_CTRL` `[0] TX_EN`, `[1] RX_EN`,
+  `[3:2] BURST` (1, 2, 4, 8), `[15:4] TX_WM`, `[27:16] RX_WM`; `DMA_STAT` `[0] TX_ACK_ERR`,
+  `[1] RX_ACK_ERR` (W1C), `[31:16]` level (approved 2026-12-07).
+- **FIFO `STD_ID` options** `[15:0]`: `[1:0] BUS_SIDE`, `[2] FWFT`, `[4:3] MEM_STYLE`,
+  `[5] ECC_EN`, `[6]` `DATA_W` = 64, `[7] HAS_DMA`. `STD_VERSION` = 0.1.0 until sign-off.
+- **Unused standard registers** (`EVT_EN`, `EVT_MISS`, `OWNER`, `0xFF8` / `0xFFC`, and
+  `DMA_CTRL` / `DMA_STAT` with `HAS_DMA` = 0) read 0 and ignore writes with no error.
+  Unused `STD_CTRL` fields (`FREEZE_ACTION`, `HALT_REQ`, `ABORT`) read 0; `HALTED` and
+  `FRAME_ERR` are always 0 (no frames). Addresses `0x020`-`0xFBC` are unmapped (error).
+- **`SOFT_RST`** follows the sideband rule: core flush plus every status register cleared
+  (`STATUS` sticky bits, `IRQ_STATUS` sticky bits, `IRQ_OVF`, `ECC_CNT`, `DMA_STAT`,
+  `STD_STAT`); configuration (`THRESH`, `IRQ_ENABLE`, `STD_CTRL`, `DMA_CTRL`) is kept. This
+  reads "register defaults" above as the status registers (approved 2026-12-07). `SOFT_RST_BUSY` is
+  high for the one cycle the flush takes. The flush (`CLEAR` or `SOFT_RST`) reaches the core
+  one cycle after the write and is gated by `test_mode_i` (DFT rule 2). `CLEAR` alone leaves
+  the sticky `STATUS` bits (W1C) as they are.
+- **`STATUS` and `IRQ_STATUS`** keep separate sticky copies of the same events (one for
+  polling, one for the interrupt). Overflow / underflow events are the refused accesses
+  (`wr_en & full`, `rd_en & empty`, bus or native); the core's own sticky flags are not used.
+  `IRQ_SET` sets only the sticky causes `[6:3]`; `IRQ_OVF` exists for `[6:3]`.
+- **Thresholds**: `THRESH` fields store what was written (16 bits); the core gets
+  `min(value, DEPTH)`, so `AF_THRESH` above `DEPTH` acts as `DEPTH`.
+- **`DATA` writes** push all `DATA_W` bits (strobes ignored); other registers honour the
+  byte strobes. `ECC_CNT` is cleared bitwise by writing 1s; an increment in the same cycle
+  still counts.
+- **`PEEK` with `BUS_SIDE` = 1 and `FWFT` = 0** reads 0: the core runs in standard-read mode
+  there and has no visible head (approved 2026-12-07).
+- **Bus read after a push** (`BUS_SIDE` 0): with a RAM / SRAM store or ECC the head reaches
+  the read port `RL` + 2 cycles after the write (Implementation notes v1.1), while `LEVEL`
+  counts the entry at once. Software reads `DATA` only while `STATUS.EMPTY` = 0;
+  `STATUS.EMPTY` is the head-valid flag.
+- **DMA**: `dma_tx_req_o` = `TX_EN` and free entries >= max(`BURST`, `TX_WM`) (bus pushes:
+  `BUS_SIDE` 0, 1); `dma_rx_req_o` = `RX_EN` and readable entries >= max(`BURST`, `RX_WM`)
+  (`BUS_SIDE` 0, 2), where readable = `count` minus the pushes of the last 4 cycles, so a
+  burst never reaches an entry still in the prefetch pipeline. Both registered; they drop
+  two cycles after the access that changes the level. An ack while no request is
+  outstanding sets `DMA_STAT.*_ACK_ERR`.
+- **`idle_o`** (registered, 0 in test mode; user 2026-12-07): `BUS_SIDE` 0: high after 8
+  quiet cycles in a row at any fill level, a quiet cycle having no bus access, no DMA
+  request or ack and no flush. Eight cycles cover the delayed effects of the last access:
+  prefetch pipeline (`RL` + 2 <= 4), DMA ready-count history (4) and registered request,
+  status and interrupt registers. A FIFO holding data needs no clock; gating keeps state and
+  every access arrives through the bus or DMA, which the power manager ungates first.
+  `BUS_SIDE` 1 / 2: `idle_o` = 0 (sideband idle rules 2 and 5): the native port is sampled
+  every cycle and has no wake path, so an "empty" rule would lose a native push into a gated
+  FIFO. This replaces "Bus versions / `idle_o`" above.
+
+## Implementation notes v1.2, Step 4 (2026-12-07, bus-version benches)
+
+The verification plan above ("Bus versions") is met with these departures and rules:
+
+- **Bus masters**: each bench `tb_fifo_sync_<proto>.sv` has its own small `DATA_W`-wide
+  master (driver + falling-edge monitor), not the shared `tasks_<proto>.sv` BFMs: those are
+  32-bit, and D-F9 needs 64-bit `DATA` / `PEEK`, back-to-back transfers, response
+  back-pressure and per-transfer scoreboard hooks (`directed_tests.md` allows this for a
+  bench that needs other widths, as the `if_err` benches).
+- **VHDL tops**: verified with the same SV bench, mixed language (`directed_tests.md`,
+  "Alternative for system benches", as the sram IP), not with VHDL twins of the benches.
+  The bench carries a reference model (queue with ECC classes, register model, native-side
+  driver and checker, idle window), and a VHDL copy would be a second model to keep in step.
+  Only the DUT file list changes; the VHDL runs meet the SV targets. GHDL / VCS-MX have no
+  FIFO runs (GHDL lints the VHDL RTL; the core has its own pure-VHDL bench in `IP/common`).
+- **Model timing** (`fifo_tb_common.svh` header): the model is updated in the cycle of the
+  regfile's `wr_en` / `rd_en`. A bus pop is predicted accepted only for an entry pushed at
+  least 6 cycles earlier (`RL` + 2 <= 4 edges to the read port); a younger one is a bench
+  error except for DMA bursts (the request only counts entries already at the read port).
+  Registers that move with the FIFO (`STATUS`, `LEVEL`, `IRQ_*`, `ECC_CNT`, `DMA_STAT`) are
+  compared in a settled state (native side held, 10 quiet cycles); pins, `idle_o` (exact
+  8-cycle window), native data and `fifo_ecc_uncorr` are checked every cycle. `IRQ_OVF` is
+  judged against the pending bit of the start of the cycle: an `IRQ_SET` or W1C in the same
+  cycle as the event does not count (the RTL compares with the registered state).
+- **Quality gate**: 11 RTL mutants (`sim_fifo.py --mutants`: freeze, reset value, strobes,
+  `ERR_EN`, sticky / ECC cause order, idle window, DMA burst unit, head, native ECC flag,
+  test-mode flush gate) must each fail the bench.
+
+## Implementation notes v1.2, Step 5 (2026-12-08, lint)
+
+- **Runner** `verification/tools/lint_fifo.py`: the shared IP/common back ends
+  (`verify_comp.lint_flow`: Verilator `-Wall`, GHDL `-a` + `--synth`, Yosys SV and GHDL
+  plugin, SpyGlass on csun.edu) on every top and every parameter set of `sim_fifo.py`, plus
+  the FIFO's DFT, side-band and parameter checks (`lint.md` items 7, 9, 10). With
+  `MEM_STYLE = 2` the file list uses IP/common's lint black box of `sram_macro_dp` (the sram
+  is signed off and linted by its own flow).
+- **Two missing range checks**, added to the RTL (no behaviour change for legal values):
+  `DATA_W = 64` on APB elaborated although this spec allows 32 only there (check in
+  `fifo_sync_apb`, SV and VHDL), and `FWFT = 2` elaborated with `BUS_SIDE` 0 / 2, because the
+  core then runs with `FWFT = 1` and `claude_fifo_sync` never sees the parameter (check in
+  `fifo_core`). Out-of-range cases now checked: `DATA_W` 16 / 48 (APB: also 64), `DEPTH` 0 /
+  65536, `BUS_SIDE` 3, `FWFT` 2, `MEM_STYLE` 3, `TECH` 7, `ECC_EN` 2, `HAS_DMA` 2.
+- **Waivers**: SpyGlass `W528` on the `unused_*` sinks (D-S1 convention), Verilator
+  `UNUSEDPARAM` on `RST_POL` and the generated `FIFO_ADDR_W`; pragmas in the RTL
+  (`verification/lint/waivers.md`). No waiver on the DFT ports.
+
+## Implementation notes v1.2, Step 6 (2026-12-08, UVM)
+
+- **Environment** `IP/system/fifo/verification/tasks/uvm/`: shared bus master agent
+  (`claude_uvm_bus_pkg`) on all four protocols; `fifo_uvm_pkg.sv` (model and scoreboard
+  ported from the Step 4 bench model, native-side driver, `cg_xfer`, five tests); one top per
+  protocol; SV or VHDL DUT. Runner `verification/tools/uvm_fifo.py` on the shared
+  `verify_comp.uvm_flow` / `uvm_mutant_flow` (xsim standard host, VCS csun.edu). Seven of
+  the 17 `sim_fifo.py` sets (every `BUS_SIDE`, `FWFT` on the native reader, each storage
+  style, ECC, DMA, `DEPTH` 1 / 4 / 16 / 17, 32 / 64 bits).
+- **Ordering of the bus side against the native side**: the AXI4-Lite and Wishbone bridges
+  write the regfile one cycle before BVALID / ACK_O, while the monitor reports a write at its
+  completion. The scoreboard processes each native-side sample one cycle late, after the bus
+  beats that completed on the same edge. With `BUS_SIDE` 1 on AXI4-Lite the bench holds
+  BREADY high, since a random stall moves the report by any number of cycles; B back-pressure
+  is covered by the `claude_axi4l_if_err` UVM.
+- **`CTRL` with `CLEAR` and `ECC_INJ_*` in one write** drops the arm (the flush clears it on
+  the same edge, `claude_fifo_sync` `p_inject`). Not a bug: a flush discards the arm along
+  with the data. The model follows the RTL. Open: the `CTRL` description (`fifo.rdl`,
+  `doc/spec.md`) does not say so yet.
+- **Coverage gate**: every reachable kind x level bin of `cg_xfer` plus the event counters;
+  the unreachable bins are listed in `fifo_scoreboard::reachable` and the README.
+- **Mutants**: the `sim_fifo.py` mutants except `clr_in_test_mode`: the UVM tops tie
+  `test_mode_i` to 0 (functional mode only); the directed benches kill it.
+- No RTL change in this step.
+
 ## Decisions
 
 | # | Question | Decision |
@@ -372,6 +510,8 @@ The approved text above is unchanged except where noted here.
 | **D-F6** | Push when full / pop when empty on the bus | **user 2026-12-01:** sticky flags and interrupt causes only, never a bus error |
 | **D-F7** | ECC | **user 2026-12-01:** SECDED per entry with new common `claude_ecc_enc` / `_dec` (sram's codeword, sram itself unchanged), any storage style, decoder in its own cycle (+1 read latency), injection as the sram, errors reported not acted on |
 | **D-F8** | Uncorrectable ECC error on a bus `DATA` read | **user 2026-12-01:** not a bus error; `STATUS.ECC_UNCORR` + interrupt (a pop has already happened, and a bus error would make a DMA abort mid-burst) |
+| **D-F9** | Bus widths of the bus versions | **user 2026-12-07:** `DATA_W` 32 and 64. `DATA` / `PEEK` are `DATA_W` wide; every other register keeps its 32-bit layout in `[31:0]` and reads 0 above. 8 / 16 fail elaboration |
+| **D-F10** | `STD_ID` layout (first IP with the standard block; convention for all IP) | **user 2026-12-07:** `[31:16]` type code from the shared registry `IP/common/design/systemrdl/claude_ip_types.yaml` (`fifo_sync` = `0x0010`), `[15:0]` IP-specific instance options |
 
 ---
 
@@ -383,3 +523,4 @@ The approved text above is unchanged except where noted here.
 | 0.2 | 2026-12-01 | user decisions D-F1 … D-F6; bus versions in `IP/system/fifo`, entry = bus width; SRAM storage; optional ECC (new `claude_ecc_*`); `claude_<proto>_if_err` a separate block |
 | 1.0 | 2026-12-01 | approved; bus versions in `IP/system/fifo` (not `IP/system/common`); D-F7, D-F8 as recommended. ECC block spec: `IP_SPEC_ecc.md` |
 | 1.1 | 2026-12-01 | Timing table: one counting convention ("sampled at edge"); the prefetch write-to-not-empty latency is *n* + 2 + `RL` (v1.0 said *n* + 1 + `RL`, one edge short); throughput row points to the depth rule. Behaviour of the RTL unchanged |
+| 1.2 | 2026-12-07 | D-F9 (`DATA_W` 32 / 64), D-F10 (`STD_ID` layout, type registry); implementation notes for the bus versions; review: layouts, SOFT_RST, PEEK approved, standard block moved to the shared `claude_std_regs`; `idle_o` redefined (BUS_SIDE 0: 8 quiet cycles at any level; 1 / 2: 0). Step 4 notes: own `DATA_W` bus masters, VHDL tops under the SV bench, model timing, mutants. Step 5 notes (2026-12-08): lint runner, range checks for APB `DATA_W` and `FWFT` added. Step 6 notes (2026-12-08): UVM environment, bus / native ordering, `CLEAR` + `ECC_INJ` behaviour |

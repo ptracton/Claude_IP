@@ -17,6 +17,7 @@ results.log and the flows it must have on each host):
   ecc          verify_ecc.py      ecc/results.log      (shared runner core verify_comp.py)
   fifo_sync    verify_fifo.py     fifo/results.log     (shared runner core verify_comp.py)
   if_err       verify_if_err.py   if_err/results.log   (shared runner core verify_comp.py)
+  std_regs     verify_std_regs.py std_regs/results.log (shared runner core verify_comp.py)
 
 Every result line of a results.log ("PASS: <flow> ...", "FAIL: ...", "SKIPPED: ...") is one
 entry; the flow is its first word (sim, sys, lint, param-check, synth, uvm, uvm-mutant,
@@ -125,6 +126,19 @@ COMPONENTS = {
                  "verification/if_err/formal/*", "verification/if_err/uvm/*",
                  "verification/tasks/uvm/claude_uvm_bus_*", "verification/formal/claude_*_fv.sv",
                  "verification/tools/verify_if_err.py", "verification/tools/verify_comp.py",
+                 "synthesis/comp/*/*"]),
+    "std_regs": dict(
+        runner="verify_std_regs.py", dir="std_regs",
+        std=["--sim", "local", "--lint", "--fpga", "--uvm", "--mutants"],
+        csun=["--sim", "all", "--coverage", "--lint", "--formal", "--mutants", "--dc", "--sta",
+              "--gls", "--uvm", "--jobs", "3"],
+        need_std=["sim", "lint", "param-check", "synth", "uvm", "uvm-mutant", "mutant"],
+        need_csun=["sim", "coverage", "lint", "param-check", "formal", "mutant", "dc", "sta",
+                   "gls", "uvm", "uvm-mutant"],
+        sources=["design/rtl/*/claude_std_regs*", "verification/std_regs/tb/*",
+                 "verification/std_regs/synth/*", "verification/std_regs/formal/*",
+                 "verification/std_regs/uvm/*", "verification/std_regs/lint/*",
+                 "verification/tools/verify_std_regs.py", "verification/tools/verify_comp.py",
                  "synthesis/comp/*/*"]),
 }
 

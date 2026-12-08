@@ -214,7 +214,8 @@ Each bus variant has two Tcl files in `verification/vivado/`:
 | `create_project_<proto>.tcl` | Creates a Vivado project targeting `xc7z010clg400-1` with all sources and simulation settings |
 | `wave_<proto>.tcl` | Adds waveform groups when simulation starts (sourced automatically via `xsim.simulate.custom_tcl`) |
 
-Projects are created once in `verification/vivado/work/<proto>/` and can then be reopened.
+Projects are created once in `verification/work/vivado_gui/<proto>/` (git-ignored, removed by
+`cleanup.sh`) and can then be reopened.
 
 **Step 1 — Create the project** (one time per variant):
 
@@ -231,7 +232,7 @@ source /path/to/verification/vivado/create_project_apb.tcl
 **Step 2 — Open the project in Vivado:**
 
 ```
-File > Open Project > verification/vivado/work/apb/tb_timer_apb.xpr
+File > Open Project > verification/work/vivado_gui/apb/tb_timer_apb.xpr
 ```
 
 **Step 3 — Run simulation:**
@@ -240,9 +241,10 @@ File > Open Project > verification/vivado/work/apb/tb_timer_apb.xpr
 Flow > Run Simulation > Run Behavioral Simulation
 ```
 
-Vivado compiles the design, launches xsim, and automatically loads the pre-configured
-waveform groups from `wave_apb.tcl`.  The simulation runs for 1 ms (sufficient to
-complete all directed tests).
+Vivado compiles the design, launches xsim, and sources `wave_apb.tcl` in place of its own
+run step: the script adds the waveform groups and ends with `run -all`, so the bench runs to
+its `$finish` and prints `PASS tb_timer_apb: all tests passed` (or the failing checks) in the
+Tcl console. Checked with Vivado 2023.2 on all four variants (2026-12-08).
 
 **To re-run after source changes** — in the xsim toolbar click **Restart** then **Run All**,
 or from the Tcl console:
@@ -251,7 +253,8 @@ restart
 run -all
 ```
 
-**To reload waveforms** after clearing the wave window:
+**To reload waveforms** after clearing the wave window (its final `run -all` does nothing
+once the bench has finished):
 ```tcl
 source /path/to/verification/vivado/wave_apb.tcl
 ```

@@ -1,0 +1,360 @@
+# fifo — FIFO register IP (`fifo_sync_<proto>`)
+
+## Overview
+
+Single-clock FIFO with a CPU register interface, in four bus variants (APB4, AHB-Lite,
+AXI4-Lite, Wishbone B4), SystemVerilog and VHDL-2008. The bus can push, pop or both
+(`BUS_SIDE`); the other side is a native FIFO port on the top. Storage is flops, inferred RAM
+or the sram IP's macro, with optional SECDED per entry. It is the first IP with the standard
+side-band and register block of `.agents/IP_SPEC_sideband.md` and the error-capable bridges
+`claude_<proto>_if_err`.
+
+- Requirements: [doc/spec.md](doc/spec.md); approved definition `.agents/IP_SPEC_fifo.md` v1.2
+  ("Bus versions", "Implementation notes v1.2").
+- Status (2026-12-08): Steps 1–6 done on the standard host (setup, register map + generator,
+  RTL SV + VHDL, directed benches: 390/390 simulations, 44/44 mutants killed; lint 325/325;
+  UVM 270/270 on xsim, 40/40 UVM mutants killed). VCS / Xcelium runs, SpyGlass lint and UVM on
+  VCS queued for csun.edu; Step 7 onwards not started.
+
+Environment: `source IP/system/fifo/setup.sh` (sets `CLAUDE_FIFO_PATH`, `IP_COMMON_PATH`).
+
+## Design Architecture
+
+```
+ fifo_sync_<proto>  (top: wiring only)
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │                                                                              │
+ │  bus ──► claude_<proto>_if_err ──regbus──► fifo_regfile ──push/pop/ctl──► fifo_core
+ │          (IP/common, D-F2)     wr_err/      │  registers 0x000-0x01C        │  claude_fifo_sync
+ │                                rd_err ◄─────┤  claude_std_regs 0xFC0        │  BUS_SIDE routing
+ │                                             │  access errors, IRQ, freeze   │  events, DMA req
+ │                                             │                               │  idle_o
+ │                      irq_o ◄────────────────┘     ◄──status/events/head─────┘
+ │                      dbg_freeze_i ──►                         ▲   │
+ │                                                  fifo_wr_* ───┘   └──► fifo_rd_*
+ │                                              dma_*_req_o / ack_i, idle_o, test_mode_i
+ └──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **`fifo_regfile`** decodes the 4 KiB window (`ADDR_W` = 10), holds the FIFO registers,
+  instantiates the shared standard block **`claude_std_regs`** (`IP/common`: `STD_*`,
+  `IRQ_*`, `DMA_*`, `STD_STAT` at `0xFC0`), and produces `bus_push` / `bus_pop` for `DATA`, the access-error decode for the
+  bridge, the sticky flags (W1C, set wins), interrupts (`irq_o` registered), ECC counters, DMA
+  registers, and the registered flush / soft-reset / ECC-injection pulses. Debug freeze and
+  `rd_peek` turn a `DATA` read into a peek.
+- **`fifo_core`** wraps `claude_fifo_sync` (W = `DATA_W`; FWFT forced to 1 when the bus pops,
+  so a `DATA` read is served from the head in one cycle), routes push / pop by `BUS_SIDE`,
+  turns refused accesses into overflow / underflow events, clips the thresholds to `DEPTH`,
+  computes the DMA requests and `idle_o`, and gates the flush with `test_mode_i`.
+- Hierarchy follows `rtl.md` (bridge + regfile + core); the spec's diagram shows the same
+  blocks with the core unwrapped (implementation notes v1.2).
+
+### Parameters
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `DATA_W` | 32 | 32, 64 (APB4: 32) | bus width = entry width (D-F9); registers other than `DATA` / `PEEK` use `[31:0]` |
+| `DEPTH` | 16 | 1 … 65535 | entries (any value) |
+| `BUS_SIDE` | 0 | 0, 1, 2 | 0 bus pushes and pops; 1 bus pushes, native pops; 2 native pushes, bus pops |
+| `FWFT` | 0 | 0, 1 | native read port with `BUS_SIDE` 1 (standard / first-word fall-through) |
+| `MEM_STYLE` | 0 | 0, 1, 2 | flops, inferred RAM, sram macro (`sram_macro_dp`) |
+| `TECH` | 0 | 0 … 6 | sram technology for `MEM_STYLE` 2 |
+| `ECC_EN` | 0 | 0, 1 | SECDED per entry |
+| `HAS_DMA` | 0 | 0, 1 | DMA request / acknowledge |
+| `RST_POL` | 0 | 0 | reset polarity: that of the bus's reset pin (as the timer) |
+
+Ranges are checked at elaboration in both languages (`fifo_core`, `fifo_regfile`,
+`claude_fifo_sync`).
+
+### Clocks, resets, idle
+
+One clock (the bus clock) and the bus's synchronous reset (Wishbone `RST_I` inverted in the
+top, as `timer_wb`). No gated branches (`CLK_GATE_EN` not offered), no power gating.
+`idle_o` (a clock-gating hint, not a data flag: "the power manager may stop this clock"):
+- `BUS_SIDE` 0: registered, high after eight quiet cycles in a row (no register access, no
+  DMA request or ack, no flush) at **any** fill level. The eight cycles let the last access
+  finish everywhere (prefetch pipeline, DMA ready count and request, status and interrupt).
+  A gated FIFO keeps its contents, and the power manager ungates before any bus access.
+- `BUS_SIDE` 1 / 2: always 0. The native port is sampled every cycle and has no wake path,
+  so a gated clock would lose a native push or pop.
+- 0 in test mode.
+
+### DFT checklist (`rtl.md` §4c)
+
+1. Clocks: no gating, muxing or division.
+2. Resets: the only internally generated clear is the flush (`CTRL.CLEAR`, `STD_CTRL.SOFT_RST`),
+   gated by `test_mode_i` in `fifo_core`.
+3. No combinational loops, no latches, no data-clocked flops.
+4. No oscillators or self-timed logic.
+5. Memories: as `claude_fifo_sync` (flops / inferred RAM need nothing; the SRAM style follows
+   the sram IP, no bypass: DFT0 waiver class there).
+6. No synchronizers.
+7. No secrets.
+
+### Boundary timing
+
+Side-band outputs (`irq_o`, `idle_o`, `dma_*_req_o`) and `fifo_full` / `fifo_empty` /
+`fifo_ecc_uncorr` come from flops. `fifo_rd_data` comes from the FIFO storage through the read
+mux (flops / RAM output, no input-to-output path). Bus read data paths are the bridges'
+documented ones.
+
+## Register Map
+
+Source: [design/systemrdl/fifo.rdl](design/systemrdl/fifo.rdl) (includes
+`$IP_COMMON_PATH/design/systemrdl/claude_std_regs.rdl`); generated
+[doc/fifo_regs.html](doc/fifo_regs.html), `firmware/include/fifo_regs.h` and the
+`fifo_reg_pkg` packages by `design/systemrdl/tools/generate_fifo.py` (`--check` verifies the
+checked-in outputs are current). Summary in [doc/spec.md](doc/spec.md).
+
+Implemented standard registers: `STD_ID` (type `0x0010`, options `[1:0] BUS_SIDE`, `[2] FWFT`,
+`[4:3] MEM_STYLE`, `[5] ECC_EN`, `[6]` `DATA_W` = 64, `[7] HAS_DMA`), `STD_VERSION` (0.1.0),
+`STD_PARAMS` (`HAS_DMA`, `IRQ_W` = 1), `STD_CTRL` (`DBG_FREEZE_EN`, `ERR_EN`, `SOFT_RST`),
+`IRQ_STATUS` / `IRQ_ENABLE` / `IRQ_SET` / `IRQ_OVF` (causes 0–6), `DMA_CTRL` / `DMA_STAT`
+(`HAS_DMA` = 1), `STD_STAT` (`SOFT_RST_BUSY`, `REG_ERR`). Read 0, writes ignored, no error:
+`EVT_EN`, `EVT_MISS`, `OWNER`, `0xFF8`, `0xFFC`, `STD_CTRL.FREEZE_ACTION` / `HALT_REQ` /
+`ABORT`, `STD_STAT.HALTED` / `FRAME_ERR`.
+
+## Interfaces
+
+### Top level (`fifo_sync_<proto>`, identical in SV and VHDL)
+
+| Port | Dir | Width | Description |
+|---|---|---|---|
+| bus ports | | | as `claude_<proto>_if_err` (APB4 `P*`, AHB-Lite `H*`, AXI4-Lite `AW*` / `W*` / `B*` / `AR*` / `R*`, Wishbone `*_I` / `*_O` with `ERR_O`) |
+| `fifo_wr_en` | in | 1 | native push (`BUS_SIDE` 2) |
+| `fifo_wr_data` | in | `DATA_W` | native entry to push (`BUS_SIDE` 2) |
+| `fifo_full` | out | 1 | FIFO full (every mode) |
+| `fifo_rd_en` | in | 1 | native pop (`BUS_SIDE` 1) |
+| `fifo_rd_data` | out | `DATA_W` | native popped entry / head (`BUS_SIDE` 1) |
+| `fifo_empty` | out | 1 | FIFO empty (every mode) |
+| `fifo_ecc_uncorr` | out | 1 | pulse with `fifo_rd_data`: uncorrectable (`BUS_SIDE` 1, `ECC_EN` 1) |
+| `irq_o` | out | 1 | interrupt, level |
+| `dbg_freeze_i` | in | 1 | debug freeze |
+| `idle_o` | out | 1 | no clock edges needed |
+| `dma_tx_req_o` / `dma_rx_req_o` | out | 1 | DMA requests (`HAS_DMA` 1) |
+| `dma_tx_ack_i` / `dma_rx_ack_i` | in | 1 | DMA unit done (pulse) |
+| `test_mode_i` / `scan_en_i` | in | 1 | DFT (0 in functional use) |
+
+### `fifo_regfile` / `fifo_core`
+
+Port lists with one-line descriptions are in the headers of
+[design/rtl/verilog/fifo_regfile.sv](design/rtl/verilog/fifo_regfile.sv) and
+[design/rtl/verilog/fifo_core.sv](design/rtl/verilog/fifo_core.sv) (VHDL twins identical).
+Regbus to the bridge: `wr_en`, `wr_addr[9:0]`, `wr_data`, `wr_strb`, `rd_en`, `rd_addr[9:0]`,
+`rd_data` (next cycle), `rd_peek`, `wr_err` (with `wr_en`), `rd_err` (with `rd_data`).
+
+## Simulation Results
+
+One SV bench per protocol, [verification/testbench/tb_fifo_sync_\<proto\>.sv](verification/testbench/),
+drives the DUT through its own `DATA_W`-wide bus master and checks it against the reference
+model in [fifo_tb_common.svh](verification/testbench/fifo_tb_common.svh): queue with ECC
+classes, register model, native-side driver / checker, per-cycle pin checks (native data,
+`fifo_ecc_uncorr`, `idle_o` with its exact 8-cycle window, unused outputs 0, no X). The VHDL
+tops run under the same SV bench, mixed language (spec "Implementation notes v1.2, Step 4").
+Tests, in order ([verification/tests/](verification/tests/)):
+
+| Test | Checks |
+|---|---|
+| `reset` | reset value of every register and output |
+| `rw`, `access_err` | write / read-back of every configuration register; error responses (unmapped, RO, WO, `IRQ_SET` read, `DATA` on the native side) with `ERR_EN` 1 and 0, `STD_STAT.REG_ERR` |
+| `strobe` | every strobe pattern on `THRESH`, `IRQ_ENABLE`, `DMA_CTRL`; `DATA` ignores strobes; `CTRL.CLEAR` and the `STATUS` W1C need theirs |
+| `back2back` | transfers with no idle cycle, pushes and pops at full rate |
+| `fill_drain` | fill to full + overflow, drain to empty + underflow, settled state per level |
+| `thresholds` | `AE` / `AF` at every edge, changed at run time, values above `DEPTH` |
+| `clear_soft` | `CLEAR` (keeps sticky bits), `SOFT_RST` (clears status, keeps configuration), both ignored in test mode |
+| `peek_freeze` | `PEEK`; debug freeze (`DATA` read returns the head without popping), `DBG_FREEZE_EN` 0 |
+| `ecc` | 1-bit injection corrected, 2-bit delivered with `ECC_UNCORR` (no bus error), `ECC_CNT` W1C |
+| `native` | native side against the bus side, full rate, refused native accesses |
+| `irq` | every cause with its enable, `IRQ_SET`, W1C, `IRQ_OVF` |
+| `idle` | `idle_o` empty and holding data, after accesses, in test mode |
+| `dma` | requests against level, `BURST` and watermarks; a DMA master moving data; `ACK_ERR` |
+| `random` ×3 | 400 random operations per seed (pushes, pops, registers, CLEAR, ECC injection, native traffic), settled checks every 50 |
+| `reset_mid` | reset in the middle of traffic |
+
+17 parameter sets per protocol (`sim_fifo.py --list`; the 3 `DATA_W` 64 sets not on APB):
+`BUS_SIDE` 0 / 1 / 2, `FWFT` 0 / 1, `MEM_STYLE` 0 / 1 / 2 (generic sram macro model), `ECC_EN`,
+`HAS_DMA`, `DEPTH` 1 / 2 / 3 / 4 / 5 / 16 / 17 / 100, `DATA_W` 32 / 64.
+
+| Simulator (standard host, 2026-12-07) | DUT | Runs | Result | Time (`--jobs`) |
+|---|---|---|---|---|
+| Icarus Verilog 13.0-devel (OSS CAD Suite) | SV | 65 | PASS | 47 s (1) |
+| Verilator 5.043 | SV | 65 | PASS | 36 min (2), 1.1 GB peak |
+| Vivado xsim 2023.2 | SV + VHDL | 130 | PASS | 8 min (2), 0.7 GB peak |
+| ModelSim Intel FPGA 21.1 | SV + VHDL | 130 | PASS | 67 s (2) |
+| VCS / Xcelium (csun.edu) | SV + VHDL | — | queued | — |
+
+**Quality gate:** `python3 verification/tools/sim_fifo.py --mutants` injects 11 RTL bugs
+(freeze, reset value, strobes, `ERR_EN`, sticky / ECC cause order, idle window, DMA burst
+unit, head, native ECC flag, test-mode flush gate) into `fifo_regfile` / `fifo_core`; each must
+fail the bench: 44/44 killed (11 × 4 protocols, Icarus; VCS on csun.edu).
+Results: `verification/work/<sim>/<proto>_<lang>/results.log`, `verification/work/mutants.log`.
+
+Run: `python3 verification/tools/sim_fifo.py` (this host's simulators, every protocol, set
+and language); `--sim icarus --proto ahb --set push_fwft_ecc` for one run; `--sim local
+--jobs 2` on the standard host; `--sim all --coverage` on csun.edu.
+
+## Interactive Simulation (GUI)
+
+Default parameter set, SV top; `source IP/system/fifo/setup.sh` first.
+
+**ModelSim** ([verification/modelsim/](verification/modelsim/)): in the Transcript,
+`do <path>/verification/modelsim/tb_fifo_sync_apb.do` compiles, starts `vsim`, loads
+`tb_fifo_sync_apb_wave.do` (groups: clock / reset, bench cycle and fail count, bus, native
+port, side-band / DMA / DFT, regfile, core) and runs to the bench's PASS / FAIL line. Reload
+only the waves with `do .../tb_fifo_sync_apb_wave.do`. Other sets: add `-G<NAME>=<value>`
+to the `vsim` line.
+
+**Vivado** ([verification/vivado/](verification/vivado/)): `vivado -mode tcl -source
+verification/vivado/create_project_apb.tcl` creates
+`verification/work/vivado_gui/apb/tb_fifo_sync_apb.xpr` (xc7z010clg400-1, xelab `--O0`);
+Flow > Run Simulation > Run Behavioral Simulation sources `wave_apb.tcl`, which adds the
+waves and runs the bench.
+
+Both checked 2026-12-07 on APB (ModelSim batch, Vivado `launch_simulation`): PASS.
+
+## Lint Results
+
+Runner: `verification/tools/lint_fifo.py` (rules `.agents/lint.md`). It runs the shared
+IP/common back ends (`verify_comp.lint_flow`) on every protocol top and every parameter set of
+`sim_fifo.py` (17 sets; APB without the three 64-bit ones: 65 top / set combinations), plus
+the FIFO's own DFT, side-band and parameter checks. Results: `verification/lint/lint_results.log`
+(first line `PASS` / `FAIL`); tool logs in `verification/work/lint/`.
+
+Standard host, 2026-12-08 (Verilator 5.043, GHDL 6.0.0-dev, Yosys 0.60): **PASS, 325/325**
+(1 skipped), 5 min 25 s, 75 MB peak.
+
+| Language | Tool | Runs | Warnings | Waivers | Result |
+|---|---|---|---|---|---|
+| SV | Verilator `--lint-only -Wall` | 65 | 0 | W1 (SpyGlass only), W2, W3 | PASS |
+| VHDL | GHDL `-a` + `--synth --std=08` (any warning fails, latches included) | 65 | 0 | none | PASS |
+| SV | Yosys `synth` | 65 | | | PASS |
+| VHDL | Yosys + GHDL plugin `synth` | 65 | | | PASS |
+| SV | SpyGlass `lint/lint_rtl` | | | | queued (csun.edu) |
+| VHDL | (csun.edu) | | | | SKIPPED: no GHDL, SpyGlass has no VHDL-2008 mode |
+
+| Check | Result |
+|---|---|
+| Out-of-range parameters stop elaboration (Verilator and GHDL): `DATA_W` 16 / 48, `DEPTH` 0 / 65536, `BUS_SIDE` 3, `FWFT` 2, `MEM_STYLE` 3, `TECH` 7, `ECC_EN` 2, `HAS_DMA` 2 on every top; `DATA_W` 64 on APB | 41/41 PASS |
+| DFT: `test_mode_i` / `scan_en_i` are 1-bit inputs of every top and `fifo_core` (SV, VHDL); no latch or loop finding; no pragma on the DFT ports | PASS |
+| SIDEBAND: side-band ports close every top's port list in the standard order; no clock assigned in the RTL; no `claude_clk_gate` | PASS |
+| PARAMS: every ranged parameter has an out-of-range case; `ip_meta.py --check` | PASS; `ip_meta.py` SKIPPED (not written yet) |
+| Quality gate `lint_fifo.py --inject` (unread SV signal, VHDL latch in copies of `fifo_core`): Verilator, GHDL and Yosys + GHDL fail on every top | PASS |
+
+With `MEM_STYLE = 2` the lint file list uses the black box of `sram_macro_dp` from
+IP/common's FIFO lint: the sram files are signed off and linted by the sram's own flow.
+
+Waivers (`verification/lint/waivers.md`): W1 SpyGlass `W528` on the `unused_*` sinks of
+inputs a mode ignores (D-S1 convention); W2 Verilator `UNUSEDPARAM` on `RST_POL`; W3
+Verilator `UNUSEDPARAM` on the generated `FIFO_ADDR_W`. All are pragmas in the RTL (not yet
+signed off on csun.edu). Testbench: none.
+
+Two parameter checks were missing and were added in this step: `DATA_W` 64 on APB was
+accepted (the spec allows 32 only; check in `fifo_sync_apb`), and `FWFT` 2 was accepted with
+`BUS_SIDE` 0 / 2, where the core runs with `FWFT` 1 (check in `fifo_core`). Icarus 65/65 and
+ModelSim 130/130 were re-run after the change.
+
+```bash
+python3 verification/tools/lint_fifo.py                    # everything (both hosts)
+python3 verification/tools/lint_fifo.py --lang sv --proto apb --set default,sram_ecc
+python3 verification/tools/lint_fifo.py --set default --inject   # quality gate (must report every linter failed)
+```
+
+## UVM Verification Results
+
+Runner: `verification/tools/uvm_fifo.py` (rules `.agents/uvm.md`), on the shared IP/common back
+ends (`verify_comp.uvm_flow` / `uvm_mutant_flow`): Vivado xsim on the standard host, VCS
+(`-ntb_opts uvm-1.2`) on csun.edu. Results: `verification/work/<sim>/uvm/results.log` and
+`mutants.log` (first line `PASS` / `FAIL`); simulator logs in
+`verification/work/uvm/<sim>/<proto>/<set>/<lang>/`.
+
+Environment (`verification/tasks/uvm/`): the shared bus master agent of IP/common
+(`claude_uvm_bus_pkg`: APB4, AHB-Lite with bursts and BUSY, AXI4-Lite with transfers in
+flight, Wishbone) drives `fifo_sync_<proto>`, SV or VHDL top (mixed language);
+`fifo_uvm_pkg.sv` holds the model and scoreboard (ported from the directed bench's
+`fifo_tb_common.svh`), the native-side driver, a covergroup and the tests;
+`fifo_uvm_ctl_if.sv` carries the native side and side-band pins; `tb_fifo_uvm_<proto>.sv` is
+one top per protocol (DUT parameters as top parameters, slave-side bus rules in `p_bus_chk`,
+DFT pins tied 0). The scoreboard predicts every response and error, the native data and
+flags, and `idle_o`; registers that move with the FIFO are compared in the settled state. It
+prints `SCB: PASS=<n> FAIL=<n>`.
+
+Parameter sets (from `sim_fifo.py`): `default`, `d1` (`DEPTH` 1), `push` (`BUS_SIDE` 1, DMA),
+`push_fwft_ecc` (`BUS_SIDE` 1, `FWFT` 1, RAM, ECC, `DEPTH` 4), `pop_ecc_d17` (`BUS_SIDE` 2,
+ECC, `DEPTH` 17, DMA), `sram_ecc` (sram macro, ECC, `DEPTH` 17, DMA), `w64_pop_ecc` (64-bit,
+`BUS_SIDE` 2, ECC; not on APB). 27 top / set combinations, SV and VHDL tops, five tests each.
+
+| Test | What it does |
+|---|---|
+| `fifo_random_test` | Rounds of random pushes, pops and register traffic with the native side running, freeze, ECC injection, clear, soft reset, settled checks; then fill to overflow and drain to underflow with register, error and freeze accesses at full and empty. Coverage gate (below) |
+| `fifo_fill_drain_test` | Fill to full and drain to empty back to back, thresholds settled at every level, overflow / underflow from the bus and the native side; `STATUS` W1C with byte 1's strobe off (sticky bits stay) and on (they clear) |
+| `fifo_access_test` | Every register and unmapped words, read and written with `ERR_EN` 1 and 0; `STD_STAT.REG_ERR`, upper bits 0, constant registers |
+| `fifo_reset_test` | Reset between traffic rounds: every register's reset value |
+| `fifo_dma_test` | `HAS_DMA` 1: ack errors, requests at every level and burst unit, a DMA master serving the requests; `HAS_DMA` 0: requests stay 0 |
+
+| Test | Buses | Simulator | Runs | Result |
+|---|---|---|---|---|
+| `fifo_random_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
+| `fifo_fill_drain_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
+| `fifo_access_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
+| `fifo_reset_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
+| `fifo_dma_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
+| all five | all four | VCS | | queued (csun.edu) |
+
+Standard host, 2026-12-08 (Vivado xsim 2023.2, UVM 1.2): **PASS, 270/270**, 15 min 34 s,
+0.69 GB peak (`--jobs 2`); scoreboard `PASS=1485230 FAIL=0` over the 270 runs.
+
+Coverage: `cg_xfer` crosses the access kind (push, overflow, pop, refused pop, freeze read,
+PEEK, register read, register write, error) with the level (empty, mid, full). The random
+test's gate requires every bin the configuration can reach, plus the event counters (full,
+overflow, underflow, clear, IRQ, ECC corrected and uncorrected, native push / pop, `idle_o`).
+Left out of the gate: the level "mid" with `DEPTH` 1, a push at full (it is an overflow), an
+overflow below full, a pop at empty (refused), the kinds of a side the bus does not have,
+PEEK without a head (`BUS_SIDE` 1, `FWFT` 0), and refused pops at mid / full (the head was
+pushed in the last few cycles: timing, not a target). Reached: every reachable bin in all 54
+random runs (12 to 21 bins per configuration). The tool's raw `cg_xfer` figure counts the
+unreachable bins too, so it stays below 100 %.
+
+Mutants (`--mutants`, the RTL mutants of `sim_fifo.py`, each must fail at least one UVM
+test): **40/40** (11 min 4 s). `clr_in_test_mode` is left out: the UVM tops tie
+`test_mode_i` to 0 (functional mode only), so no UVM test can see it; the directed benches
+kill it.
+
+Bench notes:
+- AXI4-Lite and Wishbone write the regfile one cycle before BVALID / ACK_O. The scoreboard
+  therefore processes the native side one cycle late, after the bus beats of the same edge.
+  With `BUS_SIDE` 1 (bus pushes, native reader) on AXI4-Lite, BREADY is held high, because a
+  random BREADY stall would delay the monitor's report by any number of cycles. B
+  back-pressure itself is verified by the `claude_axi4l_if_err` UVM; `BUS_SIDE` 0 / 2 keep
+  the random BREADY.
+- `status_strobes_ignored` was first killed by random traffic only, and survived on AXI4-Lite
+  once the random sequence changed; `fifo_fill_drain_test` now checks `STATUS` W1C with
+  byte 1's strobe off and on, so every protocol kills it deterministically.
+- A `CTRL` write with both `CLEAR` and `ECC_INJ_*` set drops the injection arm (the flush
+  clears it on the same edge, `claude_fifo_sync` `p_inject`); the model follows the RTL.
+
+```bash
+python3 verification/tools/uvm_fifo.py --jobs 2              # every protocol, set, language, test
+python3 verification/tools/uvm_fifo.py --proto axi4l --set push --lang sv --test fifo_random_test
+python3 verification/tools/uvm_fifo.py --mutants --jobs 2
+python3 verification/tools/uvm_fifo.py --list
+```
+
+## Formal Verification Results
+
+[TBD — Step 7]
+
+## Firmware
+
+[TBD — Step 9]
+
+## Synthesis Results
+
+[TBD — Step 10]
+
+## Known Limitations
+
+- `PEEK` reads 0 with `BUS_SIDE` 1 and `FWFT` 0 (the core runs in standard-read mode).
+- With a RAM / SRAM store or ECC, a `DATA` read right after a push can find the head not yet
+  valid (returns 0, sets `UNDERFLOW`); software reads `DATA` only while `STATUS.EMPTY` = 0.
+- Behavioural model `design/behavioral/fifo_model.sv` not yet written (needed by the Step 6
+  scoreboard; the Step 4 bench model in `fifo_tb_common.svh` is its starting point).

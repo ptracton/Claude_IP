@@ -25,6 +25,19 @@ access type).
    - `design/rtl/vhdl/IP_NAME_regfile.vhd` — synthesizable VHDL-2008 register-file entity.
    - `firmware/include/IP_NAME_regs.h` — C header with `#define` macros for every field.
    - `doc/IP_NAME_regs.html` — HTML register documentation.
+2a. **New IP (2026-12-07, first used by `IP/system/fifo`):** use the shared generators in
+   `$IP_COMMON_PATH/design/systemrdl/tools/claude_rdl_gen.py` (systemrdl-compiler, the PeakRDL
+   front end) for the packages, the C header and the HTML; `generate_IP_NAME.py` is a thin
+   driver with a `--check` mode (regenerate into a temporary directory, fail if any output
+   differs). The regfile is **written by hand against the generated package**, as the timer's
+   is: a new IP's regfile carries behaviour (pops, W1C with set-wins, access errors, the
+   standard block, `rd_peek`) that a plain generator does not give. The IP's `.rdl` sets the
+   user-defined properties `claude_ip_type` (key into `claude_ip_types.yaml`, the `STD_ID`
+   type code), `claude_ip_version` and `claude_irq_causes`, declared in `claude_std_regs.rdl`.
+   The shared C header `claude_std_regs.h` and the packages `claude_std_regs_pkg.{sv,vhd}` come
+   from `generate_std_regs.py`. The standard block itself is the shared RTL module
+   `claude_std_regs` (`IP/common/design/rtl`): the IP regfile instantiates it and keeps only
+   its own registers, its access map (feeding `reg_err_i`) and the read register.
 3. The register-file module/entity exposes a simple, bus-agnostic interface:
    `(clk, rst_n, wr_en, wr_addr, wr_data, wr_strb, rd_en, rd_addr, rd_data)`.
    Bus adapters (Step 3) connect to this interface only.

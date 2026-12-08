@@ -1,0 +1,2 @@
+# Simulation, lint, synthesis, formal and UVM work directories (verify_std_regs.py --clean removes them)
+work/

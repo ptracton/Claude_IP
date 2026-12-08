@@ -108,9 +108,13 @@ Fixed on the way (runner and bench only; the RTL is unchanged):
   skid buffer (user-approved 2026-12-05). Without it, VCS returns 0 from
   `get_inst_coverage()`.
 
-### Standard host (2026-12-01)
+### Standard host (2026-12-01; re-run 2026-12-07)
 
-One run, `verify_ecc.py --sim local --lint --fpga --uvm --mutants` (sequential, 10 GB cgroup
+2026-12-07, after the csun.edu UVM bench edits above (sized wires, `option.per_instance`):
+same command, **297/297 PASS**, 14 skipped, 23 min, system memory peak +2.1 GB over baseline.
+Table below unchanged.
+
+2026-12-01: one run, `verify_ecc.py --sim local --lint --fpga --uvm --mutants` (sequential, 10 GB cgroup
 cap, peak 1.6 GB, 21 min), after the sram's cells moved to `ecc/ref/`: **297/297 PASS**,
 14 skipped (K = 1024 / 4096 on Verilator, xsim, ModelSim and Yosys: memory, see below).
 

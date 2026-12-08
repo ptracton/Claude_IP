@@ -159,7 +159,8 @@ mutants **3/3** killed. VCS Y-2026.03-SP1 (csun.edu, 2026-12-05, `uvm_common.py 
 **50/50**, mutants **3/3** killed. First VCS run: the runner now compiles the UVM library in
 its own `vlogan -ntb_opts uvm-1.2` step first, and `cg_last` got `option.per_instance = 1`
 (user-approved bench edit; without it VCS returns 0 from `get_inst_coverage()` though every
-bin is hit, so `skid_random_test` failed; xsim re-run due on the standard host).
+bin is hit, so `skid_random_test` failed). xsim re-run with that edit (standard host,
+2026-12-07): **50/50**, mutants **3/3** killed.
 
 ## Standard host
 

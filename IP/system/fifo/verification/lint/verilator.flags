@@ -1,0 +1,12 @@
+# verilator.flags - Verilator lint flags of the FIFO register IP (lint_fifo.py; one flag per
+# line, '#' and blank lines ignored). Same flags as IP/common (.agents/lint.md).
+#
+# lint_fifo.py adds the top (--top-module fifo_sync_<proto>), the parameter set (-G...) and
+# the file list of sim_fifo.py, with the lint-only black box of sram_macro_dp
+# (IP/common/verification/fifo/lint/blackbox) in place of the signed-off sram files.
+
+# Lint-only mode: static checks, no C++ generated.
+--lint-only
+
+# Every warning; any warning fails the lint (waivers: waivers.md).
+-Wall

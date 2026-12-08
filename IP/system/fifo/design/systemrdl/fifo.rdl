@@ -1,0 +1,117 @@
+// fifo.rdl - SystemRDL 2.0 register map of the FIFO register IP (fifo_sync_<proto>).
+// Single source of truth for register addresses, fields, access types and reset values.
+// Spec: .agents/IP_SPEC_fifo.md v1.2, "Bus versions" (register map, D-F9, D-F10).
+//
+// Register map (12-bit byte address, one 4 KiB window, 32-bit register stride):
+//   0x000  DATA     push (write) / pop (read); access by BUS_SIDE
+//   0x004  STATUS   levels (RO) and sticky flags (W1C)
+//   0x008  LEVEL    fill count
+//   0x00C  CTRL     flush and ECC error injection (self-clearing)
+//   0x010  THRESH   almost-empty / almost-full thresholds
+//   0x014  PEEK     head entry without popping
+//   0x018  CONFIG   build parameters
+//   0x01C  ECC_CNT  corrected / uncorrectable counters
+//   0xFC0  standard block (claude_std_regs.rdl, IP_SPEC_sideband.md)
+//   anything else in 0x020-0xFBC is unmapped (register access error)
+//
+// DATA_W = 64 (D-F9): DATA and PEEK are 64 bits wide on the bus; every other register
+// keeps the 32-bit layout below in [31:0] and reads 0 in [63:32].
+//
+// Generated outputs: design/systemrdl/tools/generate_fifo.py.
+
+`include "claude_std_regs.rdl"
+
+addrmap fifo_regs {
+    desc = "FIFO register IP (fifo_sync_apb / _ahb / _axi4l / _wb)";
+    default regwidth = 32;
+
+    claude_ip_type    = "fifo_sync";
+    claude_ip_version = "0.1.0";
+    claude_irq_causes = "0:NOT_EMPTY:level,1:ALMOST_FULL:level,2:ALMOST_EMPTY:level,3:OVERFLOW:sticky,4:UNDERFLOW:sticky,5:ECC_CORR:sticky,6:ECC_UNCORR:sticky";
+
+    // -----------------------------------------------------------------------
+    // DATA @ 0x000
+    //   BUS_SIDE 0 (BOTH): RW, BUS_SIDE 1 (PUSH): WO, BUS_SIDE 2 (POP): RO.
+    //   An access in a direction the bus does not own is a register access error.
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "FIFO data. Write = push all DATA_W bits (byte strobes ignored); a write while full is dropped and sets OVERFLOW. Read = pop the head; a read while empty returns 0 and sets UNDERFLOW. With debug freeze active, a read returns the head without popping";
+        field { sw = rw; hw = rw; desc = "Entry (DATA_W bits)"; } VALUE[31:0] = 0;
+    } DATA @ 0x000;
+
+    // -----------------------------------------------------------------------
+    // STATUS @ 0x004
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "FIFO status: levels follow the FIFO, flags are sticky (write 1 to clear)";
+        field { sw = r; hw = w; desc = "No entry can be read (head not valid)"; } EMPTY[0:0] = 1;
+        field { sw = r; hw = w; desc = "No room for a push"; } FULL[1:1] = 0;
+        field { sw = r; hw = w; desc = "LEVEL <= AE_THRESH"; } ALMOST_EMPTY[2:2] = 1;
+        field { sw = r; hw = w; desc = "LEVEL >= AF_THRESH"; } ALMOST_FULL[3:3] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "A push was refused (FIFO full)"; } OVERFLOW[8:8] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "A pop was refused (FIFO empty)"; } UNDERFLOW[9:9] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "An entry was delivered corrected (ECC_EN = 1)"; } ECC_CORR[10:10] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; hwset; desc = "An entry was delivered uncorrectable (ECC_EN = 1)"; } ECC_UNCORR[11:11] = 0;
+    } STATUS @ 0x004;
+
+    // -----------------------------------------------------------------------
+    // LEVEL @ 0x008
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "Fill level";
+        field { sw = r; hw = w; desc = "Entries in the FIFO, 0..DEPTH (includes entries still in the read prefetch)"; } LEVEL[15:0] = 0;
+    } LEVEL @ 0x008;
+
+    // -----------------------------------------------------------------------
+    // CTRL @ 0x00C
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "FIFO control (all bits self-clearing, read 0)";
+        field { sw = rw; hw = r; singlepulse; desc = "Flush the FIFO (sticky STATUS flags are kept)"; } CLEAR[0:0] = 0;
+        field { sw = rw; hw = r; singlepulse; desc = "Arm a 1-bit error on the next push (ECC_EN = 1)"; } ECC_INJ1[4:4] = 0;
+        field { sw = rw; hw = r; singlepulse; desc = "Arm a 2-bit error on the next push (ECC_EN = 1)"; } ECC_INJ2[5:5] = 0;
+    } CTRL @ 0x00C;
+
+    // -----------------------------------------------------------------------
+    // THRESH @ 0x010
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "Thresholds. Values above DEPTH act as DEPTH";
+        field { sw = rw; hw = r; desc = "ALMOST_EMPTY when LEVEL <= AE_THRESH"; } AE_THRESH[15:0] = 0;
+        field { sw = rw; hw = r; desc = "ALMOST_FULL when LEVEL >= AF_THRESH (reset value = DEPTH; 16 shown for DEPTH 16)"; } AF_THRESH[31:16] = 16;
+    } THRESH @ 0x010;
+
+    // -----------------------------------------------------------------------
+    // PEEK @ 0x014
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "Head entry without popping (0 while empty; 0 with BUS_SIDE 1 and FWFT 0)";
+        field { sw = r; hw = w; desc = "Head entry (DATA_W bits)"; } VALUE[31:0] = 0;
+    } PEEK @ 0x014;
+
+    // -----------------------------------------------------------------------
+    // CONFIG @ 0x018
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "Build parameters";
+        field { sw = r; hw = w; desc = "DEPTH"; } DEPTH[15:0] = 16;
+        field { sw = r; hw = w; desc = "BUS_SIDE: 0 both, 1 push, 2 pop"; } BUS_SIDE[17:16] = 0;
+        field { sw = r; hw = w; desc = "FWFT of the native read port"; } FWFT[18:18] = 0;
+        field { sw = r; hw = w; desc = "MEM_STYLE: 0 flops, 1 RAM, 2 SRAM macro"; } MEM_STYLE[20:19] = 0;
+        field { sw = r; hw = w; desc = "ECC_EN"; } ECC_EN[21:21] = 0;
+    } CONFIG @ 0x018;
+
+    // -----------------------------------------------------------------------
+    // ECC_CNT @ 0x01C
+    // -----------------------------------------------------------------------
+    reg {
+        desc = "ECC counters (saturating; write 1s to clear the bits)";
+        field { sw = rw; hw = w; onwrite = woclr; desc = "Corrected entries delivered"; } CORR[15:0] = 0;
+        field { sw = rw; hw = w; onwrite = woclr; desc = "Uncorrectable entries delivered"; } UNCORR[31:16] = 0;
+    } ECC_CNT @ 0x01C;
+
+    // -----------------------------------------------------------------------
+    // Standard block @ 0xFC0 (IP_SPEC_sideband.md)
+    // -----------------------------------------------------------------------
+    claude_std_regs STD @ 0xFC0;
+};

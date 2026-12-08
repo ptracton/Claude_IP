@@ -26,9 +26,10 @@ if {[info exists ::env(IP_COMMON_PATH)]} {
 
 set rtl_dir   "${timer_dir}/design/rtl/verilog"
 set tasks_dir "${common_dir}/verification/tasks"
+set ctests_dir "${common_dir}/verification/tests"
 set tests_dir "${timer_dir}/verification/tests"
 set tb_dir    "${timer_dir}/verification/testbench"
-set work_dir  "${timer_dir}/verification/vivado/work/wb"
+set work_dir  "${timer_dir}/verification/work/vivado_gui/wb"
 set wave_tcl  "${script_dir}/wave_wb.tcl"
 
 # ---------------------------------------------------------------------------
@@ -49,14 +50,12 @@ add_files -norecurse [list \
     "${rtl_dir}/timer_wb.sv"                          \
 ]
 
-foreach f [get_files -of_objects [get_filesets sources_1] -filter {FILE_EXT == ".sv"}] {
-    set_property file_type SystemVerilog $f
-}
+set_property file_type SystemVerilog [get_files -of_objects [get_filesets sources_1]]
 
 # ---------------------------------------------------------------------------
 # Add simulation-only sources (testbench)
 # ---------------------------------------------------------------------------
-add_files -norecurse -sim_only "${tb_dir}/tb_timer_wb.sv"
+add_files -fileset sim_1 -norecurse "${tb_dir}/tb_timer_wb.sv"
 set_property file_type SystemVerilog [get_files tb_timer_wb.sv]
 
 # ---------------------------------------------------------------------------
@@ -64,8 +63,10 @@ set_property file_type SystemVerilog [get_files tb_timer_wb.sv]
 # ---------------------------------------------------------------------------
 set_property top              tb_timer_wb        [get_filesets sim_1]
 set_property top_lib          xil_defaultlib     [get_filesets sim_1]
-set_property include_dirs     [list "${tasks_dir}" "${tests_dir}"] \
+set_property include_dirs     [list "${tasks_dir}" "${ctests_dir}" "${tests_dir}"] \
                               [get_filesets sim_1]
+set_property -name {xsim.elaborate.xelab.more_options} -value {-timescale 1ns/1ps} \
+             -objects [get_filesets sim_1]
 set_property -name {xsim.simulate.runtime}    -value {1ms}       -objects [get_filesets sim_1]
 set_property -name {xsim.simulate.custom_tcl} -value "${wave_tcl}" -objects [get_filesets sim_1]
 
@@ -77,5 +78,5 @@ update_compile_order -fileset sim_1
 
 puts ""
 puts "Project created: ${work_dir}/tb_timer_wb.xpr"
-puts "To simulate:     File > Open Project > work/wb/tb_timer_wb.xpr"
+puts "To simulate:     File > Open Project > verification/work/vivado_gui/wb/tb_timer_wb.xpr"
 puts "                 then Flow > Run Simulation > Run Behavioral Simulation"

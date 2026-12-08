@@ -144,9 +144,14 @@ Fixed on the way:
   user-approved class of edit).
 - **Mutants:** `wrap_off_by_one` now targets the two-process pointer code.
 
-### Standard host (2026-12-01)
+### Standard host (2026-12-01; re-run 2026-12-07)
 
-One run, `verify_fifo.py --sim local --lint --fpga --uvm --mutants` (sequential, 10 GB cgroup
+2026-12-07, on the refactored RTL (two-process pointers, `empty_d`, W528 idiom) with the
+csun.edu UVM / mutant edits above: same command, **386/386 PASS**, 0 skipped, 27 min, system
+memory peak +2.0 GB over baseline. Every row of the table below repeated with the same count
+(Yosys / Vivado / Quartus incl. RAM inference on the refactored RTL).
+
+2026-12-01: one run, `verify_fifo.py --sim local --lint --fpga --uvm --mutants` (sequential, 10 GB cgroup
 cap, peak 1.6 GB, 27 min): **386/386 PASS**, 0 skipped.
 
 | Flow | Result |

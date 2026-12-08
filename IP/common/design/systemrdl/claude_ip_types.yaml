@@ -1,0 +1,25 @@
+# claude_ip_types.yaml - IP type codes for STD_ID[31:16] (shared registry).
+#
+# Spec: .agents/IP_SPEC_sideband.md "Standard register block"; layout decided 2026-12-07
+# (IP_SPEC_fifo.md D-F10): STD_ID[31:16] = type code, STD_ID[15:0] = instance options.
+#
+# Rules:
+#   - Codes are 16-bit and never reused or renumbered once an IP ships.
+#   - 0x0000 is invalid (no standard block), 0xFFFF is reserved.
+#   - Codes are grouped by IP_PLAN.md category, in blocks of 0x0100:
+#       0x0001-0x00FF  system / control / storage (IP/system)
+#       0x0100-0x01FF  communication
+#       0x0200-0x02FF  DSP and math
+#       0x0300-0x03FF  security
+#       0x0400-0x04FF  debug and test
+#       0x0500-0x05FF  processors and accelerators
+#   - Signed-off IP without the standard block (timer, sram, bus_matrix) gets its code
+#     reserved now and uses it in its retrofit revision.
+#   - The key is the name in the IP's .rdl property claude_ip_type.
+
+types:
+  timer:      {code: 0x0001, ip: IP/system/timer, note: "reserved for the retrofit revision"}
+  sram:       {code: 0x0002, ip: IP/system/sram, note: "reserved for the retrofit revision"}
+  bus_matrix: {code: 0x0003, note: "reserved for the retrofit revision"}
+  fifo_sync:  {code: 0x0010, ip: IP/system/fifo}
+  fifo_async: {code: 0x0011, ip: IP/system/fifo, note: "planned"}

@@ -1,10 +1,10 @@
-FAIL
+PASS
 
 # IP/common Regression Report
 
-**Generated:** 2026-12-04 22:33 on standard host (collect only: no runner was started), 0 min
+**Generated:** 2026-12-07 21:07 on standard host (ran mst_if), 24 min
 
-**Overall Result:** FAIL — 1938/1940 entries pass
+**Overall Result:** PASS — 2141/2141 entries pass
 
 Required flows on this host, stale-result guard and entry format: `verification/tools/regression_common.py`. SKIPPED entries (tool not on this host) are listed, not counted.
 
@@ -12,18 +12,19 @@ Required flows on this host, stale-result guard and entry format: `verification/
 
 | Component | Entries | Pass | Result | Flows (pass/run) | Source (time) |
 |---|---|---|---|---|---|
-| skid_buffer | 118 | 118 | PASS | lint 10/10, synth 14/14, param-check 6/6, sim 35/35, uvm 50/50, uvm-mutant 3/3 | `verification/stream/results.log` (2026-11-30 10:56) |
-| mst_if | 420 | 420 | PASS | lint 8/8, param-check 14/14, synth 24/24, sys 40/40, uvm 120/120, uvm-mutant 5/5, sim 209/209 | `verification/mst_if/results.log` (2026-11-30 10:16) |
-| mem_if | 187 | 187 | PASS | lint 8/8 (+1 skipped), synth 24/24, sim 30/30, uvm 120/120, uvm-mutant 5/5 | `verification/mem_if/results.log` (2026-11-30 09:45) |
-| ecc | 298 | 297 | FAIL | lint 64/64, synth 68/68 (+4 skipped), param-check 4/4, sim 112/112 (+10 skipped), uvm 40/40, uvm-mutant 3/3, mutant 6/6, stale 0/1 | `verification/ecc/results.log` (2026-12-01 20:47) |
-| fifo_sync | 387 | 386 | FAIL | lint 52/52, synth 64/64, param-check 10/10, sim 182/182, uvm 70/70, uvm-mutant 4/4, mutant 4/4, stale 0/1 | `verification/fifo/results.log` (2026-12-01 20:25) |
-| if_err | 530 | 530 | PASS | lint 64/64, synth 80/80, param-check 12/12, sim 224/224, uvm 128/128, uvm-mutant 11/11, mutant 11/11 | `verification/if_err/results.log` (2026-12-04 22:33) |
+| skid_buffer | 118 | 118 | PASS | lint 10/10, synth 14/14, param-check 6/6, sim 35/35, uvm 50/50, uvm-mutant 3/3 | `verification/stream/results.log` (2026-12-07 20:32) |
+| mst_if | 420 | 420 | PASS | lint 8/8, param-check 14/14, synth 24/24, sys 40/40, uvm 120/120, uvm-mutant 5/5, sim 209/209 | `verification/mst_if/results.log` (2026-12-07 21:07) |
+| mem_if | 187 | 187 | PASS | lint 8/8 (+1 skipped), synth 24/24, sim 30/30, uvm 120/120, uvm-mutant 5/5 | `verification/mem_if/results.log` (2026-12-07 20:43) |
+| ecc | 297 | 297 | PASS | lint 64/64, synth 68/68 (+4 skipped), param-check 4/4, sim 112/112 (+10 skipped), uvm 40/40, uvm-mutant 3/3, mutant 6/6 | `verification/ecc/results.log` (2026-12-07 17:30) |
+| fifo_sync | 386 | 386 | PASS | lint 52/52, synth 64/64, param-check 10/10, sim 182/182, uvm 70/70, uvm-mutant 4/4, mutant 4/4 | `verification/fifo/results.log` (2026-12-07 17:57) |
+| if_err | 530 | 530 | PASS | lint 64/64, synth 80/80, param-check 12/12, sim 224/224, uvm 128/128, uvm-mutant 11/11, mutant 11/11 | `verification/if_err/results.log` (2026-12-07 18:38) |
+| std_regs | 203 | 203 | PASS | lint 24/24, synth 32/32, param-check 7/7, sim 84/84, uvm 40/40, uvm-mutant 8/8, mutant 8/8 | `verification/std_regs/results.log` (2026-12-07 20:25) |
 
 ## All Entries
 
 ### skid_buffer
 
-Run: `verify_stream.py --sim local --lint --fpga --uvm  (2026-11-30 10:56)`
+Run: `verify_stream.py --sim local --lint --fpga --uvm  (2026-12-07 20:32)`
 
 | Entry | Result |
 |---|---|
@@ -148,7 +149,7 @@ Run: `verify_stream.py --sim local --lint --fpga --uvm  (2026-11-30 10:56)`
 
 ### mst_if
 
-Run: `verify_mst_if.py --sim local --lint --fpga --sys --uvm --jobs 6  (2026-11-30 10:16)`
+Run: `verify_mst_if.py --sim local --lint --fpga --sys --uvm --jobs 6  (2026-12-07 21:07)`
 
 | Entry | Result |
 |---|---|
@@ -575,7 +576,7 @@ Run: `verify_mst_if.py --sim local --lint --fpga --sys --uvm --jobs 6  (2026-11-
 
 ### mem_if
 
-Run: `verify_mem_if.py --sim local --lint --fpga --uvm  (2026-11-30 09:45)`
+Run: `verify_mem_if.py --sim local --lint --fpga --uvm  (2026-12-07 20:43)`
 
 | Entry | Result |
 |---|---|
@@ -770,7 +771,7 @@ Run: `verify_mem_if.py --sim local --lint --fpga --uvm  (2026-11-30 09:45)`
 
 ### ecc
 
-Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-01 20:47)`
+Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:30)`
 
 | Entry | Result |
 |---|---|
@@ -1085,11 +1086,10 @@ Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-01 20:47
 | mutant ecc_pipe/cover_mask_bit  (sim icarus killed (FAIL [tb] codeword 3e9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
 | mutant ecc_pipe/parity_omitted  (sim icarus killed (FAIL [tb] codeword 3f9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
 | mutant ecc_pipe/correct_on_double  (sim icarus killed (FAIL [tb] decode at 460000)) | PASS |
-| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-04 19:01): re-run | FAIL |
 
 ### fifo_sync
 
-Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-01 20:25)`
+Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:57)`
 
 | Entry | Result |
 |---|---|
@@ -1479,11 +1479,10 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-01 20:2
 | mutant fifo_sync/full_from_pointers  (sim icarus killed (FAIL [tb] 220000: full 0 at size 16)) | PASS |
 | mutant fifo_sync/prefetch_not_counted  (sim icarus killed (FAIL [tb] 110000: head 8f3a, model 4619)) | PASS |
 | mutant fifo_sync/decoder_bypassed  (sim icarus killed (FAIL [tb] 4700000: rd_data 5679, model 5678)) | PASS |
-| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-04 19:01): re-run | FAIL |
 
 ### if_err
 
-Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-04 22:33)`
+Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-07 18:38)`
 
 | Entry | Result |
 |---|---|
@@ -2017,3 +2016,213 @@ Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-04 22
 | mutant wb/wr_err_ignored  (sim icarus killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
 | mutant wb/rd_err_ignored  (sim icarus killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
 | mutant wb/ack_with_err  (sim icarus killed (FAIL [err_unmapped] ACK_O and ERR_O together at 2410000)) | PASS |
+
+### std_regs
+
+Run: `verify_std_regs.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 20:25)`
+
+| Entry | Result |
+|---|---|
+| lint verilator claude_std_regs_syn/default | PASS |
+| lint ghdl claude_std_regs_syn/default | PASS |
+| synth yosys claude_std_regs_syn/default (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/default (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/full | PASS |
+| lint ghdl claude_std_regs_syn/full | PASS |
+| synth yosys claude_std_regs_syn/full (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/full (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/nodma | PASS |
+| lint ghdl claude_std_regs_syn/nodma | PASS |
+| synth yosys claude_std_regs_syn/nodma (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/nodma (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/irq1_level | PASS |
+| lint ghdl claude_std_regs_syn/irq1_level | PASS |
+| synth yosys claude_std_regs_syn/irq1_level (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq1_level (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/irq1_sticky | PASS |
+| lint ghdl claude_std_regs_syn/irq1_sticky | PASS |
+| synth yosys claude_std_regs_syn/irq1_sticky (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq1_sticky (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/irq32_sticky | PASS |
+| lint ghdl claude_std_regs_syn/irq32_sticky | PASS |
+| synth yosys claude_std_regs_syn/irq32_sticky (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq32_sticky (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/irq32_level | PASS |
+| lint ghdl claude_std_regs_syn/irq32_level | PASS |
+| synth yosys claude_std_regs_syn/irq32_level (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq32_level (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/irq32_mixed | PASS |
+| lint ghdl claude_std_regs_syn/irq32_mixed | PASS |
+| synth yosys claude_std_regs_syn/irq32_mixed (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq32_mixed (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/fa | PASS |
+| lint ghdl claude_std_regs_syn/fa | PASS |
+| synth yosys claude_std_regs_syn/fa (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/fa (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/halt_fe | PASS |
+| lint ghdl claude_std_regs_syn/halt_fe | PASS |
+| synth yosys claude_std_regs_syn/halt_fe (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/halt_fe (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/evt5 | PASS |
+| lint ghdl claude_std_regs_syn/evt5 | PASS |
+| synth yosys claude_std_regs_syn/evt5 (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/evt5 (vhdl) | PASS |
+| lint verilator claude_std_regs_syn/evt32_miss_hi | PASS |
+| lint ghdl claude_std_regs_syn/evt32_miss_hi | PASS |
+| synth yosys claude_std_regs_syn/evt32_miss_hi (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/evt32_miss_hi (vhdl) | PASS |
+| param-check claude_std_regs_syn IRQ_N=0 | PASS |
+| param-check claude_std_regs_syn IRQ_N=33 | PASS |
+| param-check claude_std_regs_syn EVT_N=33 | PASS |
+| param-check claude_std_regs_syn HAS_DMA=2 | PASS |
+| param-check claude_std_regs_syn HAS_FREEZE_ACT=2 | PASS |
+| param-check claude_std_regs_syn HAS_HALT=2 | PASS |
+| param-check claude_std_regs_syn HAS_FRAME_ERR=2 | PASS |
+| synth vivado std_regs_fifo (sv) | PASS |
+| synth quartus std_regs_fifo (sv) | PASS |
+| synth vivado std_regs_fifo (vhdl) | PASS |
+| synth quartus std_regs_fifo (vhdl) | PASS |
+| synth vivado std_regs_full (sv) | PASS |
+| synth quartus std_regs_full (sv) | PASS |
+| synth vivado std_regs_full (vhdl) | PASS |
+| synth quartus std_regs_full (vhdl) | PASS |
+| sim icarus/std_regs/sv-sv/default | PASS |
+| sim icarus/std_regs/sv-sv/full | PASS |
+| sim icarus/std_regs/sv-sv/nodma | PASS |
+| sim icarus/std_regs/sv-sv/irq1_level | PASS |
+| sim icarus/std_regs/sv-sv/irq1_sticky | PASS |
+| sim icarus/std_regs/sv-sv/irq32_sticky | PASS |
+| sim icarus/std_regs/sv-sv/irq32_level | PASS |
+| sim icarus/std_regs/sv-sv/irq32_mixed | PASS |
+| sim icarus/std_regs/sv-sv/fa | PASS |
+| sim icarus/std_regs/sv-sv/halt_fe | PASS |
+| sim icarus/std_regs/sv-sv/evt5 | PASS |
+| sim icarus/std_regs/sv-sv/evt32_miss_hi | PASS |
+| sim verilator/std_regs/sv-sv/default | PASS |
+| sim verilator/std_regs/sv-sv/full | PASS |
+| sim verilator/std_regs/sv-sv/nodma | PASS |
+| sim verilator/std_regs/sv-sv/irq1_level | PASS |
+| sim verilator/std_regs/sv-sv/irq1_sticky | PASS |
+| sim verilator/std_regs/sv-sv/irq32_sticky | PASS |
+| sim verilator/std_regs/sv-sv/irq32_level | PASS |
+| sim verilator/std_regs/sv-sv/irq32_mixed | PASS |
+| sim verilator/std_regs/sv-sv/fa | PASS |
+| sim verilator/std_regs/sv-sv/halt_fe | PASS |
+| sim verilator/std_regs/sv-sv/evt5 | PASS |
+| sim verilator/std_regs/sv-sv/evt32_miss_hi | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/default | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/full | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/nodma | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq1_level | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq1_sticky | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq32_sticky | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq32_level | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq32_mixed | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/fa | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/halt_fe | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/evt5 | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/evt32_miss_hi | PASS |
+| sim xsim/std_regs/sv-sv/default | PASS |
+| sim xsim/std_regs/sv-sv/full | PASS |
+| sim xsim/std_regs/sv-sv/nodma | PASS |
+| sim xsim/std_regs/sv-sv/irq1_level | PASS |
+| sim xsim/std_regs/sv-sv/irq1_sticky | PASS |
+| sim xsim/std_regs/sv-sv/irq32_sticky | PASS |
+| sim xsim/std_regs/sv-sv/irq32_level | PASS |
+| sim xsim/std_regs/sv-sv/irq32_mixed | PASS |
+| sim xsim/std_regs/sv-sv/fa | PASS |
+| sim xsim/std_regs/sv-sv/halt_fe | PASS |
+| sim xsim/std_regs/sv-sv/evt5 | PASS |
+| sim xsim/std_regs/sv-sv/evt32_miss_hi | PASS |
+| sim xsim/std_regs/sv-vhdl/default | PASS |
+| sim xsim/std_regs/sv-vhdl/full | PASS |
+| sim xsim/std_regs/sv-vhdl/nodma | PASS |
+| sim xsim/std_regs/sv-vhdl/irq1_level | PASS |
+| sim xsim/std_regs/sv-vhdl/irq1_sticky | PASS |
+| sim xsim/std_regs/sv-vhdl/irq32_sticky | PASS |
+| sim xsim/std_regs/sv-vhdl/irq32_level | PASS |
+| sim xsim/std_regs/sv-vhdl/irq32_mixed | PASS |
+| sim xsim/std_regs/sv-vhdl/fa | PASS |
+| sim xsim/std_regs/sv-vhdl/halt_fe | PASS |
+| sim xsim/std_regs/sv-vhdl/evt5 | PASS |
+| sim xsim/std_regs/sv-vhdl/evt32_miss_hi | PASS |
+| sim modelsim/std_regs/sv-sv/default | PASS |
+| sim modelsim/std_regs/sv-sv/full | PASS |
+| sim modelsim/std_regs/sv-sv/nodma | PASS |
+| sim modelsim/std_regs/sv-sv/irq1_level | PASS |
+| sim modelsim/std_regs/sv-sv/irq1_sticky | PASS |
+| sim modelsim/std_regs/sv-sv/irq32_sticky | PASS |
+| sim modelsim/std_regs/sv-sv/irq32_level | PASS |
+| sim modelsim/std_regs/sv-sv/irq32_mixed | PASS |
+| sim modelsim/std_regs/sv-sv/fa | PASS |
+| sim modelsim/std_regs/sv-sv/halt_fe | PASS |
+| sim modelsim/std_regs/sv-sv/evt5 | PASS |
+| sim modelsim/std_regs/sv-sv/evt32_miss_hi | PASS |
+| sim modelsim/std_regs/sv-vhdl/default | PASS |
+| sim modelsim/std_regs/sv-vhdl/full | PASS |
+| sim modelsim/std_regs/sv-vhdl/nodma | PASS |
+| sim modelsim/std_regs/sv-vhdl/irq1_level | PASS |
+| sim modelsim/std_regs/sv-vhdl/irq1_sticky | PASS |
+| sim modelsim/std_regs/sv-vhdl/irq32_sticky | PASS |
+| sim modelsim/std_regs/sv-vhdl/irq32_level | PASS |
+| sim modelsim/std_regs/sv-vhdl/irq32_mixed | PASS |
+| sim modelsim/std_regs/sv-vhdl/fa | PASS |
+| sim modelsim/std_regs/sv-vhdl/halt_fe | PASS |
+| sim modelsim/std_regs/sv-vhdl/evt5 | PASS |
+| sim modelsim/std_regs/sv-vhdl/evt32_miss_hi | PASS |
+| uvm xsim/std_regs/default/sv/std_random_test | PASS |
+| uvm xsim/std_regs/default/sv/std_irq_test | PASS |
+| uvm xsim/std_regs/default/sv/std_soft_test | PASS |
+| uvm xsim/std_regs/default/sv/std_decode_test | PASS |
+| uvm xsim/std_regs/default/sv/std_reset_test | PASS |
+| uvm xsim/std_regs/default/vhdl/std_random_test | PASS |
+| uvm xsim/std_regs/default/vhdl/std_irq_test | PASS |
+| uvm xsim/std_regs/default/vhdl/std_soft_test | PASS |
+| uvm xsim/std_regs/default/vhdl/std_decode_test | PASS |
+| uvm xsim/std_regs/default/vhdl/std_reset_test | PASS |
+| uvm xsim/std_regs/full/sv/std_random_test | PASS |
+| uvm xsim/std_regs/full/sv/std_irq_test | PASS |
+| uvm xsim/std_regs/full/sv/std_soft_test | PASS |
+| uvm xsim/std_regs/full/sv/std_decode_test | PASS |
+| uvm xsim/std_regs/full/sv/std_reset_test | PASS |
+| uvm xsim/std_regs/full/vhdl/std_random_test | PASS |
+| uvm xsim/std_regs/full/vhdl/std_irq_test | PASS |
+| uvm xsim/std_regs/full/vhdl/std_soft_test | PASS |
+| uvm xsim/std_regs/full/vhdl/std_decode_test | PASS |
+| uvm xsim/std_regs/full/vhdl/std_reset_test | PASS |
+| uvm xsim/std_regs/irq1_level/sv/std_random_test | PASS |
+| uvm xsim/std_regs/irq1_level/sv/std_irq_test | PASS |
+| uvm xsim/std_regs/irq1_level/sv/std_soft_test | PASS |
+| uvm xsim/std_regs/irq1_level/sv/std_decode_test | PASS |
+| uvm xsim/std_regs/irq1_level/sv/std_reset_test | PASS |
+| uvm xsim/std_regs/irq1_level/vhdl/std_random_test | PASS |
+| uvm xsim/std_regs/irq1_level/vhdl/std_irq_test | PASS |
+| uvm xsim/std_regs/irq1_level/vhdl/std_soft_test | PASS |
+| uvm xsim/std_regs/irq1_level/vhdl/std_decode_test | PASS |
+| uvm xsim/std_regs/irq1_level/vhdl/std_reset_test | PASS |
+| uvm xsim/std_regs/nodma/sv/std_random_test | PASS |
+| uvm xsim/std_regs/nodma/sv/std_irq_test | PASS |
+| uvm xsim/std_regs/nodma/sv/std_soft_test | PASS |
+| uvm xsim/std_regs/nodma/sv/std_decode_test | PASS |
+| uvm xsim/std_regs/nodma/sv/std_reset_test | PASS |
+| uvm xsim/std_regs/nodma/vhdl/std_random_test | PASS |
+| uvm xsim/std_regs/nodma/vhdl/std_irq_test | PASS |
+| uvm xsim/std_regs/nodma/vhdl/std_soft_test | PASS |
+| uvm xsim/std_regs/nodma/vhdl/std_decode_test | PASS |
+| uvm xsim/std_regs/nodma/vhdl/std_reset_test | PASS |
+| uvm-mutant xsim/std_regs/clear_wins  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/ovf_not_pending  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/soft_in_test_mode  (killed by std_random_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/params_writable_ok  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/strobes_ignored  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/evt_mask_ignored  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/miss_clear_wins  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| uvm-mutant xsim/std_regs/irq_unregistered_en  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
+| mutant std_regs/clear_wins  (sim icarus killed (FAIL [tb] 1160000: rd_val @3f4 = 00000000, model 00000008)) | PASS |
+| mutant std_regs/ovf_not_pending  (sim icarus killed (FAIL [tb] 18280000: rd_val @3f7 = 00000078, model 00000058)) | PASS |
+| mutant std_regs/soft_in_test_mode  (sim icarus killed (FAIL [tb] 1490000: soft_rst_o 1)) | PASS |
+| mutant std_regs/params_writable_ok  (sim icarus killed (FAIL [tb] 380000: wr_bad 0 @3f2)) | PASS |
+| mutant std_regs/strobes_ignored  (sim icarus killed (FAIL [tb] 990000: dma_tx_en_o)) | PASS |
+| mutant std_regs/evt_mask_ignored  (sim icarus killed (FAIL [tb] 1840000: evt_en_o ffffffff, model 00000000)) | PASS |
+| mutant std_regs/miss_clear_wins  (sim icarus killed (FAIL [tb] 1910000: rd_val @3f9 = 00000000, model ffffffff)) | PASS |
+| mutant std_regs/irq_unregistered_en  (sim icarus killed (FAIL [tb] 2740000: irq_o 1, model 0)) | PASS |

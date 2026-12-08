@@ -159,9 +159,14 @@ Fixed on the way (behaviour unchanged unless noted):
   test is now driven at + 1 ns, so the reset comes at + 3 ns. That is after PSLVERR settles
   (about 2 ns through SAED90 gates) and before the falling edge.
 
-### Standard host (2026-12-04)
+### Standard host (2026-12-04; re-run 2026-12-07)
 
-One run, `verify_if_err.py --sim local --lint --fpga --mutants --uvm` (sequential, 10 GB
+2026-12-07, after the csun.edu edits (`claude_axi4l_if_err.vhd` internal READY signals, bench
+drive at + 3 ns, APB idle junk and `reset_mid` timing, `rnd_data` padding): same command,
+**530/530 PASS**, 0 skipped, 41 min, system memory peak +1.5 GB over baseline. Table below
+unchanged.
+
+2026-12-04: one run, `verify_if_err.py --sim local --lint --fpga --mutants --uvm` (sequential, 10 GB
 cgroup cap, about 47 min, at least 5 GB of memory free throughout): **530/530 PASS**, 0 skipped.
 
 | Flow | Result |
