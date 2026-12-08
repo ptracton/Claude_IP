@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-08 (fifo_sync_<proto> Steps 1-6); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-08 (fifo_sync_<proto> Steps 1-7); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -20,7 +20,7 @@ records named in each item, then delete the item from this list (and tick it in
    results), `IP_PHASE_CHECKLIST.md` row `claude_std_regs` (Sim / UVM / Lint / Formal -> `☑c`),
    `IP/common/verification/regression/report.md` (`regression_common.py --collect`).
 
-9. **`fifo_sync_<proto>` Steps 4, 5 and 6 on csun.edu (queued 2026-12-07 / 08).** Standard host done
+9. **`fifo_sync_<proto>` Steps 4, 5, 6 and 7 on csun.edu (queued 2026-12-07 / 08).** Standard host done
    (390/390 sims, 44/44 mutants, `IP/system/fifo/README.md`). Run
    `cd IP/system/fifo && source setup.sh && python3 verification/tools/sim_fifo.py --sim all
    --coverage --jobs 3` (VCS + Xcelium, SV and VHDL tops under the SV bench, 17 sets x 4
@@ -36,7 +36,14 @@ records named in each item, then delete the item from this list (and tick it in
    standard host xsim 270/270, 40/40 mutants): `python3 verification/tools/uvm_fifo.py
    --jobs 3` then `--mutants` (both default to VCS on csun.edu; first VCS compile of
    `fifo_uvm_pkg.sv`, so expect VCS-specific fixes in the bench only). Records: README "UVM
-   Verification Results" (VCS row), checklist row (UVM -> `☑c`, footnote 10).
+   Verification Results" (VCS row), checklist row (UVM -> `☑c`, footnote 10). Step 7 (added
+   2026-12-08; standard host SymbiYosys 46/46, mutants 11/11): `python3
+   verification/tools/formal_fifo.py --tool vcf` (54 jobs: 4 protocols x SV / VHDL x 7
+   configurations incl. `sram`; first VC Formal run of these files, so expect fixes in
+   `verification/formal/vcf/` or the checkers; add any justified waiver to
+   `fifo_fv_waivers.txt` and the vcf README; inconclusive counts as FAIL). Records: README
+   "Formal Verification Results" (VC Formal row), `vcf/README.md` "Status", checklist row
+   (Formal -> `☑c`, footnote 11).
 
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Queue empty: items 1-5 done 2026-12-07, one sequential run each, system memory peak at most
@@ -44,7 +51,7 @@ records named in each item, then delete the item from this list (and tick it in
 `sim_sram.py --sim verilator --proto apb --tech generic` PASS; ECC 297/297 (`ecc/README.md`);
 FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/README.md`).)
 
-## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-6 (2026-12-08, uncommitted) - read first
+## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-7 (2026-12-08, uncommitted) - read first
 Spec `.agents/IP_SPEC_fifo.md` **v1.2**: user decisions 2026-12-07 **D-F9** (`DATA_W` 32 / 64;
 other registers keep `[31:0]`) and **D-F10** (`STD_ID` = `[31:16]` type code from
 `IP/common/design/systemrdl/claude_ip_types.yaml`, `[15:0]` options; fifo_sync `0x0010`), plus
@@ -127,8 +134,18 @@ other registers keep `[31:0]`) and **D-F10** (`STD_ID` = `[31:16]` type code fro
   of 20 (a mutant used to flood 354 MB of errors and kill the runner). `status_strobes_ignored`
   now has a directed kill in `fifo_fill_drain_test` (random traffic alone missed it on AXI). `regression_fifo.py`
   is still the Step 8 skeleton (UVM hook goes in there).
-- **Next:** Step 7 (formal), the behavioural model `design/behavioral/fifo_model.sv` (from the
-  bench model), and `fifo.ip.yaml` once `ip_meta.py` exists.
+- **Step 7 done on the standard host (2026-12-08):** block checkers
+  `verification/formal/fifo_core_fv.sv` / `fifo_regfile_fv.sv` (ports only, immediate
+  assertions, assume-guarantee via `a_g_*`); runner `verification/tools/formal_fifo.py`
+  (SymbiYosys: generated flat wrappers + .sby, since Yosys ignores `bind`; VC Formal flow in
+  `formal_fifo_vcf.py` + `verification/formal/vcf/`). SymbiYosys 46/46 (51 min, 0.3 GB,
+  `--jobs 2`), formal mutants 11/11. No RTL change. Found: `full` + `empty` together with
+  prefetch and `DEPTH` < 2 + `RL` (spec wording, **awaiting user decision**, IP_SPEC Step 7
+  notes); `c_set_wins` unreachable on one-access buses with `BUS_SIDE` 0 (cover scoped).
+  VCF files only elaborated in xsim with stubbed common checkers (xsim lacks
+  `default disable iff`); first real run is csun.edu item 9.
+- **Next:** Step 8 (regression), the behavioural model `design/behavioral/fifo_model.sv` (from
+  the bench model), and `fifo.ip.yaml` once `ip_meta.py` exists.
 
 ## `claude_ecc` + `claude_fifo_sync` (2026-12-01, uncommitted) - read first
 Specs: `.agents/IP_SPEC_ecc.md` v1.0, `.agents/IP_SPEC_fifo.md` v1.1 (D-F1 … D-F8; v1.1 fixed

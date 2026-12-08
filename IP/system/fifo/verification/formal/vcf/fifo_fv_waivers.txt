@@ -1,0 +1,12 @@
+# fifo_fv_waivers.txt - VC Formal result waivers for the FIFO register IP (fifo_sync_<proto>).
+#
+# Format:  <property-name glob>  <waived result>  # justification (required)
+# Waived results: falsified, inconclusive, vacuous, uncoverable.
+# Globs are case-insensitive, so one line covers the SV and VHDL runs.
+# Every entry must also be listed in verification/formal/vcf/README.md.
+#
+# None. The FIFO tops use the claude_<proto>_if_err bridges, so the error-response covers and
+# rules of the common protocol checkers (c_slverr, g_s_error_two_cycle, c_err, SLVERR) are
+# reachable: register access errors with STD_CTRL.ERR_EN = 1 (its reset value). Covers that
+# a configuration cannot reach are already compiled out by the checkers (generate on the
+# parameters), not waived. Add an entry here only after the first csun.edu run shows why.

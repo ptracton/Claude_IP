@@ -113,7 +113,7 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 | `claude_ecc_enc` / `claude_ecc_dec` (SECDED, `.agents/IP_SPEC_ecc.md`, approved 2026-12-01; sram codeword; the sram uses it since 2026-12-01) | ☑ | ☑ | ☑ | ☑c⁵ | ☑c | ☑c⁵ | ☑c | ☑ | ☑ |
 | `claude_fifo_sync` (`.agents/IP_SPEC_fifo.md` v1.1, approved 2026-12-01; native core, flops / RAM / sram macro, ECC) | ☑ | ☑ | ☑ | ☑c⁴ | ☑c | ☑c⁴ | ☑c | — | ☑ |
 | `claude_std_regs` (standard register block at `0xFC0`, `IP_SPEC_sideband.md` v1.1 + `IP_SPEC_fifo.md` v1.2 notes; shared RTL from 2026-12-07, first user `fifo_sync_<proto>`; `OWNER` not yet implemented) | ☑ | ☑ | ☑ | ☑⁷ | ☑ | ☑ | ☐ | — | ☑ |
-| `fifo_sync_<proto>` (bus versions, `IP/system/fifo`, spec v1.2; Steps 1–6 done 2026-12-08: rdl + RTL, directed benches, lint, UVM; Steps 4–6 on csun.edu queued) | ☑ | ☑ | ☑ | ☑⁸ | ☑¹⁰ | ☑⁹ | ☐ | — | ☐ |
+| `fifo_sync_<proto>` (bus versions, `IP/system/fifo`, spec v1.2; Steps 1–7 done 2026-12-08: rdl + RTL, directed benches, lint, UVM, formal; Steps 4–7 on csun.edu queued) | ☑ | ☑ | ☑ | ☑⁸ | ☑¹⁰ | ☑⁹ | ☑¹¹ | — | ☐ |
 | `claude_fifo_async` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_stream` (incl. packet mode) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_reset_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
@@ -168,6 +168,8 @@ Quartus 2), after Icarus and Verilator fixes in the shared bench include `tasks_
 ⁸ Standard host 2026-12-07 (`IP/system/fifo/verification/tools/sim_fifo.py`): Icarus 65, Verilator 65, xsim 130, ModelSim 130 (17 sets × 4 protocols; xsim / ModelSim with SV and VHDL tops under the SV bench), mutants 44/44; `IP/system/fifo/README.md`. VCS / Xcelium + coverage queued (`.agents/handoff.md`, csun.edu item 9).
 ⁹ Standard host 2026-12-08 (`IP/system/fifo/verification/tools/lint_fifo.py`): 325/325 PASS (Verilator, GHDL, Yosys SV + GHDL plugin on 65 top / set combinations; 41 out-of-range cases; DFT, SIDEBAND, PARAMS; `ip_meta.py --check` SKIPPED until it exists); `--inject` quality gate PASS. SpyGlass queued (csun.edu item 9).
 ¹⁰ Standard host 2026-12-08 (`IP/system/fifo/verification/tools/uvm_fifo.py`, Vivado xsim 2023.2): 270/270 PASS (5 tests x 27 top / set combinations x SV / VHDL tops), every reachable `cg_xfer` bin in the random test, UVM mutants 40/40 (`clr_in_test_mode` left out: DFT pins tied 0). UVM on VCS queued (csun.edu item 9).
+
+¹¹ Standard host 2026-12-08 (`IP/system/fifo/verification/tools/formal_fifo.py`, SymbiYosys, Yosys 0.60, `smtbmc boolector`, depth 20): 46/46 PASS (BMC + cover, 4 protocols x 6 configurations, no 64-bit on APB), formal mutants 11/11 killed. VC Formal (54 jobs, SV and VHDL) queued (csun.edu item 9). Open finding: `full` + `empty` together for `DEPTH` < 2 + `RL` with prefetch (`IP_SPEC_fifo.md` Step 7 notes).
 
 ### 0.3 Verification infrastructure
 

@@ -11,10 +11,11 @@ side-band and register block of `.agents/IP_SPEC_sideband.md` and the error-capa
 
 - Requirements: [doc/spec.md](doc/spec.md); approved definition `.agents/IP_SPEC_fifo.md` v1.2
   ("Bus versions", "Implementation notes v1.2").
-- Status (2026-12-08): Steps 1–6 done on the standard host (setup, register map + generator,
+- Status (2026-12-08): Steps 1–7 done on the standard host (setup, register map + generator,
   RTL SV + VHDL, directed benches: 390/390 simulations, 44/44 mutants killed; lint 325/325;
-  UVM 270/270 on xsim, 40/40 UVM mutants killed). VCS / Xcelium runs, SpyGlass lint and UVM on
-  VCS queued for csun.edu; Step 7 onwards not started.
+  UVM 270/270 on xsim, 40/40 UVM mutants killed; formal SymbiYosys 46/46, 11/11 formal
+  mutants killed). VCS / Xcelium runs, SpyGlass lint, UVM on VCS and VC Formal queued for
+  csun.edu; Step 8 onwards not started.
 
 Environment: `source IP/system/fifo/setup.sh` (sets `CLAUDE_FIFO_PATH`, `IP_COMMON_PATH`).
 
@@ -341,7 +342,112 @@ python3 verification/tools/uvm_fifo.py --list
 
 ## Formal Verification Results
 
-[TBD — Step 7]
+Two flows share the block checkers `verification/formal/fifo_core_fv.sv` and
+`verification/formal/fifo_regfile_fv.sv`, which use ports only and immediate assertions:
+
+- **SymbiYosys** (standard host, SV): `verification/tools/formal_fifo.py --tool sby`.
+  Yosys has no concurrent SVA and ignores `bind`. For each protocol the runner therefore
+  generates a flat wrapper, `verification/formal/fifo_<proto>_formal.sv`: the real top,
+  renamed, with both checkers instantiated on its `u_regfile` / `u_core` connections and reset
+  assumed in the first step. It also generates `fifo_<proto>_bmc.sby` / `_cover.sby` with one
+  task per configuration. All of these are rewritten on every run. The bus inputs are free.
+  A BMC run passes only if the model contains both checkers' assertions, so a dropped
+  checker cannot pass vacuously.
+- **VC Formal** (csun.edu, SV and VHDL): `--tool vcf`, files in `verification/formal/vcf/`
+  (common protocol checker, register-map checker, binds; see its
+  [README](verification/formal/vcf/README.md)). It has not been run yet: queued for csun.edu.
+
+```bash
+source IP/system/fifo/setup.sh
+python3 verification/tools/formal_fifo.py --jobs 2          # sby: 4 protocols x BMC / cover x configurations
+python3 verification/tools/formal_fifo.py --mutants --jobs 2
+python3 verification/tools/formal_fifo.py --list            # configurations
+```
+
+Results: `verification/formal/results.log` and `mutants.log` (last line `OVERALL:`); run
+directories under `verification/work/formal/sby/`.
+
+**SymbiYosys, standard host, 2026-12-08** (Yosys 0.60+36 OSS CAD Suite, `smtbmc boolector`,
+depth 20, `--jobs 2`): **46/46 PASS** (23 BMC + 23 cover), 51 min wall time, at most 0.3 GB.
+Entries are BMC time / cover time:
+
+| Protocol | both | d1 | push | push_std | pop | w64 |
+|---|---|---|---|---|---|---|
+| APB | PASS 279 s / PASS 5 s | PASS 11 s / PASS 4 s | PASS 405 s / PASS 8 s | PASS 782 s / PASS 7 s | PASS 94 s / PASS 8 s | n/a (32-bit) |
+| AHB | PASS 132 s / PASS 6 s | PASS 11 s / PASS 4 s | PASS 317 s / PASS 10 s | PASS 724 s / PASS 7 s | PASS 100 s / PASS 10 s | PASS 135 s / PASS 18 s |
+| AXI4-Lite | PASS 201 s / PASS 6 s | PASS 10 s / PASS 4 s | PASS 317 s / PASS 10 s | PASS 592 s / PASS 9 s | PASS 99 s / PASS 9 s | PASS 142 s / PASS 13 s |
+| Wishbone | PASS 93 s / PASS 6 s | PASS 11 s / PASS 4 s | PASS 129 s / PASS 13 s | PASS 734 s / PASS 24 s | PASS 124 s / PASS 10 s | PASS 165 s / PASS 27 s |
+
+The configurations keep DEPTH small, so the solver fills the FIFO and the tracked entry
+completes within the depth:
+
+| Name | Parameters (others at their defaults) |
+|------|---------------------------------------|
+| both | DEPTH 4, HAS_DMA 1 |
+| d1 | DEPTH 1 |
+| push | BUS_SIDE 1, FWFT 1, MEM_STYLE 1, ECC_EN 1, DEPTH 4, HAS_DMA 1 |
+| push_std | BUS_SIDE 1, FWFT 0, ECC_EN 1, DEPTH 3 |
+| pop | BUS_SIDE 2, MEM_STYLE 1, ECC_EN 1, DEPTH 3, HAS_DMA 1 |
+| w64 | DATA_W 64, ECC_EN 1, DEPTH 2, HAS_DMA 1 (not APB) |
+
+The sram macro (MEM_STYLE 2) is covered only by the VC Formal `sram` configuration.
+
+**What is checked.**
+- `fifo_core_fv`:
+  - the fill level and `full` / `empty`, and the native pins;
+  - almost-full / almost-empty against the clipped thresholds;
+  - overflow / underflow pulses;
+  - data order: a tracked entry, chosen by a free constant, comes back bit for bit;
+  - ECC events on the delivery of an injected entry;
+  - DMA requests and acknowledge errors;
+  - `idle_o` (definition, and no state-dependent output change while idle and quiet);
+  - unused outputs at 0.
+- `fifo_regfile_fv`:
+  - push / pop strobes and data (including debug freeze and peek);
+  - access errors with ERR_EN;
+  - read data of every FIFO register;
+  - THRESH;
+  - CLEAR / SOFT_RST and ECC_INJ pulses;
+  - `irq_o` with sticky set-wins / W1C / IRQ_SET.
+
+The core checker assumes three facts about the regfile side, and the regfile checker
+asserts them (`a_g_act`, `a_g_cfg`, `a_g_pulse`). Both checkers are always present, so the
+assume-guarantee pair is discharged in every run. Covers show that each behaviour is
+reachable. Details are in the checker headers.
+
+**Formal mutants** (`--mutants`, APB BMC, the configuration that exposes each): **11/11
+killed**. They are the 11 RTL mutants of `sim_fifo.py`, and each is killed by a failing
+assertion:
+
+| Mutant | Config | Killed by |
+|--------|--------|-----------|
+| freeze_ignored | both | `fifo_regfile_fv.a_pop` |
+| af_reset | both | `fifo_regfile_fv.a_thresh` |
+| status_strobes_ignored | both | `fifo_regfile_fv.a_rd_data` |
+| err_en_ignored | both | `fifo_regfile_fv.a_wr_err` |
+| ovf_unf_swapped | both | `fifo_regfile_fv.a_rd_data` |
+| ecc_irq_swapped | pop | `fifo_regfile_fv.a_irq` |
+| idle_early | both | `fifo_core_fv.a_idle_def` |
+| rx_burst_ignored | both | `fifo_core_fv.a_dma_rx` |
+| head_hidden | both | `fifo_core_fv.a_order_fwft` |
+| native_unc_lost | push | `fifo_core_fv.a_ecc_pin` |
+| clr_in_test_mode | both | `fifo_core_fv.a_unf` |
+
+**Finding (specification, not RTL).** With a prefetch stage (RAM / SRAM store or ECC on the
+FWFT core) and DEPTH < 2 + read latency, `full` and `empty` are high together for a few cycles
+after a push into the empty FIFO. The level counts the entry before it reaches the head. This
+follows from the documented `claude_fifo_sync` timing. The spec's "never together" therefore
+holds only for DEPTH >= 2 + read latency. `fifo_core_fv` asserts `a_not_both` where it holds
+and covers the case (`c_full_empty`) elsewhere.
+
+**Scoped cover.** `c_set_wins` (a sticky STATUS event in the same cycle as its W1C write) is
+compiled only for BUS_SIDE 1 / 2. With BUS_SIDE 0, the bus access of that cycle causes every
+event. APB, AHB and Wishbone make one access per cycle, so they cannot reach the cover (the
+first run showed it unreached on those buses). The set-wins rule is still asserted in every
+configuration.
+
+**Engine.** `smtbmc boolector` as `.agents/formal.md` specifies. A trial on `apb bmc both`
+gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a deviation.
 
 ## Firmware
 
