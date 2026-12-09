@@ -144,7 +144,12 @@ Fixed on the way:
   user-approved class of edit).
 - **Mutants:** `wrap_off_by_one` now targets the two-process pointer code.
 
-### Standard host (2026-12-01; re-run 2026-12-07)
+### Standard host (2026-12-01; re-run 2026-12-07, 2026-12-08)
+
+2026-12-08, after the D-F11 parameter rule (`IP_SPEC_fifo.md` v1.3: FWFT with RAM / SRAM / ECC
+needs `DEPTH` >= 2 + `RL`, so `full` and `empty` are never high together; set `ecc_fwft_d1`
+replaced by `ecc_fwft_ram_d4`, two new `param-check` cases): same command with `--jobs 2`,
+**388/388 PASS**, 0 skipped, 17 min, peak 1.6 GB. No logic change.
 
 2026-12-07, on the refactored RTL (two-process pointers, `empty_d`, W528 idiom) with the
 csun.edu UVM / mutant edits above: same command, **386/386 PASS**, 0 skipped, 27 min, system

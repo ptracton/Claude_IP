@@ -62,18 +62,19 @@ DEPTH = 20                       # BMC / cover depth (formal.md)
 
 # Configurations: small DEPTH so the solver reaches full and the tracked entry (fifo_core_fv:
 # DEPTH + RL + 1 < 16). Every BUS_SIDE, FWFT 0 / 1 on the native reader, flops and RAM,
-# ECC, DMA, DEPTH 1, 64-bit (not APB). The sram macro (MEM_STYLE 2) is left to VC Formal.
+# ECC, DMA, DEPTH 1, 64-bit (not APB). With a prefetch stage (bus pops, RAM or ECC) DEPTH is
+# at least 2 + RL = 4 with ECC (claude_fifo_sync parameter rule). The sram macro (MEM_STYLE 2) is left to VC Formal.
 CFGS = {
     "both":     {"DEPTH": 4, "HAS_DMA": 1},
     "d1":       {"DEPTH": 1},
     "push":     {"BUS_SIDE": 1, "FWFT": 1, "MEM_STYLE": 1, "ECC_EN": 1, "DEPTH": 4,
                  "HAS_DMA": 1},
     "push_std": {"BUS_SIDE": 1, "FWFT": 0, "ECC_EN": 1, "DEPTH": 3},
-    "pop":      {"BUS_SIDE": 2, "MEM_STYLE": 1, "ECC_EN": 1, "DEPTH": 3, "HAS_DMA": 1},
-    "w64":      {"DATA_W": 64, "ECC_EN": 1, "DEPTH": 2, "HAS_DMA": 1},
+    "pop":      {"BUS_SIDE": 2, "MEM_STYLE": 1, "ECC_EN": 1, "DEPTH": 4, "HAS_DMA": 1},
+    "w64":      {"DATA_W": 64, "ECC_EN": 1, "DEPTH": 4, "HAS_DMA": 1},
 }
 # Mutant set of sim_fifo.py -> configuration that exposes it
-MUTANT_CFG = {"default": "both", "dma": "both", "d3_ram_ecc": "pop", "push_fwft_ecc": "push"}
+MUTANT_CFG = {"default": "both", "dma": "both", "d4_ram_ecc": "pop", "push_fwft_ecc": "push"}
 
 
 def cfgs_of(proto):

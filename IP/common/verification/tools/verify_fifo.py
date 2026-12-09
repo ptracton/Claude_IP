@@ -135,7 +135,7 @@ SETS = {
     "ecc_sram":      {"ECC_EN": 1, "MEM_STYLE": 2, "W": 32},
     "ecc_fwft_sram": {"ECC_EN": 1, "FWFT": 1, "MEM_STYLE": 2, "DEPTH": 4},
     "ecc_w1":        {"ECC_EN": 1, "W": 1},
-    "ecc_fwft_d1":   {"ECC_EN": 1, "FWFT": 1, "MEM_STYLE": 1, "DEPTH": 1},
+    "ecc_fwft_ram_d4": {"ECC_EN": 1, "FWFT": 1, "MEM_STYLE": 1, "DEPTH": 4},
 }
 
 # Spec mutants: each must fail formal and simulation (opt: the set / formal configuration
@@ -173,7 +173,10 @@ GROUP = {
             "lint": [("claude_fifo_sync", lint_rtl)],
             "bad": [{"W": 0}, {"W": 65537}, {"DEPTH": 0}, {"DEPTH": 65536}, {"FWFT": 2},
                     {"MEM_STYLE": 3}, {"TECH": 7}, {"ECC_EN": 2},
-                    {"MEM_STYLE": 2, "W": 129}, {"ECC_EN": 1, "W": 4097}],
+                    {"MEM_STYLE": 2, "W": 129}, {"ECC_EN": 1, "W": 4097},
+                    # FWFT prefetch below DEPTH 2 + RL (full and empty would overlap)
+                    {"FWFT": 1, "MEM_STYLE": 1, "DEPTH": 2},
+                    {"FWFT": 1, "ECC_EN": 1, "DEPTH": 3}],
             "formal": [{"W": 8, "DEPTH": 3},
                        {"W": 8, "DEPTH": 4, "FWFT": 1},
                        {"W": 8, "DEPTH": 5, "FWFT": 1, "MEM_STYLE": 1},

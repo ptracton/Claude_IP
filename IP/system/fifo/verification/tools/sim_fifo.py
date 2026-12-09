@@ -79,7 +79,7 @@ SETS = {
     "default":       {},
     "dma":           {"HAS_DMA": 1},
     "d1":            {"DEPTH": 1},
-    "d3_ram_ecc":    {"DEPTH": 3, "MEM_STYLE": 1, "ECC_EN": 1},
+    "d4_ram_ecc":    {"DEPTH": 4, "MEM_STYLE": 1, "ECC_EN": 1},
     "push":          {"BUS_SIDE": 1, "HAS_DMA": 1},
     "push_fwft":     {"BUS_SIDE": 1, "FWFT": 1},
     "push_fwft_ecc": {"BUS_SIDE": 1, "FWFT": 1, "ECC_EN": 1, "MEM_STYLE": 1, "DEPTH": 4},
@@ -117,7 +117,7 @@ MUTANTS = [
     ("ecc_irq_swapped", REGF_SV,      # ECC interrupt causes swapped
      "assign irq_event = {ev_ecc_uncorr, ev_ecc_corr, ev_underflow, ev_overflow, 3'b000};",
      "assign irq_event = {ev_ecc_corr, ev_ecc_uncorr, ev_underflow, ev_overflow, 3'b000};",
-     "d3_ram_ecc"),
+     "d4_ram_ecc"),
     ("idle_early", CORE_SV,           # idle_o after 6 quiet cycles instead of 8
      "idle_q  <= quiet & (&quiet_q) & ~test_mode_i;",
      "idle_q  <= quiet & (&quiet_q[4:0]) & ~test_mode_i;", "default"),

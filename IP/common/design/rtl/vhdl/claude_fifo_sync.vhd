@@ -22,7 +22,8 @@
 -- Generics:
 --   W         : entry width, 1..65536 (default 32); MEM_STYLE 2: 1..128;
 --               ECC_EN 1: 1..4096
---   DEPTH     : entries, 1..65535 (default 16), any value
+--   DEPTH     : entries, 1..65535 (default 16), any value; FWFT 1 with MEM_STYLE 1 / 2
+--               or ECC_EN 1 (prefetch): >= 2 + RL (3, or 4 with ECC)
 --   FWFT      : 0 = standard read (default), 1 = first-word fall-through
 --   MEM_STYLE : 0 = flops (default), 1 = inferred RAM, 2 = sram macro
 --   TECH      : MEM_STYLE 2 only: sram_pkg TECH_* code, 0..6 (default 0 = GENERIC)
@@ -203,6 +204,12 @@ begin
     severity failure;
   assert ECC_EN <= 1
     report "claude_fifo_sync: ECC_EN = " & integer'image(ECC_EN) & " out of range [0, 1]"
+    severity failure;
+  -- FWFT prefetch: an entry needs 2 + RL edges to reach the output buffer, so a smaller
+  -- DEPTH would be full and empty at once (spec v1.3, user decision 2026-12-08).
+  assert not (FWFT = 1 and (MEM_STYLE /= 0 or ECC_EN /= 0) and DEPTH < 3 + ECC_EN)
+    report "claude_fifo_sync: DEPTH = " & integer'image(DEPTH) & " below 2 + RL = " &
+           integer'image(3 + ECC_EN) & " for FWFT with MEM_STYLE / ECC_EN"
     severity failure;
 
   -----------------------------------------------------------------------------

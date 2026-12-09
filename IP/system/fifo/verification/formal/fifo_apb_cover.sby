@@ -33,7 +33,7 @@ both: chparam -set DATA_W 32 -set DEPTH 4 -set BUS_SIDE 0 -set FWFT 0 -set MEM_S
 d1: chparam -set DATA_W 32 -set DEPTH 1 -set BUS_SIDE 0 -set FWFT 0 -set MEM_STYLE 0 -set ECC_EN 0 -set HAS_DMA 0 fifo_sync_apb_formal
 push: chparam -set DATA_W 32 -set DEPTH 4 -set BUS_SIDE 1 -set FWFT 1 -set MEM_STYLE 1 -set ECC_EN 1 -set HAS_DMA 1 fifo_sync_apb_formal
 push_std: chparam -set DATA_W 32 -set DEPTH 3 -set BUS_SIDE 1 -set FWFT 0 -set MEM_STYLE 0 -set ECC_EN 1 -set HAS_DMA 0 fifo_sync_apb_formal
-pop: chparam -set DATA_W 32 -set DEPTH 3 -set BUS_SIDE 2 -set FWFT 0 -set MEM_STYLE 1 -set ECC_EN 1 -set HAS_DMA 1 fifo_sync_apb_formal
+pop: chparam -set DATA_W 32 -set DEPTH 4 -set BUS_SIDE 2 -set FWFT 0 -set MEM_STYLE 1 -set ECC_EN 1 -set HAS_DMA 1 fifo_sync_apb_formal
 prep -top fifo_sync_apb_formal
 
 [files]

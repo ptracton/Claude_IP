@@ -1,6 +1,6 @@
-# FIFOs — `claude_fifo_sync` (+ bus versions) — v1.2 2026-12-07
+# FIFOs — `claude_fifo_sync` (+ bus versions) — v1.3 2026-12-08
 
-Spec version: **1.2** (see "Change log" at the end).
+Spec version: **1.3** (see "Change log" at the end).
 
 Location: `.agents/IP_SPEC_fifo.md` (all interface and component specs live in `.agents/`; the
 RTL headers point here).
@@ -71,7 +71,7 @@ row, full flow):
 | Parameter | Default | Range | Meaning |
 |---|---|---|---|
 | `W` | 32 | 1 … 65536 (`MEM_STYLE = 2`: 1 … 128) | entry width. Any value; the upper bound only exists so elaboration can check it (D-F3) |
-| `DEPTH` | 16 | 1 … 65535 | number of entries; **any value, not only powers of 2** |
+| `DEPTH` | 16 | 1 … 65535 | number of entries; **any value, not only powers of 2**. With FWFT prefetch (`FWFT` = 1 and `MEM_STYLE` 1 / 2 or `ECC_EN` = 1): ≥ 2 + `RL` (3, or 4 with ECC), so `full` and `empty` are never high together (D-F11) |
 | `FWFT` | 0 | 0, 1 | 0 = standard read (data after `rd_en`, see Timing); 1 = first-word fall-through (head shown while `!empty`, `rd_en` acknowledges it) |
 | `MEM_STYLE` | 0 | 0, 1, 2 | storage (D-F4): 0 = flops; 1 = inferred two-port RAM (synchronous read); 2 = SRAM macro through the sram IP's `sram_macro_dp` |
 | `TECH` | `GENERIC` | `sram_pkg::TECH_*` | `MEM_STYLE = 2` only: which macro (generic model, Xilinx, Altera, SAED90 / 32 / 14, SKY130); ignored otherwise |
@@ -513,17 +513,35 @@ The verification plan above ("Bus versions") is met with these departures and ru
 - **Results**: SymbiYosys 46/46 (4 protocols x BMC / cover x 6 configurations, no 64-bit on
   APB, depth 20), formal mutants 11/11. VC Formal (54 jobs, SV and VHDL, plus an `sram`
   configuration) queued for csun.edu.
-- **Finding, for a decision (spec wording only, no RTL change proposed)**: with a prefetch
+- **Finding, decided as D-F11 (2026-12-08, parameter rule in `claude_fifo_sync`)**: with a prefetch
   stage (`MEM_STYLE` 1 / 2, or `ECC_EN` = 1 with FWFT) and `DEPTH` < 2 + `RL`, `full` and
   `empty` are high together after a push into the empty FIFO. The level counts the entry
   while it is still on its way to the head, which takes *n* + 2 + `RL` edges (Timing table).
   So "`full` and `empty` never together" (Formal paragraph above) holds only for
   `DEPTH` >= 2 + `RL` or without prefetch. The core's own formal configurations all had
-  `DEPTH` >= that bound. `fifo_core_fv` asserts it within that scope (`a_not_both`) and covers
-  the case outside it (`c_full_empty`).
+  `DEPTH` >= that bound. Resolved by D-F11: `claude_fifo_sync` now rejects those configurations,
+  and `fifo_core_fv` asserts `a_not_both` unconditionally (`c_full_empty` removed).
 - **Cover scope**: `c_set_wins` (sticky STATUS event in the W1C write's cycle) exists only for
   `BUS_SIDE` 1 / 2. With `BUS_SIDE` 0, APB / AHB / Wishbone cannot make the event and the
   STATUS write in one cycle. The rule itself is asserted everywhere.
+- No RTL change in this step.
+
+## Implementation notes v1.2, Step 8 (2026-12-08, regression)
+
+- **Runner** `IP/system/fifo/verification/tools/regression_fifo.py` (wrapper
+  `verification/regression/run_regression.sh`): steps sim, sim-mutants, lint, uvm, uvm-mutants,
+  formal, formal-mutants, each by its own runner; on csun.edu sim adds `--coverage`, formal uses
+  VC Formal, and the SymbiYosys mutants run only where `sby` exists. Firmware and synthesis join
+  at Steps 9 / 10.
+- **Checks per step**: every `PASS:` / `FAIL:` line is an entry; the expected count comes from
+  the runners' own lists (sets, tests, configurations, mutants), so a partial log fails; the
+  log's verdict line must agree; the log must be newer than every source of the step (RTL of
+  all sets, benches, tests, UVM files, checkers, runner).
+- **Result** standard host: 1126/1126 PASS, 137 min at `--jobs 2`, 1.1 GB peak; after D-F11
+  1138/1138 (lint + 12 out-of-range cases), 156 min (formal 74 min: `pop` / `w64` at DEPTH 4).
+- **Found by the stale check**: the recorded UVM mutants 40/40 (09:02) predated a
+  `fifo_uvm_pkg.sv` edit (09:18); re-run 40/40. Sim / sim mutants predated the Step 5 RTL range
+  checks; re-run unchanged.
 - No RTL change in this step.
 
 ## Decisions
@@ -540,6 +558,7 @@ The verification plan above ("Bus versions") is met with these departures and ru
 | **D-F8** | Uncorrectable ECC error on a bus `DATA` read | **user 2026-12-01:** not a bus error; `STATUS.ECC_UNCORR` + interrupt (a pop has already happened, and a bus error would make a DMA abort mid-burst) |
 | **D-F9** | Bus widths of the bus versions | **user 2026-12-07:** `DATA_W` 32 and 64. `DATA` / `PEEK` are `DATA_W` wide; every other register keeps its 32-bit layout in `[31:0]` and reads 0 above. 8 / 16 fail elaboration |
 | **D-F10** | `STD_ID` layout (first IP with the standard block; convention for all IP) | **user 2026-12-07:** `[31:16]` type code from the shared registry `IP/common/design/systemrdl/claude_ip_types.yaml` (`fifo_sync` = `0x0010`), `[15:0]` IP-specific instance options |
+| **D-F11** | `full` and `empty` high together (FWFT prefetch, `DEPTH` < 2 + `RL`, found in Step 7) | **user 2026-12-08:** never allowed; RTL change as a parameter rule (not a write-through bypass): `claude_fifo_sync` (SV + VHDL, every user incl. the bus versions) stops elaboration for `FWFT` = 1 with `MEM_STYLE` 1 / 2 or `ECC_EN` = 1 and `DEPTH` < 3 + `ECC_EN`. Timing and logic unchanged. Sets moved: native `ecc_fwft_d1` -> `ecc_fwft_ram_d4`; bus `d3_ram_ecc` -> `d4_ram_ecc`, formal `pop` and `w64` DEPTH 4 |
 
 ---
 
@@ -551,4 +570,5 @@ The verification plan above ("Bus versions") is met with these departures and ru
 | 0.2 | 2026-12-01 | user decisions D-F1 … D-F6; bus versions in `IP/system/fifo`, entry = bus width; SRAM storage; optional ECC (new `claude_ecc_*`); `claude_<proto>_if_err` a separate block |
 | 1.0 | 2026-12-01 | approved; bus versions in `IP/system/fifo` (not `IP/system/common`); D-F7, D-F8 as recommended. ECC block spec: `IP_SPEC_ecc.md` |
 | 1.1 | 2026-12-01 | Timing table: one counting convention ("sampled at edge"); the prefetch write-to-not-empty latency is *n* + 2 + `RL` (v1.0 said *n* + 1 + `RL`, one edge short); throughput row points to the depth rule. Behaviour of the RTL unchanged |
-| 1.2 | 2026-12-07 | D-F9 (`DATA_W` 32 / 64), D-F10 (`STD_ID` layout, type registry); implementation notes for the bus versions; review: layouts, SOFT_RST, PEEK approved, standard block moved to the shared `claude_std_regs`; `idle_o` redefined (BUS_SIDE 0: 8 quiet cycles at any level; 1 / 2: 0). Step 4 notes: own `DATA_W` bus masters, VHDL tops under the SV bench, model timing, mutants. Step 5 notes (2026-12-08): lint runner, range checks for APB `DATA_W` and `FWFT` added. Step 6 notes (2026-12-08): UVM environment, bus / native ordering, `CLEAR` + `ECC_INJ` behaviour. Step 7 notes (2026-12-08): formal checkers, assume-guarantee, `full` + `empty` together for small `DEPTH` with prefetch (open) |
+| 1.2 | 2026-12-07 | D-F9 (`DATA_W` 32 / 64), D-F10 (`STD_ID` layout, type registry); implementation notes for the bus versions; review: layouts, SOFT_RST, PEEK approved, standard block moved to the shared `claude_std_regs`; `idle_o` redefined (BUS_SIDE 0: 8 quiet cycles at any level; 1 / 2: 0). Step 4 notes: own `DATA_W` bus masters, VHDL tops under the SV bench, model timing, mutants. Step 5 notes (2026-12-08): lint runner, range checks for APB `DATA_W` and `FWFT` added. Step 6 notes (2026-12-08): UVM environment, bus / native ordering, `CLEAR` + `ECC_INJ` behaviour. Step 7 notes (2026-12-08): formal checkers, assume-guarantee, `full` + `empty` together for small `DEPTH` with prefetch (open). Step 8 notes (2026-12-08): regression runner, stale-result check |
+| 1.3 | 2026-12-08 | D-F11: `DEPTH` ≥ 2 + `RL` with FWFT prefetch (parameter rule in `claude_fifo_sync`), so `full` and `empty` are never high together; Step 7 finding closed |

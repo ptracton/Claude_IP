@@ -37,6 +37,7 @@ _run_clean() {
 _run_clean "${CLAUDE_FIFO_PATH}/synthesis/run_vendor_synth.py"
 _run_clean "${CLAUDE_FIFO_PATH}/synthesis/run_primetime_sta.py"
 _run_clean "${CLAUDE_FIFO_PATH}/verification/tools/formal_fifo.py"
+_run_clean "${CLAUDE_FIFO_PATH}/verification/tools/regression_fifo.py"
 if [ -f "${CLAUDE_FIFO_PATH}/synthesis/clean.sh" ]; then
     bash "${CLAUDE_FIFO_PATH}/synthesis/clean.sh"
 fi

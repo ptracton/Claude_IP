@@ -126,8 +126,8 @@ ready >= max(unit, RX_WM). An acknowledge with no request outstanding is
 flagged as an error. `idle_o` is 8 quiet cycles in a row (0 in test mode).
 While it is 1 and no input is active, no state-dependent output changes at the
 next edge. Outputs a configuration does not use stay at 0.
-`a_not_both` (`full` and `empty` never together) is checked only when
-DEPTH >= 2 + read latency, or when there is no prefetch stage (see "Findings").
+`a_not_both` (`full` and `empty` never together) is checked in every configuration
+(see "Findings").
 
 **Coverage.** Each behaviour is shown reachable: push, pop, full, overflow,
 underflow, flush, freeze, access errors, soft reset, set-wins, IRQ, ECC
@@ -150,8 +150,9 @@ FIFO raises `full` before the entry reaches the head and drops `empty`. For
 those cycles both flags are high. This follows from the documented timing of
 `claude_fifo_sync` (the level counts the prefetch stage). It contradicts the
 general wording "`full` and `empty` are never high together" in
-IP_SPEC_fifo.md, which holds only for DEPTH >= 2 + read latency. The SymbiYosys
-flow found it. `c_full_empty` covers the case in those configurations.
+IP_SPEC_fifo.md. The SymbiYosys flow found it. Fixed by user decision D-F11
+(2026-12-08): `claude_fifo_sync` rejects DEPTH < 2 + read latency with a prefetch
+stage, so the overlap cannot occur and `c_full_empty` was removed.
 
 ## Status
 

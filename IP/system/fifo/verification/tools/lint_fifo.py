@@ -63,7 +63,11 @@ WORK = os.path.join(sf.WORK, "lint")
 # Out-of-range cases (spec "Bus versions" / core parameter tables). Each must fail
 # elaboration. DATA_W 64 is in range except on APB (D-F9).
 BAD = [{"DATA_W": 48}, {"DATA_W": 16}, {"DEPTH": 0}, {"DEPTH": 65536}, {"BUS_SIDE": 3},
-       {"FWFT": 2}, {"MEM_STYLE": 3}, {"TECH": 7}, {"ECC_EN": 2}, {"HAS_DMA": 2}]
+       {"FWFT": 2}, {"MEM_STYLE": 3}, {"TECH": 7}, {"ECC_EN": 2}, {"HAS_DMA": 2},
+       # prefetch (bus pops, RAM / ECC) below DEPTH 2 + RL: full and empty would overlap
+       {"BUS_SIDE": 0, "MEM_STYLE": 1, "DEPTH": 2},
+       {"BUS_SIDE": 2, "ECC_EN": 1, "DEPTH": 3},
+       {"BUS_SIDE": 1, "FWFT": 1, "MEM_STYLE": 2, "ECC_EN": 1, "DEPTH": 3}]
 BAD_APB = [{"DATA_W": 64}]
 RANGED = ["DATA_W", "DEPTH", "BUS_SIDE", "FWFT", "MEM_STYLE", "TECH", "ECC_EN", "HAS_DMA"]
 

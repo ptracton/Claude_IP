@@ -20,8 +20,7 @@
 //                     flush, from the routed strobes (BUS_SIDE) and the flush gated by
 //                     test_mode_i; full = level == DEPTH; level 0 -> empty; without a
 //                     prefetch stage empty = (level == 0); full and empty never together
-//                     unless DEPTH < 2 + RL with a prefetch stage (then c_full_empty shows
-//                     that they can be: the first entry needs 2 + RL edges to be readable)
+//                     (claude_fifo_sync rejects DEPTH < 2 + RL with a prefetch stage)
 //   a_ovf / a_unf     overflow / underflow pulses = refused push / pop (not during a flush)
 //   a_almost_*        almost flags = registered level compared with the clipped thresholds
 //   a_order_*         tracked entry (sequence number `pick`, a free constant): the entry
@@ -103,11 +102,6 @@ module fifo_core_fv #(
   localparam bit          Pref     = (CoreFwft != 0) && !Direct;     // prefetch stage
   localparam logic [16:0] Depth17  = 17'(DEPTH);
   localparam int unsigned SQ       = 4;                              // sequence-number bits
-  // Prefetch latency of the first entry into an empty FIFO (IP_SPEC_fifo.md "Timing":
-  // empty low at edge n + 2 + RL). With DEPTH below it the FIFO can be full before its first
-  // entry is readable, so full and empty can be high together (c_full_empty).
-  localparam int unsigned Wlat     = 2 + RL;
-  localparam bit          NotBoth  = !Pref || (DEPTH >= Wlat);
 
   if (DEPTH + RL + 1 >= 2 ** SQ) begin : g_sq_check
     $error("fifo_core_fv: DEPTH + RL too large for %0d-bit sequence numbers", SQ);
@@ -179,9 +173,7 @@ module fifo_core_fv #(
       a_full_pin  : assert (fifo_full == st_full);
       a_empty_pin : assert (fifo_empty == st_empty);
       a_empty0    : assert ((cnt_q != 17'd0) || st_empty);
-      if (NotBoth) begin
-        a_not_both : assert (!(st_full && st_empty));
-      end
+      a_not_both  : assert (!(st_full && st_empty));
       if (!Pref) begin
         a_empty_eq : assert (st_empty == (cnt_q == 17'd0));
       end
@@ -403,9 +395,6 @@ module fifo_core_fv #(
       end
       if (HAS_DMA != 0) begin
         c_ack_err : cover (ev_tx_ack_err || ev_rx_ack_err);
-      end
-      if (!NotBoth) begin
-        c_full_empty : cover (st_full && st_empty);
       end
       if (BUS_SIDE == 0) begin
         c_idle    : cover (idle_o && (cnt_q != 17'd0));

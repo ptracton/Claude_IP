@@ -11,11 +11,11 @@ side-band and register block of `.agents/IP_SPEC_sideband.md` and the error-capa
 
 - Requirements: [doc/spec.md](doc/spec.md); approved definition `.agents/IP_SPEC_fifo.md` v1.2
   ("Bus versions", "Implementation notes v1.2").
-- Status (2026-12-08): Steps 1–7 done on the standard host (setup, register map + generator,
-  RTL SV + VHDL, directed benches: 390/390 simulations, 44/44 mutants killed; lint 325/325;
+- Status (2026-12-08): Steps 1–8 done on the standard host (setup, register map + generator,
+  RTL SV + VHDL, directed benches: 390/390 simulations, 44/44 mutants killed; lint 337/337;
   UVM 270/270 on xsim, 40/40 UVM mutants killed; formal SymbiYosys 46/46, 11/11 formal
-  mutants killed). VCS / Xcelium runs, SpyGlass lint, UVM on VCS and VC Formal queued for
-  csun.edu; Step 8 onwards not started.
+  mutants killed; regression 1138/1138). VCS / Xcelium runs, SpyGlass lint, UVM on VCS and
+  VC Formal queued for csun.edu; Step 9 onwards not started.
 
 Environment: `source IP/system/fifo/setup.sh` (sets `CLAUDE_FIFO_PATH`, `IP_COMMON_PATH`).
 
@@ -222,7 +222,8 @@ the FIFO's own DFT, side-band and parameter checks. Results: `verification/lint/
 (first line `PASS` / `FAIL`); tool logs in `verification/work/lint/`.
 
 Standard host, 2026-12-08 (Verilator 5.043, GHDL 6.0.0-dev, Yosys 0.60): **PASS, 325/325**
-(1 skipped), 5 min 25 s, 75 MB peak.
+(1 skipped), 5 min 25 s, 75 MB peak. Re-run in the regression after D-F11 (three prefetch
+`DEPTH` cases added): **337/337**.
 
 | Language | Tool | Runs | Warnings | Waivers | Result |
 |---|---|---|---|---|---|
@@ -235,7 +236,7 @@ Standard host, 2026-12-08 (Verilator 5.043, GHDL 6.0.0-dev, Yosys 0.60): **PASS,
 
 | Check | Result |
 |---|---|
-| Out-of-range parameters stop elaboration (Verilator and GHDL): `DATA_W` 16 / 48, `DEPTH` 0 / 65536, `BUS_SIDE` 3, `FWFT` 2, `MEM_STYLE` 3, `TECH` 7, `ECC_EN` 2, `HAS_DMA` 2 on every top; `DATA_W` 64 on APB | 41/41 PASS |
+| Out-of-range parameters stop elaboration (Verilator and GHDL): `DATA_W` 16 / 48, `DEPTH` 0 / 65536, `BUS_SIDE` 3, `FWFT` 2, `MEM_STYLE` 3, `TECH` 7, `ECC_EN` 2, `HAS_DMA` 2 on every top; `DATA_W` 64 on APB; FWFT prefetch below `DEPTH` 2 + `RL` (D-F11: RAM `DEPTH` 2 with bus pops, ECC `DEPTH` 3 with BUS_SIDE 2, SRAM + ECC `DEPTH` 3 with native FWFT) | 53/53 PASS |
 | DFT: `test_mode_i` / `scan_en_i` are 1-bit inputs of every top and `fifo_core` (SV, VHDL); no latch or loop finding; no pragma on the DFT ports | PASS |
 | SIDEBAND: side-band ports close every top's port list in the standard order; no clock assigned in the RTL; no `claude_clk_gate` | PASS |
 | PARAMS: every ranged parameter has an out-of-range case; `ip_meta.py --check` | PASS; `ip_meta.py` SKIPPED (not written yet) |
@@ -368,15 +369,16 @@ Results: `verification/formal/results.log` and `mutants.log` (last line `OVERALL
 directories under `verification/work/formal/sby/`.
 
 **SymbiYosys, standard host, 2026-12-08** (Yosys 0.60+36 OSS CAD Suite, `smtbmc boolector`,
-depth 20, `--jobs 2`): **46/46 PASS** (23 BMC + 23 cover), 51 min wall time, at most 0.3 GB.
+depth 20, `--jobs 2`): **46/46 PASS** (23 BMC + 23 cover), 74 min wall time, at most 0.3 GB
+(re-run in the regression after D-F11 moved `pop` and `w64` to DEPTH 4; first run 51 min).
 Entries are BMC time / cover time:
 
 | Protocol | both | d1 | push | push_std | pop | w64 |
 |---|---|---|---|---|---|---|
-| APB | PASS 279 s / PASS 5 s | PASS 11 s / PASS 4 s | PASS 405 s / PASS 8 s | PASS 782 s / PASS 7 s | PASS 94 s / PASS 8 s | n/a (32-bit) |
-| AHB | PASS 132 s / PASS 6 s | PASS 11 s / PASS 4 s | PASS 317 s / PASS 10 s | PASS 724 s / PASS 7 s | PASS 100 s / PASS 10 s | PASS 135 s / PASS 18 s |
-| AXI4-Lite | PASS 201 s / PASS 6 s | PASS 10 s / PASS 4 s | PASS 317 s / PASS 10 s | PASS 592 s / PASS 9 s | PASS 99 s / PASS 9 s | PASS 142 s / PASS 13 s |
-| Wishbone | PASS 93 s / PASS 6 s | PASS 11 s / PASS 4 s | PASS 129 s / PASS 13 s | PASS 734 s / PASS 24 s | PASS 124 s / PASS 10 s | PASS 165 s / PASS 27 s |
+| APB | PASS 259 s / PASS 5 s | PASS 11 s / PASS 4 s | PASS 377 s / PASS 8 s | PASS 755 s / PASS 7 s | PASS 376 s / PASS 8 s | n/a (32-bit) |
+| AHB | PASS 132 s / PASS 6 s | PASS 11 s / PASS 4 s | PASS 292 s / PASS 9 s | PASS 719 s / PASS 7 s | PASS 245 s / PASS 11 s | PASS 753 s / PASS 14 s |
+| AXI4-Lite | PASS 200 s / PASS 6 s | PASS 10 s / PASS 4 s | PASS 323 s / PASS 10 s | PASS 626 s / PASS 10 s | PASS 482 s / PASS 10 s | PASS 1408 s / PASS 19 s |
+| Wishbone | PASS 97 s / PASS 5 s | PASS 12 s / PASS 4 s | PASS 137 s / PASS 12 s | PASS 714 s / PASS 22 s | PASS 289 s / PASS 9 s | PASS 286 s / PASS 34 s |
 
 The configurations keep DEPTH small, so the solver fills the FIFO and the tracked entry
 completes within the depth:
@@ -387,8 +389,8 @@ completes within the depth:
 | d1 | DEPTH 1 |
 | push | BUS_SIDE 1, FWFT 1, MEM_STYLE 1, ECC_EN 1, DEPTH 4, HAS_DMA 1 |
 | push_std | BUS_SIDE 1, FWFT 0, ECC_EN 1, DEPTH 3 |
-| pop | BUS_SIDE 2, MEM_STYLE 1, ECC_EN 1, DEPTH 3, HAS_DMA 1 |
-| w64 | DATA_W 64, ECC_EN 1, DEPTH 2, HAS_DMA 1 (not APB) |
+| pop | BUS_SIDE 2, MEM_STYLE 1, ECC_EN 1, DEPTH 4, HAS_DMA 1 |
+| w64 | DATA_W 64, ECC_EN 1, DEPTH 4, HAS_DMA 1 (not APB) |
 
 The sram macro (MEM_STYLE 2) is covered only by the VC Formal `sram` configuration.
 
@@ -433,12 +435,13 @@ assertion:
 | native_unc_lost | push | `fifo_core_fv.a_ecc_pin` |
 | clr_in_test_mode | both | `fifo_core_fv.a_unf` |
 
-**Finding (specification, not RTL).** With a prefetch stage (RAM / SRAM store or ECC on the
-FWFT core) and DEPTH < 2 + read latency, `full` and `empty` are high together for a few cycles
-after a push into the empty FIFO. The level counts the entry before it reaches the head. This
-follows from the documented `claude_fifo_sync` timing. The spec's "never together" therefore
-holds only for DEPTH >= 2 + read latency. `fifo_core_fv` asserts `a_not_both` where it holds
-and covers the case (`c_full_empty`) elsewhere.
+**Finding, fixed (D-F11, 2026-12-08).** With a prefetch stage (RAM / SRAM store or ECC on the
+FWFT core) and DEPTH < 2 + read latency, `full` and `empty` were high together for a few cycles
+after a push into the empty FIFO: the level counts the entry before it reaches the head. User
+decision: never allowed. `claude_fifo_sync` now stops elaboration for those configurations
+(DEPTH below 3, or 4 with ECC), `fifo_core_fv` asserts `a_not_both` in every configuration,
+the `pop` and `w64` configurations moved to DEPTH 4 and the simulation set `d3_ram_ecc` to
+`d4_ram_ecc`. Lint has three new out-of-range cases for the rule.
 
 **Scoped cover.** `c_set_wins` (a sticky STATUS event in the same cycle as its W1C write) is
 compiled only for BUS_SIDE 1 / 2. With BUS_SIDE 0, the bus access of that cycle causes every
@@ -448,6 +451,25 @@ configuration.
 
 **Engine.** `smtbmc boolector` as `.agents/formal.md` specifies. A trial on `apb bmc both`
 gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a deviation.
+
+## Regression
+
+`verification/regression/run_regression.sh` (or `python3 verification/tools/regression_fifo.py
+--jobs 2`) runs every verification step for the host and checks every result line;
+`--collect` only re-reads the existing logs. Details: `verification/regression/README.md`.
+
+| Host | Date | Result | Steps | Time |
+|---|---|---|---|---|
+| Standard | 2026-12-08 (after D-F11) | **PASS** 1138/1138 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40, formal 46, formal mutants 11 | 156 min, `--jobs 2`, 1.1 GB peak |
+| csun.edu | — | queued | VCS / Xcelium + coverage, SpyGlass, UVM on VCS, VC Formal | — |
+
+Report: `verification/regression/report_standard_host.md`. A step fails when its log is
+missing, partial (fewer entries than its runner's lists give), contradicts its own verdict line,
+or is older than any source file of that step. The first `--collect` on the Step 4–7 logs found
+four such stale steps: sim and sim mutants older than the Step 5 RTL range checks, UVM mutants
+(run 09:02) older than the 09:18 `fifo_uvm_pkg.sv` edit, formal older than a runner fix. The
+full run refreshed all four with no change in result (1126/1126, 137 min). The run in the
+table is the re-run after the D-F11 parameter rule changed `claude_fifo_sync`.
 
 ## Firmware
 

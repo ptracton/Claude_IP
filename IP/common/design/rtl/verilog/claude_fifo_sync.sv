@@ -18,7 +18,9 @@
 //     MEM_STYLE 0 without ECC reads the flop array directly. Every other
 //     configuration prefetches through the storage read pipeline into an output
 //     buffer of RL + 1 entries (full throughput); the prefetched entries count in
-//     count, and the capacity stays exactly DEPTH.
+//     count, and the capacity stays exactly DEPTH. A pushed entry reaches the
+//     buffer 2 + RL edges later, so these configurations need DEPTH >= 2 + RL
+//     (3, or 4 with ECC): full and empty are then never high together.
 //   - Storage (MEM_STYLE): 0 = flops, 1 = inferred two-port RAM (synchronous read),
 //     2 = sram_macro_dp from IP/system/sram (port A writes, port B reads, one clock;
 //     macro depth = DEPTH rounded up to a power of 2). The storage array is never
@@ -38,7 +40,8 @@
 // Parameters:
 //   W         : entry width, 1..65536 (default 32); MEM_STYLE 2: 1..128;
 //               ECC_EN 1: 1..4096
-//   DEPTH     : entries, 1..65535 (default 16), any value
+//   DEPTH     : entries, 1..65535 (default 16), any value; FWFT 1 with MEM_STYLE 1 / 2
+//               or ECC_EN 1 (prefetch): >= 2 + RL (3, or 4 with ECC)
 //   FWFT      : 0 = standard read (default), 1 = first-word fall-through
 //   MEM_STYLE : 0 = flops (default), 1 = inferred RAM, 2 = sram macro
 //   TECH      : MEM_STYLE 2 only: sram_pkg::TECH_* code, 0..6 (default 0 = GENERIC)
@@ -96,6 +99,10 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
   localparam bit StyleOk = (MEM_STYLE <= 2);
   localparam bit TechOk  = (TECH <= 6);
   localparam bit EccOk   = (ECC_EN <= 1);
+  // FWFT prefetch: an entry needs 2 + RL edges to reach the output buffer, so a smaller
+  // DEPTH would be full and empty at once (spec v1.3, user decision 2026-12-08).
+  localparam bit PrefOk  = !((FWFT == 1) && ((MEM_STYLE != 0) || (ECC_EN != 0)) &&
+                             (DEPTH < 3 + ECC_EN));
   generate
     if (!WOk) begin : g_chk_w
 `ifdef ALTERA_RESERVED_QIS
@@ -151,10 +158,20 @@ module claude_fifo_sync #(  // package functions are called qualified: Yosys rej
 `endif
     end
   endgenerate
+  generate
+    if (!PrefOk) begin : g_chk_pref
+`ifdef ALTERA_RESERVED_QIS
+      claude_param_out_of_range u_pref ();     // Quartus has no elaboration $error
+`else
+      $error("claude_fifo_sync: DEPTH = %0d below 2 + RL = %0d for FWFT with MEM_STYLE %0d / ECC_EN %0d",
+             DEPTH, 3 + ECC_EN, MEM_STYLE, ECC_EN);
+`endif
+    end
+  endgenerate
 `ifdef __ICARUS__
   // Icarus 12 ignores elaboration-time $error in generate blocks: check at time 0.
   initial begin : p_chk_icarus
-    if (!WOk || !DepthOk || !FwftOk || !StyleOk || !TechOk || !EccOk)
+    if (!WOk || !DepthOk || !FwftOk || !StyleOk || !TechOk || !EccOk || !PrefOk)
       $fatal(1, "claude_fifo_sync: W/DEPTH/FWFT/MEM_STYLE/TECH/ECC_EN = %0d/%0d/%0d/%0d/%0d/%0d out of range",
              W, DEPTH, FWFT, MEM_STYLE, TECH, ECC_EN);
   end
