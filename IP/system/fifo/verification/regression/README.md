@@ -38,8 +38,11 @@ re-run a single failed step with its own runner, then `--collect`.
 | `uvm-mutants` | `uvm_fifo.py --mutants` | the same |
 | `formal` | `formal_fifo.py --tool sby` (SymbiYosys) | `--tool vcf` (VC Formal) |
 | `formal-mutants` | `formal_fifo.py --tool sby --mutants` | the same if `sby` is on `PATH`, else SKIP |
+| `firmware` | `fw_fifo.py`: host unit test against the register model, 47 mutants, compile checks, ARM / RISC-V cross builds | the same (cross rows SKIPPED without the compilers) |
 
-Firmware (Step 9) and synthesis (Step 10) are added when their runners exist.
+Synthesis (Step 10) is added when its runner exists. The `firmware` step's age check uses the
+firmware files and `fw_fifo.py` only: the driver is tested against the register model, not
+the RTL.
 
 ## Results
 
@@ -81,3 +84,6 @@ the regression with no change here.
 - **UVM test:** add the class to `fifo_uvm_pkg.sv` and its name to `uvm_fifo.TESTS`.
 - **Formal configuration:** add it to `formal_fifo.CFGS`.
 - **Mutant:** add it to `sim_fifo.MUTANTS` (used by the sim, UVM and formal mutant runs).
+- **Firmware check / mutant:** a `CHECK(...)` in `firmware/test/test_fifo.c` (the model in
+  `firmware/test/fifo_model.c` if the hardware behaviour is new); a firmware mutant goes in
+  `fw_fifo.MUTANTS`.

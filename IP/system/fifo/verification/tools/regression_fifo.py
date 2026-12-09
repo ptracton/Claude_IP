@@ -16,7 +16,10 @@ Runs every step runner of the IP for this host, then collects their result files
   formal          formal_fifo.py --tool sby (SymbiYosys)     formal_fifo.py --tool vcf (VC Formal)
   formal-mutants  formal_fifo.py --tool sby --mutants        the same, when sby is on PATH
                                                              (else SKIP)
-Firmware (Step 9) and synthesis (Step 10) join when their runners exist.
+  firmware        fw_fifo.py (host test, mutants, cross       the same (cross builds SKIP
+                  builds ARM / RISC-V)                       without the compilers)
+Firmware (Step 9, fw_fifo.py) is the step "firmware"; synthesis (Step 10) joins when its
+runner exists.
 
 Every result line of the step's result files ("PASS: ...", "FAIL: ...") is one entry;
 "SKIPPED: ..." lines are listed and not counted (a tool or input this host lacks). A step
@@ -68,7 +71,8 @@ from sim_fifo import ON_CSUN     # noqa: E402
 
 VER = os.path.join(FIFO, "verification")
 WORK = os.path.join(VER, "work")
-STEPS = ["sim", "sim-mutants", "lint", "uvm", "uvm-mutants", "formal", "formal-mutants"]
+STEPS = ["sim", "sim-mutants", "lint", "uvm", "uvm-mutants", "formal", "formal-mutants",
+         "firmware"]
 STEP_TIMEOUT = 6 * 3600
 SIMS = sf.CSUN_SIMS if ON_CSUN else sf.STD_SIMS
 SV_ONLY = {"icarus", "verilator"}             # no mixed language: SV tops only
@@ -90,6 +94,7 @@ def step_commands(jobs):
         "uvm-mutants": [py, t("uvm_fifo.py"), "--mutants"] + j,
         "formal": [py, t("formal_fifo.py"), "--tool", "vcf" if ON_CSUN else "sby"] + j,
         "formal-mutants": [py, t("formal_fifo.py"), "--tool", "sby", "--mutants"] + j,
+        "firmware": [py, t("fw_fifo.py")],
     }
     if ON_CSUN and not shutil.which("sby"):
         del cmds["formal-mutants"]              # SymbiYosys only; reported as SKIP
@@ -147,6 +152,14 @@ def step_sources(step):
                          os.path.join(vt, "claude_vcf.py"))
     lint = _files(os.path.join(TOOLS, "lint_fifo.py"), os.path.join(VER, "lint", "*.md"),
                   os.path.join(vt, "verify_comp.py"))
+    if step == "firmware":                      # tested against the register model, not RTL
+        return _files(os.path.join(FIFO, "firmware", "include", "*"),
+                      os.path.join(FIFO, "firmware", "src", "*"),
+                      os.path.join(FIFO, "firmware", "test", "*"),
+                      os.path.join(FIFO, "firmware", "examples", "*"),
+                      os.path.join(FIFO, "firmware", "CMakeLists.txt"),
+                      os.path.join(FIFO, "firmware", "build.sh"),
+                      os.path.join(TOOLS, "fw_fifo.py"))
     by_step = {"sim": sim, "sim-mutants": sim, "uvm": uvm, "uvm-mutants": uvm,
                "formal": formal, "formal-mutants": formal, "lint": lint}
     return rtl_sources() + by_step[step]
@@ -265,6 +278,11 @@ def collect(step):
     if step == "formal-mutants":
         f = os.path.join(VER, "formal", "mutants.log")
         return collect_file(step, f, len(sf.MUTANTS), flows={"mutant"}), [f]
+    if step == "firmware":
+        import fw_fifo as fw                       # noqa: E402
+        f = fw.LOG
+        # at least host/build + every mutant + the 3 compile rows (cross rows may be SKIPPED)
+        return collect_file(step, f, 1 + len(fw.MUTANTS) + 3, flows={"fw"}), [f]
     raise ValueError(step)
 
 

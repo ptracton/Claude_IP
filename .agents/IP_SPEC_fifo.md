@@ -544,6 +544,28 @@ The verification plan above ("Bus versions") is met with these departures and ru
   checks; re-run unchanged.
 - No RTL change in this step.
 
+## Implementation notes v1.3, Step 9 (2026-12-08, firmware)
+
+- **One driver** `IP/system/fifo/firmware/src/fifo.c` + `include/fifo.h` for all four bus
+  versions (same register map). `fifo_init(&dev, base)` instead of `fifo_init(base)`
+  (firmware.md minimum): the handle carries the build parameters read once from `CONFIG` /
+  `STD_ID` options, which every data call needs (direction, width, ECC, DMA). Identification
+  writes nothing until `STD_ID` type, major version and options-vs-`CONFIG` agree.
+- **Refusals**: pushes / pops on a side the bus does not own, pops while `STATUS.EMPTY`,
+  pushes while `FULL`, ECC / DMA calls without the feature and narrow / wide `DATA` calls of
+  the wrong width return an error with no bus access, so driver use never causes a register
+  error, `OVERFLOW` or `UNDERFLOW`. `fifo_read_buf` checks `EMPTY` per entry (`LEVEL` counts
+  the prefetch pipeline); `fifo_write_buf` sizes bursts from `LEVEL`.
+- **64-bit `DATA`**: one entry per access and strobes ignored, so a 64-bit instance needs a
+  single 64-bit bus access; the driver uses `MMIO_READ64` / `MMIO_WRITE64` when the platform
+  defines them, else the 64-bit calls return `FIFO_ERR_UNSUPPORTED` (the common `platform.h`
+  is not widened for one IP).
+- **CTRL**: `CLEAR` and `ECC_INJ*` are never written together; any flush also drops an armed
+  injection (`claude_fifo_sync` clears `inj_q` on `clr`).
+- **Verification** `verification/tools/fw_fifo.py` (regression step `firmware`): host test
+  against a register-file model 116/116 (sanitizers), 47/47 driver mutants killed, compile
+  checks, ARM Cortex-M33 / RISC-V 32 builds; `.text` 1456 / 1524 B, no data / bss.
+
 ## Decisions
 
 | # | Question | Decision |
@@ -571,4 +593,4 @@ The verification plan above ("Bus versions") is met with these departures and ru
 | 1.0 | 2026-12-01 | approved; bus versions in `IP/system/fifo` (not `IP/system/common`); D-F7, D-F8 as recommended. ECC block spec: `IP_SPEC_ecc.md` |
 | 1.1 | 2026-12-01 | Timing table: one counting convention ("sampled at edge"); the prefetch write-to-not-empty latency is *n* + 2 + `RL` (v1.0 said *n* + 1 + `RL`, one edge short); throughput row points to the depth rule. Behaviour of the RTL unchanged |
 | 1.2 | 2026-12-07 | D-F9 (`DATA_W` 32 / 64), D-F10 (`STD_ID` layout, type registry); implementation notes for the bus versions; review: layouts, SOFT_RST, PEEK approved, standard block moved to the shared `claude_std_regs`; `idle_o` redefined (BUS_SIDE 0: 8 quiet cycles at any level; 1 / 2: 0). Step 4 notes: own `DATA_W` bus masters, VHDL tops under the SV bench, model timing, mutants. Step 5 notes (2026-12-08): lint runner, range checks for APB `DATA_W` and `FWFT` added. Step 6 notes (2026-12-08): UVM environment, bus / native ordering, `CLEAR` + `ECC_INJ` behaviour. Step 7 notes (2026-12-08): formal checkers, assume-guarantee, `full` + `empty` together for small `DEPTH` with prefetch (open). Step 8 notes (2026-12-08): regression runner, stale-result check |
-| 1.3 | 2026-12-08 | D-F11: `DEPTH` ≥ 2 + `RL` with FWFT prefetch (parameter rule in `claude_fifo_sync`), so `full` and `empty` are never high together; Step 7 finding closed |
+| 1.3 | 2026-12-08 | D-F11: `DEPTH` ≥ 2 + `RL` with FWFT prefetch (parameter rule in `claude_fifo_sync`), so `full` and `empty` are never high together; Step 7 finding closed. Step 9 notes: firmware driver, handle-based init, 64-bit access rule |

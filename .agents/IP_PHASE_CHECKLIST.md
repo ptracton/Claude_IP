@@ -113,7 +113,7 @@ means that `doc/spec.md` (`Claude_IP.md`, "Documentation Location Rule").
 | `claude_ecc_enc` / `claude_ecc_dec` (SECDED, `.agents/IP_SPEC_ecc.md`, approved 2026-12-01; sram codeword; the sram uses it since 2026-12-01) | ☑ | ☑ | ☑ | ☑c⁵ | ☑c | ☑c⁵ | ☑c | ☑ | ☑ |
 | `claude_fifo_sync` (`.agents/IP_SPEC_fifo.md` v1.1, approved 2026-12-01; native core, flops / RAM / sram macro, ECC) | ☑ | ☑ | ☑ | ☑c⁴ | ☑c | ☑c⁴ | ☑c | — | ☑ |
 | `claude_std_regs` (standard register block at `0xFC0`, `IP_SPEC_sideband.md` v1.1 + `IP_SPEC_fifo.md` v1.2 notes; shared RTL from 2026-12-07, first user `fifo_sync_<proto>`; `OWNER` not yet implemented) | ☑ | ☑ | ☑ | ☑⁷ | ☑ | ☑ | ☐ | — | ☑ |
-| `fifo_sync_<proto>` (bus versions, `IP/system/fifo`, spec v1.3; Steps 1–8 done 2026-12-08: rdl + RTL, directed benches, lint, UVM, formal, regression 1138/1138 (`verification/regression/`); Steps 4–8 on csun.edu queued) | ☑ | ☑ | ☑ | ☑⁸ | ☑¹⁰ | ☑⁹ | ☑¹¹ | — | ☐ |
+| `fifo_sync_<proto>` (bus versions, `IP/system/fifo`, spec v1.3; Steps 1–9 done 2026-12-08: rdl + RTL, directed benches, lint, UVM, formal, firmware 173/173, regression 1311/1311 (`verification/regression/`); Steps 4–8 on csun.edu queued) | ☑ | ☑ | ☑ | ☑⁸ | ☑¹⁰ | ☑⁹ | ☑¹¹ | — | ☐ |
 | `claude_fifo_async` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_fifo_stream` (incl. packet mode) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |
 | `claude_reset_sync` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — | ☐ |

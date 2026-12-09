@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-08 (fifo_sync_<proto> Steps 1-8); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -20,7 +20,7 @@ records named in each item, then delete the item from this list (and tick it in
    results), `IP_PHASE_CHECKLIST.md` row `claude_std_regs` (Sim / UVM / Lint / Formal -> `☑c`),
    `IP/common/verification/regression/report.md` (`regression_common.py --collect`).
 
-9. **`fifo_sync_<proto>` Steps 4-8 on csun.edu (queued 2026-12-07 / 08).** Standard host done
+9. **`fifo_sync_<proto>` Steps 4-9 on csun.edu (queued 2026-12-07 / 08).** Standard host done
    (390/390 sims, 44/44 mutants, `IP/system/fifo/README.md`). Run
    `cd IP/system/fifo && source setup.sh && python3 verification/tools/sim_fifo.py --sim all
    --coverage --jobs 3` (VCS + Xcelium, SV and VHDL tops under the SV bench, 17 sets x 4
@@ -45,7 +45,9 @@ records named in each item, then delete the item from this list (and tick it in
    "Formal Verification Results" (VC Formal row), `vcf/README.md` "Status", checklist row
    (Formal -> `☑c`, footnote 11).
    **Step 8:** once the above pass, `python3 verification/tools/regression_fifo.py --jobs 3`
-   (re-runs them all and writes `verification/regression/report.md`; standard host 1138/1138).
+   (re-runs them all and writes `verification/regression/report.md`; standard host 1311/1311).
+   It includes the `firmware` step (`fw_fifo.py`): the host test runs with csun gcc (no
+   sanitizers there), the cross builds SKIP until the cross compilers are reinstalled.
    `--collect` instead only checks the logs just written. Records: README "Regression" (csun.edu
    row).
 
@@ -65,7 +67,7 @@ records named in each item, then delete the item from this list (and tick it in
 `sim_sram.py --sim verilator --proto apb --tech generic` PASS; ECC 297/297 (`ecc/README.md`);
 FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/README.md`).)
 
-## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-8 (2026-12-08, uncommitted) - read first
+## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-9 (2026-12-08, uncommitted) - read first
 Spec `.agents/IP_SPEC_fifo.md` **v1.3** (D-F11 2026-12-08: DEPTH >= 2 + RL with FWFT prefetch): user decisions 2026-12-07 **D-F9** (`DATA_W` 32 / 64;
 other registers keep `[31:0]`) and **D-F10** (`STD_ID` = `[31:16]` type code from
 `IP/common/design/systemrdl/claude_ip_types.yaml`, `[15:0]` options; fifo_sync `0x0010`), plus
@@ -163,7 +165,15 @@ other registers keep `[31:0]`) and **D-F10** (`STD_ID` = `[31:16]` type code fro
   sources. 1126/1126 PASS (137 min, 1.1 GB peak, `--jobs 2`); after D-F11 1138/1138 (156 min), report
   `verification/regression/report_standard_host.md`. The age check caught the UVM mutant log
   predating a `fifo_uvm_pkg.sv` edit; re-run 40/40. `cleanup.sh` calls its `--clean`.
-- **Next:** Step 9 (firmware), the behavioural model `design/behavioral/fifo_model.sv` (from
+- **Step 9 done on the standard host (2026-12-08):** driver `firmware/src/fifo.c` +
+  `include/fifo.h` (one driver for the 4 buses, handle from `fifo_init(&dev, base)`, refuses
+  wrong-side / empty / full / wrong-width / missing-feature calls; 64-bit `DATA` through
+  `MMIO_READ64` / `MMIO_WRITE64` when the platform has them, else `FIFO_ERR_UNSUPPORTED`),
+  `include/platform.h` is a symlink to the common stub, host test against
+  `firmware/test/fifo_model.c`, runner `verification/tools/fw_fifo.py` 173/173 (116 checks,
+  47/47 mutants, ARM 1456 B / RISC-V 1524 B). Regression step `firmware` added;
+  `--collect` 1311/1311.
+- **Next:** Step 10 (synthesis), the behavioural model `design/behavioral/fifo_model.sv` (from
   the bench model), and `fifo.ip.yaml` once `ip_meta.py` exists.
 
 ## `claude_ecc` + `claude_fifo_sync` (2026-12-01, uncommitted) - read first

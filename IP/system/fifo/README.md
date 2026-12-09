@@ -11,11 +11,11 @@ side-band and register block of `.agents/IP_SPEC_sideband.md` and the error-capa
 
 - Requirements: [doc/spec.md](doc/spec.md); approved definition `.agents/IP_SPEC_fifo.md` v1.2
   ("Bus versions", "Implementation notes v1.2").
-- Status (2026-12-08): Steps 1–8 done on the standard host (setup, register map + generator,
+- Status (2026-12-08): Steps 1–9 done on the standard host (setup, register map + generator,
   RTL SV + VHDL, directed benches: 390/390 simulations, 44/44 mutants killed; lint 337/337;
   UVM 270/270 on xsim, 40/40 UVM mutants killed; formal SymbiYosys 46/46, 11/11 formal
-  mutants killed; regression 1138/1138). VCS / Xcelium runs, SpyGlass lint, UVM on VCS and
-  VC Formal queued for csun.edu; Step 9 onwards not started.
+  mutants killed; firmware driver 173/173; regression 1311/1311). VCS / Xcelium runs,
+  SpyGlass lint, UVM on VCS and VC Formal queued for csun.edu; Step 10 onwards not started.
 
 Environment: `source IP/system/fifo/setup.sh` (sets `CLAUDE_FIFO_PATH`, `IP_COMMON_PATH`).
 
@@ -461,6 +461,7 @@ gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a devia
 | Host | Date | Result | Steps | Time |
 |---|---|---|---|---|
 | Standard | 2026-12-08 (after D-F11) | **PASS** 1138/1138 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40, formal 46, formal mutants 11 | 156 min, `--jobs 2`, 1.1 GB peak |
+| Standard | 2026-12-08 (Step 9) | **PASS** 1311/1311: the run above plus `firmware` 173 (`fw_fifo.py`, then `--collect`; no other step's sources changed) | as above, plus firmware 173 | firmware 1 min |
 | csun.edu | — | queued | VCS / Xcelium + coverage, SpyGlass, UVM on VCS, VC Formal | — |
 
 Report: `verification/regression/report_standard_host.md`. A step fails when its log is
@@ -473,7 +474,108 @@ table is the re-run after the D-F11 parameter rule changed `claude_fifo_sync`.
 
 ## Firmware
 
-[TBD — Step 9]
+One C99 driver for all four bus versions (they share the register map), in
+`firmware/`: public API `include/fifo.h`, generated register definitions
+`include/fifo_regs.h`, `include/platform.h` (a link to the common MMIO stub in
+`IP/common/firmware/include/`; replace it for your MCU), driver `src/fifo.c`, private
+accessors `src/fifo_access.h`, example `examples/fifo_example.c`, host unit test
+`test/` (never shipped).
+
+**Driver model.** `fifo_init(&dev, base)` checks `STD_ID` (type code `0x0010`, major
+version) and that the `STD_ID` options agree with `CONFIG`, reads the build parameters into the
+handle, and resets the instance (`STD_CTRL` 0, soft reset, `THRESH` = {0, `DEPTH`}, interrupts
+and DMA off). Every other call takes the handle. The driver refuses, with a return code and no
+bus access, what the hardware would turn into a register error or a silent flag: a push or pop
+on a side the bus does not own (`FIFO_ERR_DIR`), a pop while `STATUS.EMPTY` = 1 or a push while
+`FULL` = 1 (`FIFO_ERR_EMPTY` / `FIFO_ERR_FULL`), ECC or DMA calls on an instance without them,
+and 32-bit calls on a 64-bit FIFO or the reverse (`FIFO_ERR_WIDTH`: `DATA` ignores byte
+strobes). `fifo_read_buf` checks `STATUS.EMPTY` before every pop, because `LEVEL` counts
+entries still on their way to the head; `fifo_write_buf` sizes its bursts from `LEVEL`
+(native pops only add room).
+
+**64-bit FIFOs.** One `DATA` access is one whole entry, so a `DATA_W` = 64 instance needs a
+single 64-bit bus access per entry. A platform that can issue one defines `MMIO_READ64` /
+`MMIO_WRITE64` next to the 32-bit macros; without them (the common `platform.h`)
+`fifo_push64` / `fifo_pop64` / `fifo_peek64` return `FIFO_ERR_UNSUPPORTED` instead of
+splitting an entry into two pushes.
+
+### Build Targets
+
+| Target | Toolchain | Flags | Output |
+|---|---|---|---|
+| ARM Cortex-M33 | `arm-none-eabi-gcc` | `-mcpu=cortex-m33 -mthumb -mfloat-abi=soft` | `firmware/lib/arm-cortex-m33/libfifo.a` |
+| RISC-V 32 | `riscv-none-elf-gcc` (xPack) | `-march=rv32imac_zicsr -mabi=ilp32` | `firmware/lib/riscv32/libfifo.a` |
+
+`bash firmware/build.sh [clean] [arm|riscv]` (toolchain files from
+`IP/common/firmware/cmake/`; `-Wall -Wextra -Werror -pedantic`; a missing compiler is skipped
+with a warning). The example binary is off by default (`-DFIFO_BUILD_EXAMPLE=ON` with a
+board's startup file and linker script).
+
+### Code Size
+
+`libfifo.a`, `-O2` Release, 2026-12-08:
+
+| Target | Compiler | .text | .data | .bss |
+|---|---|---|---|---|
+| ARM Cortex-M33 | arm-none-eabi-gcc 13.2.1 | 1456 B | 0 B | 0 B |
+| RISC-V 32 | riscv-none-elf-gcc 15.2.0 | 1524 B | 0 B | 0 B |
+
+### Verification
+
+`python3 verification/tools/fw_fifo.py` (also the regression step `firmware`), results in
+`verification/firmware/fw_results.log`. Standard host, 2026-12-08: **PASS 173/173**.
+
+| Step | What | Result |
+|---|---|---|
+| host | `test/test_fifo.c` against `test/fifo_model.c`, a model of the register file (spec "Bus versions", implementation notes, `claude_std_regs.sv`: `BUS_SIDE` directions, prefetch lag of `STATUS.EMPTY` behind `LEVEL`, sticky W1C flags, `CLEAR` dropping an armed ECC injection, soft reset, IRQ sticky / level causes, `IRQ_SET` write-only, DMA, access errors); host gcc 13.3 with address and undefined-behaviour sanitizers | 116/116 checks |
+| mutants | 47 deliberate bugs in `src/fifo.c` (checks removed, fields swapped, wrong encodings, missing waits, read-modify-writes that clobber), each must fail the host test | 47/47 killed |
+| compile | driver and example with the real `platform.h`; driver with `MMIO_READ64` / `MMIO_WRITE64` defined | 3/3 |
+| cross | `build.sh` per target (no warnings), header syntax check and example compile with each cross compiler | 6/6 |
+
+The first mutation run left 2 alive: `ecc_counts_swapped` (the test had one corrected and one
+uncorrectable error, so swapping the counters was invisible; now 2 and 1) and a mutant placed
+after the check it was meant to disable (rewritten).
+
+### API Summary
+
+| Function | Description |
+|---|---|
+| `void fifo_write_reg(uintptr_t base, uint32_t offset, uint32_t value)` | Write a 32-bit value to a FIFO register (no checks). |
+| `uint32_t fifo_read_reg(uintptr_t base, uint32_t offset)` | Read a 32-bit value from a FIFO register. |
+| `int fifo_init(fifo_dev_t *dev, uintptr_t base)` | Identify the instance at base and bring it to its reset state. |
+| `int fifo_soft_reset(const fifo_dev_t *dev)` | Soft reset: flush plus every status register cleared; configuration kept. |
+| `int fifo_clear(const fifo_dev_t *dev)` | Flush the FIFO (CTRL.CLEAR); sticky STATUS flags are kept. |
+| `int fifo_get_version(const fifo_dev_t *dev, uint32_t *major, uint32_t *minor, uint32_t *patch)` | Read the IP version from STD_VERSION. |
+| `int fifo_push(const fifo_dev_t *dev, uint32_t value)` | Push one entry (32-bit FIFO). |
+| `int fifo_pop(const fifo_dev_t *dev, uint32_t *value)` | Pop one entry (32-bit FIFO). |
+| `int fifo_peek(const fifo_dev_t *dev, uint32_t *value)` | Read the head entry without popping it (32-bit FIFO). |
+| `int fifo_push64(const fifo_dev_t *dev, uint64_t value)` | Push one entry (64-bit FIFO, one 64-bit access). |
+| `int fifo_pop64(const fifo_dev_t *dev, uint64_t *value)` | Pop one entry (64-bit FIFO, one 64-bit access). |
+| `int fifo_peek64(const fifo_dev_t *dev, uint64_t *value)` | Read the head entry without popping it (64-bit FIFO). |
+| `int fifo_write_buf(const fifo_dev_t *dev, const uint32_t *buf, uint32_t n, uint32_t *done)` | Push up to n entries (32-bit FIFO), as many as there is room for. |
+| `int fifo_read_buf(const fifo_dev_t *dev, uint32_t *buf, uint32_t n, uint32_t *done)` | Pop up to n entries (32-bit FIFO), as many as are readable. |
+| `uint32_t fifo_level(const fifo_dev_t *dev)` | Fill level (LEVEL), including entries still on their way to the head. |
+| `uint32_t fifo_status(const fifo_dev_t *dev)` | STATUS register (levels EMPTY / FULL / ALMOST_* and the sticky flags). |
+| `int fifo_set_thresholds(const fifo_dev_t *dev, uint32_t ae, uint32_t af)` | Set the almost-empty / almost-full thresholds (THRESH). |
+| `uint32_t fifo_get_flags(const fifo_dev_t *dev)` | Sticky STATUS flags (OVERFLOW, UNDERFLOW, ECC_CORR, ECC_UNCORR). |
+| `int fifo_clear_flags(const fifo_dev_t *dev, uint32_t mask)` | Clear sticky STATUS flags (W1C). |
+| `int fifo_irq_enable(const fifo_dev_t *dev, uint32_t mask)` | Enable interrupt causes (`IRQ_ENABLE` OR mask). |
+| `int fifo_irq_disable(const fifo_dev_t *dev, uint32_t mask)` | Disable interrupt causes (`IRQ_ENABLE` AND NOT mask). |
+| `uint32_t fifo_irq_pending(const fifo_dev_t *dev)` | Pending enabled causes (IRQ_STATUS AND IRQ_ENABLE): what drives irq_o. |
+| `int fifo_irq_clear(const fifo_dev_t *dev, uint32_t mask)` | Acknowledge sticky causes (IRQ_STATUS W1C) and their IRQ_OVF bits. |
+| `int fifo_irq_raise(const fifo_dev_t *dev, uint32_t mask)` | Raise sticky causes from software (IRQ_SET), e.g. to test the handler. |
+| `uint32_t fifo_irq_overflow(const fifo_dev_t *dev)` | Interrupt overflow: sticky causes that fired again while still pending (IRQ_OVF). |
+| `int fifo_ecc_inject(const fifo_dev_t *dev, uint32_t bits)` | Arm a 1-bit or 2-bit error on the next accepted push (CTRL.ECC_INJ1 / 2). |
+| `int fifo_ecc_counts(const fifo_dev_t *dev, uint32_t *corr, uint32_t *uncorr)` | Read the saturating ECC counters (ECC_CNT). |
+| `int fifo_ecc_clear_counts(const fifo_dev_t *dev)` | Clear both ECC counters (ECC_CNT, write 1s). |
+| `int fifo_set_err_en(const fifo_dev_t *dev, int on)` | Enable or disable bus error responses for register access errors (STD_CTRL.ERR_EN). |
+| `int fifo_set_dbg_freeze(const fifo_dev_t *dev, int on)` | Let dbg_freeze_i stop DATA pops (STD_CTRL.DBG_FREEZE_EN): while frozen a DATA read returns the head without popping. |
+| `int fifo_take_reg_error(const fifo_dev_t *dev)` | Report and clear STD_STAT.REG_ERR (unmapped / read-only register, or DATA in a direction the bus does not own). |
+| `int fifo_dma_config(const fifo_dev_t *dev, int tx_en, int rx_en, uint32_t burst, uint32_t tx_wm, uint32_t rx_wm)` | Configure the DMA requests (DMA_CTRL). |
+| `int fifo_dma_take_errors(const fifo_dev_t *dev, uint32_t *err)` | Report and clear the DMA acknowledge errors (DMA_STAT, an ack with no request). |
+
+Return codes: `FIFO_OK` 0; `FIFO_ERR_ARG`, `_ID`, `_EMPTY`, `_FULL`, `_DIR`, `_WIDTH`, `_NOECC`,
+`_NODMA`, `_TIMEOUT`, `_UNSUPPORTED` (negative, `fifo.h`).
 
 ## Synthesis Results
 
