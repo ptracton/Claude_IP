@@ -1,0 +1,131 @@
+# run_vendor_synth.py --gls --jobs 1  (2026-12-10 06:52)
+PASS: gls saed90 fifo_sync_apb
+KNOWN: gls saed90 fifo_sync_apb_opts  (FAIL [reset] STATUS reset: got 00000000, expected 00000005 at 68000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_apb_push  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd XxxxXXXX at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_apb_sram  (FAIL [reset] STATUS reset: got 00000000, expected 00000005 at 680000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_apb_vhdl
+KNOWN: gls saed90 fifo_sync_apb_opts_vhdl  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 00000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_apb_push_vhdl  (FAIL [reset] STATUS reset: got 00000000, expected 00000005 at 68000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_apb_sram_vhdl  (FAIL [reset] PRDATA unknown: 000X000X at 1810000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_ahb
+KNOWN: gls saed90 fifo_sync_ahb_opts  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 0000000000000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_ahb_push  (FAIL [reset] STATUS reset: got 00000000, expected 00000005 at 68000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_ahb_sram  (FAIL [reset] STATUS reset: got 00000004, expected 00000005 at 780000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_ahb_vhdl
+KNOWN: gls saed90 fifo_sync_ahb_opts_vhdl  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 0000000000000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_ahb_push_vhdl  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 00000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_ahb_sram_vhdl  (FAIL [reset] HRDATA unknown: 000X000X at 2510000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_axi4l
+KNOWN: gls saed90 fifo_sync_axi4l_opts  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 0000000000000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_axi4l_push  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 00XX00XX at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_axi4l_sram  (FAIL [reset] read 010: got 00000000, expected 01000000 at 2010000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_axi4l_vhdl
+KNOWN: gls saed90 fifo_sync_axi4l_opts_vhdl  (FAIL [reset] an output is X: full x empty 1 irq 0 idle 0 dma 00 unc 0 rd 0000000000000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_axi4l_push_vhdl  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd 00000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_axi4l_sram_vhdl  (FAIL [reset] RDATA unknown: 000X000X at 3210000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_wb
+KNOWN: gls saed90 fifo_sync_wb_opts  (FAIL [reset] an output is X: full 0 empty x irq x idle 0 dma xx unc 0 rd 0000000000000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_wb_push  (FAIL [reset] an output is X: full 0 empty 1 irq 0 idle 0 dma 00 unc 0 rd XxXXXXXX at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_wb_sram  (FAIL [reset] STATUS reset: got 00000000, expected 00000005 at 680000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed90 fifo_sync_wb_vhdl
+KNOWN: gls saed90 fifo_sync_wb_opts_vhdl  (FAIL [reset] an output is X: full x empty x irq x idle 0 dma 00 unc 0 rd 0000000000000000 at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_wb_push_vhdl  (FAIL [reset] an output is X: full 0 empty x irq 0 idle 0 dma 00 unc 0 rd XxXX0XXX at 41000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: gls saed90 fifo_sync_wb_sram_vhdl  (FAIL [reset] STATUS reset: got 00000004, expected 00000005 at 680000)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: gls saed32 fifo_sync_apb
+PASS: gls saed32 fifo_sync_apb_opts
+PASS: gls saed32 fifo_sync_apb_push
+PASS: gls saed32 fifo_sync_apb_sram
+PASS: gls saed32 fifo_sync_apb_vhdl
+PASS: gls saed32 fifo_sync_apb_opts_vhdl
+PASS: gls saed32 fifo_sync_apb_push_vhdl
+PASS: gls saed32 fifo_sync_apb_sram_vhdl
+PASS: gls saed32 fifo_sync_ahb
+PASS: gls saed32 fifo_sync_ahb_opts
+PASS: gls saed32 fifo_sync_ahb_push
+PASS: gls saed32 fifo_sync_ahb_sram
+PASS: gls saed32 fifo_sync_ahb_vhdl
+PASS: gls saed32 fifo_sync_ahb_opts_vhdl
+PASS: gls saed32 fifo_sync_ahb_push_vhdl
+PASS: gls saed32 fifo_sync_ahb_sram_vhdl
+PASS: gls saed32 fifo_sync_axi4l
+PASS: gls saed32 fifo_sync_axi4l_opts
+PASS: gls saed32 fifo_sync_axi4l_push
+PASS: gls saed32 fifo_sync_axi4l_sram
+PASS: gls saed32 fifo_sync_axi4l_vhdl
+PASS: gls saed32 fifo_sync_axi4l_opts_vhdl
+PASS: gls saed32 fifo_sync_axi4l_push_vhdl
+PASS: gls saed32 fifo_sync_axi4l_sram_vhdl
+PASS: gls saed32 fifo_sync_wb
+PASS: gls saed32 fifo_sync_wb_opts
+PASS: gls saed32 fifo_sync_wb_push
+PASS: gls saed32 fifo_sync_wb_sram
+PASS: gls saed32 fifo_sync_wb_vhdl
+PASS: gls saed32 fifo_sync_wb_opts_vhdl
+PASS: gls saed32 fifo_sync_wb_push_vhdl
+PASS: gls saed32 fifo_sync_wb_sram_vhdl
+PASS: gls saed14 fifo_sync_apb
+PASS: gls saed14 fifo_sync_apb_opts
+PASS: gls saed14 fifo_sync_apb_push
+PASS: gls saed14 fifo_sync_apb_sram
+PASS: gls saed14 fifo_sync_apb_vhdl
+PASS: gls saed14 fifo_sync_apb_opts_vhdl
+PASS: gls saed14 fifo_sync_apb_push_vhdl
+PASS: gls saed14 fifo_sync_apb_sram_vhdl
+PASS: gls saed14 fifo_sync_ahb
+PASS: gls saed14 fifo_sync_ahb_opts
+PASS: gls saed14 fifo_sync_ahb_push
+PASS: gls saed14 fifo_sync_ahb_sram
+PASS: gls saed14 fifo_sync_ahb_vhdl
+PASS: gls saed14 fifo_sync_ahb_opts_vhdl
+PASS: gls saed14 fifo_sync_ahb_push_vhdl
+PASS: gls saed14 fifo_sync_ahb_sram_vhdl
+PASS: gls saed14 fifo_sync_axi4l
+PASS: gls saed14 fifo_sync_axi4l_opts
+PASS: gls saed14 fifo_sync_axi4l_push
+PASS: gls saed14 fifo_sync_axi4l_sram
+PASS: gls saed14 fifo_sync_axi4l_vhdl
+PASS: gls saed14 fifo_sync_axi4l_opts_vhdl
+PASS: gls saed14 fifo_sync_axi4l_push_vhdl
+PASS: gls saed14 fifo_sync_axi4l_sram_vhdl
+PASS: gls saed14 fifo_sync_wb
+PASS: gls saed14 fifo_sync_wb_opts
+PASS: gls saed14 fifo_sync_wb_push
+PASS: gls saed14 fifo_sync_wb_sram
+PASS: gls saed14 fifo_sync_wb_vhdl
+PASS: gls saed14 fifo_sync_wb_opts_vhdl
+PASS: gls saed14 fifo_sync_wb_push_vhdl
+PASS: gls saed14 fifo_sync_wb_sram_vhdl
+PASS: gls sky130 fifo_sync_apb
+PASS: gls sky130 fifo_sync_apb_opts
+PASS: gls sky130 fifo_sync_apb_push
+PASS: gls sky130 fifo_sync_apb_sram
+PASS: gls sky130 fifo_sync_apb_vhdl
+PASS: gls sky130 fifo_sync_apb_opts_vhdl
+PASS: gls sky130 fifo_sync_apb_push_vhdl
+PASS: gls sky130 fifo_sync_apb_sram_vhdl
+PASS: gls sky130 fifo_sync_ahb
+PASS: gls sky130 fifo_sync_ahb_opts
+PASS: gls sky130 fifo_sync_ahb_push
+PASS: gls sky130 fifo_sync_ahb_sram
+PASS: gls sky130 fifo_sync_ahb_vhdl
+PASS: gls sky130 fifo_sync_ahb_opts_vhdl
+PASS: gls sky130 fifo_sync_ahb_push_vhdl
+PASS: gls sky130 fifo_sync_ahb_sram_vhdl
+PASS: gls sky130 fifo_sync_axi4l
+PASS: gls sky130 fifo_sync_axi4l_opts
+PASS: gls sky130 fifo_sync_axi4l_push
+PASS: gls sky130 fifo_sync_axi4l_sram
+PASS: gls sky130 fifo_sync_axi4l_vhdl
+PASS: gls sky130 fifo_sync_axi4l_opts_vhdl
+PASS: gls sky130 fifo_sync_axi4l_push_vhdl
+PASS: gls sky130 fifo_sync_axi4l_sram_vhdl
+PASS: gls sky130 fifo_sync_wb
+PASS: gls sky130 fifo_sync_wb_opts
+PASS: gls sky130 fifo_sync_wb_push
+PASS: gls sky130 fifo_sync_wb_sram
+PASS: gls sky130 fifo_sync_wb_vhdl
+PASS: gls sky130 fifo_sync_wb_opts_vhdl
+PASS: gls sky130 fifo_sync_wb_push_vhdl
+PASS: gls sky130 fifo_sync_wb_sram_vhdl
+# 128/128 PASS
+PASS

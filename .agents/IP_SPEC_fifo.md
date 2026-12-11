@@ -566,6 +566,29 @@ The verification plan above ("Bus versions") is met with these departures and ru
   against a register-file model 116/116 (sanitizers), 47/47 driver mutants killed, compile
   checks, ARM Cortex-M33 / RISC-V 32 builds; `.text` 1456 / 1524 B, no data / bss.
 
+## Implementation notes v1.3, Step 10 (2026-12-09, synthesis, csun.edu)
+
+- **Matrix** D-F12: `base`, `opts`, `push`, `sram` x 4 buses x SV / VHDL, 32 netlists per
+  PDK; runner `IP/system/fifo/synthesis/run_vendor_synth.py` (`--dc`, `--gls`, `--fpga`) and
+  `run_primetime_sta.py`, on the `verify_comp` back ends with this IP's `synth.tcl` /
+  `sta.tcl`. Results: README "Synthesis Results"; details `synthesis/known_issues.md`.
+- **Results:** DC 128/128, PrimeTime 192/192 (SKY130 SS / TT / FF), gate level with SDF
+  128/128 (2026-12-10: 104 PASS, 24 SAED90 known). SAED32, SAED14 and SKY130 clean on every
+  netlist; SAED90 misses 100 MHz on 28 / 32 (accepted, user 2026-12-09, `known_failures` for
+  dc / sta / gls).
+- **Clock gating** (first IP with it): 95-99 % of flops gated (`sram` 86-91 %); `TE` =
+  `scan_en_i | test_mode_i` through one top-level OR placed after compile.
+- **Fixes:** SKY130 input fanout (`set_fix_multiple_port_nets -feedthroughs`); gate-level
+  SAED32 SSR flop model (`pdk_cell_models.py`), clock-gate AND delays zeroed in the
+  gate-level SDF (user: "GLS clock = STA clock"), SKY130 SRAM read delay from the SDF
+  (`pdk_sram_models.py`); bench test-mode checks under `` `ifndef CLAUDE_POSTSYN `` (test
+  mode is not functional in a clock-gated netlist without scan).
+- **SAED90 gate level (2026-12-10, user):** gated-clock and test-enable wire delays (wire-load
+  model, up to 166 ns, not timed by STA) zeroed in the gate-level SDF; benches sample outputs
+  at 6 ns (`smp_ev`, the SDC output budget) instead of the falling edge.
+- **Open:** Vivado / Quartus / Yosys (`--fpga`, standard host); standard-host directed sims
+  after the bench sample-point change.
+
 ## Decisions
 
 | # | Question | Decision |
@@ -581,6 +604,7 @@ The verification plan above ("Bus versions") is met with these departures and ru
 | **D-F9** | Bus widths of the bus versions | **user 2026-12-07:** `DATA_W` 32 and 64. `DATA` / `PEEK` are `DATA_W` wide; every other register keeps its 32-bit layout in `[31:0]` and reads 0 above. 8 / 16 fail elaboration |
 | **D-F10** | `STD_ID` layout (first IP with the standard block; convention for all IP) | **user 2026-12-07:** `[31:16]` type code from the shared registry `IP/common/design/systemrdl/claude_ip_types.yaml` (`fifo_sync` = `0x0010`), `[15:0]` IP-specific instance options |
 | **D-F11** | `full` and `empty` high together (FWFT prefetch, `DEPTH` < 2 + `RL`, found in Step 7) | **user 2026-12-08:** never allowed; RTL change as a parameter rule (not a write-through bypass): `claude_fifo_sync` (SV + VHDL, every user incl. the bus versions) stops elaboration for `FWFT` = 1 with `MEM_STYLE` 1 / 2 or `ECC_EN` = 1 and `DEPTH` < 3 + `ECC_EN`. Timing and logic unchanged. Sets moved: native `ecc_fwft_d1` -> `ecc_fwft_ram_d4`; bus `d3_ram_ecc` -> `d4_ram_ecc`, formal `pop` and `w64` DEPTH 4 |
+| **D-F12** | Step 10 netlist matrix (bus versions) | **user 2026-12-08:** four configurations x 4 buses x SV / VHDL (32 netlists per PDK): `base` = RTL defaults (`DATA_W` 32, `DEPTH` 16, `BUS_SIDE` 0, flops, no ECC / DMA); `opts` = `DATA_W` 64 (APB 32), `DEPTH` 17, `ECC_EN` 1, `HAS_DMA` 1; `push` = `BUS_SIDE` 1, `FWFT` 1, `MEM_STYLE` 1, `DEPTH` 64, `ECC_EN` 1; `sram` = `BUS_SIDE` 2, `MEM_STYLE` 2 (per-PDK / vendor macro), `DEPTH` 256, `ECC_EN` 1. Covers every `BUS_SIDE`, all storage styles, ECC, DMA, 64-bit and a non-power-of-2 depth |
 
 ---
 

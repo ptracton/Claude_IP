@@ -1,0 +1,80 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_std_regs.
+#
+# Used by verify_std_regs.py --coverage (verify_comp.py; same format and matching as
+# IP/common/verification/fifo/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = std_regs/<pair>/<set>, pair = sv-sv | sv-vhdl. fnmatch plus "{a,b,...}" lists.
+# item   = as work/coverage/gaps.txt names it; only "*" is a wildcard, plus "{a,b,...}".
+#
+# Every waiver below is a VHDL DUT run (sv-vhdl): VCS-MX keeps constants in VHDL toggle /
+# condition coverage, the SV form is filtered (-cm_noconst). Each item is constant by
+# construction in the sets named (a generic, a vector masked by a generic, a tied-off DMA
+# block) or structurally impossible (noted). The gen_dma / gen_no_dma code a set does not
+# elaborate is dropped by verify_std_regs.py's "vhdl_generates" map, not here.
+#
+# Sets by option (verify_std_regs.py SETS):
+#   EVT_N 0 and EVT_MISS_MASK 0: default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,halt_fe
+#   HAS_HALT 0       : every set but full, halt_fe
+#   HAS_FREEZE_ACT 0 : every set but full, fa
+#   HAS_FRAME_ERR 0  : every set but full, halt_fe
+#   HAS_DMA 0        : nodma, halt_fe
+#   all causes level : irq1_level, irq32_level
+# Reviewed 2026-12-08 (first csun.edu coverage run, against claude_std_regs.vhd).
+
+# --- Every set: generic range checks and elaboration-time functions -------------------------
+std_regs/sv-vhdl/* cond ((irq_n >= 1) and (irq_n <= 32)) | *   # generic range check: constant per run
+std_regs/sv-vhdl/* cond ((has_dma <= 1) and (has_freeze_act <= 1) and (has_halt <= 1) and (has_frame_err <= 1)) | *   # generic range check: constant per run
+std_regs/sv-vhdl/* branch if i < n then | *   # evt_mask(EVT_N): elaboration-time constant function
+std_regs/sv-vhdl/* line if i < n then / m(i) := '1';   # evt_mask(EVT_N): elaboration-time constant function
+# Structurally impossible rows (p_std_stat, line 377 / 380): the update runs only when the set
+# input or the W1C strobe is 1, so with the set input 0 the strobe is 1 and the hold term
+# "q and not clr" is 0.
+std_regs/sv-vhdl/* cond (reg_err_i or (reg_err_q and ( not re_clr ))) | 0 1   # impossible: evaluated only with reg_err_i or re_clr high
+std_regs/sv-vhdl/* cond (fe_set or (frame_err_q and ( not fe_clr ))) | 0 1   # impossible: evaluated only with fe_set or fe_clr high
+
+# --- HAS_HALT 0: abort pulse forced low (b2u(HAS_HALT /= 0)), halt request branch ------------
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} toggle abort_q *   # HAS_HALT 0: forced '0'
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} toggle abort_o *   # HAS_HALT 0: abort_q constant '0'
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} cond (b2u((has_halt /= 0)) and w_std_ctrl and w1(claude_std_ctrl_abort_lsb)) | 1 *   # HAS_HALT 0: first term constant 0
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} cond (abort_q and ( not test_mode_i )) | 1 *   # HAS_HALT 0: abort_q constant '0'
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} branch if rising_edge(clk) then | 1 0 1 - - - 1   # HAS_HALT 0: p_std_ctrl "HAS_HALT /= 0 and ..." constant false
+std_regs/sv-vhdl/{full,halt_fe} cond (b2u((has_halt /= 0)) and w_std_ctrl and w1(claude_std_ctrl_abort_lsb)) | 0 1 1   # HAS_HALT 1: first term constant 1
+
+# --- HAS_FREEZE_ACT 0: FREEZE_ACTION write branch -------------------------------------------
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,halt_fe,evt5,evt32_miss_hi} branch if rising_edge(clk) then | 1 0 1 - - 1 -   # HAS_FREEZE_ACT 0: p_std_ctrl "HAS_FREEZE_ACT /= 0 and ..." constant false
+
+# --- HAS_FRAME_ERR 0: fe_set forced low, frame_err_q stays 0 ---------------------------------
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} toggle fe_set *   # HAS_FRAME_ERR 0: forced '0'
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} cond (b2u((has_frame_err /= 0)) and frame_err_i) | 1 *   # HAS_FRAME_ERR 0: first term constant 0
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} cond ((fe_set = '1') or (fe_clr = '1')) | 1 -   # HAS_FRAME_ERR 0: fe_set constant '0'
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} cond (fe_set or (frame_err_q and ( not fe_clr ))) | 1 0   # HAS_FRAME_ERR 0: fe_set constant '0'
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,evt5,evt32_miss_hi} cond (frame_err_q and ( not fe_clr )) | *   # HAS_FRAME_ERR 0: frame_err_q constant 0 and the term is evaluated only with fe_clr = 1
+std_regs/sv-vhdl/{full,halt_fe} cond (b2u((has_frame_err /= 0)) and frame_err_i) | 0 1   # HAS_FRAME_ERR 1: first term constant 1
+
+# --- HAS_DMA 0: gen_no_dma ties DMA_CTRL / DMA_STAT and the DMA outputs ---------------------
+std_regs/sv-vhdl/{nodma,halt_fe} toggle dma_* *   # HAS_DMA 0: tied to 0 (gen_no_dma)
+# HAS_DMA 1: reserved bits of DMA_CTRL [31:28] and DMA_STAT [15:2] are constant 0.
+std_regs/sv-vhdl/* toggle dma_ctrl_val[31:28] *   # reserved: constant "0000"
+std_regs/sv-vhdl/* toggle dma_stat_val[15:2] *   # reserved: constant zeros
+
+# --- Events: EVT_EN masked by EVT_N, EVT_MISS masked by EVT_MISS_MASK ------------------------
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,halt_fe} toggle evt_en_q[31:0] *   # EVT_N 0: masked to 0
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,halt_fe} toggle evt_en_o[31:0] *   # EVT_N 0: masked to 0
+std_regs/sv-vhdl/evt5 toggle evt_en_{q,o}[31:5] *   # EVT_N 5: bits 31..5 masked to 0
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,halt_fe} toggle miss_{set,clr}[31:0] *   # EVT_MISS_MASK 0: masked to 0
+std_regs/sv-vhdl/evt5 toggle miss_{set,clr}[31:2] *   # EVT_MISS_MASK 0x3: bits 31..2 masked to 0
+std_regs/sv-vhdl/evt32_miss_hi toggle miss_{set,clr}[{15:0,27:20}] *   # EVT_MISS_MASK 0xF00F0000: bits 15..0 and 27..20 masked to 0
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,halt_fe} line elsif (miss_set or miss_clr) /= x"00000000" then / evt_miss_q <= (evt_miss_q and not miss_clr) or miss_set;   # EVT_MISS_MASK 0: miss_set / miss_clr constant 0
+std_regs/sv-vhdl/{default,nodma,irq1_level,irq1_sticky,irq32_sticky,irq32_level,irq32_mixed,fa,halt_fe} branch if rising_edge(clk) then | 1 0 1   # EVT_MISS_MASK 0: p_evt_miss update (line 297) never taken
+
+# --- Interrupts: the sticky-only vectors (irq_hw, irq_swset, irq_w1c, ovf_w1c = ... and
+# STICKY_C) are 0 at every level-cause position.
+std_regs/sv-vhdl/{default,nodma,fa,halt_fe,evt5,evt32_miss_hi} toggle {irq_hw,irq_swset,irq_w1c,ovf_w1c}[2:0] *   # STICKY 0x78 (IRQ_N 7): level causes 2..0 masked to 0
+std_regs/sv-vhdl/irq1_level toggle {irq_hw,irq_swset,irq_w1c,ovf_w1c} *   # one level cause: masked to 0
+std_regs/sv-vhdl/irq32_level toggle {irq_hw,irq_swset,irq_w1c,ovf_w1c}[31:0] *   # all level causes: masked to 0
+std_regs/sv-vhdl/full toggle {irq_hw,irq_swset,irq_w1c,ovf_w1c}[{1,3,5,7,9,11,13,30:15}] *   # STICKY 0x80005555: level causes masked to 0
+std_regs/sv-vhdl/irq32_mixed toggle {irq_hw,irq_swset,irq_w1c,ovf_w1c}[{0,2,4,6,8,10,12,14,17,19,21,23,25,27,29,31}] *   # STICKY 0x5555AAAA: level causes masked to 0
+std_regs/sv-vhdl/{irq1_level,irq32_level} line if (irq_hw or irq_swset or irq_w1c) /= irq_zero_c then / *   # all level: the sticky vectors are constant 0
+std_regs/sv-vhdl/{irq1_level,irq32_level} line if ((irq_hw and irq_stk_q) or ovf_w1c) /= irq_zero_c then / *   # all level: the sticky vectors are constant 0
+std_regs/sv-vhdl/{irq1_level,irq32_level} branch if rising_edge(clk) then | 1 0 1 -   # all level: p_irq_stk sticky update never taken
+std_regs/sv-vhdl/{irq1_level,irq32_level} branch if rising_edge(clk) then | 1 0 - 1   # all level: p_irq_stk overflow update never taken

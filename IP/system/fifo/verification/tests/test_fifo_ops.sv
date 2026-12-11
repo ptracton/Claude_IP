@@ -101,13 +101,18 @@ task automatic test_clear_soft();
   else push_one(rnd_data());
   wr32(A_IRQ_SET, 32'h78);
   chk_settled("before CLEAR");
-  // test mode: no flush, no soft reset
+`ifndef CLAUDE_POSTSYN
+  // test mode: no flush, no soft reset. RTL only: in a netlist the clock gates' test enable
+  // (scan_en_i | test_mode_i, .agents/synthesis.md) holds every gated flop's clock on in test
+  // mode, and DC has removed the hold path of those flops, so they load their next state each
+  // cycle. Test mode is a scan / ATPG mode there (synthesis/known_issues.md).
   test_mode_i = 1'b1;
   wr32(A_CTRL, 32'h1);
   wr32(A_STD_CTRL, 32'h109);
   chk_settled("CLEAR / SOFT_RST in test mode");
   test_mode_i = 1'b0;
   steps(2);
+`endif
   wr32(A_CTRL, 32'h1);
   chk_settled("after CLEAR");
   push_one(rnd_data());

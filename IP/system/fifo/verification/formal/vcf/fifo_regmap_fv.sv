@@ -55,12 +55,15 @@ module fifo_regmap_fv #(
 
   localparam logic [31:0] ConfigVal = {10'd0, 1'(ECC_EN), 2'(MEM_STYLE), 1'(FWFT),
                                        2'(BUS_SIDE), Dep16};
-  localparam logic [31:0] StdIdVal  = {fifo_reg_pkg::FIFO_TYPE_CODE, 8'd0, 1'(HAS_DMA),
+  // STD_ID type code and STD_VER from the spec's register map, not from fifo_reg_pkg: the
+  // VHDL jobs analyze the VHDL package of that name, which an SV checker cannot reference
+  // (VC Formal SV-EEM-SRE, first csun.edu run 2026-12-08). Keep in step with fifo_reg_pkg.
+  localparam logic [15:0] TypeCode  = 16'h0010;                     // fifo_sync
+  localparam logic [23:0] Version   = {8'd0, 8'd1, 8'd0};           // 0.1.0
+  localparam logic [31:0] StdIdVal  = {TypeCode, 8'd0, 1'(HAS_DMA),
                                        1'(DATA_W == 64), 1'(ECC_EN), 2'(MEM_STYLE),
                                        1'(FWFT), 2'(BUS_SIDE)};
-  localparam logic [31:0] StdVerVal = {8'd0, fifo_reg_pkg::FIFO_VERSION_MAJOR,
-                                       fifo_reg_pkg::FIFO_VERSION_MINOR,
-                                       fifo_reg_pkg::FIFO_VERSION_PATCH};
+  localparam logic [31:0] StdVerVal = {8'd0, Version};
   localparam logic [31:0] StdParVal = {16'd0, 8'd1, 7'd0, 1'(HAS_DMA)};
 
   // Constant registers: the value before any write, and its 0 bits at any time

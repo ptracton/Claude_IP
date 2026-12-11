@@ -112,6 +112,17 @@ proc in2out_allowed { name } {
     return {}
 }
 
+# Extra timing-driven incremental compiles of a variant (COMP_TIMING_PASSES, set by
+# verify_comp.py from the component's "dc_timing_passes"): space-separated <name>|<n>.
+proc timing_passes { name } {
+    if { ! [info exists ::env(COMP_TIMING_PASSES)] } { return 0 }
+    foreach v $::env(COMP_TIMING_PASSES) {
+        lassign [split $v "|"] n k
+        if { $n eq $name } { return $k }
+    }
+    return 0
+}
+
 proc synth_variant { name top lang params files } {
     global CLK_PERIOD IO_DELAY MAX_FANOUT RPT_DIR NET_DIR SAED WLM_NAMES PDK
     puts "\n=========================================="
@@ -197,6 +208,22 @@ proc synth_variant { name top lang params files } {
         close $fh
     }
     compile_ultra -no_autoungroup -incremental
+    # Opt-in (COMP_TIMING_PASSES): further incremental compiles, only while setup is
+    # violated (claude_std_regs, SAED90 rd_addr -> rd_val, 2026-12-08). A netlist that
+    # meets timing is not touched.
+    set tpasses [timing_passes $name]
+    for {set pass 1} {$pass <= $tpasses} {incr pass} {
+        redirect -variable t_txt { report_timing -max_paths 1 }
+        if { ! [regexp {slack \(VIOLATED} $t_txt] } { break }
+        puts "Setup violated after compile: timing pass $pass"
+        if { $pass == 1 } {
+            # Work on the whole near-critical cone of the input-to-output paths (the
+            # violators here are the bridges' combinational read path), not only the worst.
+            group_path -name in2out -from $data_in -to [all_outputs] -weight 5 -critical_range 0.5
+            set_critical_range 0.5 [current_design]
+        }
+        compile_ultra -no_autoungroup -incremental
+    }
     # The larger wire-load model chosen above can leave a few nets just over a
     # design-rule limit (claude_ecc_pipe_k64, SAED32: max_capacitance 5.09 / 5.0):
     # up to two design-rule-only incremental passes, only while violators remain.

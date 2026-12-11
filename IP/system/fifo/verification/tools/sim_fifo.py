@@ -33,6 +33,7 @@ Usage (source IP/system/fifo/setup.sh first):
   python3 sim_fifo.py --sim local --jobs 2     # Icarus, Verilator, xsim, ModelSim
   python3 sim_fifo.py --sim all --coverage     # csun.edu: VCS (+ coverage), Xcelium
   python3 sim_fifo.py --mutants                # injected bugs, each must fail the bench
+  python3 sim_fifo.py --coverage-report        # csun.edu: re-judge the last coverage run
   python3 sim_fifo.py --list                   # parameter sets
   python3 sim_fifo.py --clean
 
@@ -138,10 +139,11 @@ def sets_of(proto):
     return {k: v for k, v in SETS.items() if not (proto == "apb" and v.get("DATA_W") == 64)}
 
 
-def rtl(proto):
-    """DUT file list of one protocol top, analysis order."""
+def rtl(proto, synth=False):
+    """DUT file list of one protocol top, analysis order. synth: MEM_STYLE 2 with the sram's
+    real macro dispatcher and technology leaves (Step 10), not the simulation model."""
     def files(lang, p):
-        core = vf.fifo_rtl(lang, {"MEM_STYLE": p["MEM_STYLE"]})
+        core = vf.fifo_rtl(lang, {"MEM_STYLE": p["MEM_STYLE"]}, synth=synth)
         if lang == "sv":
             return ([os.path.join(C_SV, "claude_std_regs_pkg.sv"),
                      os.path.join(C_SV, "claude_std_regs.sv")] + core +
@@ -156,6 +158,21 @@ def rtl(proto):
     return files
 
 
+def vhdl_generates(p, dut):
+    """If-generate branches of the VHDL DUT modules elaborated with parameter set p (the
+    conditions as in fifo_core.vhd / fifo_regfile.vhd). verify_comp.py drops the others
+    from VCS-MX coverage and fails if code on a dropped line is ever covered."""
+    bs, dma, ecc = p["BUS_SIDE"], p["HAS_DMA"] == 1, p["ECC_EN"] != 0
+    head = (p["FWFT"] if bs == 1 else 1) == 1          # core_fwft(BUS_SIDE, FWFT)
+    if dut == "fifo_core":
+        return {"gen_wr_native": bs == 2, "gen_wr_bus": bs != 2,
+                "gen_rd_native": bs == 1, "gen_rd_bus": bs != 1,
+                "gen_head": head, "gen_no_head": not head,
+                "gen_dma": dma, "gen_no_dma": not dma,
+                "gen_idle": bs == 0, "gen_no_idle": bs != 0}
+    return {"gen_ecc_cnt": ecc, "gen_no_ecc_cnt": not ecc}      # fifo_regfile
+
+
 def component(proto):
     return {
         "top": f"fifo_sync_{proto}", "tb": f"tb_fifo_sync_{proto}",
@@ -166,6 +183,9 @@ def component(proto):
         "pairs": ["sv-sv", "sv-vhdl"],
         "incdirs": [TB, TESTS],
         "cov_duts": ["fifo_regfile", "fifo_core", f"fifo_sync_{proto}"],
+        "vhdl_generates": vhdl_generates,
+        "vhdl_gen_src": {"fifo_core": os.path.join(F_VH, "fifo_core.vhd"),
+                         "fifo_regfile": os.path.join(F_VH, "fifo_regfile.vhd")},
         "mutants": [(n, f, a, b, {"set": st}) for n, f, a, b, st in MUTANTS],
     }
 
@@ -223,6 +243,9 @@ def main() -> int:
     ap.add_argument("--lang", choices=["sv", "vhdl", "all"], default="all")
     ap.add_argument("--set", default=None, help="comma-separated parameter sets")
     ap.add_argument("--coverage", action="store_true", help="VCS code coverage (csun.edu)")
+    ap.add_argument("--coverage-report", action="store_true",
+                    help="only re-judge the coverage of the last --coverage run (urg on the "
+                         "saved VCS databases, current waivers / generate map; no simulation)")
     ap.add_argument("--jobs", type=int, default=3 if ON_CSUN else 1)
     ap.add_argument("--mutants", action="store_true",
                     help="run the RTL mutants (each must fail the bench); with --proto")
@@ -280,6 +303,20 @@ def main() -> int:
             fh.write(f"# {n_pass}/{len(results)} killed\n")
         print(f"\n{n_pass}/{len(results)} mutants killed (summary in "
               f"{os.path.join(WORK, 'mutants.log')})")
+        return 0 if results and n_pass == len(results) else 1
+
+    if args.coverage_report:
+        print("=== Code coverage (re-judged, no simulation) ===")
+        results = vc.coverage_flow(paths, GROUP, comps, args.jobs)
+        n_pass = sum(1 for ok, _ in results if ok)
+        os.makedirs(WORK, exist_ok=True)
+        with open(os.path.join(WORK, "coverage.log"), "w") as fh:
+            stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+            fh.write(f"# sim_fifo.py {' '.join(sys.argv[1:])}  ({stamp})\n")
+            for _, line in results:
+                fh.write(line + "\n")
+            fh.write(f"# {n_pass}/{len(results)} PASS\n")
+        print(f"\n{n_pass}/{len(results)} PASS (summary in {os.path.join(WORK, 'coverage.log')})")
         return 0 if results and n_pass == len(results) else 1
 
     print("=== Simulation ===")

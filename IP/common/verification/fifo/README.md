@@ -79,6 +79,29 @@ depth), ECC with W 1.
 
 ## Results
 
+### csun.edu (2026-12-11, re-run after D-F11)
+
+`verify_fifo.py --sim all --coverage --lint --formal --mutants --uvm --jobs 2` (no DC / PT /
+gate level: D-F11 adds only elaboration checks, same netlist): **313/313 PASS**, 86 skipped
+(standard-host tools), 4 h 50 min.
+
+| Flow | Result |
+|---|---|
+| VCS, Xcelium (`sv-sv` + `sv-vhdl`), VCS-MX (`vhdl-vhdl`), 26 sets incl. `ecc_fwft_ram_d4` | 52/52, 52/52, 26/26 |
+| Code coverage, per run and merged | 54/54 (lowest per run 94.24 %; merged SV DUT 98.86 %, VHDL DUT 99.16 %) |
+| SpyGlass, parameter checks (two new D-F11 out-of-range cases) | 26/26 (0 findings), 13/13 |
+| VC Formal, 6 configurations x SV / VHDL | 12/12. Bounded `a_order` (floor 32): ECC DEPTH 3 (depth 44 SV), FWFT + RAM DEPTH 5, FWFT + RAM + ECC DEPTH 4 SV |
+| Mutants: VC Formal and VCS | 4/4 killed by both |
+| UVM on VCS, UVM mutants | 70/70, 4/4 |
+
+The run of 2026-12-09 had ended 311/315. Two causes:
+- **Coverage:** a stale coverage database of the set `ecc_fwft_d1`, removed on 2026-12-08, was
+  still in `work/` and was merged with current-RTL line numbers. Fixed in
+  `verify_comp.coverage_flow`: a set the component no longer defines is ignored with a NOTE.
+- **Formal:** three ECC standard-read jobs stopped at depth 27–31 (floor 32) with three jobs in
+  parallel, with no counterexample. They now get 1 h (`formal_max_time` `*_ecc_en1`, user
+  decision 2026-12-11).
+
 ### csun.edu (2026-12-06, first run)
 
 The full run `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm

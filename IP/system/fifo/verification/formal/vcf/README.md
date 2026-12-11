@@ -63,7 +63,7 @@ completes (`fifo_core_fv`: DEPTH + read latency + 1 < 16).
 | `fifo_regmap_fv.sv` | (via wrapper) | protocol-neutral register map (one `claude_reg_fv` per word address) |
 | `../fifo_regfile_fv.sv` | `fifo_regfile` | register file behaviour (shared with SymbiYosys) |
 | `../fifo_core_fv.sv` | `fifo_core` | FIFO behaviour (shared with SymbiYosys) |
-| `fifo_fv_waivers.txt` | n/a | waived results with justifications (none) |
+| `fifo_fv_waivers.txt` | n/a | waived results with justifications (bounded-proof, depth >= 32) |
 
 The configuration reaches the checkers through `fifo_fv_cfg.svh`
 (`` `define FIFO_FV_<PARAM> ``), which the runner writes for each job, and
@@ -140,7 +140,19 @@ The set-wins rule is asserted in every configuration.
 
 ## Waivers
 
-None (`fifo_fv_waivers.txt`).
+`fifo_fv_waivers.txt`: bounded-proof waivers (user decision 2026-12-09, following
+`claude_fifo_sync`).
+
+| Property | Waived result | Why |
+|----------|---------------|-----|
+| `a_order_fwft`, `a_order_std` | inconclusive at depth >= 32 | the tracked-entry proof needs storage lemmas the checker does not state; no counterexample to depth 32 (= 2 x 2**SQ); bench and UVM scoreboards |
+| `a_ecc_corr`, `a_ecc_unc` | inconclusive at depth >= 32 | same tracked-entry harness; bench ECC tests |
+
+| `a_order_*`, `a_ecc_*` on the ECC configurations (`push`, `push_std`, `pop`, `sram`, `w64`) | inconclusive at depth >= 20 | the ECC read pipeline: 30 min reached depth 16 to 27, and 4 h on `push` / `push_std` only 23 / 24, so 32 is out of reach; 20 > 2**SQ, every sequence number reached (user decision 2026-12-09; weaker than `claude_fifo_sync`'s 32) |
+
+A shallower inconclusive result still fails, and a falsified one is never waived. `push_std`
+and `w64` run with a 1 h limit (`formal_fifo_vcf.py` `CFG_MAX_TIME`). `formal_fifo.py --tool
+vcf --rejudge` judges the earlier runs again with the current waivers.
 
 ## Findings
 
@@ -156,7 +168,15 @@ stage, so the overlap cannot occur and `c_full_empty` was removed.
 
 ## Status
 
-Not yet run: VC Formal is only on csun.edu (`.agents/handoff.md`, "csun.edu:
-DO THESE FIRST"). The files elaborate in xsim (SV, all four tops, with the
-common protocol and register checkers replaced by port-compatible stubs,
-because xsim does not support `default disable iff`).
+csun.edu, 2026-12-10 (VC Formal Y-2026.03-SP1): **54/54 PASS**, OVERALL PASS in
+`verification/formal/vcf/results.log`: 4 protocols x SV / VHDL x 7 configurations (no `w64`
+on APB), 30 min per job, `push_std` and `w64` 1 h (`formal_fifo_vcf.py` `CFG_MAX_TIME`).
+Inconclusive counts as FAIL unless a waiver in `fifo_fv_waivers.txt` covers it at or above
+its depth floor (user decisions 2026-12-09: ECC configurations `push`, `push_std`, `pop`,
+`sram`, `w64` >= 20; others >= 32). No counterexample in any job.
+
+The record is built with `python3 verification/tools/formal_fifo.py --tool vcf --rejudge`,
+which judges every job report under `verification/work/vcf/` again with the current waivers.
+Each run writes `results.log` for its own jobs only. Three AHB jobs (`push_sv`,
+`push_std_sv`, `push_std_vhdl`) reached only depth 19 while other heavy jobs ran in parallel
+(load about 8 on 8 CPUs); run alone they reached the floor and passed (2026-12-10).

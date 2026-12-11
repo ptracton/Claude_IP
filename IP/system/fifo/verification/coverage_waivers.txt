@@ -1,0 +1,130 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, fifo_sync_<proto>.
+#
+# Used by sim_fifo.py --coverage / --coverage-report (verify_comp.py coverage_flow; format
+# and matching as IP/common/verification/fifo/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = <proto>/<pair>/<set>/<dut module>, pair = sv-sv | sv-vhdl, e.g.
+#          "apb/sv-vhdl/push/fifo_core". fnmatch plus "{a,b,...}" lists.
+# metric = line | cond | toggle | fsm | branch
+# item   = as verification/work/vc/coverage/gaps.txt names it; only "*" is a wildcard.
+#
+# Every waiver is constant by construction in the runs it names: a generic, a value derived
+# from generics, or a port / signal the configuration ties off. All of them are VHDL DUT
+# runs (sv-vhdl): VCS-MX keeps constants in VHDL toggle / condition coverage, the SV form is
+# filtered (-cm_noconst). Reachable items stay open (e.g. a write while full during a
+# flush, ECC_CNT writes in the sets without ECC, the ECC counter saturation): they are the
+# benches' job. Code in VHDL if-generate branches a set does not elaborate is not here:
+# sim_fifo.py's "vhdl_generates" map drops it (and fails if such code is ever covered).
+#
+# Parameter sets by option (sim_fifo.py SETS):
+#   ECC_EN 0  : d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64
+#   ECC_EN 1  : d4_ram_ecc,push_fwft_ecc,push_ecc_d5,pop_ecc_d17,sram_ecc,w64_push_ecc,w64_pop_ecc
+#   HAS_DMA 0 : d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc
+#   BUS_SIDE 0: d1,d4_ram_ecc,default,dma,ram_d100,sram_ecc,w64
+#   BUS_SIDE 1: push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc
+#   BUS_SIDE 2: pop,pop_d2,pop_ecc_d17,w64_pop_ecc
+# Reviewed 2026-12-08 (first csun.edu coverage run, against the VHDL RTL).
+
+# --- Every set ------------------------------------------------------------------------------
+# DFT: scan_en_i is 0 in functional use (IP_SPEC_sideband.md); in the RTL it only reaches the
+# SRAM macro wrapper's test pin, so no functional simulation can toggle it meaningfully.
+*/sv-vhdl/* toggle scan_en_i *   # DFT scan enable: 0 in functional use (sideband spec)
+# The tops tie rd_peek to '0' (no control-stream port, CTL_PORT not offered).
+*/sv-vhdl/*/fifo_regfile toggle rd_peek *   # tied '0' in every top (no CTL_PORT)
+*/sv-vhdl/*/fifo_regfile cond (rd_peek or freeze) | 1 0   # rd_peek tied '0' in every top
+# Interrupt cause vectors: fixed zero bits (fifo_regfile.vhd irq_level / irq_event).
+*/sv-vhdl/*/fifo_regfile toggle irq_level[6:3] *   # constant "0000" (only 3 level causes)
+*/sv-vhdl/*/fifo_regfile toggle irq_event[2:0] *   # constant "000" (level-cause positions)
+# claude_std_regs outputs of features the FIFO does not use (HAS_FREEZE_ACT, HAS_HALT,
+# EVT_N 0): tied off inside the shared block, left open in fifo_regfile.
+*/sv-vhdl/*/fifo_regfile toggle std_frz_act_unused* *   # feature not instantiated: constant
+*/sv-vhdl/*/fifo_regfile toggle std_halt_unused *   # HAS_HALT 0: constant
+*/sv-vhdl/*/fifo_regfile toggle std_abort_unused *   # HAS_HALT 0: constant
+*/sv-vhdl/*/fifo_regfile toggle std_evt_unused* *   # EVT_N 0: constant
+# Generic range check and the elaboration-time function core_fwft (fifo_core.vhd).
+*/sv-vhdl/*/fifo_core cond ((data_w = 32) or (data_w = 64)) | *   # generic range check: constant per run
+*/sv-vhdl/*/fifo_core line if bs = 1 then / return fwft_g;   # core_fwft: elaboration-time constant function
+*/sv-vhdl/*/fifo_core line end if; / return 1; -- the bus pops: fwft head   # core_fwft: elaboration-time constant function
+*/sv-vhdl/*/fifo_core branch if bs = 1 then | *   # core_fwft: elaboration-time constant function
+# Bridge constants (claude_<proto>_if_err): APB zero wait states, AXI4-Lite always ready and
+# OKAY / SLVERR only, AHB single transfers (as IP/common/verification/if_err/coverage_waivers.txt).
+apb/sv-vhdl/*/fifo_sync_apb toggle pready *   # PREADY tied to 1 (zero wait states)
+axi4l/sv-vhdl/*/fifo_sync_axi4l toggle awready *   # AWREADY tied to 1
+axi4l/sv-vhdl/*/fifo_sync_axi4l toggle wready *   # WREADY tied to 1
+axi4l/sv-vhdl/*/fifo_sync_axi4l toggle arready *   # ARREADY tied to 1
+axi4l/sv-vhdl/*/fifo_sync_axi4l toggle bresp[0] *   # BRESP is OKAY (00) or SLVERR (10): bit 0 constant
+axi4l/sv-vhdl/*/fifo_sync_axi4l toggle rresp[0] *   # RRESP is OKAY (00) or SLVERR (10): bit 0 constant
+ahb/sv-vhdl/*/fifo_sync_ahb toggle htrans[0] *   # HTRANS is IDLE (00) or NONSEQ (10) only (spec: single transfers)
+
+# --- ECC_EN 0 -------------------------------------------------------------------------------
+# No ECC: the injection register is forced to "00" (p_cmd), the corrected / uncorrectable
+# flags of the core are tied low, so the ECC events, sticky bits, interrupts and counters
+# (gen_no_ecc_cnt) never change.
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/* toggle ecc_inj* *   # ECC_EN 0: inj_q forced to "00"
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile toggle inj_q* *   # ECC_EN 0: forced to "00"
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/* toggle ev_ecc_corr *   # ECC_EN 0: core flag tied low
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/* toggle ev_ecc_uncorr *   # ECC_EN 0: core flag tied low
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_core toggle core_ecc_corr *   # ECC_EN 0: claude_fifo_sync ties it low
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_core toggle core_ecc_uncorr *   # ECC_EN 0: claude_fifo_sync ties it low
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/* toggle fifo_ecc_uncorr *   # ECC_EN 0: native flag follows the tied-low core flag
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile toggle corr_q* *   # ECC_EN 0: gen_no_ecc_cnt, constant
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile toggle uncorr_q* *   # ECC_EN 0: gen_no_ecc_cnt, constant
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile toggle stk_set[3:2] *   # ECC_EN 0: ECC sticky causes from tied-low flags
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile toggle stk_q[3:2] *   # ECC_EN 0: ECC sticky bits never set
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile toggle irq_event[6:5] *   # ECC_EN 0: ECC interrupt causes from tied-low flags
+*/sv-vhdl/{d1,default,dma,pop,pop_d2,push,push_fwft,push_sram,ram_d100,w64}/fifo_regfile branch if rising_edge(clk) then | 1 0 1   # ECC_EN 0: p_cmd "if ECC_EN /= 0" (line 210), generic
+*/sv-vhdl/{d4_ram_ecc,push_fwft_ecc,push_ecc_d5,pop_ecc_d17,sram_ecc,w64_push_ecc,w64_pop_ecc}/fifo_regfile branch if rising_edge(clk) then | 1 0 0   # ECC_EN 1: p_cmd "else" of "if ECC_EN /= 0" (line 210), generic
+
+# --- HAS_DMA 0 ------------------------------------------------------------------------------
+# No DMA: claude_std_regs (gen_no_dma) ties DMA_CTRL's fields, fifo_core (gen_no_dma) ties
+# the requests, acknowledge errors and dma_act low.
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_tx_en *   # HAS_DMA 0: tied off
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_rx_en *   # HAS_DMA 0: tied off
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_burst* *   # HAS_DMA 0: tied off
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_tx_wm* *   # HAS_DMA 0: tied off
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_rx_wm* *   # HAS_DMA 0: tied off
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_tx_req_o *   # HAS_DMA 0: tied '0'
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle dma_rx_req_o *   # HAS_DMA 0: tied '0'
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle ev_tx_ack_err *   # HAS_DMA 0: tied '0'
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/* toggle ev_rx_ack_err *   # HAS_DMA 0: tied '0'
+*/sv-vhdl/{d1,d4_ram_ecc,default,pop_d2,push_fwft,push_fwft_ecc,push_sram,w64,w64_push_ecc}/fifo_core toggle dma_act *   # HAS_DMA 0: tied '0'
+*/sv-vhdl/{d1,d4_ram_ecc,default,w64}/fifo_core cond (( not bus_act ) and ( not dma_act ) and ( not clr_req )) | 1 0 1   # HAS_DMA 0: dma_act tied '0', the middle term is always 1
+
+# --- DMA on one side only (HAS_DMA 1 with BUS_SIDE 1 / 2) -----------------------------------
+# BUS_SIDE 2 (the bus pops): tx_req_d is '0' ("when bus_side /= 2"), so tx_req_q / tx_out_q
+# and dma_tx_req_o stay 0. BUS_SIDE 1 (the bus pushes): the same for the RX side.
+*/sv-vhdl/{pop,pop_ecc_d17,w64_pop_ecc}/* toggle dma_tx_req_o *   # BUS_SIDE 2: TX request constant 0
+*/sv-vhdl/{pop,pop_ecc_d17,w64_pop_ecc}/fifo_core branch tx_req_d <= dma_tx_en when bus_side /= 2 and free_e >= tx_thr else '0'; | 1   # BUS_SIDE 2: generic term false
+*/sv-vhdl/{pop,pop_ecc_d17,w64_pop_ecc}/fifo_core cond ( not (tx_out_q or tx_req_q) ) | 1   # BUS_SIDE 2: TX request flops constant 0
+*/sv-vhdl/{pop,pop_ecc_d17,w64_pop_ecc}/fifo_core cond (tx_out_q or tx_req_q) | *   # BUS_SIDE 2: TX request flops constant 0
+*/sv-vhdl/{pop,pop_ecc_d17,w64_pop_ecc}/fifo_core cond (dma_tx_ack_i and ( not (tx_out_q or tx_req_q) )) | 1 0   # BUS_SIDE 2: TX request flops constant 0
+*/sv-vhdl/{pop,pop_ecc_d17,w64_pop_ecc}/fifo_core cond (tx_req_q or rx_req_q or dma_tx_ack_i or dma_rx_ack_i) | 1 0 0 0   # BUS_SIDE 2: tx_req_q constant 0
+*/sv-vhdl/{push,push_ecc_d5}/* toggle dma_rx_req_o *   # BUS_SIDE 1: RX request constant 0
+*/sv-vhdl/{push,push_ecc_d5}/fifo_core branch rx_req_d <= dma_rx_en when bus_side /= 1 and ready_e >= rx_thr else '0'; | 1   # BUS_SIDE 1: generic term false
+*/sv-vhdl/{push,push_ecc_d5}/fifo_core cond ( not (rx_out_q or rx_req_q) ) | 1   # BUS_SIDE 1: RX request flops constant 0
+*/sv-vhdl/{push,push_ecc_d5}/fifo_core cond (rx_out_q or rx_req_q) | *   # BUS_SIDE 1: RX request flops constant 0
+*/sv-vhdl/{push,push_ecc_d5}/fifo_core cond (dma_rx_ack_i and ( not (rx_out_q or rx_req_q) )) | 1 0   # BUS_SIDE 1: RX request flops constant 0
+*/sv-vhdl/{push,push_ecc_d5}/fifo_core cond (tx_req_q or rx_req_q or dma_tx_ack_i or dma_rx_ack_i) | 0 1 0 0   # BUS_SIDE 1: rx_req_q constant 0
+
+# --- BUS_SIDE: the side the bus does not serve ----------------------------------------------
+# BUS_SIDE /= 1: the native read port is unused (gen_rd_bus ties fifo_rd_data and
+# fifo_ecc_uncorr to 0). BUS_SIDE /= 0: idle_o is tied '0' (gen_no_idle).
+*/sv-vhdl/{d1,d4_ram_ecc,default,dma,ram_d100,sram_ecc,w64,pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/* toggle fifo_rd_data* *   # BUS_SIDE /= 1: tied to 0
+*/sv-vhdl/{d1,d4_ram_ecc,default,dma,ram_d100,sram_ecc,w64,pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/* toggle fifo_ecc_uncorr *   # BUS_SIDE /= 1: tied to '0'
+*/sv-vhdl/{push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc,pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/* toggle idle_o *   # BUS_SIDE /= 0: tied '0' (native port, no wake path)
+# BUS_SIDE 1 with FWFT 0: no visible head (gen_no_head ties head_data to 0).
+*/sv-vhdl/{push,push_ecc_d5}/* toggle head_data* *   # BUS_SIDE 1, FWFT 0: tied to 0
+# BUS_SIDE 1: the bus never pops (BUS_POPS_C false); BUS_SIDE 2: never pushes.
+*/sv-vhdl/{push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc}/* toggle bus_pop *   # BUS_SIDE 1: BUS_POPS_C false, constant 0
+*/sv-vhdl/{pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/* toggle bus_push *   # BUS_SIDE 2: BUS_PUSHES_C false, constant 0
+# Access decode terms with the generic BUS_POPS_C / BUS_PUSHES_C (fifo_regfile.vhd wr_ok /
+# rd_ok, bus_push / bus_pop): the row needing the other value of the generic never occurs.
+*/sv-vhdl/{d1,d4_ram_ecc,default,dma,ram_d100,sram_ecc,w64,pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/fifo_regfile cond ((a = fifo_data_offset) and bus_pops_c) | 1 0   # BUS_SIDE /= 1: BUS_POPS_C true
+*/sv-vhdl/{push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc}/fifo_regfile cond ((a = fifo_data_offset) and bus_pops_c) | 1 1   # BUS_SIDE 1: BUS_POPS_C false
+*/sv-vhdl/{d1,d4_ram_ecc,default,dma,ram_d100,sram_ecc,w64,push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc}/fifo_regfile cond ((a = fifo_data_offset) and bus_pushes_c) | 1 0   # BUS_SIDE /= 2: BUS_PUSHES_C true
+*/sv-vhdl/{pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/fifo_regfile cond ((a = fifo_data_offset) and bus_pushes_c) | 1 1   # BUS_SIDE 2: BUS_PUSHES_C false
+*/sv-vhdl/{push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc}/fifo_regfile cond (rd_en and b2u(((rd_addr = fifo_data_offset) and bus_pops_c)) and ( not peek )) | 0 1 1   # BUS_SIDE 1: middle term constant 0
+*/sv-vhdl/{push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc}/fifo_regfile cond (rd_en and b2u(((rd_addr = fifo_data_offset) and bus_pops_c)) and ( not peek )) | 1 1 0   # BUS_SIDE 1: middle term constant 0
+*/sv-vhdl/{push,push_ecc_d5,push_fwft,push_fwft_ecc,push_sram,w64_push_ecc}/fifo_regfile cond (rd_en and b2u(((rd_addr = fifo_data_offset) and bus_pops_c)) and ( not peek )) | 1 1 1   # BUS_SIDE 1: middle term constant 0
+*/sv-vhdl/{pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/fifo_regfile cond (wr_en and b2u(((wr_addr = fifo_data_offset) and bus_pushes_c))) | 0 1   # BUS_SIDE 2: second term constant 0
+*/sv-vhdl/{pop,pop_d2,pop_ecc_d17,w64_pop_ecc}/fifo_regfile cond (wr_en and b2u(((wr_addr = fifo_data_offset) and bus_pushes_c))) | 1 1   # BUS_SIDE 2: second term constant 0

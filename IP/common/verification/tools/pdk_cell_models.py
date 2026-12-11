@@ -18,7 +18,19 @@ Fixes:
     delay). SDFFSSRX1/X2 (scan versions): liberty (SI*SE)+(RSTB*D*SE')+
     (!SETB), model SE ? SI : (!SETB + D) * RSTB — also wrong when SE is high
     with SETB low. The copies compute the liberty function.
-  SAED32, SAED14, SKY130: used as shipped.
+  SAED32 (lib/stdcell_rvt/verilog/saed32nm.v)
+    DFFSSRX1_RVT / DFFSSRX2_RVT: the function matches the liberty, but every
+    CLK -> Q / QN module path is conditional, and no condition covers RSTB = 0
+    with SETB = 0. DC uses exactly that (D = 0, SETB = 0, RSTB = next value:
+    a synchronous clear or load). With no path active, Verilog gives the
+    falling Q zero delay, so it changes at the clock edge itself, and the SDF
+    CLK -> Q delay is never applied to it. Downstream flops behind a clock
+    gate (clocked one AND delay later) then capture the new value: a hold race
+    no STA reports (found 2026-12-09: fifo_sync_<proto> gate level with SDF,
+    the first clock-gated netlists). The copies add the missing paths with the
+    model's own fall / rise delays; the SDF IOPATH (posedge CLK) Q / QN then
+    annotates them as the other paths.
+  SAED14, SKY130: used as shipped.
 
 Usage:
   from pdk_cell_models import cell_files
@@ -35,6 +47,9 @@ from typing import List
 SAED90_CELLS = ("/opt/ECE_Lib/SAED90nm_EDK_10072017/SAED90_EDK/SAED_EDK90nm/"
                 "Digital_Standard_cell_Library/verilog/saed90nm.v")
 
+SAED32_CELLS = "/opt/ECE_Lib/SAED32_EDK/lib/stdcell_rvt/verilog/saed32nm.v"
+SAED32_SSR = ("DFFSSRX1_RVT", "DFFSSRX2_RVT")
+
 SAED90_SSR = ("DFFSSRX1", "DFFSSRX2")
 SAED90_SSSR = ("SDFFSSRX1", "SDFFSSRX2")
 
@@ -46,7 +61,7 @@ _NOTE_S = ("    // [pdk_cell_models.py] next state as the liberty: "
 def _module_span(text: str, name: str) -> tuple:
     m = re.search(rf"^module\s+{name}\s*\(", text, re.M)
     if not m:
-        raise ValueError(f"SAED90 cell model: module {name} not found (model changed?)")
+        raise ValueError(f"cell model: module {name} not found (model changed?)")
     end = text.find("endmodule", m.start())
     return m.start(), end
 
@@ -78,15 +93,41 @@ def fix_saed90(text: str) -> str:
     return text
 
 
+_NOTE_32 = ("// [pdk_cell_models.py] CLK -> Q / QN with RSTB = 0 and SETB = 0 (no vendor path "
+            "covers it: zero delay)\n")
+
+
+def fix_saed32(text: str) -> str:
+    """Give the SSR flip-flops' RSTB = 0, SETB = 0 case its CLK -> Q / QN paths."""
+    for name in SAED32_SSR:
+        a, b = _module_span(text, name)
+        body = text[a:b]
+        end = body.find("endspecify")
+        if end < 0 or "clk_lh_q_hl_1" not in body or "clk_lh_qn_lh_1" not in body:
+            raise ValueError(f"SAED32 cell model {name}: specify block not as expected "
+                             "(model changed?)")
+        add = (_NOTE_32 +
+               "if ((RSTB==1'b0) && (SETB==1'b0))\n"
+               "(posedge CLK  => (Q  -: 1'b1)) = (0,clk_lh_q_hl_1);\n"
+               "if ((RSTB==1'b0) && (SETB==1'b0))\n"
+               "(posedge CLK  => (QN +: 1'b1)) = (clk_lh_qn_lh_1,0);\n")
+        body = body[:end] + add + body[end:]
+        text = text[:a] + body + text[b:]
+    return text
+
+
 def cell_files(pdk: str, work_dir: str) -> List[str]:
     """Corrected copies of the standard-cell models of *pdk* that need one
     (others: an empty list; the caller compiles the vendor files)."""
-    if pdk != "saed90":
+    fixes = {"saed90": (SAED90_CELLS, "saed90nm_fixed.v", fix_saed90),
+             "saed32": (SAED32_CELLS, "saed32nm_fixed.v", fix_saed32)}
+    if pdk not in fixes:
         return []
+    src, name, fix = fixes[pdk]
     os.makedirs(work_dir, exist_ok=True)
-    dst = os.path.join(work_dir, "saed90nm_fixed.v")
-    with open(SAED90_CELLS) as fh:
-        fixed = fix_saed90(fh.read())
+    dst = os.path.join(work_dir, name)
+    with open(src) as fh:
+        fixed = fix(fh.read())
     with open(dst, "w") as fh:
         fh.write(fixed)
     return [dst]

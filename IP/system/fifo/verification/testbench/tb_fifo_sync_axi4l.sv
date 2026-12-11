@@ -43,10 +43,16 @@ module tb_fifo_sync_axi4l #(
   logic              dbg_freeze_i = 1'b0, dma_tx_ack_i = 1'b0, dma_rx_ack_i = 1'b0;
   logic              test_mode_i = 1'b0, scan_en_i = 1'b0;
 
+  // Gate level (synthesis/run_vendor_synth.py --gls): +define+CLAUDE_POSTSYN and
+  // +define+CLAUDE_DUT=<netlist module>, the netlist has no parameters.
+`ifdef CLAUDE_POSTSYN
+  `CLAUDE_DUT u_dut (
+`else
   fifo_sync_axi4l #(
     .DATA_W(DATA_W), .DEPTH(DEPTH), .BUS_SIDE(BUS_SIDE), .FWFT(FWFT),
     .MEM_STYLE(MEM_STYLE), .TECH(0), .ECC_EN(ECC_EN), .HAS_DMA(HAS_DMA)
   ) u_dut (
+`endif
     .ACLK(clk), .ARESETn(rst_n), .AWVALID(AWVALID), .AWREADY(AWREADY), .AWADDR(AWADDR),
     .WVALID(WVALID), .WREADY(WREADY), .WDATA(WDATA), .WSTRB(WSTRB), .BVALID(BVALID),
     .BREADY(BREADY), .BRESP(BRESP), .ARVALID(ARVALID), .ARREADY(ARREADY), .ARADDR(ARADDR),
@@ -102,7 +108,7 @@ module tb_fifo_sync_axi4l #(
       WDATA   = WVALID ? d : rnd_data();
       WSTRB   = WVALID ? s : SW'(rnd());
       BREADY  = rnd_ready();
-      @(negedge clk);
+      @(smp_ev);
       aw_hs = AWVALID && AWREADY; w_hs = WVALID && WREADY; b_hs = BVALID && BREADY;
       step();
       if (aw_hs) aw_done = 1;
@@ -125,7 +131,7 @@ module tb_fifo_sync_axi4l #(
       ARVALID = !ar_done && (c >= ar_dly);
       ARADDR  = ARVALID ? 12'(a << 2) : 12'(rnd());
       RREADY  = rnd_ready();
-      @(negedge clk);
+      @(smp_ev);
       ar_hs = ARVALID && ARREADY; r_hs = RVALID && RREADY;
       step();
       if (ar_hs) ar_done = 1;
@@ -141,7 +147,7 @@ module tb_fifo_sync_axi4l #(
   endtask
 
   // -------------------------------------------------------------------------
-  // Monitor (falling edge). The bridge raises wr_en in the cycle after it holds both AW
+  // Monitor (sample point smp_ev, 6 ns after the rising edge). The bridge raises wr_en in the cycle after it holds both AW
   // and W (BVALID one cycle later): the model is updated in that cycle (the regfile's
   // write edge follows), the response compared at the B handshake.
   // -------------------------------------------------------------------------
@@ -154,7 +160,7 @@ module tb_fifo_sync_axi4l #(
   logic [1:0]        p_bresp, p_rresp;
   logic [DATA_W-1:0] p_rdata;
 
-  always @(negedge clk) begin : p_mon
+  always @(smp_ev) begin : p_mon
     if (rst_n !== 1'b1) begin
       m_aw = 0; m_w = 0; m_ar = 0; m_wr_due = 0; m_wr_done = 0;
       p_bvalid = 1'b0; p_rvalid = 1'b0;

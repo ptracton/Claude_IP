@@ -1,8 +1,9 @@
 # Verification of `claude_std_regs` (standard register block)
 
-Status (2026-12-07): standard-host flows pass (results below). The csun.edu flows (formal,
-coverage, VCS / Xcelium, SpyGlass, DC / PrimeTime / gate level, UVM on VCS) have not run yet:
-`.agents/handoff.md`, "csun.edu: DO THESE FIRST".
+Status (2026-12-08): standard-host flows (2026-12-07) and csun.edu flows (2026-12-08, first
+run: formal, coverage, VCS / Xcelium / VCS-MX, SpyGlass, DC / PrimeTime / gate level, UVM on
+VCS) pass (results below). The csun.edu fixes touch only the formal harness covers, the
+coverage waivers and the DC flow (no RTL change); the standard-host results stand.
 
 Spec: `.agents/IP_SPEC_sideband.md` (v1.1, the standard block at 0xFC0) and the bit layouts
 agreed in `.agents/IP_SPEC_fifo.md` (v1.2 notes). The register layout comes from
@@ -98,6 +99,44 @@ The SV RTL refers to the package constants through local parameters, not through
 `import claude_std_regs_pkg::*`, because Yosys rejects an import in the module body.
 
 ## Results
+
+### csun.edu (2026-12-08, first run)
+
+Full run `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --sta --gls
+--uvm --jobs 2`: 211/226. After the fixes below, coverage was re-judged (`--coverage`, no
+simulation), formal re-run (`--formal`) and SAED90 re-synthesized (`--dc --sta --gls --pdk
+saed90`). Merged record `results.log`: **226/226 PASS**, 44 skipped (GHDL / VHDL SpyGlass are
+not on csun.edu).
+
+| Flow | Result |
+|---|---|
+| VCS, Xcelium (`sv-sv` + `sv-vhdl`), 12 sets each | 24/24, 24/24 |
+| VCS-MX, pure-VHDL bench, 12 sets | 12/12 |
+| Code coverage (VCS / urg), per run after waivers | 24/24 (lowest 93.80 %); merged SV DUT 96.88 %, VHDL DUT 96.74 % (target 90) |
+| SpyGlass `lint/lint_rtl` (SV), parameter checks (VCS) | 12/12 (0 findings), 8/8 |
+| VC Formal, 4 configurations x SV / VHDL | 8/8 (every assertion proven, every cover covered) |
+| Mutants (8): VC Formal and VCS | 8/8 killed by both |
+| Design Compiler, 4 PDKs x 2 variants x SV / VHDL (`dft_drc` 0 violations, every flop scan-ready) | 16/16 |
+| PrimeTime (SAED90 / 32 / 14, SKY130 ss / tt / ff) | 24/24 |
+| Gate level with SDF, 4 PDKs | 16/16 |
+| UVM on VCS: 4 sets x SV / VHDL DUT x 5 tests; UVM mutants | 40/40; 8/8 killed |
+
+Fixed on the way:
+- **Formal harness:** `c_set_wins` / `c_ovf` are generated only when a sticky cause exists.
+  With `IRQ_N` 1, `STICKY_LO` 0 every cause is level-sensitive, so both were uncoverable by
+  construction (VC Formal reported them uncoverable; every assertion was proven).
+- **Coverage (VHDL DUT only):** VCS-MX keeps constants in VHDL toggle / condition coverage
+  (the SV form is filtered). `coverage_waivers.txt` (new, reviewed against
+  `claude_std_regs.vhd`) waives items constant in the sets it names: generic range checks,
+  `evt_mask`, vectors masked by `STICKY` / `EVT_N` / `EVT_MISS_MASK`, the tied-off DMA block,
+  abort / frame error without `HAS_HALT` / `HAS_FRAME_ERR`, and two rows that are structurally
+  impossible (the `reg_err` / `frame_err` hold term). Waiver globs now take `{a,b,...}` lists.
+- **SAED90 timing:** the `full` VHDL netlist missed 100 MHz by 0.12 ns on the combinational
+  read path `rd_addr` -> `rd_val` (3 ns input + 3 ns output budget). User decision: try a DC
+  fix first. The shared comp `synth.tcl` has an opt-in `dc_timing_passes` (this block: 3):
+  further incremental compiles, only while setup is violated; the first adds a weighted
+  input-to-output path group with a 0.5 ns critical range. One pass gave +0.02 ns (DC and
+  PrimeTime, 0 violators, gate level PASS); netlists that met timing are unchanged.
 
 ### Standard host (2026-12-07)
 

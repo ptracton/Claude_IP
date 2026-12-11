@@ -39,6 +39,8 @@ GROUP keys: name, dir (IP/common/verification/<dir>), title, components. Compone
   vhdl_generates(p) / vhdl_gen_src              optional: if-generate labels of the VHDL DUT
                                                 elaborated per set (VCS-MX coverage, below)
   dc: [(suffix, params)], dc_top, dc_rtl(lang, p), gls_tb, gls_files(p), macros(p)
+  dc_timing_passes: n                           optional: up to n extra incremental compiles
+                                                while setup is violated (synth.tcl)
   dc_in2out_ok: [(input glob, output glob)]     intended combinational input-to-output
                                                 paths, not counted by the IN2OUT gate
   known_failures: [{pdks, flows, variants, why}] accepted timing failures (dc / sta / gls),
@@ -411,19 +413,30 @@ def vhdl_generate_ranges(path):
     return out
 
 
-def vhdl_skip_lines(c, params):
+def vhdl_skip_lines(c, params, dut=None):
     """Source lines of the VHDL DUT's if-generate branches not elaborated with params.
 
     VCS-MX instruments every if-generate branch of a VHDL design unit, also the ones the
     generics switch off, and reports their lines / conditions / branches as uncovered (the
     SV DUT's untaken generates are not instrumented). A component lists its labels in
     "vhdl_generates": lambda params -> {label: elaborated}, for the file "vhdl_gen_src".
+    A component with several DUT modules (cov_duts) may instead give "vhdl_gen_src" as
+    {dut module: file} and "vhdl_generates" as lambda params, dut -> {label: elaborated};
+    a DUT module without an entry has no if-generates (nothing skipped).
     Every labelled if-generate of the file must be in the map, and cov_items() rejects a
     covered item on a skipped line, so a wrong map fails instead of hiding a gap."""
     if not c.get("vhdl_generates"):
         return set(), None
-    ranges = vhdl_generate_ranges(c["vhdl_gen_src"])
-    elab = {k.lower(): v for k, v in c["vhdl_generates"](params).items()}
+    src = c["vhdl_gen_src"]
+    if isinstance(src, dict):
+        if dut not in src:
+            return set(), None
+        ranges = vhdl_generate_ranges(src[dut])
+        gens = c["vhdl_generates"](params, dut)
+    else:
+        ranges = vhdl_generate_ranges(src)
+        gens = c["vhdl_generates"](params)
+    elab = {k.lower(): v for k, v in gens.items()}
     missing = sorted(set(ranges) - set(elab))
     if missing:
         return set(), f"vhdl_generates misses {', '.join(missing)}"
@@ -448,8 +461,17 @@ def coverage_flow(paths, group, comps, jobs):
             if os.path.isdir(pdir):
                 for s in sorted(os.listdir(pdir)):
                     d = os.path.join(pdir, s)
-                    if os.path.isdir(os.path.join(d, "cov.vdb")):
-                        runs.append((comp, pair, s, d))
+                    if not os.path.isdir(os.path.join(d, "cov.vdb")):
+                        continue
+                    # A set the component no longer defines left its database from an
+                    # earlier run (claude_fifo_sync ecc_fwft_d1, removed 2026-12-08, failed
+                    # the 2026-12-09 csun.edu run): its line numbers belong to older RTL, so
+                    # it is not merged; --clean removes it.
+                    if s not in group["components"][comp]["sets"]:
+                        print(f"  NOTE: coverage {comp}/{pair}/{s}  (set no longer defined: "
+                              f"stale database ignored, {d})")
+                        continue
+                    runs.append((comp, pair, s, d))
     if not runs:
         return [(False, "FAIL: coverage  (no VCS coverage database: --coverage needs --sim vcs)")]
 
@@ -477,7 +499,7 @@ def coverage_flow(paths, group, comps, jobs):
                 results.append((False, f"FAIL: coverage {label}  (no urg row, see {d}/urg.log)"))
                 continue
             skip, err = (vhdl_skip_lines(group["components"][comp],
-                                         params_of(group["components"][comp], s))
+                                         params_of(group["components"][comp], s), dut)
                          if pair.split("-")[1] == "vhdl" else (set(), None))
             if err:
                 results.append((False, f"FAIL: coverage {label}  ({err})"))
@@ -519,7 +541,7 @@ def coverage_flow(paths, group, comps, jobs):
                            for c_, pair, s_, _ in runs
                            if c_ == comp and pair.split("-")[1] == lang]
                 every = [w for w in waivers
-                         if all(fnmatch.fnmatchcase(rl.lower(), w[0]) for rl in rlabels)]
+                         if all(vm.run_glob_match(rl.lower(), w[0]) for rl in rlabels)]
                 nw = 0
                 if every and rlabels:
                     items = vm.cov_items(os.path.join(out, "modinfo.txt"), None, dut=dut)
@@ -1012,9 +1034,14 @@ def dc_flow(paths, group, comps, pdks, jobs):
         ok_pairs = " ".join(
             f"{n}|" + ";".join(f"{a}>{b}" for a, b in group["components"][comp]["dc_in2out_ok"])
             for n, comp, _, _ in variants if group["components"][comp].get("dc_in2out_ok"))
+        # Optional extra timing-driven incremental compiles ("dc_timing_passes": n), run by
+        # synth.tcl only while setup is violated: a netlist that meets timing is unchanged.
+        t_passes = " ".join(
+            f"{n}|{group['components'][comp]['dc_timing_passes']}"
+            for n, comp, _, _ in variants if group["components"][comp].get("dc_timing_passes"))
         env = dict(os.environ, COMP_PDK=pdk, COMP_LIB=libs[pdk], COMP_OUT_DIR=out,
                    COMP_VARIANTS=sp, COMP_MACROS=" ".join(macros), IP_COMMON_PATH=paths.common,
-                   COMP_IN2OUT_OK=ok_pairs)
+                   COMP_IN2OUT_OK=ok_pairs, COMP_TIMING_PASSES=t_passes)
         print(f"  [dc/{pdk}] running ...", flush=True)
         rc, text = run(["dc_shell", "-f", tcl], run_dir, log, timeout=vm.DC_TIMEOUT_S, env=env)
         done = rc == 0 and "Synthesis complete" in text
@@ -1065,6 +1092,49 @@ def sta_flow(paths, group, comps, pdks, jobs):
     return [r for rs in run_parallel(one, vm.sta_targets(paths, pdks), jobs) for r in rs]
 
 
+# Clock gates in an SDF simulation (user decision 2026-12-09, fifo_sync_<proto>): the gate's
+# AND cell (DC's discrete gate, instance clk_gate_*/main_gate) delays its clock branch by
+# 0.1-0.3 ns. STA signs off with an ideal clock (pre-CTS; clock-tree synthesis balances the
+# branches at the SoC), so it does not see that skew, but an SDF simulation does: short paths
+# from ungated flops then race the gated flops (propagated-clock PrimeTime on
+# fifo_sync_ahb_opts SAED32: 24 hold violators, -0.07 ns). The gate-level run therefore
+# simulates the clock STA assumed: a copy of the SDF with every delay of the gates' AND cells
+# set to 0. Every other cell, the gates' latches included, keeps its SDF delay.
+# Extended 2026-12-10 (user, after the SAED90 analysis): the same holds for the wires.
+#  - Gated clock nets (INTERCONNECT from clk_gate_*/main_gate/<out>): part of the ideal
+#    clock network in STA. SAED90's wire-load model gives them up to 166 ns, so VCS
+#    swallowed the 5 ns clock pulses and the gated flops never clocked.
+#  - The test-enable net (INTERCONNECT from u_cg_te_or/<out>, synth.tcl hookup_clock_gate_te):
+#    constant 0 in STA (set_case_analysis), so never timed, and placed after compile, so
+#    unbuffered (137 ns on SAED90); every gate's enable was X through reset. DFT insertion
+#    buffers it in a SoC.
+#  Both are set to 0; every other INTERCONNECT keeps its delay.
+CG_AND_RE = re.compile(r"\(INSTANCE [^)]*clk_gate_[^)/]*/main_gate\)")
+IDEAL_WIRE_RE = re.compile(r"^(\s*\(INTERCONNECT\s+(?:\S*clk_gate_[^/\s]*/main_gate/\S+|"
+                           r"(?:\S*/)?u_cg_te_or/\S+)\s+\S+)(.*)$", re.M)
+SDF_VALUE_RE = re.compile(r"\(\s*-?[0-9.]+(?:\s*:\s*-?[0-9.]*){0,2}\s*\)")
+
+
+def sdf_ideal_clock_gates(src, dst):
+    """Copy SDF *src* to *dst* with the clock-gate AND cells' delays (CG_AND_RE) and the
+    gated-clock and test-enable wires (IDEAL_WIRE_RE) set to 0.
+    Returns the number of cells and wires changed."""
+    with open(src) as fh:
+        parts = fh.read().split("(CELL")
+    n = 0
+    for i in range(1, len(parts)):
+        if CG_AND_RE.search(parts[i]):
+            parts[i] = SDF_VALUE_RE.sub("(0:0:0)", parts[i])
+            n += 1
+        else:
+            parts[i], k = IDEAL_WIRE_RE.subn(
+                lambda m: m.group(1) + SDF_VALUE_RE.sub("(0:0:0)", m.group(2)), parts[i])
+            n += k
+    with open(dst, "w") as fh:
+        fh.write("(CELL".join(parts))
+    return n
+
+
 def run_gls(paths, group, name, comp, params, pdk, sdf, wdir):
     c = group["components"][comp]
     top = c["gls_tb"]
@@ -1086,6 +1156,10 @@ def run_gls(paths, group, name, comp, params, pdk, sdf, wdir):
     gp = [f"-pvalue+{top}.{k}={v}" for k, v in params_of(c, params).items()
           if k in c.get("gls_params", c["params"])]
     simv = os.path.join(wdir, "simv")
+    if sdf:   # the clock STA assumed: a copy without the gates' AND / gated-clock / TE wire delays
+        sdf_cg = os.path.join(wdir, f"{name}_ideal_cg.sdf")
+        if sdf_ideal_clock_gates(sdf_file, sdf_cg):
+            sdf_file = sdf_cg
     cmd = (["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-o", simv,
             "+notimingcheck", "+neg_tchk", "+vcs+initreg+random",
             "+define+CLAUDE_POSTSYN", f"+define+CLAUDE_DUT={name}"]
@@ -1349,8 +1423,11 @@ def main(group) -> int:
         shutil.rmtree(paths.work, ignore_errors=True)
         print(f"Removed {paths.work}")
         return 0
+    # --coverage alone (--sim none) re-judges the VCS databases of the last --sim vcs
+    # --coverage run with the current waivers / generate map (urg only, no simulation).
     if args.sim == "none" and not (args.lint or args.formal or args.mutants or args.dc
-                                   or args.sta or args.gls or args.fpga or args.uvm):
+                                   or args.sta or args.gls or args.fpga or args.uvm
+                                   or args.coverage):
         ap.error("nothing to do")
     comps = comps_all if args.comp == "all" else [args.comp]
     pairs = PAIRS if args.pair == "all" else [args.pair]
@@ -1361,8 +1438,8 @@ def main(group) -> int:
             ap.error(f"unknown PDK '{pk}'")
     sims = {"local": ["icarus", "verilator", "ghdl", "xsim", "modelsim"], "all": list(SIMS),
             "none": []}.get(args.sim, [args.sim])
-    if args.coverage and "vcs" not in sims:
-        ap.error("--coverage needs --sim vcs (or --sim all)")
+    if args.coverage and sims and "vcs" not in sims:
+        ap.error("--coverage needs --sim vcs (or --sim all; --sim none re-judges the last run)")
     STATE["coverage"] = args.coverage
     langs = LANGS if args.lang == "all" else [args.lang]
 

@@ -1,0 +1,195 @@
+# run_vendor_synth.py --jobs 2  (2026-12-09 20:46)
+KNOWN: sta saed90 fifo_sync_apb  setup -0.910 ns, hold +0.350 ns, violators 84  (setup, 84 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_opts  setup -35.830 ns, hold +0.610 ns, violators 1141  (setup, 1141 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_push  setup -49.310 ns, hold +0.640 ns, violators 3115  (setup, 3115 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_sram  setup -3.560 ns, hold +0.350 ns, violators 295 (+8 on SRAM macro pins)  (setup, 295 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_vhdl  setup -1.070 ns, hold +0.350 ns, violators 76  (setup, 76 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_opts_vhdl  setup -40.920 ns, hold +0.610 ns, violators 1040  (setup, 1040 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_push_vhdl  setup -35.050 ns, hold +0.640 ns, violators 3015  (setup, 3015 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_apb_sram_vhdl  setup -3.660 ns, hold +0.350 ns, violators 202 (+8 on SRAM macro pins)  (setup, 202 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: sta saed90 fifo_sync_ahb  setup +0.000 ns, hold +0.350 ns, violators 0
+KNOWN: sta saed90 fifo_sync_ahb_opts  setup -47.490 ns, hold +0.640 ns, violators 1902  (setup, 1902 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_ahb_push  setup -31.070 ns, hold +0.640 ns, violators 3123  (setup, 3123 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_ahb_sram  setup -3.600 ns, hold +0.350 ns, violators 255  (setup, 255 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: sta saed90 fifo_sync_ahb_vhdl  setup +0.000 ns, hold +0.350 ns, violators 0
+KNOWN: sta saed90 fifo_sync_ahb_opts_vhdl  setup -48.460 ns, hold +0.640 ns, violators 1709  (setup, 1709 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_ahb_push_vhdl  setup -43.390 ns, hold +0.640 ns, violators 3020  (setup, 3020 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_ahb_sram_vhdl  setup -3.690 ns, hold +0.350 ns, violators 204 (+8 on SRAM macro pins)  (setup, 204 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: sta saed90 fifo_sync_axi4l  setup +0.000 ns, hold +0.350 ns, violators 0
+KNOWN: sta saed90 fifo_sync_axi4l_opts  setup -42.410 ns, hold +0.640 ns, violators 1911  (setup, 1911 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_axi4l_push  setup -33.300 ns, hold +0.640 ns, violators 3133  (setup, 3133 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_axi4l_sram  setup -3.340 ns, hold +0.350 ns, violators 233 (+8 on SRAM macro pins)  (setup, 233 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: sta saed90 fifo_sync_axi4l_vhdl  setup +0.000 ns, hold +0.350 ns, violators 0
+KNOWN: sta saed90 fifo_sync_axi4l_opts_vhdl  setup -42.540 ns, hold +0.640 ns, violators 1713  (setup, 1713 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_axi4l_push_vhdl  setup -44.430 ns, hold +0.640 ns, violators 3027  (setup, 3027 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_axi4l_sram_vhdl  setup -3.500 ns, hold +0.350 ns, violators 197 (+8 on SRAM macro pins)  (setup, 197 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb  setup -0.050 ns, hold +0.350 ns, violators 23  (setup, 23 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_opts  setup -52.860 ns, hold +0.640 ns, violators 1907  (setup, 1907 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_push  setup -43.320 ns, hold +0.640 ns, violators 3115  (setup, 3115 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_sram  setup -3.770 ns, hold +0.350 ns, violators 339 (+8 on SRAM macro pins)  (setup, 339 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_vhdl  setup -0.320 ns, hold +0.350 ns, violators 75  (setup, 75 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_opts_vhdl  setup -41.200 ns, hold +0.640 ns, violators 1907  (setup, 1907 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_push_vhdl  setup -34.870 ns, hold +0.640 ns, violators 3118  (setup, 3118 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+KNOWN: sta saed90 fifo_sync_wb_sram_vhdl  setup -3.620 ns, hold +0.350 ns, violators 279 (+8 on SRAM macro pins)  (setup, 279 violators)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+PASS: sta saed32 fifo_sync_apb  setup +0.090 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_apb_opts  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_apb_push  setup +0.120 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_apb_sram  setup +0.000 ns, hold +0.030 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_apb_vhdl  setup +0.250 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_apb_opts_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_apb_push_vhdl  setup +0.150 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_apb_sram_vhdl  setup +0.000 ns, hold +0.030 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_ahb  setup +0.490 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_ahb_opts  setup +0.230 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_ahb_push  setup +0.280 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_ahb_sram  setup +0.080 ns, hold +0.030 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_ahb_vhdl  setup +0.600 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_ahb_opts_vhdl  setup +0.010 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_ahb_push_vhdl  setup +0.300 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_ahb_sram_vhdl  setup +0.130 ns, hold +0.030 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_axi4l  setup +0.510 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_axi4l_opts  setup +0.270 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_axi4l_push  setup +0.280 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_axi4l_sram  setup +0.130 ns, hold +0.020 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_axi4l_vhdl  setup +0.640 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_axi4l_opts_vhdl  setup +0.010 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_axi4l_push_vhdl  setup +0.300 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_axi4l_sram_vhdl  setup +0.130 ns, hold +0.020 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_wb  setup +0.110 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_wb_opts  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_wb_push  setup +0.120 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_wb_sram  setup +0.000 ns, hold +0.030 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed32 fifo_sync_wb_vhdl  setup +0.250 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_wb_opts_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_wb_push_vhdl  setup +0.150 ns, hold +0.100 ns, violators 0
+PASS: sta saed32 fifo_sync_wb_sram_vhdl  setup +0.000 ns, hold +0.030 ns, violators 0 (+78 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_apb  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_apb_opts  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_apb_push  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_apb_sram  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_apb_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_apb_opts_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_apb_push_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_apb_sram_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_ahb  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_ahb_opts  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_ahb_push  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_ahb_sram  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_ahb_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_ahb_opts_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_ahb_push_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_ahb_sram_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_axi4l  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_axi4l_opts  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_axi4l_push  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_axi4l_sram  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_axi4l_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_axi4l_opts_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_axi4l_push_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_axi4l_sram_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_wb  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_wb_opts  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_wb_push  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_wb_sram  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta saed14 fifo_sync_wb_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_wb_opts_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_wb_push_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0
+PASS: sta saed14 fifo_sync_wb_sram_vhdl  setup +0.000 ns, hold +0.100 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_apb  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_apb_opts  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_apb_push  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_apb_sram  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_apb_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_apb_opts_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_apb_push_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_apb_sram_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_ahb  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_ahb_opts  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_ahb_push  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_ahb_sram  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_ahb_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_ahb_opts_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_ahb_push_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_ahb_sram_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_axi4l  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_opts  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_push  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_sram  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_opts_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_push_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_axi4l_sram_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_wb  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_wb_opts  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_wb_push  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_wb_sram  setup +0.000 ns, hold +0.510 ns, violators 0 (+94 on SRAM macro pins)
+PASS: sta ss_100C_1v60 fifo_sync_wb_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_wb_opts_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_wb_push_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0
+PASS: sta ss_100C_1v60 fifo_sync_wb_sram_vhdl  setup +0.000 ns, hold +0.510 ns, violators 0 (+99 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_apb  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_apb_opts  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_apb_push  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_apb_sram  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_apb_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_apb_opts_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_apb_push_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_apb_sram_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_ahb  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_ahb_opts  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_ahb_push  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_ahb_sram  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_ahb_vhdl  setup +0.020 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_ahb_opts_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_ahb_push_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_ahb_sram_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_axi4l  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_opts  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_push  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_sram  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_vhdl  setup +0.140 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_opts_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_push_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_axi4l_sram_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_wb  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_wb_opts  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_wb_push  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_wb_sram  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta tt_025C_1v80 fifo_sync_wb_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_wb_opts_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_wb_push_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0
+PASS: sta tt_025C_1v80 fifo_sync_wb_sram_vhdl  setup +0.000 ns, hold +0.270 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_apb  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_apb_opts  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_apb_push  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_apb_sram  setup +0.000 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_apb_vhdl  setup +0.060 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_apb_opts_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_apb_push_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_apb_sram_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_ahb  setup +0.200 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_opts  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_push  setup +0.030 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_sram  setup +0.040 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_vhdl  setup +0.390 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_opts_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_push_vhdl  setup +0.310 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_ahb_sram_vhdl  setup +0.050 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l  setup +0.290 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_opts  setup +0.060 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_push  setup +0.250 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_sram  setup +0.040 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_vhdl  setup +0.450 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_opts_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_push_vhdl  setup +0.300 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_axi4l_sram_vhdl  setup +0.060 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_wb  setup +0.010 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_wb_opts  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_wb_push  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_wb_sram  setup +0.000 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+PASS: sta ff_n40C_1v95 fifo_sync_wb_vhdl  setup +0.060 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_wb_opts_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_wb_push_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0
+PASS: sta ff_n40C_1v95 fifo_sync_wb_sram_vhdl  setup +0.000 ns, hold +0.180 ns, violators 0 (+1 on SRAM macro pins)
+# 192/192 PASS
+PASS

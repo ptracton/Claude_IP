@@ -30,6 +30,7 @@ Usage (source IP/system/fifo/setup.sh first):
   python3 formal_fifo.py                                # every protocol, task, configuration
   python3 formal_fifo.py --proto apb --task bmc --cfg both
   python3 formal_fifo.py --mutants --jobs 2
+  python3 formal_fifo.py --tool vcf --rejudge           # earlier VC Formal runs, current waivers
   python3 formal_fifo.py --list
   python3 formal_fifo.py --clean
 """
@@ -321,6 +322,8 @@ def main() -> int:
     ap.add_argument("--lang", choices=["sv", "vhdl", "all"], default="all", help="vcf only")
     ap.add_argument("--max-time", default="30M", help="vcf only: time limit per job")
     ap.add_argument("--trace", action="store_true", help="vcf only: FSDB per failure")
+    ap.add_argument("--rejudge", action="store_true",
+                    help="vcf only: judge the earlier runs again with the current waivers")
     ap.add_argument("--mutants", action="store_true", help="RTL mutants (sby BMC)")
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--list", action="store_true")

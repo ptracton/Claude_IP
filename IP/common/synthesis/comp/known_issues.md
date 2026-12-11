@@ -50,3 +50,19 @@ Scope (`verify_fifo.py`, `known_failures`):
 - Flows: dc, sta, gls.
 
 A SAED90 failure on a variant without ECC, or a new reason on these six, still fails.
+
+## claude_std_regs: SAED90 `full` VHDL timing, fixed with `dc_timing_passes` (2026-12-08)
+
+First csun.edu run: `claude_std_regs_syn_full_vhdl` missed 100 MHz on SAED90 by 0.12 ns (DC and
+PrimeTime, 28 violators). The path is the combinational read path `rd_addr` -> `rd_val`
+(an allowed input-to-output path, `dc_in2out_ok`), with a 3 ns input and a 3 ns output budget;
+the SV netlist met it at +0.01 ns. User decision: try a DC fix before accepting it.
+
+Fix (`designcompiler/synth.tcl`, opt-in per component): `"dc_timing_passes": n` in the
+runner passes `COMP_TIMING_PASSES`; after the standard two compiles, up to n further
+`compile_ultra -incremental` runs, **only while setup is violated**. The first one adds a
+path group of the input-to-output paths (`-weight 5 -critical_range 0.5`) and a 0.5 ns
+critical range. Two passes without the path group reached -0.02 ns; with it one pass gave
++0.02 ns (PrimeTime 0 violators, gate level with SDF PASS). Netlists that meet timing after
+the standard compiles are not touched, so the other components' netlists are unchanged
+(only `claude_std_regs` sets the key, value 3).

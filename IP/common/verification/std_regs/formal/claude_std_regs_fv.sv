@@ -207,9 +207,13 @@ module claude_std_regs_fv #(
   // ---- Covers ----------------------------------------------------------------------------
   c_irq_rise  : cover property (!irq_o ##1 irq_o);
   c_soft      : cover property (soft_rst_o);
-  c_set_wins  : cover property ((hw & w1c) != '0);
-  c_ovf       : cover property ((hw & m_stk) != '0);
   generate
+    // Sticky causes only: with every cause level-sensitive (e.g. IRQ_N 1, STICKY_LO 0) hw
+    // is constant 0 and both covers are uncoverable by construction (VC Formal, 2026-12-08).
+    if (STICKY != '0) begin : g_c_sticky
+      c_set_wins  : cover property ((hw & w1c) != '0);
+      c_ovf       : cover property ((hw & m_stk) != '0);
+    end
     if (HAS_HALT != 0) begin : g_c_abort
       c_abort : cover property (abort_o);
     end

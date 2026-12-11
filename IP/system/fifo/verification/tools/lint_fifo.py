@@ -83,6 +83,9 @@ def lint_files(proto):
     full = sf.rtl(proto)
 
     def files(lang, p):
+        # verify_comp's VCS out-of-range check (csun.edu) passes only the override (e.g.
+        # {"DATA_W": 48}): complete it with the defaults so the file list is defined.
+        p = dict(sf.DEF, **p)
         core_sim = vf.fifo_rtl(lang, {"MEM_STYLE": p["MEM_STYLE"]})
         core_lint = vf.lint_rtl(lang, p)
         out = full(lang, p)

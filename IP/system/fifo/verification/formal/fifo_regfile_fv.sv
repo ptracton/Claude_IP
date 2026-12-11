@@ -265,9 +265,6 @@ module fifo_regfile_fv #(
   always @(posedge clk) begin
     if (chk) begin
       a_push      : assert (bus_push == (wr_en && wa == A_DATA && BusPushes));
-      if (bus_push) begin
-        a_push_data : assert (bus_push_data == wr_data);
-      end
       a_pop       : assert (bus_pop == (rd_en && ra == A_DATA && BusPops && !rd_peek &&
                                         !freeze));
       a_act       : assert (bus_act == (wr_en || rd_en));
@@ -291,31 +288,24 @@ module fifo_regfile_fv #(
   // ---------------------------------------------------------------------------------------
   // Covers
   // ---------------------------------------------------------------------------------------
+  // Push data: only where the bus pushes (BUS_SIDE 2 never pushes from the bus, so the
+  // antecedent would never hold and VC Formal would report the assertion vacuous).
+  if (BusPushes) begin : g_push_data
+    always @(posedge clk) begin
+      if (chk && bus_push) a_push_data : assert (bus_push_data == wr_data);
+    end
+  end
+
+  // Configuration-specific covers are in generate blocks, not under a procedural if: VC
+  // Formal reports a cover in a constant-false branch as uncoverable (first csun.edu run,
+  // 2026-12-08); a block that is not elaborated has no cover, in both flows.
   always @(posedge clk) begin
     if (chk) begin
-      if (BusPushes) begin
-        c_push : cover (bus_push);
-      end
-      if (BusPops) begin
-        c_pop    : cover (bus_pop);
-        c_freeze : cover (rd_en && ra == A_DATA && freeze);
-      end
       c_wr_err   : cover (wr_en && wr_err);
       c_rd_err   : cover (rd_err);
       c_clear    : cover (clr_q);
       c_soft     : cover (soft_p);
-      // Set wins needs an event and a STATUS write in the same cycle. With BUS_SIDE 0 every
-      // event comes from the bus access of that cycle, so only a bus with a write and a
-      // read in one cycle (AXI4-Lite) reaches it; the native side reaches it on any bus.
-      // The behaviour itself is asserted in every configuration (a_irq, a_rd_data).
-      if (BUS_SIDE != 0) begin
-        c_set_wins : cover ((ev & st_clr) != 4'b0000);
-      end
       c_irq      : cover (irq_o);
-      if (ECC_EN != 0) begin
-        c_inj    : cover (ecc_inj != 2'b00);
-        c_ecc_cnt: cover ((corr_q != 16'd0) && (uncorr_q != 16'd0));
-      end
       c_rd_status : cover (rd_en && ra == A_STATUS);
       c_rd_level  : cover (rd_en && ra == A_LEVEL);
       c_rd_ctrl   : cover (rd_en && ra == A_CTRL);
@@ -323,8 +313,36 @@ module fifo_regfile_fv #(
       c_rd_peek   : cover (rd_en && ra == A_PEEK && !st_empty);
       c_rd_config : cover (rd_en && ra == A_CONFIG);
       c_rd_ecc    : cover (rd_en && ra == A_ECC_CNT);
-      if (BusPops) begin
+    end
+  end
+  if (BusPushes) begin : g_c_push
+    always @(posedge clk) begin
+      if (chk) c_push : cover (bus_push);
+    end
+  end
+  if (BusPops) begin : g_c_pop
+    always @(posedge clk) begin
+      if (chk) begin
+        c_pop     : cover (bus_pop);
+        c_freeze  : cover (rd_en && ra == A_DATA && freeze);
         c_rd_data : cover (rd_en && ra == A_DATA && !st_empty);
+      end
+    end
+  end
+  // Set wins needs an event and a STATUS write in the same cycle. With BUS_SIDE 0 every
+  // event comes from the bus access of that cycle, so only a bus with a write and a read in
+  // one cycle (AXI4-Lite) reaches it; the native side reaches it on any bus. The behaviour
+  // itself is asserted in every configuration (a_irq, a_rd_data).
+  if (BUS_SIDE != 0) begin : g_c_set_wins
+    always @(posedge clk) begin
+      if (chk) c_set_wins : cover ((ev & st_clr) != 4'b0000);
+    end
+  end
+  if (ECC_EN != 0) begin : g_c_ecc
+    always @(posedge clk) begin
+      if (chk) begin
+        c_inj     : cover (ecc_inj != 2'b00);
+        c_ecc_cnt : cover ((corr_q != 16'd0) && (uncorr_q != 16'd0));
       end
     end
   end

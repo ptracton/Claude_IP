@@ -489,8 +489,8 @@ def urg_dut_row(rpt_dir, proto, dut=None):
 #   toggle  "<signal>[<bits>] <0->1|1->0>"
 #   fsm     "<from>-><to>"
 #   branch  "<branch source line> | <row>"
-# Globs: the run glob is fnmatch; in the item glob only "*" is a wildcard (item
-# names contain [ ]). Both case-insensitive. A waived item is removed from its
+# Globs: the run glob is fnmatch, in the item glob only "*" is a wildcard (item
+# names contain [ ]); both take "{a,b,...}" lists. Both case-insensitive. A waived item is removed from its
 # metric's total; urg's score is the mean of the metric percentages.
 COV_METRICS_ORDER = ("line", "cond", "toggle", "fsm", "branch")
 _COV_HEAD = re.compile(r"^(Line|Cond|Toggle|FSM|Branch) Coverage for Module : (\S+)")
@@ -642,21 +642,36 @@ def load_cov_waivers(path):
 
 
 def _item_glob(pattern, text):
-    """Item glob match: only "*" is a wildcard."""
+    """Item glob match: only "*" is a wildcard, plus "{a,b,...}" lists (e.g. the masked bits
+    "irq_hw[{0,2,4}] *"; nested braces are not supported)."""
+    m = re.search(r"\{([^{}]*)\}", pattern)
+    if m:
+        return any(_item_glob(pattern[:m.start()] + alt + pattern[m.end():], text)
+                   for alt in m.group(1).split(","))
     return re.fullmatch(".*".join(re.escape(p) for p in pattern.split("*")), text) is not None
+
+
+def run_glob_match(label, rg):
+    """Run glob of a coverage waiver: fnmatch, plus "{a,b,...}" lists (each alternative
+    tried, e.g. "*/sv-vhdl/{default,dma}/*"; nested braces are not supported)."""
+    import fnmatch
+    m = re.search(r"\{([^{}]*)\}", rg)
+    if not m:
+        return fnmatch.fnmatchcase(label, rg)
+    return any(run_glob_match(label, rg[:m.start()] + alt + rg[m.end():])
+               for alt in m.group(1).split(","))
 
 
 def apply_cov_waivers(items, label, waivers, used):
     """(row, waived, open): score row after waivers, waived [(metric, key, w, reason)],
     uncovered items left [(metric, key, w)]."""
-    import fnmatch
     waived, left, pcts = [], [], []
     for metric in COV_METRICS_ORDER:
         r = items[metric]
         removed = 0
         for key, w in r["items"]:
             hit = next((i for i, (rg, mt, ig, _) in enumerate(waivers)
-                        if mt == metric and fnmatch.fnmatchcase(label.lower(), rg)
+                        if mt == metric and run_glob_match(label.lower(), rg)
                         and _item_glob(ig, key)), None)
             if hit is None:
                 left.append((metric, key, w))
@@ -1210,11 +1225,30 @@ def judge_dft_drc(path, macro_cell_re=""):
     if not viol or not seq:
         return True, "dft_drc report unreadable"
     nv, nbad, nseq = int(viol.group(1)), int(seq.group(1)), int(seq.group(2))
+    summary = text.split("DRC Report", 1)[-1].split("Sequential Cell Report", 1)[0]
+    # Clock gating (synthesis.md, new IP; first: fifo_sync_<proto>, 2026-12-08): each gate's
+    # test enable is scan_en_i | test_mode_i, so with test_mode_i Constant 1 the gate's latch
+    # is constant 1 (TEST-505): the gate is held open in test mode, as the DFT rule wants.
+    # Not counted when every cell reported for TEST-505 is a clock-gate latch (DC names them
+    # clk_gate_<register>/latch); such a latch is not a flop to scan either.
+    n505 = sum(int(n) for n in re.findall(r"^\s*(\d+) .*\(TEST-505\)\s*$", summary, re.MULTILINE))
+    cg_note = ""
+    if n505:
+        cells = []
+        for m in re.finditer(r"Warning: Cell (\S+) has constant [01] value\. \(TEST-505\)\s*\n"
+                             r"(?:Information: Cells with this violation :(.*?)\. \(TEST-283\))?",
+                             text, re.S):
+            cells += [m.group(1)] + [c.strip() for c in (m.group(2) or "").split(",") if c.strip()]
+        cells = set(cells)
+        if (len(cells) == n505 and n505 <= nbad
+                and all(re.search(r"(?:^|/)clk_gate_[^/]*/latch$", c) for c in cells)):
+            nv, nbad, nseq = nv - n505, nbad - n505, nseq - n505
+            summary = re.sub(r"^\s*\d+ .*\(TEST-505\)\s*$", "", summary, flags=re.MULTILINE)
+            cg_note = f" ({n505} clock-gate latches held open in test mode, TEST-505)"
     if nv and not nbad and macro_cell_re:
         # SRAM macros have no test model: each is one TEST-451 "unknown (black box)"
         # violation. Not counted when every violation is TEST-451 and every cell listed
         # for it (TEST-283) is an SRAM macro instance.
-        summary = text.split("DRC Report", 1)[-1].split("Sequential Cell Report", 1)[0]
         classes = re.findall(r"^\s*(\d+) .*\((TEST-\d+)\)\s*$", summary, re.MULTILINE)
         cells = []
         for m in re.finditer(r"\(TEST-451\)\s*\n(?:Information: Cells with this violation :"
@@ -1225,10 +1259,10 @@ def judge_dft_drc(path, macro_cell_re=""):
                 and sum(int(n) for n, _ in classes) == nv
                 and len(set(cells)) == nv and all(rx.search(c) for c in cells)):
             return False, (f"dft_drc 0 violations outside {nv} SRAM macros (TEST-451), "
-                           f"{nseq}/{nseq} scan-ready")
+                           f"{nseq}/{nseq} scan-ready{cg_note}")
     if nv or nbad:
-        return True, f"dft_drc {nv} violations, {nbad}/{nseq} flops not scannable"
-    return False, f"dft_drc 0 violations, {nseq}/{nseq} scan-ready"
+        return True, f"dft_drc {nv} violations, {nbad}/{nseq} flops not scannable{cg_note}"
+    return False, f"dft_drc 0 violations, {nseq}/{nseq} scan-ready{cg_note}"
 
 
 def _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note=""):

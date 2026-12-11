@@ -161,6 +161,9 @@ GROUP = {
             "formal_bind": "claude_std_regs_fv_bind",
             "formal_cfg": "CLAUDE_STDREGS_FV", "formal_cfg_file": "claude_std_regs_fv_cfg.svh",
             "dc": [("_fifo", {}), ("_full", FULL)],
+            # SAED90 "full" VHDL missed 100 MHz by 0.12 ns on rd_addr -> rd_val with the
+            # standard two compiles (2026-12-08): up to three more, only while violated.
+            "dc_timing_passes": 3,
             "dc_top": "claude_std_regs_syn",
             "dc_rtl": std_rtl,
             "dc_in2out_ok": IN2OUT_OK,

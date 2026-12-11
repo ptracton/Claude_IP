@@ -197,7 +197,10 @@ GROUP = {
             # FWFT + RAM + ECC has the deepest read pipeline (WLAT 4): at DEPTH 5 the bounded
             # search of a_order reached depth 20 in 30 min, below the waiver floor of 32
             # (formal/formal_waivers.txt), so it gets 4 hours (2026-12-06).
-            "formal_max_time": [("*_fwft1_mem_style1_ecc_en1", "4H")],
+            # ECC with standard read (DEPTH 3; SRAM DEPTH 4): a_order reached bounded depth
+            # 27 - 31 in 30 min with three jobs in parallel on csun.edu (2026-12-09), below
+            # the floor of 32, so 1 hour (user decision 2026-12-11). First match wins.
+            "formal_max_time": [("*_fwft1_mem_style1_ecc_en1", "4H"), ("*_ecc_en1", "1H")],
             # DC: flops W 32 x DEPTH 16 / 17 with and without ECC; SRAM W 32 x 256 with ECC
             # (TECH is set per PDK by the runner).
             "dc": [("_w32d16", {"W": 32}), ("_w32d17", {"W": 32, "DEPTH": 17}),

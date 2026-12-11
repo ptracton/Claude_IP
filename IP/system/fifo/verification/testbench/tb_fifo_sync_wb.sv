@@ -42,10 +42,16 @@ module tb_fifo_sync_wb #(
   logic              dbg_freeze_i = 1'b0, dma_tx_ack_i = 1'b0, dma_rx_ack_i = 1'b0;
   logic              test_mode_i = 1'b0, scan_en_i = 1'b0;
 
+  // Gate level (synthesis/run_vendor_synth.py --gls): +define+CLAUDE_POSTSYN and
+  // +define+CLAUDE_DUT=<netlist module>, the netlist has no parameters.
+`ifdef CLAUDE_POSTSYN
+  `CLAUDE_DUT u_dut (
+`else
   fifo_sync_wb #(
     .DATA_W(DATA_W), .DEPTH(DEPTH), .BUS_SIDE(BUS_SIDE), .FWFT(FWFT),
     .MEM_STYLE(MEM_STYLE), .TECH(0), .ECC_EN(ECC_EN), .HAS_DMA(HAS_DMA)
   ) u_dut (
+`endif
     .CLK_I(clk), .RST_I(~rst_n), .CYC_I(CYC), .STB_I(STB), .WE_I(WE), .ADR_I(ADR),
     .DAT_I(DAT_W), .SEL_I(SEL), .DAT_O(DAT_O), .ACK_O(ACK_O), .ERR_O(ERR_O),
     .fifo_wr_en(fifo_wr_en), .fifo_wr_data(fifo_wr_data), .fifo_full(fifo_full),
@@ -87,7 +93,7 @@ module tb_fifo_sync_wb #(
     DAT_W = we ? d : '0; SEL = we ? s : '0;
     c = 0;
     do begin
-      @(negedge clk); term = ACK_O | ERR_O;
+      @(smp_ev); term = ACK_O | ERR_O;
       step();
       c++;
       if (c > 1000) begin fail("no ACK_O / ERR_O"); term = 1'b1; end
@@ -108,7 +114,7 @@ module tb_fifo_sync_wb #(
   endtask
 
   // -------------------------------------------------------------------------
-  // Monitor (falling edge): termination rules, scoreboard. The bridge raises wr_en / rd_en
+  // Monitor (sample point smp_ev, 6 ns after the rising edge): termination rules, scoreboard. The bridge raises wr_en / rd_en
   // in the first STB cycle and terminates in the next: a write updates the model in its
   // wr_en cycle (the regfile's write edge follows) and the response is compared at the
   // termination; a read is scored at the termination.
@@ -116,7 +122,7 @@ module tb_fifo_sync_wb #(
   logic stb_prev = 1'b0;                     // CYC & STB in the previous cycle, no termination
   logic m_wr_exp = 1'b0;                     // expected ERR_O of the write in progress
 
-  always @(negedge clk) begin : p_mon
+  always @(smp_ev) begin : p_mon
     if (rst_n !== 1'b1) begin
       stb_prev = 1'b0;
     end else begin

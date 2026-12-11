@@ -34,6 +34,12 @@ PARAMS = ["DATA_W", "DEPTH", "BUS_SIDE", "FWFT", "MEM_STYLE", "ECC_EN", "HAS_DMA
 CFGS = dict(ff.CFGS)
 CFGS["sram"] = {"MEM_STYLE": 2, "ECC_EN": 1, "DEPTH": 4, "HAS_DMA": 1}
 
+# Longer time limit per configuration (as verify_fifo.py formal_max_time). The ECC
+# configurations' bounded-proof floor is depth 20 (fifo_fv_waivers.txt, user decision
+# 2026-12-09). push_std and w64 reached only depth 16 to 19 in 30 min on a loaded csun host.
+# (A 4 h limit on push / push_std reached only depth 23 / 24, so it is not used.)
+CFG_MAX_TIME = {"push_std": "1H", "w64": "1H"}
+
 
 def import_claude_vcf():
     sys.path.insert(0, os.path.join(ff.COMMON, "verification", "tools"))
@@ -81,14 +87,38 @@ def jobs_of(cv, protos, langs, cfgs, max_time):
                     name=name, top=top, lang=lang, proto=proto,
                     rtl_files=sf.rtl(proto)(lang, p), sva_files=sva,
                     bind_module=f"fifo_{proto}_fv_bind", incdirs=[cfg_dir, VCF_DIR],
-                    max_time=max_time, elab_opts=" ".join(elab)))
+                    max_time=CFG_MAX_TIME.get(cfg, max_time), elab_opts=" ".join(elab)))
     return jobs
+
+
+def rejudge_job(cv, job):
+    """Judge an earlier run of *job* again (its report_fv.txt in work/vcf/<job>) with the
+    current waivers, without running VC Formal (--rejudge)."""
+    run_dir = os.path.join(VCF_WORK, job.name)
+    report = os.path.join(run_dir, "report_fv.txt")
+    log = os.path.join(run_dir, "vcf.log")
+    r = cv.JobResult(job=job, ran=False, log_path=log, report_path=report)
+    text = open(log, errors="replace").read() if os.path.isfile(log) else ""
+    if "CLAUDE_VCF_DONE" not in text or not os.path.isfile(report):
+        r.message = "no completed run to judge (vcf.log / report_fv.txt)"
+        return r
+    r.ran = True
+    r.props = cv.parse_report(report)
+    if not any(p.kind == "assert" for p in r.props):
+        r.ran = False
+        r.message = "report contains no assertions (checkers not bound?)"
+        return r
+    cv.judge(r, cv.load_waivers(WAIVERS))
+    return r
 
 
 def main(args):
     cv = import_claude_vcf()
+    rejudge = getattr(args, "rejudge", False)
     vcf = cv.find_vcf()
-    if not vcf:
+    if rejudge and not vcf:
+        vcf = "vcf"
+    elif not vcf:
         print("ERROR: vcf (Synopsys VC Formal) not found on PATH.")
         return 1
     protos = ff.PROTOS if args.proto == "all" else [args.proto]
@@ -96,23 +126,28 @@ def main(args):
     cfgs = args.cfg.split(",") if args.cfg else None
     waivers = cv.load_waivers(WAIVERS)
     results_log = os.path.join(VCF_DIR, "results.log")
-    print(f"=== formal (vcf, {cv.vcf_version(vcf)}) ===")
+    version = "re-judged earlier runs" if rejudge else cv.vcf_version(vcf)
+    print(f"=== formal (vcf, {version}) ===")
     results = []
     for job in jobs_of(cv, protos, langs, cfgs, args.max_time):
-        print(f"[vcf] Running {job.name} ...", flush=True)
-        r = cv.run_job(job, os.path.join(VCF_WORK, job.name), waivers,
-                       traces=args.trace, vcf=vcf)
+        if rejudge:
+            r = rejudge_job(cv, job)
+        else:
+            print(f"[vcf] Running {job.name} ...", flush=True)
+            r = cv.run_job(job, os.path.join(VCF_WORK, job.name), waivers,
+                           traces=args.trace, vcf=vcf)
         results.append(r)
         print(f"[vcf] {cv.summary_line(r)}")
         for p, why in r.failures:
             print(f"        {why:<24} {p.name}")
+        os.makedirs(os.path.join(VCF_WORK, job.name), exist_ok=True)
         with open(os.path.join(VCF_WORK, job.name, "results.log"), "w") as fh:
             fh.write(("PASS" if r.passed else "FAIL") + "\n")
 
     overall = "PASS" if results and all(r.passed for r in results) else "FAIL"
-    lines = [f"# formal_fifo.py --tool vcf  "
+    lines = [f"# formal_fifo.py --tool vcf{' --rejudge' if rejudge else ''}  "
              f"{datetime.datetime.now().isoformat(timespec='seconds')}",
-             f"# Tool: {cv.vcf_version(vcf)}", ""]
+             f"# Tool: {version}", ""]
     for r in results:
         lines.append(cv.summary_line(r))
         lines += [f"    FAIL   {why:<24} {p.name}" for p, why in r.failures]

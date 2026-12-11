@@ -161,6 +161,19 @@ Key requirements:
     (`set_clock_gating_check`). Synthesize with `CLK_GATE_EN` = 1.
   - **Gate:** no clock-gating check violations in STA; the report lists gated / ungated flop
     counts, which go into the README synthesis table.
+  - **Gate level with SDF** (user decision 2026-12-09, `IP/system/fifo/synthesis/known_issues.md`):
+    STA uses an ideal clock, so the SDF simulation does too. `verify_comp.run_gls` zeroes the
+    delays of the gates' AND cells (`clk_gate_*/main_gate`) in a copy of the SDF
+    (`sdf_ideal_clock_gates`); the branch skew is left to clock-tree synthesis at the SoC.
+    Since 2026-12-10 (user) also the wires STA does not time: gated-clock nets (INTERCONNECT
+    from `main_gate`) and the post-compile test-enable net (from `u_cg_te_or`, constant in
+    STA). SAED90's wire-load model gave them up to 166 ns / 137 ns.
+  - **Bench sample point:** a gate-level bench samples DUT outputs no earlier than
+    period - output delay (6 ns at 100 MHz with the 40 % budget), not at the falling edge,
+    and drives inputs no later than the input delay (4 ns). fifo: `smp_ev` in
+    `fifo_tb_common.svh`; drivers at posedge + 3 ns.
+    Test mode is not functional in a clock-gated netlist (the test enable holds the gates
+    open), so benches put their test-mode checks under `` `ifndef CLAUDE_POSTSYN ``.
 - **Power intent (new IP with `PWR_GATE` = 1):** load `design/upf/<ip>_<pdk>.upf` (which
   sources `<ip>_power.upf`) before compile, as the sram does (see "IPs with SRAM macros, power
   domains or several configurations" below); run VC LP static checks on the netlist; zero

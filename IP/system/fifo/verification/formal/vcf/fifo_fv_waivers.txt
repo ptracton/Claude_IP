@@ -5,8 +5,42 @@
 # Globs are case-insensitive, so one line covers the SV and VHDL runs.
 # Every entry must also be listed in verification/formal/vcf/README.md.
 #
-# None. The FIFO tops use the claude_<proto>_if_err bridges, so the error-response covers and
-# rules of the common protocol checkers (c_slverr, g_s_error_two_cycle, c_err, SLVERR) are
-# reachable: register access errors with STD_CTRL.ERR_EN = 1 (its reset value). Covers that
-# a configuration cannot reach are already compiled out by the checkers (generate on the
-# parameters), not waived. Add an entry here only after the first csun.edu run shows why.
+# The FIFO tops use the claude_<proto>_if_err bridges, so the error-response covers and rules
+# of the common protocol checkers are reachable; covers a configuration cannot reach are
+# compiled out by the checkers (generate on the parameters), not waived.
+#
+# Bounded-proof waivers (user decision 2026-12-09, as claude_fifo_sync 2026-12-06,
+# IP/common/verification/fifo/formal/formal_waivers.txt). "inconclusive>=32" waives an
+# inconclusive assertion only when the bounded search reached depth 32 or more with no
+# counterexample; a shallower result still fails, and a falsified one is never waived.
+# a_order_* / a_ecc_*: fifo_core_fv tracks one push (sequence number `pick`, a free constant,
+# SQ = 4) and checks its data and ECC events at its pop. The proof needs lemmas about what is
+# stored in the core's storage and read pipeline, which the checker does not state, so
+# induction does not close in the run time.
+# Floor 32 = 2 x 2**SQ: every pick value is reachable with the counter wrapped at least once,
+# and the formal configurations (DEPTH <= 4) fill, drain and wrap within the bound.
+#
+# ECC configurations (push, push_std, pop, sram, w64): floor 20 (user decision 2026-12-09).
+# Item 9 rerun, 30 min per job on a loaded csun host (load 12 to 15), lowest to highest depth:
+# push 21-24, push_std 16-20, pop 20-23, sram 21-27, w64 17-22 (`both`, no ECC: 46-57).
+# A 4 h limit on push / push_std reached only depth 23 / 24, so the floor of 32 is out of
+# reach for the ECC read pipeline (encode, storage, decode, correction). Floor 20 > 2**SQ
+# (16): every pick value is reached, and a DEPTH <= 4 FIFO fills and drains several times.
+# This is weaker than claude_fifo_sync's floor of 32. push_std and w64 run with a 1 h limit
+# (formal_fifo_vcf.py CFG_MAX_TIME).
+# Order, integrity and ECC events are also checked by the directed benches (scoreboard) and
+# the UVM scoreboard; formal mutants must still be falsified.
+*.a_order_fwft   inconclusive>=32   # tracked-entry order / integrity: storage lemmas not stated; no counterexample to depth >= 32, plus bench and UVM scoreboards
+*.a_order_std    inconclusive>=32   # same, FWFT 0 read path
+*.a_ecc_corr     inconclusive>=32   # ECC corrected event of the tracked entry: same harness; no counterexample to depth >= 32, plus bench ECC tests
+*.a_ecc_unc      inconclusive>=32   # ECC uncorrectable event of the tracked entry: same
+fifo_sync_*_push:*.a_order_*       inconclusive>=20   # ECC read pipeline (floor 20, see above); bench and UVM scoreboards
+fifo_sync_*_push:*.a_ecc_*         inconclusive>=20   # same
+fifo_sync_*_push_std:*.a_order_*   inconclusive>=20   # same
+fifo_sync_*_push_std:*.a_ecc_*     inconclusive>=20   # same
+fifo_sync_*_pop:*.a_order_*        inconclusive>=20   # same
+fifo_sync_*_pop:*.a_ecc_*          inconclusive>=20   # same
+fifo_sync_*_sram:*.a_order_*       inconclusive>=20   # same
+fifo_sync_*_sram:*.a_ecc_*         inconclusive>=20   # same
+fifo_sync_*_w64:*.a_order_*        inconclusive>=20   # same
+fifo_sync_*_w64:*.a_ecc_*          inconclusive>=20   # same

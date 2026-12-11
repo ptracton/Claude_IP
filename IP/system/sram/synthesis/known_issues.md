@@ -188,6 +188,24 @@ BIST compare (the longest path from the macro) sampled X (`bist_fail_o` X,
 `SKY130_GL_DELAY` = 0.6 ns in its generated copy; RTL simulation keeps the
 model as shipped (apart from the declaration fix).
 
+**Changed 2026-12-09 (fifo Step 10):** the gate-level copy now sets `DELAY`
+to 0 and adds `specify` paths (`negedge clkN *> doutN`, default 0.6 ns), so
+the SDF's per-instance liberty delay (0.35-0.44 ns) applies, as in STA. A
+fixed 0.6 ns failed two fifo SKY130 netlists whose macro -> ECC path has
+0.01 ns slack (`IP/system/fifo/synthesis/known_issues.md`). Re-run
+2026-12-11 (`sim_sram.py --postsyn --proto all --lang all --pdk all`):
+SKY130 8/8 PASS with the macro IOPATH delays annotated from the SDF (no
+annotation warning on the macros); SAED32 / SAED14 8/8 each, SAED90 still 8
+known. The sram runner passes DC's SDF as written: the gated-clock / TE wire
+zeroing that made fifo's SAED90 `base` netlists pass
+(`verify_comp.sdf_ideal_clock_gates`, 2026-12-10) is not applied here, and it
+would change nothing: the sram netlists have no clock gating (0 clock-gate
+cells and 0 TE wires in all 24 SAED90 SDFs, checked 2026-12-11). Every SAED90
+failure is in an `opts` or `dp` netlist (reset never ends, wrong read data),
+which miss 100 MHz by 1.3 to 41 ns; the `base` netlists (WNS -0.40 / +0.08 ns)
+report no failure, but share a run with them. So the 8 known failures are the
+accepted timing misses, not a simulation artefact.
+
 ### SAED90 standard cells: synchronous set/reset flip-flops simulated wrongly
 
 The SAED90 Verilog models of DFFSSRX1/X2 and SDFFSSRX1/X2 give reset

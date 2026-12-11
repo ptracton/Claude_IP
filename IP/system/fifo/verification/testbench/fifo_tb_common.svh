@@ -17,7 +17,7 @@
 //                        may start
 //   drv_read(a)          issue a read of word a; same
 //   drv_flush()          wait until no transfer is outstanding
-// The bench monitor calls, at each falling edge out of reset, in this order:
+// The bench monitor calls, at each sample point (smp_ev) out of reset, in this order:
 //   sb_wr(a, d, s, err)  for a write completing in this cycle
 //   sb_rd(a, d, err)     for a read completing in this cycle
 //   sb_cycle()           last, once per cycle (native side, per-cycle checks)
@@ -27,10 +27,10 @@
 // It sets acc_cyc before sb_wr / sb_rd: the cycle (value of cyc) in which the bridge
 // raised the regfile's wr_en / rd_en for that transfer (idle_o checks).
 //
-// Model timing. The scoreboard updates the model at the falling edge of the cycle in which
+// Model timing. The scoreboard updates the model at the sample point (smp_ev) of the cycle in which
 // a transfer completes on the bus; for every bridge (claude_<proto>_if_err) that is at most
 // half a cycle from the regfile's wr_en / rd_en edge for writes, and at most two cycles
-// after rd_en for reads. The native side is updated at the falling edge before the edge
+// after rd_en for reads. The native side is updated at the sample point before the edge
 // that samples fifo_wr_en / fifo_rd_en, from the flags the DUT shows then. So:
 //   - a bus push is accepted iff the model holds fewer than DEPTH entries (exact when
 //     nothing else pops, or when the native reader is held near full: bus_push());
@@ -197,6 +197,13 @@ task automatic chkd(string what, logic [DATA_W-1:0] got, logic [DATA_W-1:0] exp)
 endtask
 
 // Drive / sample at posedge + 3 ns (the synthesis IO_DELAY, as the if_err benches)
+// Output sample point, 6 ns after the rising edge: the SDC lets outputs settle until
+// period - IO_DELAY (40 % output budget, synthesis/designcompiler/synth.tcl), and the
+// drivers change inputs 3 ns after the edge (step). The falling edge (5 ns) sampled too
+// early for the SDF gate-level runs (SAED90 HRESP at 5.4 ns, 2026-12-10).
+event smp_ev;
+always @(posedge clk) begin #6; -> smp_ev; end
+
 task automatic step();
   @(posedge clk); #3;
 endtask
@@ -547,7 +554,7 @@ task automatic sb_rd(int unsigned a, logic [DATA_W-1:0] d, logic err);
 endtask
 
 // ---------------------------------------------------------------------------
-// Per-cycle checks and native side (sb_cycle: falling edge, after sb_wr / sb_rd)
+// Per-cycle checks and native side (sb_cycle: sample point smp_ev, after sb_wr / sb_rd)
 // ---------------------------------------------------------------------------
 task automatic sb_cycle();
   logic [DATA_W-1:0] d;

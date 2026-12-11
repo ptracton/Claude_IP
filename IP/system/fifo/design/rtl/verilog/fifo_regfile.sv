@@ -392,6 +392,7 @@ module fifo_regfile #(
   // -------------------------------------------------------------------------
   logic [31:0]       rval;      // 32-bit register value
   logic [DATA_W-1:0] rd_d;      // read data to register
+  logic [DATA_W-1:0] rval_x;    // rval zero-extended to DATA_W (32-bit layout, D-F9)
   logic [DATA_W-1:0] rd_q;      // registered read data
   logic              rd_err_q;  // registered read error
 
@@ -409,14 +410,22 @@ module fifo_regfile #(
     endcase
   end
 
+  // One assignment per branch (SpyGlass W415a, csun.edu 2026-12-08): upper bits 0 (D-F9)
+  generate
+    if (DATA_W > 32) begin : g_rval_wide
+      assign rval_x = {{(DATA_W - 32){1'b0}}, rval};
+    end else begin : g_rval_32
+      assign rval_x = rval;
+    end
+  endgenerate
+
   always_comb begin : p_rdata
     if (rd_bad) begin
       rd_d = '0;
     end else if ((rd_addr == DataOffset) || (rd_addr == PeekOffset)) begin
       rd_d = head_data;
     end else begin
-      rd_d       = '0;
-      rd_d[31:0] = rval;  // 32-bit layout, upper bits 0 (D-F9)
+      rd_d = rval_x;  // 32-bit layout, upper bits 0 (D-F9)
     end
   end
 

@@ -14,8 +14,10 @@ side-band and register block of `.agents/IP_SPEC_sideband.md` and the error-capa
 - Status (2026-12-08): Steps 1–9 done on the standard host (setup, register map + generator,
   RTL SV + VHDL, directed benches: 390/390 simulations, 44/44 mutants killed; lint 337/337;
   UVM 270/270 on xsim, 40/40 UVM mutants killed; formal SymbiYosys 46/46, 11/11 formal
-  mutants killed; firmware driver 173/173; regression 1311/1311). VCS / Xcelium runs,
-  SpyGlass lint, UVM on VCS and VC Formal queued for csun.edu; Step 10 onwards not started.
+  mutants killed; firmware driver 173/173; regression 1311/1311). csun.edu (2026-12-09 to
+  2026-12-11): VCS / Xcelium 260 sims + 414 coverage rows, sim mutants 44/44, SpyGlass
+  146/146, UVM on VCS 270/270 and 40/40 mutants, VC Formal 54/54, regression 1395/1395;
+  Step 10 synthesis done (see Synthesis Results).
 
 Environment: `source IP/system/fifo/setup.sh` (sets `CLAUDE_FIFO_PATH`, `IP_COMMON_PATH`).
 
@@ -182,12 +184,22 @@ Tests, in order ([verification/tests/](verification/tests/)):
 | Verilator 5.043 | SV | 65 | PASS | 36 min (2), 1.1 GB peak |
 | Vivado xsim 2023.2 | SV + VHDL | 130 | PASS | 8 min (2), 0.7 GB peak |
 | ModelSim Intel FPGA 21.1 | SV + VHDL | 130 | PASS | 67 s (2) |
-| VCS / Xcelium (csun.edu) | SV + VHDL | — | queued | — |
+| VCS Y-2026.03-SP1 (csun.edu, 2026-12-10) | SV + VHDL | 130 | PASS | 47 min with Xcelium and coverage (1) |
+| Xcelium 25.03 (csun.edu, 2026-12-10) | SV + VHDL | 130 | PASS | (in the VCS time) |
 
 **Quality gate:** `python3 verification/tools/sim_fifo.py --mutants` injects 11 RTL bugs
 (freeze, reset value, strobes, `ERR_EN`, sticky / ECC cause order, idle window, DMA burst
 unit, head, native ECC flag, test-mode flush gate) into `fifo_regfile` / `fifo_core`; each must
-fail the bench: 44/44 killed (11 × 4 protocols, Icarus; VCS on csun.edu).
+fail the bench: 44/44 killed (11 × 4 protocols; Icarus on the standard host, VCS on csun.edu
+2026-12-10).
+
+**Code coverage (csun.edu, 2026-12-10, VCS `--coverage`):** 414/414 PASS. Gate 1: every run
+and DUT module (`fifo_regfile`, `fifo_core`, `fifo_sync_<proto>`) scores >= 90 % after the
+waivers in `verification/coverage_waivers.txt` (lowest 93.17, `fifo_core` in `push_ecc_d5`).
+Gate 2: all runs merged per protocol, DUT language and module, 24/24 >= 90 % (lowest 94.90,
+`apb/vhdl/fifo_core`; `fifo_sync_<proto>` 97.8-98.2). The benches sample outputs at `smp_ev`,
+6 ns after the rising edge (gate-level SDF fix, 2026-12-10); the standard-host simulators have
+not re-run since that change.
 Results: `verification/work/<sim>/<proto>_<lang>/results.log`, `verification/work/mutants.log`.
 
 Run: `python3 verification/tools/sim_fifo.py` (this host's simulators, every protocol, set
@@ -231,7 +243,7 @@ Standard host, 2026-12-08 (Verilator 5.043, GHDL 6.0.0-dev, Yosys 0.60): **PASS,
 | VHDL | GHDL `-a` + `--synth --std=08` (any warning fails, latches included) | 65 | 0 | none | PASS |
 | SV | Yosys `synth` | 65 | | | PASS |
 | VHDL | Yosys + GHDL plugin `synth` | 65 | | | PASS |
-| SV | SpyGlass `lint/lint_rtl` | | | | queued (csun.edu) |
+| SV | SpyGlass `lint/lint_rtl` (csun.edu, 2026-12-11) | 65 | 0 | W1 | PASS |
 | VHDL | (csun.edu) | | | | SKIPPED: no GHDL, SpyGlass has no VHDL-2008 mode |
 
 | Check | Result |
@@ -300,10 +312,12 @@ ECC, `DEPTH` 17, DMA), `sram_ecc` (sram macro, ECC, `DEPTH` 17, DMA), `w64_pop_e
 | `fifo_access_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
 | `fifo_reset_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
 | `fifo_dma_test` | APB4, AHB-Lite, AXI4-Lite, Wishbone | Vivado xsim 2023.2 | 54 | PASS |
-| all five | all four | VCS | | queued (csun.edu) |
+| all five | all four | VCS Y-2026.03-SP1 (csun.edu, 2026-12-11) | 270 | PASS |
 
 Standard host, 2026-12-08 (Vivado xsim 2023.2, UVM 1.2): **PASS, 270/270**, 15 min 34 s,
 0.69 GB peak (`--jobs 2`); scoreboard `PASS=1485230 FAIL=0` over the 270 runs.
+csun.edu, 2026-12-11 (VCS, `-ntb_opts uvm-1.2`): **PASS, 270/270**, 5 min (`--jobs 2`); UVM
+mutants 40/40 killed.
 
 Coverage: `cg_xfer` crosses the access kind (push, overflow, pop, refused pop, freeze read,
 PEEK, register read, register write, error) with the level (empty, mid, full). The random
@@ -356,7 +370,12 @@ Two flows share the block checkers `verification/formal/fifo_core_fv.sv` and
   checker cannot pass vacuously.
 - **VC Formal** (csun.edu, SV and VHDL): `--tool vcf`, files in `verification/formal/vcf/`
   (common protocol checker, register-map checker, binds; see its
-  [README](verification/formal/vcf/README.md)). It has not been run yet: queued for csun.edu.
+  [README](verification/formal/vcf/README.md)). csun.edu, 2026-12-10 (VC Formal
+  Y-2026.03-SP1): **54/54 PASS** (12 APB + 14 each AHB / AXI4-Lite / Wishbone; 7
+  configurations incl. `sram` x SV / VHDL; 30 min per job, `push_std` / `w64` 1 h). Bounded
+  `a_order` / ECC proofs are waived only above a depth floor (`fifo_fv_waivers.txt`: ECC
+  configurations >= 20, others >= 32; user decisions 2026-12-09). Three AHB jobs that stopped
+  at depth 19 with other jobs in parallel passed run alone; record built by `--rejudge`.
 
 ```bash
 source IP/system/fifo/setup.sh
@@ -462,7 +481,7 @@ gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a devia
 |---|---|---|---|---|
 | Standard | 2026-12-08 (after D-F11) | **PASS** 1138/1138 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40, formal 46, formal mutants 11 | 156 min, `--jobs 2`, 1.1 GB peak |
 | Standard | 2026-12-08 (Step 9) | **PASS** 1311/1311: the run above plus `firmware` 173 (`fw_fifo.py`, then `--collect`; no other step's sources changed) | as above, plus firmware 173 | firmware 1 min |
-| csun.edu | — | queued | VCS / Xcelium + coverage, SpyGlass, UVM on VCS, VC Formal | — |
+| csun.edu | 2026-12-11 (`--collect`) | **PASS** 1395/1395 (formal mutants: standard host only) | sim 674 (VCS / Xcelium + coverage), sim mutants 44, SpyGlass 146, UVM VCS 270, UVM mutants 40, VC Formal 54, firmware 167 (cross builds SKIPPED: no cross compilers on csun.edu) | steps run 2026-12-10 / 11 |
 
 Report: `verification/regression/report_standard_host.md`. A step fails when its log is
 missing, partial (fewer entries than its runner's lists give), contradicts its own verdict line,
@@ -579,7 +598,61 @@ Return codes: `FIFO_OK` 0; `FIFO_ERR_ARG`, `_ID`, `_EMPTY`, `_FULL`, `_DIR`, `_W
 
 ## Synthesis Results
 
-[TBD — Step 10]
+Step 10, csun.edu, 2026-12-09. Netlist matrix (spec D-F12): `base` (RTL defaults: 32 bits,
+`DEPTH` 16, flops), `opts` (`DATA_W` 64, APB 32; `DEPTH` 17, ECC, DMA), `push` (`BUS_SIDE` 1,
+`FWFT` 1, `MEM_STYLE` 1, `DEPTH` 64, ECC), `sram` (`BUS_SIDE` 2, PDK SRAM macros, `DEPTH` 256,
+ECC) x 4 buses x SV / VHDL = 32 netlists per PDK. 100 MHz, 40 % I/O budgets, clock gating
+level 1 (`compile_ultra -gate_clock`, test enable = `scan_en_i | test_mode_i`). Details,
+decisions and the bugs found: `synthesis/known_issues.md`.
+
+| Flow | Runner | Result |
+|---|---|---|
+| Design Compiler (dft_drc, clock gating, input-to-output allow-list, timing) | `synthesis/run_vendor_synth.py --dc` | 128/128: SAED32, SAED14, SKY130 32/32 met; SAED90 4/32 met, 28 accepted known failures |
+| PrimeTime STA (setup and hold; SKY130 at SS / TT / FF) | `synthesis/run_primetime_sta.py` | 192/192: every SAED32 / SAED14 / SKY130 corner 32/32, no violator (worst setup 0.00 ns, DC optimises to the 0.2 ns margin; worst hold +0.02 ns, SAED32); SAED90 28 accepted |
+| Gate-level simulation (directed bench, SDF) | `synthesis/run_vendor_synth.py --gls` | 128/128 (2026-12-10): SAED32, SAED14, SKY130 32/32 PASS; SAED90 8/8 `base` PASS, 24 accepted known failures (`opts` / `push` / `sram`, which miss timing by 3 to 53 ns) |
+| Vivado / Quartus / Yosys | `synthesis/run_vendor_synth.py --fpga` | not run yet (standard host) |
+
+Design Compiler results per configuration (ranges over 4 buses x SV / VHDL; area in µm²;
+every netlist in `synthesis/designcompiler/results.log`):
+
+| PDK | Config | Cells | Flops | Area | Clock gates | Flops gated | WNS (ns) |
+|---|---|---|---|---|---|---|---|
+| SAED32 | base | 2,458-2,703 | 645-746 | 6,989-7,810 | 22-27 | 95-96 % | +0.09 .. +0.64 |
+| SAED32 | opts | 4,469-7,471 | 1,081-1,999 | 12,834-22,188 | 33-37 | 95-97 % | 0.00 .. +0.27 |
+| SAED32 | push | 9,956-10,227 | 2,921-3,021 | 29,939-30,776 | 80-84 | 99 % | +0.12 .. +0.30 |
+| SAED32 | sram | 2,048-2,230 | 330-431 | 268,722-269,332 | 15-20 | 86-91 % | 0.00 .. +0.13 |
+| SAED14 | base | 1,698-1,945 | 645-746 | 955-1,067 | 22-27 | 95-96 % | 0.00 |
+| SAED14 | opts | 3,217-5,194 | 1,081-1,999 | 1,757-2,977 | 33-37 | 95-97 % | 0.00 |
+| SAED14 | push | 6,598-6,786 | 2,921-3,021 | 4,082-4,189 | 80-84 | 99 % | 0.00 |
+| SAED14 | sram | 1,584-1,780 | 329-430 | 104,762-104,854 | 15-20 | 87-91 % | 0.00 |
+| SKY130 | base | 1,716-1,855 | 645-746 | 18,861-21,223 | 22-27 | 95-96 % | 0.00 |
+| SKY130 | opts | 3,343-5,307 | 1,081-1,999 | 34,548-59,481 | 33-37 | 95-97 % | 0.00 |
+| SKY130 | push | 6,675-6,867 | 2,921-3,021 | 80,782-83,070 | 80-84 | 99 % | 0.00 |
+| SKY130 | sram | 2,017-2,184 | 330-430 | 1,033,152-1,035,449 | 16-20 | 90-91 % | 0.00 |
+| SAED90 | base | 2,007-2,108 | 645-746 | 26,590-28,865 | 22-27 | 95-96 % | -1.07 .. 0.00 |
+| SAED90 | opts | 4,396-6,690 | 1,081-1,999 | 54,047-90,299 | 33-37 | 95-97 % | -52.86 .. -35.83 |
+| SAED90 | push | 8,595-9,596 | 2,921-3,021 | 127,889-137,662 | 80-84 | 99 % | -49.31 .. -31.07 |
+| SAED90 | sram | 2,350-2,523 | 333-433 | 615,717-618,504 | 16-20 | 89-91 % | -3.77 .. -3.34 |
+
+The `sram` area is almost all SRAM macros. `push` stores 64 entries in flops (`MEM_STYLE` 1
+is flops in DC, no RAM inference), hence its size.
+
+Findings:
+- **SAED90 misses 100 MHz** on 28 of 32 netlists (wire-load model; worst -52.9 ns, `opts`
+  write data -> storage). Accepted (user decision 2026-12-09), as for the timer and sram.
+- **SKY130 input fanout** through the bus bridge (`PWDATA` feedthroughs) violated
+  `max_fanout`; fixed with `set_fix_multiple_port_nets -feedthroughs`.
+- **Gate level** found three timing causes and one bench limit, all fixed or handled
+  (details in `known_issues.md`): a SAED32 flop model with no delay on DC's synchronous-clear
+  case (fixed copy, `pdk_cell_models.py`); clock-gate skew that pre-CTS STA does not model
+  (gate-level SDF zeroes the gate AND cells' delays, user decision "GLS clock = STA clock");
+  the SKY130 SRAM model ignoring the SDF's read delay (`pdk_sram_models.py` now annotates it);
+  and test mode, which is not functional in a clock-gated netlist without scan (the two
+  bench checks that use it are skipped at gate level). SAED90 then still failed from reset
+  everywhere: its wire-load model put up to 166 ns on the gated clock nets and 137 ns on the
+  test-enable net, which STA does not time (both now zeroed in the gate-level SDF too), and
+  the benches sampled outputs at 5 ns, earlier than the 6 ns the SDC allows (now a 6 ns
+  sample point, `smp_ev`).
 
 ## Known Limitations
 

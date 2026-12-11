@@ -45,10 +45,16 @@ module tb_fifo_sync_ahb #(
   logic              dbg_freeze_i = 1'b0, dma_tx_ack_i = 1'b0, dma_rx_ack_i = 1'b0;
   logic              test_mode_i = 1'b0, scan_en_i = 1'b0;
 
+  // Gate level (synthesis/run_vendor_synth.py --gls): +define+CLAUDE_POSTSYN and
+  // +define+CLAUDE_DUT=<netlist module>, the netlist has no parameters.
+`ifdef CLAUDE_POSTSYN
+  `CLAUDE_DUT u_dut (
+`else
   fifo_sync_ahb #(
     .DATA_W(DATA_W), .DEPTH(DEPTH), .BUS_SIDE(BUS_SIDE), .FWFT(FWFT),
     .MEM_STYLE(MEM_STYLE), .TECH(0), .ECC_EN(ECC_EN), .HAS_DMA(HAS_DMA)
   ) u_dut (
+`endif
     .HCLK(clk), .HRESETn(rst_n), .HSEL(HSEL), .HADDR(HADDR), .HTRANS(HTRANS),
     .HWRITE(HWRITE), .HWDATA(HWDATA), .HWSTRB(HWSTRB), .HRDATA(HRDATA), .HREADY(HREADY),
     .HRESP(HRESP),
@@ -98,7 +104,7 @@ module tb_fifo_sync_ahb #(
     drv_gap();
     HSEL = 1'b1; HTRANS = NONSEQ; HWRITE = we; HADDR = 12'(a << 2);
     do begin
-      @(negedge clk); rdy = HREADY;
+      @(smp_ev); rdy = HREADY;
       step();
     end while (rdy !== 1'b1);
     HWDATA = we ? d : '0;
@@ -119,11 +125,11 @@ module tb_fifo_sync_ahb #(
   endtask
 
   // -------------------------------------------------------------------------
-  // Monitor (falling edge): ERROR response shape, scoreboard at the end of each data phase
+  // Monitor (sample point smp_ev, 6 ns after the rising edge): ERROR response shape, scoreboard at the end of each data phase
   // -------------------------------------------------------------------------
   logic dp_err1 = 1'b0;                     // previous cycle: first ERROR cycle
 
-  always @(negedge clk) begin : p_mon
+  always @(smp_ev) begin : p_mon
     if (rst_n !== 1'b1) begin
       dp_valid = 1'b0;
       dp_len   = 0;

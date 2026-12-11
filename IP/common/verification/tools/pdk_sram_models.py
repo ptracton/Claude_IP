@@ -17,8 +17,10 @@ Fixes:
     The memory array `mem` is used in an always block before it is
     declared, which VCS rejects (Error-[IND]). The fix moves the
     declaration above the first use. Gate level only (gate_level=True):
-    the read delay DELAY = 3 ns ("arbitrary" in the model) becomes the
-    liberty's clk0->dout0 delay (SKY130_GL_DELAY), see below.
+    the read delay DELAY = 3 ns ("arbitrary" in the model) becomes 0 and a
+    specify block carries the clk->dout delay, so the per-instance
+    liberty value in the netlist's SDF applies (SKY130_GL_DELAY when no
+    SDF is loaded), see below.
   SAED90, SAED32 low-power: used as shipped (no fixes needed).
 
 Usage:
@@ -103,18 +105,37 @@ def fix_sky130(text: str) -> str:
 # dout DELAY = 3 ns after the falling clock edge ("FIXME: This delay is
 # arbitrary"), so read data is valid only 2 ns before the next rising edge at
 # 100 MHz; with SDF-annotated logic behind it (gate level), a long path from
-# dout (the BIST compare) then samples X. The liberty times dout0 from the
-# falling edge of clk0 with 0.36-0.51 ns (TT 1.8 V 25 C, the only corner).
+# dout (the BIST compare) then samples X. The liberty times dout0 / dout1 from
+# the falling edge of clk0 / clk1 with 0.36-0.51 ns (TT 1.8 V 25 C, the only
+# corner), and DC writes that arc into the SDF per instance
+# (IOPATH (negedge clk1) dout1[i]). Gate level therefore sets DELAY to 0 and
+# adds a specify block with those paths, so the SDF value applies: the same
+# delay STA uses. A fixed model delay above the SDF value failed
+# fifo_sync_{ahb,axi4l}_sram_vhdl on SKY130 (2026-12-09): the macro -> ECC
+# decode -> dec_q / unc_q path has 0.01 ns slack at ss_100C_1v60, and 0.6 ns
+# instead of 0.38-0.44 ns made unc_q sample X. SKY130_GL_DELAY is the
+# specify default, used only when no SDF is loaded.
 SKY130_GL_DELAY = 0.6
 
 
 def fix_sky130_gl_delay(text: str) -> str:
-    """Gate level: the read delay of the liberty instead of the arbitrary 3 ns."""
+    """Gate level: read delay from a specify block (SDF-annotated) instead of
+    the arbitrary DELAY = 3 ns."""
     text, n = re.subn(r"^(\s*parameter\s+DELAY\s*=\s*)3\s*;",
-                      rf"\g<1>{SKY130_GL_DELAY} ; // [pdk_sram_models.py] liberty clk0->dout0 (gate level)",
+                      r"\g<1>0 ; // [pdk_sram_models.py] gate level: clk->dout delay in the specify block (SDF)",
                       text, count=1, flags=re.M)
     if n != 1:
         raise ValueError("sky130 SRAM model: 'parameter DELAY = 3' not found (model changed?)")
+    ports = [p for p in ("0", "1") if re.search(rf"^\s*output\s.*\bdout{p}\b", text, re.M)]
+    if not ports:
+        raise ValueError("sky130 SRAM model: no dout0 / dout1 output found (model changed?)")
+    d = SKY130_GL_DELAY
+    paths = "".join(f"    (negedge clk{p} *> (dout{p} : 1'b0)) = ({d}, {d});\n" for p in ports)
+    block = ("  // [pdk_sram_models.py] gate level: liberty clk->dout arcs, annotated from the SDF\n"
+             "  specify\n" + paths + "  endspecify\n\n")
+    text, n = re.subn(r"^endmodule\b", lambda m: block + m.group(0), text, count=1, flags=re.M)
+    if n != 1:
+        raise ValueError("sky130 SRAM model: endmodule not found (model changed?)")
     return text
 
 
@@ -122,7 +143,7 @@ def model_files(pdk: str, work_dir: str, gate_level: bool = False) -> List[str]:
     """Verilog files to compile for the SRAM macros of *pdk*.
 
     gate_level: post-synthesis simulation (SDF on the logic around the
-    macros). SKY130 then uses the liberty's read delay (SKY130_GL_DELAY);
+    macros). SKY130 then takes its read delay from the SDF (specify block);
     RTL simulation keeps the model as shipped apart from the bug fixes."""
     os.makedirs(work_dir, exist_ok=True)
     if pdk == "saed90":

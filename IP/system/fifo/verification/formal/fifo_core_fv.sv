@@ -174,9 +174,6 @@ module fifo_core_fv #(
       a_empty_pin : assert (fifo_empty == st_empty);
       a_empty0    : assert ((cnt_q != 17'd0) || st_empty);
       a_not_both  : assert (!(st_full && st_empty));
-      if (!Pref) begin
-        a_empty_eq : assert (st_empty == (cnt_q == 17'd0));
-      end
       a_ovf       : assert (ev_overflow == (wr_r && full_m && !clr));
       a_unf       : assert (ev_underflow == (rd_r && st_empty && !clr));
       a_almost_f  : assert (st_almost_full == alf_q);
@@ -184,31 +181,51 @@ module fifo_core_fv #(
     end
   end
 
+  // Configuration-specific properties are in generate blocks, not under a procedural
+  // if (PARAM): VC Formal reports an assertion in a constant-false branch as vacuous and a
+  // cover as uncoverable (first csun.edu run, 2026-12-08); a generate block that is not
+  // elaborated has no property, in both flows.
+  if (!Pref) begin : g_empty_eq
+    always @(posedge clk) begin
+      if (chk) a_empty_eq : assert (st_empty == (cnt_q == 17'd0));
+    end
+  end
+
   // ---------------------------------------------------------------------------------------
   // Outputs a configuration does not use
   // ---------------------------------------------------------------------------------------
-  always @(posedge clk) begin
-    if (chk) begin
-      if (BUS_SIDE != 1) begin
-        a_unused_rd  : assert ((fifo_rd_data == '0) && !fifo_ecc_uncorr);
-      end else if (FWFT != 0) begin
-        a_native_head : assert (fifo_rd_data == head_data);
-      end
-      if (CoreFwft == 0) begin
-        a_unused_head : assert (head_data == '0);
-      end else begin
-        a_head_empty  : assert (!st_empty || (head_data == '0));
-      end
-      if (HAS_DMA == 0) begin
-        a_unused_dma : assert (!dma_tx_req_o && !dma_rx_req_o && !ev_tx_ack_err &&
-                               !ev_rx_ack_err);
-      end
-      if (BUS_SIDE != 0) begin
-        a_unused_idle : assert (!idle_o);
-      end
-      if (ECC_EN == 0) begin
-        a_unused_ecc : assert (!ev_ecc_corr && !ev_ecc_uncorr && !fifo_ecc_uncorr);
-      end
+  if (BUS_SIDE != 1) begin : g_unused_rd
+    always @(posedge clk) begin
+      if (chk) a_unused_rd : assert ((fifo_rd_data == '0) && !fifo_ecc_uncorr);
+    end
+  end else if (FWFT != 0) begin : g_native_head
+    always @(posedge clk) begin
+      if (chk) a_native_head : assert (fifo_rd_data == head_data);
+    end
+  end
+  if (CoreFwft == 0) begin : g_unused_head
+    always @(posedge clk) begin
+      if (chk) a_unused_head : assert (head_data == '0);
+    end
+  end else begin : g_head_empty
+    always @(posedge clk) begin
+      if (chk) a_head_empty : assert (!st_empty || (head_data == '0));
+    end
+  end
+  if (HAS_DMA == 0) begin : g_unused_dma
+    always @(posedge clk) begin
+      if (chk) a_unused_dma : assert (!dma_tx_req_o && !dma_rx_req_o && !ev_tx_ack_err &&
+                                      !ev_rx_ack_err);
+    end
+  end
+  if (BUS_SIDE != 0) begin : g_unused_idle
+    always @(posedge clk) begin
+      if (chk) a_unused_idle : assert (!idle_o);
+    end
+  end
+  if (ECC_EN == 0) begin : g_unused_ecc
+    always @(posedge clk) begin
+      if (chk) a_unused_ecc : assert (!ev_ecc_corr && !ev_ecc_uncorr && !fifo_ecc_uncorr);
     end
   end
 
@@ -272,19 +289,25 @@ module fifo_core_fv #(
   wire [DATA_W-1:0] head_r = (BUS_SIDE == 1) ? fifo_rd_data : head_data;  // delivered (FWFT 1)
   wire              deliv  = (CoreFwft != 0) ? popped_q : due_q[RL-1];   // ECC pulse cycle
 
-  always @(posedge clk) begin
-    if (chk && !clr) begin
-      if (CoreFwft != 0) begin
-        if (tpop && !tbad_q) a_order_fwft : assert (head_r == tdata_q);
-      end else begin
-        if (due_q[RL-1] && !tbad_q) a_order_std : assert (fifo_rd_data == tdata_q);
-      end
-      if (ECC_EN != 0 && deliv) begin
+  if (CoreFwft != 0) begin : g_order_fwft
+    always @(posedge clk) begin
+      if (chk && !clr && tpop && !tbad_q) a_order_fwft : assert (head_r == tdata_q);
+    end
+  end else begin : g_order_std
+    always @(posedge clk) begin
+      if (chk && !clr && due_q[RL-1] && !tbad_q) a_order_std : assert (fifo_rd_data == tdata_q);
+    end
+  end
+  if (ECC_EN != 0) begin : g_ecc
+    always @(posedge clk) begin
+      if (chk && !clr && deliv) begin
         a_ecc_unc  : assert (ev_ecc_uncorr == tbad_q);
         a_ecc_corr : assert (ev_ecc_corr == tone_q);
-        if (BUS_SIDE == 1) begin
-          a_ecc_pin : assert (fifo_ecc_uncorr == ev_ecc_uncorr);
-        end
+      end
+    end
+    if (BUS_SIDE == 1) begin : g_ecc_pin
+      always @(posedge clk) begin
+        if (chk && !clr && deliv) a_ecc_pin : assert (fifo_ecc_uncorr == ev_ecc_uncorr);
       end
     end
   end
@@ -317,12 +340,14 @@ module fifo_core_fv #(
     end
   end
 
-  always @(posedge clk) begin
-    if (chk && HAS_DMA != 0) begin
-      a_dma_tx     : assert (dma_tx_req_o == txr_q);
-      a_dma_rx     : assert (dma_rx_req_o == rxr_q);
-      a_dma_tx_err : assert (ev_tx_ack_err == (dma_tx_ack_i && !(txo_q || txr_q)));
-      a_dma_rx_err : assert (ev_rx_ack_err == (dma_rx_ack_i && !(rxo_q || rxr_q)));
+  if (HAS_DMA != 0) begin : g_dma
+    always @(posedge clk) begin
+      if (chk) begin
+        a_dma_tx     : assert (dma_tx_req_o == txr_q);
+        a_dma_rx     : assert (dma_rx_req_o == rxr_q);
+        a_dma_tx_err : assert (ev_tx_ack_err == (dma_tx_ack_i && !(txo_q || txr_q)));
+        a_dma_rx_err : assert (ev_rx_ack_err == (dma_rx_ack_i && !(rxo_q || rxr_q)));
+      end
     end
   end
 
@@ -365,14 +390,16 @@ module fifo_core_fv #(
     s_cfg_q   <= cfg_now;
   end
 
-  always @(posedge clk) begin
-    if (chk && BUS_SIDE == 0) begin
-      a_idle_def : assert (idle_o == idle_q);
-      // The configuration inputs come from regfile flops that only a bus write changes;
-      // with a quiet bus they keep their value, which the antecedent states.
-      if (hold_q && af_thresh == s_af_q && ae_thresh == s_ae_q && cfg_now == s_cfg_q) begin
-        a_idle_hold : assert ((st_level == s_level_q) && (head_data == s_head_q) &&
-                              (flags_now == s_flags_q));
+  if (BUS_SIDE == 0) begin : g_idle
+    always @(posedge clk) begin
+      if (chk) begin
+        a_idle_def : assert (idle_o == idle_q);
+        // The configuration inputs come from regfile flops that only a bus write changes;
+        // with a quiet bus they keep their value, which the antecedent states.
+        if (hold_q && af_thresh == s_af_q && ae_thresh == s_ae_q && cfg_now == s_cfg_q) begin
+          a_idle_hold : assert ((st_level == s_level_q) && (head_data == s_head_q) &&
+                                (flags_now == s_flags_q));
+        end
       end
     end
   end
@@ -387,21 +414,33 @@ module fifo_core_fv #(
       c_underflow : cover (ev_underflow);
       c_tracked   : cover ((CoreFwft != 0) ? tpop : due_q[RL-1]);
       c_flush     : cover (clr && (cnt_q != 17'd0));
-      if (HAS_DMA != 0 && BUS_SIDE != 2) begin
-        c_dma_tx  : cover (dma_tx_req_o);
-      end
-      if (HAS_DMA != 0 && BUS_SIDE != 1) begin
-        c_dma_rx  : cover (dma_rx_req_o);
-      end
-      if (HAS_DMA != 0) begin
-        c_ack_err : cover (ev_tx_ack_err || ev_rx_ack_err);
-      end
-      if (BUS_SIDE == 0) begin
-        c_idle    : cover (idle_o && (cnt_q != 17'd0));
-      end
-      if (ECC_EN != 0) begin
-        c_corr    : cover (ev_ecc_corr);
-        c_uncorr  : cover (ev_ecc_uncorr);
+    end
+  end
+  if (HAS_DMA != 0 && BUS_SIDE != 2) begin : g_c_dma_tx
+    always @(posedge clk) begin
+      if (chk) c_dma_tx : cover (dma_tx_req_o);
+    end
+  end
+  if (HAS_DMA != 0 && BUS_SIDE != 1) begin : g_c_dma_rx
+    always @(posedge clk) begin
+      if (chk) c_dma_rx : cover (dma_rx_req_o);
+    end
+  end
+  if (HAS_DMA != 0) begin : g_c_ack_err
+    always @(posedge clk) begin
+      if (chk) c_ack_err : cover (ev_tx_ack_err || ev_rx_ack_err);
+    end
+  end
+  if (BUS_SIDE == 0) begin : g_c_idle
+    always @(posedge clk) begin
+      if (chk) c_idle : cover (idle_o && (cnt_q != 17'd0));
+    end
+  end
+  if (ECC_EN != 0) begin : g_c_ecc
+    always @(posedge clk) begin
+      if (chk) begin
+        c_corr   : cover (ev_ecc_corr);
+        c_uncorr : cover (ev_ecc_uncorr);
       end
     end
   end
