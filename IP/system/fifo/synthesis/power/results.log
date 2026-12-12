@@ -1,0 +1,195 @@
+# run_primepower.py --cg --jobs 3  (2026-12-11 17:37)
+PASS: power saed90 fifo_sync_apb  active 0.2527 mW (int 0.0888, sw 0.0301, leak 1.34e-01, SAIF 100.0 %)  idle 0.1454 mW (int 0.0075, sw 0.0045, leak 1.33e-01, SAIF 100.0 %)
+SKIPPED: power saed90 fifo_sync_apb_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_apb_push  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_apb_sram  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_apb_vhdl  active 0.2606 mW (int 0.0959, sw 0.0312, leak 1.34e-01, SAIF 99.9 %)  idle 0.1451 mW (int 0.0071, sw 0.0043, leak 1.34e-01, SAIF 99.9 %)
+SKIPPED: power saed90 fifo_sync_apb_opts_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_apb_push_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_apb_sram_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_ahb  active 0.2575 mW (int 0.0925, sw 0.0299, leak 1.35e-01, SAIF 100.0 %)  idle 0.1511 mW (int 0.0094, sw 0.0072, leak 1.35e-01, SAIF 100.0 %)
+SKIPPED: power saed90 fifo_sync_ahb_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_ahb_push  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_ahb_sram  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_ahb_vhdl  active 0.2610 mW (int 0.0965, sw 0.0309, leak 1.34e-01, SAIF 99.9 %)  idle 0.1494 mW (int 0.0090, sw 0.0070, leak 1.33e-01, SAIF 99.9 %)
+SKIPPED: power saed90 fifo_sync_ahb_opts_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_ahb_push_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_ahb_sram_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_axi4l  active 0.2322 mW (int 0.0626, sw 0.0205, leak 1.49e-01, SAIF 100.0 %)  idle 0.1633 mW (int 0.0088, sw 0.0053, leak 1.49e-01, SAIF 100.0 %)
+SKIPPED: power saed90 fifo_sync_axi4l_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_axi4l_push  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_axi4l_sram  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_axi4l_vhdl  active 0.2303 mW (int 0.0628, sw 0.0197, leak 1.48e-01, SAIF 99.9 %)  idle 0.1619 mW (int 0.0084, sw 0.0051, leak 1.48e-01, SAIF 99.9 %)
+SKIPPED: power saed90 fifo_sync_axi4l_opts_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_axi4l_push_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_axi4l_sram_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_wb  active 0.2819 mW (int 0.1094, sw 0.0369, leak 1.36e-01, SAIF 100.0 %)  idle 0.1471 mW (int 0.0075, sw 0.0045, leak 1.35e-01, SAIF 100.0 %)
+SKIPPED: power saed90 fifo_sync_wb_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_wb_push  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_wb_sram  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed90 fifo_sync_wb_vhdl  active 0.2747 mW (int 0.1047, sw 0.0348, leak 1.35e-01, SAIF 99.9 %)  idle 0.1467 mW (int 0.0071, sw 0.0043, leak 1.35e-01, SAIF 99.9 %)
+SKIPPED: power saed90 fifo_sync_wb_opts_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_wb_push_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power saed90 fifo_sync_wb_sram_vhdl  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power saed32 fifo_sync_apb  active 0.9423 mW (int 0.0578, sw 0.0080, leak 8.76e-01, SAIF 100.0 %)  idle 0.8772 mW (int 0.0275, sw 0.0018, leak 8.48e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_opts  active 1.5950 mW (int 0.1156, sw 0.0131, leak 1.47e+00, SAIF 100.0 %)  idle 1.4810 mW (int 0.0668, sw 0.0026, leak 1.41e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_push  active 3.7900 mW (int 0.1725, sw 0.0281, leak 3.59e+00, SAIF 100.0 %)  idle 3.5040 mW (int 0.0521, sw 0.0064, leak 3.44e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_sram  active 0.7576 mW (int 0.1218, sw 0.0138, leak 6.22e-01, SAIF 100.0 %)  idle 0.6268 mW (int 0.0509, sw 0.0012, leak 5.75e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_vhdl  active 0.8823 mW (int 0.0635, sw 0.0080, leak 8.11e-01, SAIF 100.0 %)  idle 0.8180 mW (int 0.0336, sw 0.0018, leak 7.83e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_opts_vhdl  active 1.6060 mW (int 0.1162, sw 0.0132, leak 1.48e+00, SAIF 100.0 %)  idle 1.4930 mW (int 0.0668, sw 0.0026, leak 1.42e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_push_vhdl  active 3.8150 mW (int 0.1769, sw 0.0288, leak 3.61e+00, SAIF 100.0 %)  idle 3.5300 mW (int 0.0521, sw 0.0064, leak 3.47e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_apb_sram_vhdl  active 0.7964 mW (int 0.1470, sw 0.0127, leak 6.37e-01, SAIF 100.0 %)  idle 0.6324 mW (int 0.0398, sw 0.0013, leak 5.91e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb  active 0.9095 mW (int 0.0706, sw 0.0085, leak 8.31e-01, SAIF 100.0 %)  idle 0.8485 mW (int 0.0465, sw 0.0029, leak 7.99e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb_opts  active 2.6320 mW (int 0.1719, sw 0.0213, leak 2.44e+00, SAIF 100.0 %)  idle 2.4490 mW (int 0.0867, sw 0.0037, leak 2.36e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb_push  active 3.8400 mW (int 0.1903, sw 0.0289, leak 3.62e+00, SAIF 100.0 %)  idle 3.5460 mW (int 0.0711, sw 0.0074, leak 3.47e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb_sram  active n/a mW (int 0.1138, sw 0.0133, leak 6.39e-01, SAIF 100.0 %)  idle 0.6618 mW (int 0.0687, sw 0.0022, leak 5.91e-01, SAIF 100.0 %)  (macro power negative (vendor liberty), total not usable)
+PASS: power saed32 fifo_sync_ahb_vhdl  active 0.9163 mW (int 0.0773, sw 0.0085, leak 8.31e-01, SAIF 100.0 %)  idle 0.8552 mW (int 0.0519, sw 0.0028, leak 8.01e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb_opts_vhdl  active 2.6810 mW (int 0.1719, sw 0.0211, leak 2.49e+00, SAIF 100.0 %)  idle 2.4850 mW (int 0.0859, sw 0.0037, leak 2.40e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb_push_vhdl  active 3.8490 mW (int 0.1926, sw 0.0293, leak 3.63e+00, SAIF 100.0 %)  idle 3.5670 mW (int 0.0711, sw 0.0074, leak 3.49e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_ahb_sram_vhdl  active 0.7866 mW (int 0.1259, sw 0.0124, leak 6.48e-01, SAIF 100.0 %)  idle 0.6628 mW (int 0.0580, sw 0.0023, leak 6.03e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l  active 0.9599 mW (int 0.0655, sw 0.0063, leak 8.88e-01, SAIF 100.0 %)  idle 0.8923 mW (int 0.0381, sw 0.0021, leak 8.52e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_opts  active 2.7470 mW (int 0.1449, sw 0.0138, leak 2.59e+00, SAIF 100.0 %)  idle 2.5670 mW (int 0.0775, sw 0.0029, leak 2.49e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_push  active 3.8530 mW (int 0.1486, sw 0.0213, leak 3.68e+00, SAIF 100.0 %)  idle 3.5970 mW (int 0.0611, sw 0.0067, leak 3.53e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_sram  active 0.8742 mW (int 0.1190, sw 0.0109, leak 7.44e-01, SAIF 100.0 %)  idle 0.7065 mW (int 0.0464, sw 0.0015, leak 6.59e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_vhdl  active 0.9680 mW (int 0.0717, sw 0.0061, leak 8.90e-01, SAIF 100.0 %)  idle 0.9035 mW (int 0.0443, sw 0.0021, leak 8.57e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_opts_vhdl  active 2.7570 mW (int 0.1435, sw 0.0132, leak 2.60e+00, SAIF 100.0 %)  idle 2.5770 mW (int 0.0775, sw 0.0029, leak 2.50e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_push_vhdl  active 3.8670 mW (int 0.1505, sw 0.0214, leak 3.69e+00, SAIF 100.0 %)  idle 3.6100 mW (int 0.0611, sw 0.0067, leak 3.54e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_axi4l_sram_vhdl  active 0.9041 mW (int 0.1319, sw 0.0105, leak 7.62e-01, SAIF 100.0 %)  idle 0.7094 mW (int 0.0371, sw 0.0016, leak 6.71e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb  active 0.8859 mW (int 0.0628, sw 0.0089, leak 8.14e-01, SAIF 100.0 %)  idle 0.8173 mW (int 0.0320, sw 0.0018, leak 7.83e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_opts  active 2.6510 mW (int 0.1679, sw 0.0226, leak 2.46e+00, SAIF 100.0 %)  idle 2.4450 mW (int 0.0714, sw 0.0026, leak 2.37e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_push  active 3.8060 mW (int 0.1765, sw 0.0286, leak 3.60e+00, SAIF 100.0 %)  idle 3.5180 mW (int 0.0558, sw 0.0064, leak 3.46e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_sram  active 0.7659 mW (int 0.1269, sw 0.0147, leak 6.24e-01, SAIF 100.0 %)  idle 0.6337 mW (int 0.0546, sw 0.0012, leak 5.78e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_vhdl  active 0.8916 mW (int 0.0690, sw 0.0086, leak 8.14e-01, SAIF 100.0 %)  idle 0.8251 mW (int 0.0382, sw 0.0018, leak 7.85e-01, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_opts_vhdl  active 2.6390 mW (int 0.1640, sw 0.0215, leak 2.45e+00, SAIF 100.0 %)  idle 2.4390 mW (int 0.0701, sw 0.0026, leak 2.37e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_push_vhdl  active 3.8230 mW (int 0.1822, sw 0.0294, leak 3.61e+00, SAIF 100.0 %)  idle 3.5350 mW (int 0.0558, sw 0.0064, leak 3.47e+00, SAIF 100.0 %)
+PASS: power saed32 fifo_sync_wb_sram_vhdl  active 0.8078 mW (int 0.1556, sw 0.0133, leak 6.39e-01, SAIF 100.0 %)  idle 0.6392 mW (int 0.0435, sw 0.0013, leak 5.94e-01, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_apb  active 0.0610 mW (int 0.0144, sw 0.0463, leak 2.87e-04, SAIF 100.0 %)  idle 0.0073 mW (int 0.0071, sw 0.0000, leak 2.76e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_apb_opts  active 0.0976 mW (int 0.0245, sw 0.0725, leak 5.21e-04, SAIF 100.0 %)  idle 0.0141 mW (int 0.0136, sw 0.0000, leak 5.04e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_apb_push  active 0.1855 mW (int 0.0462, sw 0.1380, leak 1.24e-03, SAIF 100.0 %)  idle 0.0192 mW (int 0.0180, sw 0.0000, leak 1.18e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_apb_sram  active 3.3900 mW (int 3.2700, sw 0.1044, leak 1.47e-02, SAIF 100.0 %)  idle 3.2780 mW (int 3.2590, sw 0.0049, leak 1.47e-02, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_apb_vhdl  active 0.0629 mW (int 0.0151, sw 0.0475, leak 2.82e-04, SAIF 99.7 %)  idle 0.0080 mW (int 0.0077, sw 0.0000, leak 2.72e-04, SAIF 99.7 %)
+PASS: power saed14 fifo_sync_apb_opts_vhdl  active 0.0950 mW (int 0.0245, sw 0.0699, leak 5.19e-04, SAIF 99.9 %)  idle 0.0142 mW (int 0.0137, sw 0.0000, leak 5.03e-04, SAIF 99.9 %)
+PASS: power saed14 fifo_sync_apb_push_vhdl  active 0.1837 mW (int 0.0470, sw 0.1355, leak 1.23e-03, SAIF 100.0 %)  idle 0.0192 mW (int 0.0180, sw 0.0000, leak 1.18e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_apb_sram_vhdl  active 3.3620 mW (int 3.2690, sw 0.0775, leak 1.47e-02, SAIF 99.9 %)  idle 3.2730 mW (int 3.2580, sw 0.0000, leak 1.47e-02, SAIF 99.9 %)
+PASS: power saed14 fifo_sync_ahb  active 0.0675 mW (int 0.0164, sw 0.0508, leak 2.83e-04, SAIF 99.9 %)  idle 0.0177 mW (int 0.0097, sw 0.0076, leak 2.71e-04, SAIF 99.9 %)
+PASS: power saed14 fifo_sync_ahb_opts  active 0.1689 mW (int 0.0364, sw 0.1316, leak 8.49e-04, SAIF 100.0 %)  idle 0.0248 mW (int 0.0164, sw 0.0076, leak 8.20e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_ahb_push  active 0.1922 mW (int 0.0489, sw 0.1421, leak 1.22e-03, SAIF 100.0 %)  idle 0.0295 mW (int 0.0207, sw 0.0077, leak 1.16e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_ahb_sram  active 3.3860 mW (int 3.2710, sw 0.1005, leak 1.47e-02, SAIF 100.0 %)  idle 3.2880 mW (int 3.2610, sw 0.0125, leak 1.47e-02, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_ahb_vhdl  active 0.0689 mW (int 0.0173, sw 0.0513, leak 2.83e-04, SAIF 99.7 %)  idle 0.0184 mW (int 0.0104, sw 0.0077, leak 2.72e-04, SAIF 99.7 %)
+PASS: power saed14 fifo_sync_ahb_opts_vhdl  active 0.1629 mW (int 0.0364, sw 0.1257, leak 8.32e-04, SAIF 100.0 %)  idle 0.0248 mW (int 0.0164, sw 0.0077, leak 8.07e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_ahb_push_vhdl  active 0.1896 mW (int 0.0493, sw 0.1391, leak 1.22e-03, SAIF 100.0 %)  idle 0.0295 mW (int 0.0207, sw 0.0077, leak 1.17e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_ahb_sram_vhdl  active 3.3620 mW (int 3.2710, sw 0.0770, leak 1.47e-02, SAIF 99.9 %)  idle 3.2830 mW (int 3.2610, sw 0.0077, leak 1.47e-02, SAIF 99.9 %)
+PASS: power saed14 fifo_sync_axi4l  active 0.0512 mW (int 0.0153, sw 0.0355, leak 3.36e-04, SAIF 99.9 %)  idle 0.0092 mW (int 0.0089, sw 0.0000, leak 3.28e-04, SAIF 99.9 %)
+PASS: power saed14 fifo_sync_axi4l_opts  active 0.1210 mW (int 0.0301, sw 0.0900, leak 9.40e-04, SAIF 100.0 %)  idle 0.0165 mW (int 0.0155, sw 0.0000, leak 9.24e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_axi4l_push  active 0.1483 mW (int 0.0410, sw 0.1059, leak 1.36e-03, SAIF 100.0 %)  idle 0.0211 mW (int 0.0198, sw 0.0000, leak 1.33e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_axi4l_sram  active 3.3700 mW (int 3.2700, sw 0.0851, leak 1.47e-02, SAIF 100.0 %)  idle 3.2800 mW (int 3.2600, sw 0.0049, leak 1.47e-02, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_axi4l_vhdl  active 0.0501 mW (int 0.0160, sw 0.0338, leak 3.36e-04, SAIF 99.8 %)  idle 0.0099 mW (int 0.0096, sw 0.0000, leak 3.29e-04, SAIF 99.8 %)
+PASS: power saed14 fifo_sync_axi4l_opts_vhdl  active 0.1150 mW (int 0.0298, sw 0.0843, leak 9.46e-04, SAIF 100.0 %)  idle 0.0165 mW (int 0.0155, sw 0.0000, leak 9.38e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_axi4l_push_vhdl  active 0.1442 mW (int 0.0411, sw 0.1016, leak 1.36e-03, SAIF 100.0 %)  idle 0.0211 mW (int 0.0198, sw 0.0000, leak 1.33e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_axi4l_sram_vhdl  active 3.3490 mW (int 3.2700, sw 0.0640, leak 1.47e-02, SAIF 100.0 %)  idle 3.2750 mW (int 3.2600, sw 0.0000, leak 1.47e-02, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_wb  active 0.0704 mW (int 0.0160, sw 0.0542, leak 2.91e-04, SAIF 99.9 %)  idle 0.0079 mW (int 0.0076, sw 0.0000, leak 2.79e-04, SAIF 99.9 %)
+PASS: power saed14 fifo_sync_wb_opts  active 0.1767 mW (int 0.0364, sw 0.1394, leak 8.58e-04, SAIF 100.0 %)  idle 0.0150 mW (int 0.0142, sw 0.0000, leak 8.30e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_wb_push  active 0.1910 mW (int 0.0477, sw 0.1421, leak 1.23e-03, SAIF 100.0 %)  idle 0.0197 mW (int 0.0185, sw 0.0000, leak 1.17e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_wb_sram  active 3.3980 mW (int 3.2720, sw 0.1113, leak 1.47e-02, SAIF 100.0 %)  idle 3.2790 mW (int 3.2590, sw 0.0049, leak 1.47e-02, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_wb_vhdl  active 0.0677 mW (int 0.0162, sw 0.0511, leak 3.07e-04, SAIF 99.7 %)  idle 0.0086 mW (int 0.0083, sw 0.0000, leak 3.00e-04, SAIF 99.7 %)
+PASS: power saed14 fifo_sync_wb_opts_vhdl  active 0.1630 mW (int 0.0356, sw 0.1265, leak 8.45e-04, SAIF 100.0 %)  idle 0.0150 mW (int 0.0142, sw 0.0000, leak 8.20e-04, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_wb_push_vhdl  active 0.1853 mW (int 0.0474, sw 0.1366, leak 1.33e-03, SAIF 100.0 %)  idle 0.0198 mW (int 0.0185, sw 0.0000, leak 1.30e-03, SAIF 100.0 %)
+PASS: power saed14 fifo_sync_wb_sram_vhdl  active 3.3640 mW (int 3.2700, sw 0.0796, leak 1.47e-02, SAIF 99.9 %)  idle 3.2730 mW (int 3.2590, sw 0.0000, leak 1.47e-02, SAIF 99.9 %)
+PASS: power sky130 fifo_sync_apb  active 0.3144 mW (int 0.2547, sw 0.0596, leak 7.48e-06, SAIF 100.0 %)  idle 0.1500 mW (int 0.1500, sw 0.0000, leak 7.21e-06, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_apb_opts  active 0.5784 mW (int 0.4683, sw 0.1101, leak 1.40e-05, SAIF 100.0 %)  idle 0.3006 mW (int 0.3006, sw 0.0000, leak 1.37e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_apb_push  active 0.8330 mW (int 0.6332, sw 0.1997, leak 3.18e-05, SAIF 100.0 %)  idle 0.3643 mW (int 0.3643, sw 0.0000, leak 3.08e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_apb_sram  active 19.4394 mW (int 19.2146, sw 0.1772, leak 4.76e-02, SAIF 100.0 %)  idle 18.9877 mW (int 18.9401, sw 0.0000, leak 4.76e-02, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_apb_vhdl  active 0.3383 mW (int 0.2743, sw 0.0640, leak 7.57e-06, SAIF 99.9 %)  idle 0.1672 mW (int 0.1672, sw 0.0000, leak 7.30e-06, SAIF 99.9 %)
+PASS: power sky130 fifo_sync_apb_opts_vhdl  active 0.5801 mW (int 0.4712, sw 0.1089, leak 1.41e-05, SAIF 99.5 %)  idle 0.3006 mW (int 0.3006, sw 0.0000, leak 1.38e-05, SAIF 99.5 %)
+PASS: power sky130 fifo_sync_apb_push_vhdl  active 0.8508 mW (int 0.6433, sw 0.2074, leak 3.18e-05, SAIF 100.0 %)  idle 0.3643 mW (int 0.3643, sw 0.0000, leak 3.09e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_apb_sram_vhdl  active 19.4142 mW (int 19.2044, sw 0.1622, leak 4.76e-02, SAIF 99.9 %)  idle 18.9877 mW (int 18.9401, sw 0.0000, leak 4.76e-02, SAIF 99.9 %)
+PASS: power sky130 fifo_sync_ahb  active 0.3675 mW (int 0.3056, sw 0.0619, leak 7.40e-06, SAIF 100.0 %)  idle 0.2226 mW (int 0.2146, sw 0.0079, leak 7.12e-06, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_ahb_opts  active 0.7970 mW (int 0.6241, sw 0.1729, leak 2.28e-05, SAIF 100.0 %)  idle 0.3732 mW (int 0.3652, sw 0.0079, leak 2.23e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_ahb_push  active 0.8826 mW (int 0.6855, sw 0.1970, leak 3.16e-05, SAIF 100.0 %)  idle 0.4369 mW (int 0.4290, sw 0.0079, leak 3.06e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_ahb_sram  active 19.4489 mW (int 19.2393, sw 0.1620, leak 4.76e-02, SAIF 100.0 %)  idle 19.0603 mW (int 19.0048, sw 0.0079, leak 4.76e-02, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_ahb_vhdl  active 0.3896 mW (int 0.3261, sw 0.0635, leak 7.53e-06, SAIF 99.9 %)  idle 0.2398 mW (int 0.2318, sw 0.0079, leak 7.27e-06, SAIF 99.9 %)
+PASS: power sky130 fifo_sync_ahb_opts_vhdl  active 0.8025 mW (int 0.6297, sw 0.1728, leak 2.26e-05, SAIF 99.7 %)  idle 0.3732 mW (int 0.3652, sw 0.0079, leak 2.23e-05, SAIF 99.7 %)
+PASS: power sky130 fifo_sync_ahb_push_vhdl  active 0.8863 mW (int 0.6899, sw 0.1963, leak 3.16e-05, SAIF 100.0 %)  idle 0.4369 mW (int 0.4290, sw 0.0079, leak 3.07e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_ahb_sram_vhdl  active 19.4312 mW (int 19.2346, sw 0.1490, leak 4.76e-02, SAIF 100.0 %)  idle 19.0603 mW (int 19.0048, sw 0.0079, leak 4.76e-02, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l  active 0.3378 mW (int 0.2992, sw 0.0386, leak 8.50e-06, SAIF 100.0 %)  idle 0.1887 mW (int 0.1887, sw 0.0000, leak 8.14e-06, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l_opts  active 0.6755 mW (int 0.5761, sw 0.0993, leak 2.45e-05, SAIF 100.0 %)  idle 0.3394 mW (int 0.3393, sw 0.0000, leak 2.39e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l_push  active 0.7599 mW (int 0.6278, sw 0.1321, leak 3.29e-05, SAIF 100.0 %)  idle 0.4031 mW (int 0.4030, sw 0.0000, leak 3.17e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l_sram  active 19.3973 mW (int 19.2176, sw 0.1321, leak 4.76e-02, SAIF 100.0 %)  idle 19.0265 mW (int 18.9789, sw 0.0000, leak 4.76e-02, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l_vhdl  active 0.3515 mW (int 0.3150, sw 0.0365, leak 8.61e-06, SAIF 100.0 %)  idle 0.2059 mW (int 0.2059, sw 0.0000, leak 8.23e-06, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l_opts_vhdl  active 0.6682 mW (int 0.5749, sw 0.0932, leak 2.44e-05, SAIF 99.7 %)  idle 0.3394 mW (int 0.3393, sw 0.0000, leak 2.40e-05, SAIF 99.7 %)
+PASS: power sky130 fifo_sync_axi4l_push_vhdl  active 0.7668 mW (int 0.6335, sw 0.1332, leak 3.29e-05, SAIF 100.0 %)  idle 0.4031 mW (int 0.4030, sw 0.0000, leak 3.17e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_axi4l_sram_vhdl  active 19.3852 mW (int 19.2141, sw 0.1236, leak 4.76e-02, SAIF 100.0 %)  idle 19.0265 mW (int 18.9789, sw 0.0000, leak 4.76e-02, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb  active 0.3510 mW (int 0.2795, sw 0.0716, leak 7.51e-06, SAIF 100.0 %)  idle 0.1620 mW (int 0.1620, sw 0.0000, leak 7.20e-06, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb_opts  active 0.7997 mW (int 0.6067, sw 0.1930, leak 2.32e-05, SAIF 100.0 %)  idle 0.3126 mW (int 0.3126, sw 0.0000, leak 2.27e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb_push  active 0.8570 mW (int 0.6498, sw 0.2073, leak 3.18e-05, SAIF 100.0 %)  idle 0.3763 mW (int 0.3763, sw 0.0000, leak 3.07e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb_sram  active 19.4662 mW (int 19.2314, sw 0.1872, leak 4.76e-02, SAIF 100.0 %)  idle 18.9997 mW (int 18.9521, sw 0.0000, leak 4.76e-02, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb_vhdl  active 0.3644 mW (int 0.2948, sw 0.0697, leak 7.66e-06, SAIF 100.0 %)  idle 0.1792 mW (int 0.1792, sw 0.0000, leak 7.36e-06, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb_opts_vhdl  active 0.7869 mW (int 0.6038, sw 0.1830, leak 2.26e-05, SAIF 99.7 %)  idle 0.3126 mW (int 0.3126, sw 0.0000, leak 2.23e-05, SAIF 99.7 %)
+PASS: power sky130 fifo_sync_wb_push_vhdl  active 0.8765 mW (int 0.6629, sw 0.2135, leak 3.20e-05, SAIF 100.0 %)  idle 0.3763 mW (int 0.3763, sw 0.0000, leak 3.10e-05, SAIF 100.0 %)
+PASS: power sky130 fifo_sync_wb_sram_vhdl  active 19.4367 mW (int 19.2209, sw 0.1682, leak 4.76e-02, SAIF 99.9 %)  idle 18.9997 mW (int 18.9521, sw 0.0000, leak 4.76e-02, SAIF 99.9 %)
+INFO: nocg KNOWN: dc saed90 fifo_sync_apb  cells 2855, FFs 623, area 33788.620807, WNS -1.310 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg KNOWN: dc saed90 fifo_sync_apb_opts  cells 5645, FFs 1048, area 64877.875233, WNS -39.620 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg PASS: dc saed90 fifo_sync_ahb  cells 2651, FFs 638, area 32915.865549, WNS +0.010 ns, dft_drc 0 violations, 638/638 scan-ready
+INFO: nocg KNOWN: dc saed90 fifo_sync_ahb_opts  cells 8044, FFs 1817, area 100696.780718, WNS -72.160 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg KNOWN: dc saed90 fifo_sync_axi4l  cells 3132, FFs 719, area 39080.447936, WNS -33.400 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg KNOWN: dc saed90 fifo_sync_axi4l_opts  cells 8625, FFs 1962, area 107342.438297, WNS -53.270 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg KNOWN: dc saed90 fifo_sync_wb  cells 2852, FFs 626, area 34065.100768, WNS -0.640 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg KNOWN: dc saed90 fifo_sync_wb_opts  cells 8477, FFs 1805, area 104630.169535, WNS -52.940 ns  (timing VIOLATED)  [accepted: SAED90 timing, IP/system/fifo/synthesis/known_issues.md]
+INFO: nocg PASS: dc saed32 fifo_sync_apb  cells 2930, FFs 623, area 8240.111025, WNS +1.400 ns, dft_drc 0 violations, 623/623 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_apb_opts  cells 5260, FFs 1048, area 14675.545451, WNS +1.340 ns, dft_drc 0 violations, 1048/1048 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_ahb  cells 2944, FFs 638, area 8273.658026, WNS +4.790 ns, dft_drc 0 violations, 638/638 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_ahb_opts  cells 8574, FFs 1817, area 24495.161433, WNS +4.220 ns, dft_drc 0 violations, 1817/1817 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_axi4l  cells 3184, FFs 719, area 9027.449133, WNS +4.770 ns, dft_drc 0 violations, 719/719 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_axi4l_opts  cells 8916, FFs 1962, area 25709.461482, WNS +4.570 ns, dft_drc 0 violations, 1962/1962 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_wb  cells 2953, FFs 626, area 8207.326439, WNS +4.350 ns, dft_drc 0 violations, 626/626 scan-ready
+INFO: nocg PASS: dc saed32 fifo_sync_wb_opts  cells 8564, FFs 1805, area 24384.100509, WNS +3.470 ns, dft_drc 0 violations, 1805/1805 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_apb  cells 2407, FFs 623, area 1056.453579, WNS +0.080 ns, dft_drc 0 violations, 623/623 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_apb_opts  cells 4229, FFs 1048, area 1924.473577, WNS +0.000 ns, dft_drc 0 violations, 1048/1048 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_ahb  cells 2449, FFs 638, area 1070.395178, WNS +1.640 ns, dft_drc 0 violations, 638/638 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_ahb_opts  cells 6974, FFs 1817, area 3223.795153, WNS +0.010 ns, dft_drc 0 violations, 1817/1817 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_axi4l  cells 2543, FFs 719, area 1179.974382, WNS +1.860 ns, dft_drc 0 violations, 719/719 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_axi4l_opts  cells 7175, FFs 1962, area 3408.499158, WNS +0.000 ns, dft_drc 0 violations, 1962/1962 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_wb  cells 2425, FFs 626, area 1056.098379, WNS +0.160 ns, dft_drc 0 violations, 626/626 scan-ready
+INFO: nocg PASS: dc saed14 fifo_sync_wb_opts  cells 6972, FFs 1805, area 3219.532753, WNS +0.000 ns, dft_drc 0 violations, 1805/1805 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_apb  cells 2281, FFs 623, area 23120.924234, WNS +0.030 ns, dft_drc 0 violations, 623/623 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_apb_opts  cells 4197, FFs 1048, area 41292.101423, WNS +0.000 ns, dft_drc 0 violations, 1048/1048 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_ahb  cells 2278, FFs 638, area 23409.951427, WNS +1.210 ns, dft_drc 0 violations, 638/638 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_ahb_opts  cells 6737, FFs 1817, area 68978.654366, WNS +0.060 ns, dft_drc 0 violations, 1817/1817 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_axi4l  cells 2405, FFs 719, area 25619.570580, WNS +1.390 ns, dft_drc 0 violations, 719/719 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_axi4l_opts  cells 6921, FFs 1962, area 72772.292682, WNS +0.010 ns, dft_drc 0 violations, 1962/1962 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_wb  cells 2280, FFs 626, area 23172.223434, WNS +0.020 ns, dft_drc 0 violations, 626/626 scan-ready
+INFO: nocg PASS: dc sky130 fifo_sync_wb_opts  cells 6860, FFs 1805, area 69270.183957, WNS +0.000 ns, dft_drc 0 violations, 1805/1805 scan-ready
+SKIPPED: power-nocg saed90 fifo_sync_apb  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power-nocg saed90 fifo_sync_apb_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power-nocg saed90 fifo_sync_ahb  active 0.7721 mW (int 0.5738, sw 0.0311, leak 1.67e-01, SAIF 100.0 %)  idle 0.6366 mW (int 0.4691, sw 0.0000, leak 1.68e-01, SAIF 100.0 %)  clock-gating saving: active +66.6 %, idle +76.3 %
+SKIPPED: power-nocg saed90 fifo_sync_ahb_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power-nocg saed90 fifo_sync_axi4l  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+SKIPPED: power-nocg saed90 fifo_sync_axi4l_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power-nocg saed90 fifo_sync_wb  active 0.7963 mW (int 0.5852, sw 0.0408, leak 1.70e-01, SAIF 100.0 %)  idle 0.4018 mW (int 0.2318, sw 0.0000, leak 1.70e-01, SAIF 100.0 %)  clock-gating saving: active +64.6 %, idle +63.4 %
+SKIPPED: power-nocg saed90 fifo_sync_wb_opts  (gate-level active run fails: accepted Step 10 timing failure, activity not valid)
+PASS: power-nocg saed32 fifo_sync_apb  active 1.7170 mW (int 0.7828, sw 0.0057, leak 9.29e-01, SAIF 100.0 %)  idle 1.6230 mW (int 0.7728, sw 0.0000, leak 8.50e-01, SAIF 100.0 %)  clock-gating saving: active +45.1 %, idle +46.0 %
+PASS: power-nocg saed32 fifo_sync_apb_opts  active 2.8900 mW (int 1.3210, sw 0.0101, leak 1.56e+00, SAIF 100.0 %)  idle 2.7370 mW (int 1.3020, sw 0.0000, leak 1.44e+00, SAIF 100.0 %)  clock-gating saving: active +44.8 %, idle +45.9 %
+PASS: power-nocg saed32 fifo_sync_ahb  active 1.6980 mW (int 0.7951, sw 0.0060, leak 8.97e-01, SAIF 100.0 %)  idle 1.5990 mW (int 0.7869, sw 0.0000, leak 8.12e-01, SAIF 100.0 %)  clock-gating saving: active +46.4 %, idle +46.9 %
+PASS: power-nocg saed32 fifo_sync_ahb_opts  active 4.9580 mW (int 2.2870, sw 0.0168, leak 2.65e+00, SAIF 100.0 %)  idle 4.7090 mW (int 2.2600, sw 0.0000, leak 2.45e+00, SAIF 100.0 %)  clock-gating saving: active +46.9 %, idle +48.0 %
+PASS: power-nocg saed32 fifo_sync_axi4l  active 1.8750 mW (int 0.9005, sw 0.0046, leak 9.70e-01, SAIF 100.0 %)  idle 1.7700 mW (int 0.8947, sw 0.0000, leak 8.75e-01, SAIF 100.0 %)  clock-gating saving: active +48.8 %, idle +49.6 %
+PASS: power-nocg saed32 fifo_sync_axi4l_opts  active 5.2580 mW (int 2.4590, sw 0.0111, leak 2.79e+00, SAIF 100.0 %)  idle 4.9930 mW (int 2.4410, sw 0.0000, leak 2.55e+00, SAIF 100.0 %)  clock-gating saving: active +47.8 %, idle +48.6 %
+PASS: power-nocg saed32 fifo_sync_wb  active 1.6790 mW (int 0.7888, sw 0.0074, leak 8.82e-01, SAIF 100.0 %)  idle 1.5770 mW (int 0.7781, sw 0.0000, leak 7.99e-01, SAIF 100.0 %)  clock-gating saving: active +47.2 %, idle +48.2 %
+PASS: power-nocg saed32 fifo_sync_wb_opts  active 4.9250 mW (int 2.2790, sw 0.0194, leak 2.63e+00, SAIF 100.0 %)  idle 4.6720 mW (int 2.2450, sw 0.0000, leak 2.43e+00, SAIF 100.0 %)  clock-gating saving: active +46.2 %, idle +47.7 %
+PASS: power-nocg saed14 fifo_sync_apb  active 0.1493 mW (int 0.1071, sw 0.0419, leak 2.95e-04, SAIF 100.0 %)  idle 0.1053 mW (int 0.1050, sw 0.0000, leak 3.09e-04, SAIF 100.0 %)  clock-gating saving: active +59.2 %, idle +93.0 %
+PASS: power-nocg saed14 fifo_sync_apb_opts  active 0.2489 mW (int 0.1809, sw 0.0674, leak 5.59e-04, SAIF 100.0 %)  idle 0.1770 mW (int 0.1764, sw 0.0000, leak 5.82e-04, SAIF 100.0 %)  clock-gating saving: active +60.8 %, idle +92.0 %
+PASS: power-nocg saed14 fifo_sync_ahb  active 0.1565 mW (int 0.1096, sw 0.0465, leak 2.97e-04, SAIF 99.9 %)  idle 0.1077 mW (int 0.1074, sw 0.0000, leak 3.10e-04, SAIF 99.9 %)  clock-gating saving: active +56.9 %, idle +83.6 %
+PASS: power-nocg saed14 fifo_sync_ahb_opts  active 0.4356 mW (int 0.3137, sw 0.1210, leak 9.32e-04, SAIF 100.0 %)  idle 0.3065 mW (int 0.3055, sw 0.0000, leak 9.58e-04, SAIF 100.0 %)  clock-gating saving: active +61.2 %, idle +91.9 %
+PASS: power-nocg saed14 fifo_sync_axi4l  active 0.1594 mW (int 0.1229, sw 0.0361, leak 3.27e-04, SAIF 99.9 %)  idle 0.1209 mW (int 0.1206, sw 0.0000, leak 3.38e-04, SAIF 99.9 %)  clock-gating saving: active +67.9 %, idle +92.4 %
+PASS: power-nocg saed14 fifo_sync_axi4l_opts  active 0.4210 mW (int 0.3355, sw 0.0845, leak 9.83e-04, SAIF 100.0 %)  idle 0.3304 mW (int 0.3294, sw 0.0000, leak 1.01e-03, SAIF 100.0 %)  clock-gating saving: active +71.3 %, idle +95.0 %
+PASS: power-nocg saed14 fifo_sync_wb  active 0.1641 mW (int 0.1081, sw 0.0556, leak 2.94e-04, SAIF 99.9 %)  idle 0.1057 mW (int 0.1054, sw 0.0000, leak 3.07e-04, SAIF 99.9 %)  clock-gating saving: active +57.1 %, idle +92.6 %
+PASS: power-nocg saed14 fifo_sync_wb_opts  active 0.4468 mW (int 0.3127, sw 0.1332, leak 9.40e-04, SAIF 100.0 %)  idle 0.3049 mW (int 0.3039, sw 0.0000, leak 9.73e-04, SAIF 100.0 %)  clock-gating saving: active +60.5 %, idle +95.1 %
+PASS: power-nocg sky130 fifo_sync_apb  active 2.6100 mW (int 2.5390, sw 0.0711, leak 8.65e-06, SAIF 100.0 %)  idle 2.4820 mW (int 2.4820, sw 0.0000, leak 7.59e-06, SAIF 100.0 %)  clock-gating saving: active +88.0 %, idle +94.0 %
+PASS: power-nocg sky130 fifo_sync_apb_opts  active 4.4080 mW (int 4.2770, sw 0.1313, leak 1.57e-05, SAIF 100.0 %)  idle 4.1750 mW (int 4.1750, sw 0.0000, leak 1.42e-05, SAIF 100.0 %)  clock-gating saving: active +86.9 %, idle +92.8 %
+PASS: power-nocg sky130 fifo_sync_ahb  active 2.6760 mW (int 2.6050, sw 0.0712, leak 8.75e-06, SAIF 100.0 %)  idle 2.5410 mW (int 2.5410, sw 0.0000, leak 7.71e-06, SAIF 100.0 %)  clock-gating saving: active +86.3 %, idle +91.2 %
+PASS: power-nocg sky130 fifo_sync_ahb_opts  active 7.6240 mW (int 7.4070, sw 0.2171, leak 2.56e-05, SAIF 100.0 %)  idle 7.2380 mW (int 7.2380, sw 0.0000, leak 2.31e-05, SAIF 100.0 %)  clock-gating saving: active +89.5 %, idle +94.8 %
+PASS: power-nocg sky130 fifo_sync_axi4l  active 2.9730 mW (int 2.9180, sw 0.0556, leak 9.84e-06, SAIF 100.0 %)  idle 2.8640 mW (int 2.8640, sw 0.0000, leak 8.47e-06, SAIF 100.0 %)  clock-gating saving: active +88.6 %, idle +93.4 %
+PASS: power-nocg sky130 fifo_sync_axi4l_opts  active 8.0770 mW (int 7.9370, sw 0.1396, leak 2.79e-05, SAIF 100.0 %)  idle 7.8150 mW (int 7.8150, sw 0.0000, leak 2.46e-05, SAIF 100.0 %)  clock-gating saving: active +91.6 %, idle +95.7 %
+PASS: power-nocg sky130 fifo_sync_wb  active 2.6520 mW (int 2.5640, sw 0.0886, leak 8.65e-06, SAIF 100.0 %)  idle 2.4940 mW (int 2.4940, sw 0.0000, leak 7.59e-06, SAIF 100.0 %)  clock-gating saving: active +86.8 %, idle +93.5 %
+PASS: power-nocg sky130 fifo_sync_wb_opts  active 7.6280 mW (int 7.3760, sw 0.2513, leak 2.61e-05, SAIF 100.0 %)  idle 7.1900 mW (int 7.1900, sw 0.0000, leak 2.36e-05, SAIF 100.0 %)  clock-gating saving: active +89.5 %, idle +95.7 %
+# 130/130 PASS
+PASS

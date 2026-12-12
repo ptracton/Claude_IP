@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-11 (csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-11 (fifo Step 11 power done, uncommitted; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -39,6 +39,18 @@ FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/R
    `cd IP/system/fifo && python3 verification/tools/regression_fifo.py --jobs 2` (all
    standard-host steps; also `--fpga` / SymbiYosys of Step 10). Records: README Simulation
    table, Regression standard-host row.
+
+## `fifo_sync_<proto>` Step 11 power (2026-12-11, csun.edu, uncommitted) - read first
+- New runner `IP/system/fifo/synthesis/run_primepower.py` (`--cg --jobs 3`, 1 h): 130/130 PASS,
+  record `synthesis/power/results.log` (`.gitignore` exception added), README "Power Analysis".
+  Per Step 10 netlist: active (Step 4 bench + a bound SAIF recorder, bench files unchanged),
+  idle (generated all-inputs-0 bench, 2000 cycles, `idle_o` checked), PrimePower at typical;
+  `--cg`: ungated DC of base / opts SV (synth.tcl copy without `-gate_clock`, work/power/nocg)
+  for the clock-gating saving (SAED32 45-50 %, SAED14 57-95 %, SKY130 86-96 %).
+- SKIPPED: SAED90 24 + 6 ungated (accepted timing failures). SAED32 `ahb_sram` active total
+  n/a (negative SRAM liberty power, the sram finding). SRAM macros dominate (SKY130 19 mW).
+- Next for the fifo: standard host (queue item 6 + FPGA / Yosys), `fifo.ip.yaml`,
+  behavioural model, Step 12 cleanup, tag.
 
 ## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-9 (2026-12-08, uncommitted) - read first
 Spec `.agents/IP_SPEC_fifo.md` **v1.3** (D-F11 2026-12-08: DEPTH >= 2 + RL with FWFT prefetch): user decisions 2026-12-07 **D-F9** (`DATA_W` 32 / 64;

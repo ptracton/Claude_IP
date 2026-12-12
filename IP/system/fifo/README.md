@@ -17,7 +17,8 @@ side-band and register block of `.agents/IP_SPEC_sideband.md` and the error-capa
   mutants killed; firmware driver 173/173; regression 1311/1311). csun.edu (2026-12-09 to
   2026-12-11): VCS / Xcelium 260 sims + 414 coverage rows, sim mutants 44/44, SpyGlass
   146/146, UVM on VCS 270/270 and 40/40 mutants, VC Formal 54/54, regression 1395/1395;
-  Step 10 synthesis done (see Synthesis Results).
+  Step 10 synthesis done (see Synthesis Results); Step 11 power 130/130 (2026-12-11, see
+  Power Analysis).
 
 Environment: `source IP/system/fifo/setup.sh` (sets `CLAUDE_FIFO_PATH`, `IP_COMMON_PATH`).
 
@@ -653,6 +654,67 @@ Findings:
   test-enable net, which STA does not time (both now zeroed in the gate-level SDF too), and
   the benches sampled outputs at 5 ns, earlier than the 6 ns the SDC allows (now a 6 ns
   sample point, `smp_ev`).
+
+## Power Analysis
+
+Step 11, csun.edu, 2026-12-11: `synthesis/run_primepower.py --cg --jobs 3`, 130/130 PASS
+(`synthesis/power/results.log`; 1 h). PrimePower Y-2026.03-SP1, averaged mode, at 100 MHz and
+the typical corner (SAED90 typ, SAED32 tt 1.05 V 25 °C, SAED14 tt 0.8 V 25 °C, SKY130
+tt 1.8 V 25 °C; SRAM macros at typical too), on the Step 10 netlists with DC's wire-load model.
+Every run annotates ≥ 99.9 % of nets from the SAIF.
+
+- **Active:** the Step 4 directed bench at gate level with SDF; a recorder bound into the
+  bench (no bench change) writes the SAIF of `u_dut` from the end of the first reset to the
+  end of the run.
+- **Idle:** a bench generated from each netlist's ports: every input 0, reset, then 2000
+  cycles recorded; `idle_o` is checked through the window (1 for `base` / `opts`, 0 for
+  `push` / `sram`, spec "Clocks, resets, idle"). The floor a power manager removes by
+  stopping the clock.
+- **Clock gating off:** `base` and `opts` (SV, 4 buses) synthesized once more without
+  `-gate_clock`, same stimulus: the saving of DC's level 1 gating.
+- SAED90: 24 netlists SKIPPED (their gate-level runs are the accepted Step 10 timing
+  failures, activity not valid), and 6 of the 8 ungated ones, which miss timing too.
+
+Total power in mW, ranges over 4 buses x SV / VHDL (8 netlists per cell):
+
+| PDK | Config | Active | Idle |
+|---|---|---|---|
+| SAED32 | base | 0.88-0.97 | 0.82-0.90 |
+| SAED32 | opts | 1.60-2.76 | 1.48-2.58 |
+| SAED32 | push | 3.79-3.87 | 3.50-3.61 |
+| SAED32 | sram | 0.76-0.90 ¹ | 0.63-0.71 |
+| SAED14 | base | 0.050-0.070 | 0.007-0.018 |
+| SAED14 | opts | 0.095-0.177 | 0.014-0.025 |
+| SAED14 | push | 0.144-0.192 | 0.019-0.029 |
+| SAED14 | sram | 3.35-3.40 | 3.27-3.29 |
+| SKY130 | base | 0.31-0.39 | 0.15-0.24 |
+| SKY130 | opts | 0.58-0.80 | 0.30-0.37 |
+| SKY130 | push | 0.76-0.89 | 0.36-0.44 |
+| SKY130 | sram | 19.39-19.47 | 18.99-19.06 |
+| SAED90 | base | 0.23-0.28 | 0.15-0.16 |
+
+¹ `fifo_sync_ahb_sram` (active) not counted: the SAED32 SRAM liberty's negative input-pin
+internal power makes the macro share negative (vendor data, the sram finding).
+
+Clock-gating saving (total power, gated vs. ungated netlist, `base` and `opts`, SV):
+
+| PDK | Netlists | Active | Idle |
+|---|---|---|---|
+| SAED32 | 8 | 45-49 % | 46-50 % |
+| SAED14 | 8 | 57-71 % | 84-95 % |
+| SKY130 | 8 | 86-92 % | 91-96 % |
+| SAED90 | 2 (`base` AHB, WB) | 65-67 % | 63-76 % |
+
+Findings:
+- SAED32 is leakage-bound (0.85 of the 0.88 mW of `base`), so gating saves about half and
+  idle is close to active. SAED14 and SKY130 are clock-bound: gated, the idle FIFO uses
+  14-26 % (SAED14) and 45-62 % (SKY130) of its active power.
+- With SRAM macros the macros dominate (SAED14 3.3 mW, SKY130 19 mW, idle or not): the macro
+  liberties charge clock energy on every edge, selected or not (as in the sram IP,
+  `IP/system/sram/synthesis/known_issues.md`); the FIFO's level 1 gating does not reach the
+  macro clock. The `sram` configuration has `BUS_SIDE` 2, where `idle_o` stays 0 (the native
+  port may be used at any time), so only the SoC, which knows the native side is quiet, can
+  stop that clock.
 
 ## Known Limitations
 
