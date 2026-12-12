@@ -150,10 +150,16 @@ Regbus to the bridge: `wr_en`, `wr_addr[9:0]`, `wr_data`, `wr_strb`, `rd_en`, `r
 ## Simulation Results
 
 One SV bench per protocol, [verification/testbench/tb_fifo_sync_\<proto\>.sv](verification/testbench/),
-drives the DUT through its own `DATA_W`-wide bus master and checks it against the reference
-model in [fifo_tb_common.svh](verification/testbench/fifo_tb_common.svh): queue with ECC
-classes, register model, native-side driver / checker, per-cycle pin checks (native data,
-`fifo_ecc_uncorr`, `idle_o` with its exact 8-cycle window, unused outputs 0, no X). The VHDL
+drives the DUT through its own `DATA_W`-wide bus master and checks it against the behavioural
+reference model [design/behavioral/fifo_model.sv](design/behavioral/fifo_model.sv) (instance
+`u_model`; register map in `fifo_model_defs.svh`): queue with ECC classes, register model,
+native-side checker, per-cycle pin checks (native data, `fifo_ecc_uncorr`, `idle_o` with its
+exact 8-cycle window, unused outputs 0, no X). The bench's monitor reports each completed bus
+transfer to the model (`sb_wr` / `sb_rd` / `sb_cycle`); the native-side driver, the test
+helpers and the test sequence are in
+[fifo_tb_common.svh](verification/testbench/fifo_tb_common.svh). The model sees only top-level
+pins, so the same model checks the SV and VHDL tops and the gate-level netlists (2026-12-11:
+moved out of `fifo_tb_common.svh`, checks unchanged). The VHDL
 tops run under the same SV bench, mixed language (spec "Implementation notes v1.2, Step 4").
 Tests, in order ([verification/tests/](verification/tests/)):
 
@@ -285,13 +291,27 @@ ends (`verify_comp.uvm_flow` / `uvm_mutant_flow`): Vivado xsim on the standard h
 Environment (`verification/tasks/uvm/`): the shared bus master agent of IP/common
 (`claude_uvm_bus_pkg`: APB4, AHB-Lite with bursts and BUSY, AXI4-Lite with transfers in
 flight, Wishbone) drives `fifo_sync_<proto>`, SV or VHDL top (mixed language);
-`fifo_uvm_pkg.sv` holds the model and scoreboard (ported from the directed bench's
-`fifo_tb_common.svh`), the native-side driver, a covergroup and the tests;
+`fifo_uvm_pkg.sv` holds the scoreboard, the native-side driver, a covergroup and the tests;
 `fifo_uvm_ctl_if.sv` carries the native side and side-band pins; `tb_fifo_uvm_<proto>.sv` is
 one top per protocol (DUT parameters as top parameters, slave-side bus rules in `p_bus_chk`,
-DFT pins tied 0). The scoreboard predicts every response and error, the native data and
-flags, and `idle_o`; registers that move with the FIFO are compared in the settled state. It
-prints `SCB: PASS=<n> FAIL=<n>`.
+DFT pins tied 0). The reference model is the directed benches' `fifo_model`
+([design/behavioral/fifo_model.sv](design/behavioral/fifo_model.sv), 2026-12-12): each top
+instantiates it ([fifo_uvm_model_api.svh](verification/tasks/uvm/fifo_uvm_model_api.svh)) and
+the scoreboard calls it through the abstract class `fifo_model_api` (a package cannot name a
+module instance). The scoreboard gives it every bus beat with the cycle the beat started
+(`sb_rd_beat`), the pins each falling edge (`sb_pins`) and the native side one cycle late
+(`sb_native`), with the model's UVM knobs on (`amb_ok`: a pop of a young head may go either
+way; `settled`: registers that move with the FIFO compared when the test holds it still), and
+turns the model's mismatches into UVM errors. It keeps what is the UVM bench's own: the cycle
+of each beat, `idle_o` within windows (the beat's regfile cycle is not known there; the
+directed benches check it exactly), the settled pin checks and the coverage. The move kept
+every counter of the old class model identical (VCS, 7 configurations over all four
+protocols and three tests, same seed). csun.edu 2026-12-12 on the shared model: UVM 270/270,
+UVM mutants 40/40; directed 674/674, mutants 44/44, gate level 128/128. 2026-12-12 (standard-host
+rules review): `uvm_fifo.py` gives xvlog the include paths as `-i <behavioral> --include
+<tasks/uvm>` (the shared `uvm_build` de-duplicates its list, so a second `-i` was dropped and
+its directory read as a source file); csun.edu re-run on VCS UVM 270/270, UVM mutants 40/40;
+xsim not yet run. It prints `SCB: PASS=<n> FAIL=<n>`.
 
 Parameter sets (from `sim_fifo.py`): `default`, `d1` (`DEPTH` 1), `push` (`BUS_SIDE` 1, DMA),
 `push_fwft_ecc` (`BUS_SIDE` 1, `FWFT` 1, RAM, ECC, `DEPTH` 4), `pop_ecc_d17` (`BUS_SIDE` 2,
@@ -483,6 +503,9 @@ gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a devia
 | Standard | 2026-12-08 (after D-F11) | **PASS** 1138/1138 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40, formal 46, formal mutants 11 | 156 min, `--jobs 2`, 1.1 GB peak |
 | Standard | 2026-12-08 (Step 9) | **PASS** 1311/1311: the run above plus `firmware` 173 (`fw_fifo.py`, then `--collect`; no other step's sources changed) | as above, plus firmware 173 | firmware 1 min |
 | csun.edu | 2026-12-11 (`--collect`) | **PASS** 1395/1395 (formal mutants: standard host only) | sim 674 (VCS / Xcelium + coverage), sim mutants 44, SpyGlass 146, UVM VCS 270, UVM mutants 40, VC Formal 54, firmware 167 (cross builds SKIPPED: no cross compilers on csun.edu) | steps run 2026-12-10 / 11 |
+| csun.edu | 2026-12-11 19:18 (`--collect` after the `fifo_model` refactor) | **FAIL as reported, accepted** 1395/1397: every entry passes; lint and formal are only flagged stale (see below) | sim 674 + sim mutants 44 + UVM 270 + UVM mutants 40 re-run 19:01-19:18 on the shared model; gate level 128/128; lint, formal, firmware results kept | lane U, 27 min |
+| csun.edu | 2026-12-12 07:45 (`--collect` after the UVM scoreboard moved onto `fifo_model`) | **FAIL as reported, accepted** 1395/1397: every entry passes; only the same lint / formal stale flags | gate level 128/128, sim 674 + sim mutants 44, UVM 270 + UVM mutants 40 re-run 07:20-07:45 (lane V); lint, formal, firmware results kept | 25 min |
+| csun.edu | 2026-12-12 08:44 (`--collect` after the `uvm_fifo.py` xsim include fix) | **FAIL as reported, accepted** 1395/1397: every entry passes; only the same lint / formal stale flags | UVM 270 + UVM mutants 40 re-run 08:34-08:44 on VCS (lane W; VCS command line unchanged); other results kept | 10 min |
 
 Report: `verification/regression/report_standard_host.md`. A step fails when its log is
 missing, partial (fewer entries than its runner's lists give), contradicts its own verdict line,
@@ -491,6 +514,13 @@ four such stale steps: sim and sim mutants older than the Step 5 RTL range check
 (run 09:02) older than the 09:18 `fifo_uvm_pkg.sv` edit, formal older than a runner fix. The
 full run refreshed all four with no change in result (1126/1126, 137 min). The run in the
 table is the re-run after the D-F11 parameter rule changed `claude_fifo_sync`.
+
+The 2026-12-11 19:18 collect (after the bench model moved into `design/behavioral/fifo_model.sv`)
+reports two stale steps and no failed entry: lint (results 07:26, older than the 07:36 edit of
+the shared `IP/common/verification/tools/verify_comp.py`) and formal (results 2026-12-10, older
+than the `sim_fifo.py` include-path / docstring edit). Neither edit changes what those steps
+check, so their results are kept without a re-run (user decisions 2026-12-11 for formal and
+2026-12-12 for lint). The next full regression clears both flags.
 
 ## Firmware
 
@@ -721,5 +751,6 @@ Findings:
 - `PEEK` reads 0 with `BUS_SIDE` 1 and `FWFT` 0 (the core runs in standard-read mode).
 - With a RAM / SRAM store or ECC, a `DATA` read right after a push can find the head not yet
   valid (returns 0, sets `UNDERFLOW`); software reads `DATA` only while `STATUS.EMPTY` = 0.
-- Behavioural model `design/behavioral/fifo_model.sv` not yet written (needed by the Step 6
-  scoreboard; the Step 4 bench model in `fifo_tb_common.svh` is its starting point).
+- The UVM benches check `idle_o` within windows, not exactly: the UVM scoreboard does not know
+  in which cycle of a beat the bridge accessed the regfile. The directed benches check the
+  exact 8-cycle window (same `fifo_model`, `chk_idle` on).

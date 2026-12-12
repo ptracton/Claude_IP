@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-11 (fifo Step 11 power done, uncommitted; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-12 (standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -35,10 +35,77 @@ FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/R
 6. **`fifo_sync_<proto>` benches changed on csun.edu (queued 2026-12-10).** Outputs are now
    sampled at `smp_ev` (6 ns after the rising edge) instead of the falling edge
    (`fifo_tb_common.svh`, `tb_fifo_sync_*.sv`, `tests/test_sideband.sv`); the GLS-only test
-   guards `ifndef CLAUDE_POSTSYN` were added. Review against the Icarus-safe rules, then
+   guards `ifndef CLAUDE_POSTSYN` were added. 2026-12-11: the reference model moved to
+   `design/behavioral/fifo_model.sv` (`u_model.*` hierarchical calls; see the behavioural
+   model section). Review against the Icarus-safe rules, then
    `cd IP/system/fifo && python3 verification/tools/regression_fifo.py --jobs 2` (all
    standard-host steps; also `--fpga` / SymbiYosys of Step 10). Records: README Simulation
    table, Regression standard-host row.
+   2026-12-12: Icarus (all sets) and Verilator (3 sets) already pass in a csun.edu review
+   check; `uvm_fifo.py` xsim include options fixed (`-i` / `--include`), not yet run on xsim.
+
+## `fifo_sync_<proto>` behavioural model (2026-12-11, csun.edu, uncommitted) - read first
+- User decision 2026-12-11: the model is a shared checker. The directed benches' reference model
+  moved from `fifo_tb_common.svh` into `IP/system/fifo/design/behavioral/fifo_model.sv` (module
+  `fifo_model`, instance `u_model` in each `tb_fifo_sync_<proto>.sv`, included by the bench
+  file) + `fifo_model_defs.svh` (register map / constants, also included by the bench). API:
+  `sb_wr(acc, a, d, s, err)`, `sb_rd(acc, a, d, err)`, `sb_cycle()`, `sb_rd_snap()`,
+  `m_reset()`, `clr_act()`, `mark_act()`; bench totals `n_fails()` = bench + model. Checks
+  unchanged: APB default counters identical per simulator before / after (VCS 530/334,
+  Xcelium 491/355; the two simulators differed before too). `sim_fifo.py` incdirs + `BEH`,
+  `regression_fifo.py` sim sources + `design/behavioral/*`.
+- csun.edu re-run lane U (`~/claude_ip_logs/laneU.sh`, started 18:51): GLS, sims + coverage,
+  sim mutants, UVM + UVM mutants (`sim_fifo.py` changed), `regression_fifo.py --collect`. Formal
+  lists `sim_fifo.py` as a source, so the collect will call formal (VC Formal, SymbiYosys)
+  stale although nothing formal changed. User decision 2026-12-11: do NOT re-run formal for
+  this (edits: include path + docstring only); record formal as stale-by-tool-edit.
+- Lane U DONE 2026-12-11 19:18: gate level 128/128, sims + coverage 674/674 (VCS + Xcelium),
+  sim mutants 44/44, UVM VCS 270/270, UVM mutants 40/40. `--collect` 1395/1397 REGRESSION
+  FAILED only on two stale flags: formal (as above) and lint (results 07:26 older than the
+  07:36 lane R `verify_comp.py` edit). User decision 2026-12-12: accept the lint results too
+  (the edits do not affect lint). Recorded in the README Regression section; no re-run.
+- 2026-12-12 (user: move the UVM scoreboard onto fifo_model, re-run on csun): done, uncommitted.
+  `fifo_model.sv`: `sb_cycle()` = `sb_pins()` + `sb_native(ncyc, pins...)` + `sb_end()`
+  (directed order unchanged); `sb_rd_beat(s, ...)` (head age / stability at the beat start,
+  `head_ready_at` / `head_stable_at`, `last_npush` / `last_npop`); knobs `amb_ok`, `settled`,
+  `chk_idle` (directed: 0 / 0 / 1); `dynamic_val`, `last_kind`, `last_msg`, `c_irq`,
+  `c_amb_pop` / `c_amb_unf`; CTRL with CLEAR + ECC_INJ in one write drops the arm (as the UVM
+  model and the RTL had it; the directed tests never do this). UVM: abstract
+  `fifo_model_api` in `fifo_uvm_pkg.sv`, concrete `fifo_model_api_c` + `u_model` in
+  `tasks/uvm/fifo_uvm_model_api.svh` (included by each top, set in uvm_config_db
+  "fifo_model"); scoreboard keeps beat cycles, idle_o windows, settled pins, covergroup.
+  `uvm_fifo.py`: `fifo_model.sv` in the list, include paths as leading list entries
+  (`+incdir+` VCS, `-i` xsim; the shared `verify_comp.uvm_build` untouched).
+  `regression_fifo.py`: UVM sources + `design/behavioral/*`. Check before the run: old vs new
+  UVM bench, same seed, 7 configurations (apb default, axi4l pop_ecc_d17 / push dma, wb
+  push_fwft_ecc / w64_pop_ecc fill_drain, ahb sram_ecc / d1): every counter identical.
+  csun re-run lane V (`~/claude_ip_logs/laneV.sh`, 2026-12-12 07:20): GLS, sims + coverage,
+  sim mutants, UVM + mutants, collect; no formal / lint (their sources did not change).
+  LANE V DONE 2026-12-12 07:45: GLS 128/128, sims + coverage 674/674, sim mutants 44/44,
+  UVM 270/270, UVM mutants 40/40; collect 1395/1397, only the accepted lint + formal stale
+  flags. Recorded in README + checklist. (Pickup notes kept below for reference.)
+  WHEN LANE V ENDS (next session): progress lines `LANE V ...` in
+  `~/claude_ip_logs/csun_queue.log` (last: `LANE V DONE collect ...`); logs
+  `~/claude_ip_logs/fifo_uvmmodel_{gls,sim,simmut,uvm,uvmmut,collect}.log`. Expected collect:
+  only lint + formal stale (accepted, user decisions 2026-12-11 / 12; not re-run). Then add
+  the lane V results to the README (Regression table row + UVM section), checklist fifo row
+  and this section. Power (Step 11) is not re-run: checker-only change, stimulus identical
+  (user told 2026-12-12). Do not commit unless the user asks.
+- Standard host: item 6 now also covers the model refactor (hierarchical calls `u_model.*`
+  from the bench and tests, `include` of a module file before the bench module: check Icarus /
+  Verilator / xsim / ModelSim) and the UVM move on xsim (a class in the top module calling
+  `u_model`, `-i` include paths from `uvm_fifo.py`).
+- 2026-12-12 standard-host rules review (on csun.edu, oss-cad-suite in `~/tools/oss-cad-suite`,
+  scratch work dir, not a record): Icarus 13 all 65 directed configurations PASS (APB default
+  counters 491/355 = Xcelium), Verilator 5.043 apb default / axi4l pop_ecc_d17 / wb
+  push_fwft_ecc PASS, no warnings. Found: `uvm_fifo.py` xsim include options `-i A -i B` lost the
+  second `-i` in the shared `uvm_build` de-duplication -> now `-i BEH --include UVM` (VCS line
+  unchanged). Lane W (`~/claude_ip_logs/laneW.sh`, logs `fifo_uvmfix_*.log`): UVM VCS 270/270,
+  UVM mutants 40/40, collect 1395/1397 (only the accepted lint / formal stale flags). Recorded
+  in README + checklist. Still open on the standard host: xsim / ModelSim runs (first real xvlog
+  of the fix), Verilator other sets, FPGA / SymbiYosys. Watch on xsim: the older
+  `8'($urandom_range(...))` / `16'($urandom_range(...))` casts in `fifo_uvm_pkg.sv` (uvm.md
+  sized-cast pitfall).
 
 ## `fifo_sync_<proto>` Step 11 power (2026-12-11, csun.edu, uncommitted) - read first
 - New runner `IP/system/fifo/synthesis/run_primepower.py` (`--cg --jobs 3`, 1 h): 130/130 PASS,

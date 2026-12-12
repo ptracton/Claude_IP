@@ -23,7 +23,7 @@ task automatic pop_one();
   end else begin
     native_hold();
     n = 0;
-    while (m_n() != 0 && fifo_empty === 1'b1 && n < 20) begin step(); n++; end
+    while (u_model.m_n() != 0 && fifo_empty === 1'b1 && n < 20) begin step(); n++; end
     native_pop();
     steps(RL + 1);
   end
@@ -70,7 +70,7 @@ task automatic test_thresholds();
   native_hold();
   lv[0] = 0; lv[1] = DEPTH / 2; lv[2] = DEPTH;
   foreach (lv[k]) begin
-    while (m_n() < lv[k]) push_one(rnd_data());
+    while (u_model.m_n() < lv[k]) push_one(rnd_data());
     for (int t = 0; t <= DEPTH + 1; t++) begin
       if (DEPTH > 20 && !(t <= 2 || t + 2 >= DEPTH || (t >= lv[k] - 1 && t <= lv[k] + 1)))
         continue;
@@ -152,11 +152,11 @@ task automatic test_peek_freeze();
     // the native side keeps running during a freeze
     dbg_freeze_i = 1'b1;
     native_run(100, 1'b1);
-    while (m_n() != 0) step();
+    while (u_model.m_n() != 0) step();
     native_hold();
     dbg_freeze_i = 1'b0;
   end
-  while (m_n() != 0) pop_one();
+  while (u_model.m_n() != 0) pop_one();
   drv_read(A_PEEK);
   chk_settled("peek_freeze");
   t_end();
@@ -177,7 +177,7 @@ task automatic test_ecc();
     push_one(rnd_data());
     if (DEPTH > 1) push_one(rnd_data());         // no injection on the second
     chk_settled($sformatf("ecc %0d stored", k));
-    while (m_n() != 0) pop_one();
+    while (u_model.m_n() != 0) pop_one();
     chk_settled($sformatf("ecc %0d delivered", k));
   end
   wr32(A_ECC_CNT, 32'h0001_0001);                // clear bit 0 of each count
@@ -204,7 +204,7 @@ task automatic test_native();
     steps(DEPTH + 10);
     chk_settled("native writer, overflow");
     native_hold();
-    while (m_n() != 0) bus_pop();
+    while (u_model.m_n() != 0) bus_pop();
   end else if (BUS_SIDE == 1) begin
     native_hold();
     for (int i = 0; i < DEPTH; i++) bus_push(rnd_data());
@@ -212,7 +212,7 @@ task automatic test_native();
     for (int i = 0; i < 3 * DEPTH + 20; i++) bus_push(rnd_data());
     drv_flush();
     native_run(50, 1'b0);                      // refused pops while empty
-    while (m_n() != 0) step();
+    while (u_model.m_n() != 0) step();
     steps(10);
     chk_settled("native reader, underflow");
   end
@@ -299,10 +299,10 @@ task automatic test_reset_mid();
   nat_hold = 1'b1;
   drv_bus_reset();
   steps(3);
-  m_reset();
+  u_model.m_reset();
   rst_n = 1'b1;
-  foreach (act_hist[i]) act_hist[i] = 1'b0;
-  mark_act(cyc - 1);
+  u_model.clr_act();
+  u_model.mark_act(cyc - 1);
   step();
   rd_chk(A_THRESH, {16'(DEPTH), 16'd0}, "THRESH after reset");
   rd_chk(A_IRQ_ENABLE, 32'd0, "IRQ_ENABLE after reset");

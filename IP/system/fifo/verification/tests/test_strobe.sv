@@ -35,11 +35,11 @@ task automatic test_strobe();
     // CLEAR with its strobe off: no flush
     drv_write(A_CTRL, DATA_W'(1), STRB_W'('1 << 1));
     chk_settled("strobe: CLEAR without strobe");
-    while (m_n() != 0) begin
+    while (u_model.m_n() != 0) begin
       if (BUS_POP) bus_pop();
       else begin
         native_run(100, 1'b1);
-        while (m_n() != 0) step();
+        while (u_model.m_n() != 0) step();
         native_hold();
       end
     end

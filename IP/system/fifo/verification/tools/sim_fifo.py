@@ -5,13 +5,15 @@ Spec: .agents/IP_SPEC_fifo.md v1.2 ("Verification plan", bus versions); step rul
 .agents/directed_tests.md. One bench per protocol top:
 
   verification/testbench/tb_fifo_sync_<proto>.sv   SV bench (DUT: SV or VHDL top)
-  verification/testbench/fifo_tb_common.svh        model, scoreboard, native side
+  verification/testbench/fifo_tb_common.svh        native-side driver, test helpers
+  design/behavioral/fifo_model.sv                   reference model (u_model), included
+                                                    by the bench with fifo_model_defs.svh
   verification/tests/test_*.sv                     directed tests (SV)
 
 The VHDL tops are verified with the same SV bench, mixed language (directed_tests.md,
-"Alternative for system benches", as the sram IP): the bench carries a reference model of
-the FIFO (queue, ECC classes, register model, native side), and a VHDL twin of it would be
-a second model to keep in step. Only the DUT file list changes; the VHDL runs meet exactly
+"Alternative for system benches", as the sram IP): the bench uses the reference model of
+the FIFO (design/behavioral/fifo_model.sv: queue, ECC classes, register model, native side),
+and a VHDL twin of it would be a second model to keep in step. Only the DUT file list changes; the VHDL runs meet exactly
 the SV targets. GHDL and VCS-MX (pure-VHDL simulators) therefore have no runs here; the
 VHDL RTL is linted with GHDL in the lint step, and the core claude_fifo_sync has its own
 pure-VHDL bench in IP/common.
@@ -62,6 +64,7 @@ from ip_tool_base import ON_CSUN  # noqa: E402
 VER = os.path.join(FIFO, "verification")
 TB = os.path.join(VER, "testbench")
 TESTS = os.path.join(VER, "tests")
+BEH = os.path.join(FIFO, "design", "behavioral")    # fifo_model.sv, fifo_model_defs.svh
 WORK = os.path.join(VER, "work")
 F_SV = os.path.join(FIFO, "design", "rtl", "verilog")
 F_VH = os.path.join(FIFO, "design", "rtl", "vhdl")
@@ -181,7 +184,7 @@ def component(proto):
         "tb_sv": os.path.join(TB, f"tb_fifo_sync_{proto}.sv"),
         "tb_vhdl": None,                 # VHDL tops: the SV bench (see the header)
         "pairs": ["sv-sv", "sv-vhdl"],
-        "incdirs": [TB, TESTS],
+        "incdirs": [TB, TESTS, BEH],
         "cov_duts": ["fifo_regfile", "fifo_core", f"fifo_sync_{proto}"],
         "vhdl_generates": vhdl_generates,
         "vhdl_gen_src": {"fifo_core": os.path.join(F_VH, "fifo_core.vhd"),

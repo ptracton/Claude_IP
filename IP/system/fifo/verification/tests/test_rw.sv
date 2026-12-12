@@ -68,7 +68,7 @@ task automatic test_access_err();
     if (!BUS_PUSH) drv_write(A_DATA, rnd_data(), '1);   // BUS_SIDE 2: DATA is RO
     if (!BUS_POP) drv_read(A_DATA);                      // BUS_SIDE 1: DATA is WO
     drv_flush();
-    chk32("an error response with ERR_EN", 32'(c_err != 0), 32'd1);
+    chk32("an error response with ERR_EN", 32'(u_model.c_err != 0), 32'd1);
     rd_chk(A_STD_STAT, 32'h8, "REG_ERR set");
     wr32(A_STD_STAT, 32'h8);
     rd_chk(A_STD_STAT, 32'h0, "REG_ERR cleared (W1C)");

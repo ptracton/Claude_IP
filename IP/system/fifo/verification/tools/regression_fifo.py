@@ -134,10 +134,12 @@ def rtl_sources():
 def step_sources(step):
     vt = os.path.join(COMMON, "verification", "tools")
     sim = _files(os.path.join(VER, "testbench", "*"), os.path.join(VER, "tests", "*"),
+                 os.path.join(FIFO, "design", "behavioral", "*"),
                  os.path.join(TOOLS, "sim_fifo.py"), os.path.join(vt, "verify_comp.py"),
                  os.path.join(vt, "verify_fifo.py"))
     uvm = _files(os.path.join(VER, "tasks", "uvm", "*"),
                  os.path.join(COMMON, "verification", "tasks", "uvm", "*"),
+                 os.path.join(FIFO, "design", "behavioral", "*"),
                  os.path.join(TOOLS, "uvm_fifo.py"), os.path.join(TOOLS, "sim_fifo.py"),
                  os.path.join(vt, "verify_comp.py"))
     formal = _files(os.path.join(VER, "formal", "fifo_core_fv.sv"),

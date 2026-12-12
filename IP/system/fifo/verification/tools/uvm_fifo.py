@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """uvm_fifo.py - UVM runner of the FIFO register IP (fifo_sync_<proto>, Step 6).
 
-Step rules: .agents/uvm.md. Environment: verification/tasks/uvm/ (fifo_uvm_pkg.sv: model,
-scoreboard, native-side driver, tests; fifo_uvm_ctl_if.sv; tb_fifo_uvm_<proto>.sv, one top per
-protocol) on the shared bus master agent of IP/common (tasks/uvm/claude_uvm_bus_pkg.sv).
+Step rules: .agents/uvm.md. Environment: verification/tasks/uvm/ (fifo_uvm_pkg.sv: scoreboard,
+native-side driver, tests; fifo_uvm_ctl_if.sv; tb_fifo_uvm_<proto>.sv, one top per protocol,
+with fifo_uvm_model_api.svh) on the shared bus master agent of IP/common
+(tasks/uvm/claude_uvm_bus_pkg.sv). The reference model is the directed benches' fifo_model
+(design/behavioral/fifo_model.sv), instantiated in each top.
 The DUT is the SV or the VHDL top (mixed language), as in sim_fifo.py.
 
 The simulator back ends are the shared ones of IP/common (verify_comp.uvm_flow /
@@ -45,6 +47,7 @@ import sim_fifo as sf           # noqa: E402  (tops, file lists, parameter sets,
 vc = sf.vc
 UVM = os.path.join(sf.VER, "tasks", "uvm")
 UVM_COMMON = os.path.join(COMMON, "verification", "tasks", "uvm")
+BEH = os.path.join(FIFO, "design", "behavioral")
 
 TESTS = ["fifo_random_test", "fifo_fill_drain_test", "fifo_access_test", "fifo_reset_test",
          "fifo_dma_test"]
@@ -54,26 +57,38 @@ SETS = ["default", "d1", "push", "push_fwft_ecc", "pop_ecc_d17", "sram_ecc", "w6
 NO_UVM_MUTANTS = ["clr_in_test_mode"]   # test_mode_i is tied 0 in the UVM benches
 
 
-def uvm_files(proto):
+def incdirs(sim):
+    """Include paths as compiler options at the head of the SV list (the shared uvm_build
+    passes the list through): fifo_model.sv includes fifo_model_defs.svh, each top includes
+    fifo_uvm_model_api.svh."""
+    if sim == "xsim":
+        # two spellings of xvlog's include option: uvm_build de-duplicates the list, and a
+        # second "-i" would be dropped (its directory then read as a source file)
+        return ["-i", BEH, "--include", UVM]
+    return [f"+incdir+{d}" for d in (BEH, UVM)]
+
+
+def uvm_files(proto, sim):
     top = f"tb_fifo_uvm_{proto}"
     bench = [os.path.join(UVM_COMMON, "claude_uvm_bus_if.sv"),
              os.path.join(UVM_COMMON, "claude_uvm_bus_pkg.sv"),
              os.path.join(UVM, "fifo_uvm_ctl_if.sv"),
              os.path.join(UVM, "fifo_uvm_pkg.sv"),
+             os.path.join(BEH, "fifo_model.sv"),
              os.path.join(UVM, f"{top}.sv")]
     rtl = sf.rtl(proto)
 
     def files(lang, p):
         if lang == "vhdl":
-            return rtl("vhdl", p), bench
-        return [], rtl("sv", p) + bench
+            return rtl("vhdl", p), incdirs(sim) + bench
+        return [], incdirs(sim) + rtl("sv", p) + bench
     return files
 
 
-def component(proto, tests):
+def component(proto, tests, sim):
     c = sf.component(proto)
     c["uvm"] = {"top": f"tb_fifo_uvm_{proto}", "tests": tests,
-                "sets": [s for s in SETS if s in c["sets"]], "files": uvm_files(proto)}
+                "sets": [s for s in SETS if s in c["sets"]], "files": uvm_files(proto, sim)}
     c["uvm_mutants"] = [(st, n, f, a, b) for n, f, a, b, st in sf.MUTANTS
                         if n not in NO_UVM_MUTANTS]
     return c
@@ -127,7 +142,7 @@ def main() -> int:
 
     vc.enter_memory_scope()
     group = {"name": "fifo_sync_<proto>", "dir": "fifo", "runner": "uvm_fifo.py",
-             "doc": __doc__, "components": {p: component(p, tests) for p in sf.PROTOS}}
+             "doc": __doc__, "components": {p: component(p, tests, sim) for p in sf.PROTOS}}
     paths = UvmPaths(COMMON, group)
 
     if args.mutants:

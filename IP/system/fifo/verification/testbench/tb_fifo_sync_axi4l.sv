@@ -4,12 +4,15 @@
 //   AXI4-Lite driver (below) --> fifo_sync_axi4l (DUT) <-- native driver / checker
 //                                               (fifo_tb_common.svh)
 //
-// Model, scoreboard, native side and per-cycle checks: fifo_tb_common.svh; tests:
+// Model: design/behavioral/fifo_model.sv (u_model); native side: fifo_tb_common.svh; tests:
 // verification/tests/test_*.sv. // The driver is DATA_W wide (the shared tasks_axi4l.sv is 32-bit, directed_tests.md);
 // AW / W / B / AR / R with random valid delays and ready back-pressure (bp_max).
 // Languages: the DUT is the SV or the VHDL top (file list of sim_fifo.py).
 
 `timescale 1ns / 1ps
+
+// Reference model of the FIFO register IP (design/behavioral, on the include path).
+`include "fifo_model.sv"
 
 module tb_fifo_sync_axi4l #(
   parameter int unsigned DATA_W    = 32,
@@ -63,6 +66,18 @@ module tb_fifo_sync_axi4l #(
     .idle_o(idle_o), .dma_tx_req_o(dma_tx_req_o), .dma_tx_ack_i(dma_tx_ack_i),
     .dma_rx_req_o(dma_rx_req_o), .dma_rx_ack_i(dma_rx_ack_i), .test_mode_i(test_mode_i),
     .scan_en_i(scan_en_i));
+
+  // Reference model (design/behavioral/fifo_model.sv): the monitor below reports every
+  // completed transfer to it; it checks the responses, the native port and the side band.
+  fifo_model #(
+    .DATA_W(DATA_W), .DEPTH(DEPTH), .BUS_SIDE(BUS_SIDE), .FWFT(FWFT),
+    .MEM_STYLE(MEM_STYLE), .ECC_EN(ECC_EN), .HAS_DMA(HAS_DMA)
+  ) u_model (
+    .clk(clk), .fifo_wr_en(fifo_wr_en), .fifo_wr_data(fifo_wr_data), .fifo_full(fifo_full),
+    .fifo_rd_en(fifo_rd_en), .fifo_rd_data(fifo_rd_data), .fifo_empty(fifo_empty),
+    .fifo_ecc_uncorr(fifo_ecc_uncorr), .irq_o(irq_o), .dbg_freeze_i(dbg_freeze_i),
+    .idle_o(idle_o), .dma_tx_req_o(dma_tx_req_o), .dma_tx_ack_i(dma_tx_ack_i),
+    .dma_rx_req_o(dma_rx_req_o), .dma_rx_ack_i(dma_rx_ack_i), .test_mode_i(test_mode_i));
 
   `include "fifo_tb_common.svh"
   `include "test_reset.sv"
@@ -174,19 +189,19 @@ module tb_fifo_sync_axi4l #(
         fail("RVALID dropped or RRESP / RDATA changed before RREADY");
       // the write enable cycle: one cycle after both AW and W are held
       if (m_wr_due) begin
-        m_wr_exp = m_err_en & ~map_wr_ok(m_aw_addr);
+        m_wr_exp = u_model.m_err_en & ~u_model.map_wr_ok(m_aw_addr);
         acc_cyc  = cyc;                            // wr_en now
-        sb_wr(m_aw_addr, m_wdata, m_wstrb, m_wr_exp);
+        u_model.sb_wr(acc_cyc, m_aw_addr, m_wdata, m_wstrb, m_wr_exp);
         m_wr_due = 0;
         m_wr_done = 1;
       end
       if (AWVALID && AWREADY) begin m_aw = 1; m_aw_addr = AWADDR[11:2]; end
       if (WVALID && WREADY) begin m_w = 1; m_wdata = WDATA; m_wstrb = WSTRB; end
       if (m_aw && m_w && !m_wr_done && !m_wr_due) m_wr_due = 1;
-      if (m_ar && cyc == m_ar_cyc) sb_rd_snap();   // the rd_en cycle
+      if (m_ar && cyc == m_ar_cyc) u_model.sb_rd_snap();   // the rd_en cycle
       if (ARVALID && ARREADY) begin                // rd_en in the next cycle
         m_ar = 1; m_ar_addr = ARADDR[11:2]; m_ar_cyc = cyc + 1;
-        mark_act(m_ar_cyc);                        // now: the response comes 2+ cycles later
+        u_model.mark_act(m_ar_cyc);                        // now: the response comes 2+ cycles later
       end
       if (BVALID === 1'b1 && BREADY) begin
         if (!m_wr_done) fail("write response before the write");
@@ -199,21 +214,21 @@ module tb_fifo_sync_axi4l #(
         if (!m_ar) fail("read response without a read request");
         if ($isunknown(RDATA)) fail($sformatf("RDATA unknown: %h", RDATA));
         acc_cyc = m_ar_cyc;
-        sb_rd(m_ar_addr, RDATA, RRESP[1]);
+        u_model.sb_rd(acc_cyc, m_ar_addr, RDATA, RRESP[1]);
         m_ar = 0;
       end
       p_bvalid = BVALID; p_bready = BREADY; p_bresp = BRESP;
       p_rvalid = RVALID; p_rready = RREADY; p_rresp = RRESP; p_rdata = RDATA;
-      sb_cycle();
+      u_model.sb_cycle();
     end
   end
 
   initial begin : p_main
     drv_bus_reset();
     run_all_tests();
-    if (fails == 0) $display("PASS tb_fifo_sync_axi4l");
+    if (n_fails() == 0) $display("PASS tb_fifo_sync_axi4l");
     else begin
-      $display("FAIL tb_fifo_sync_axi4l: %0d errors", fails);
+      $display("FAIL tb_fifo_sync_axi4l: %0d errors", n_fails());
       $finish(1);
     end
     $finish;

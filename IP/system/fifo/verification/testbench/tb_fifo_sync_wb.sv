@@ -4,12 +4,15 @@
 //   Wishbone B4 driver (below) --> fifo_sync_wb (DUT) <-- native driver / checker
 //                                               (fifo_tb_common.svh)
 //
-// Model, scoreboard, native side and per-cycle checks: fifo_tb_common.svh; tests:
+// Model: design/behavioral/fifo_model.sv (u_model); native side: fifo_tb_common.svh; tests:
 // verification/tests/test_*.sv. // The driver is DATA_W wide (the shared tasks_wb.sv is 32-bit, directed_tests.md);
 // classic single cycles, CYC / STB held until ACK_O or ERR_O. RST_I is active high.
 // Languages: the DUT is the SV or the VHDL top (file list of sim_fifo.py).
 
 `timescale 1ns / 1ps
+
+// Reference model of the FIFO register IP (design/behavioral, on the include path).
+`include "fifo_model.sv"
 
 module tb_fifo_sync_wb #(
   parameter int unsigned DATA_W    = 32,
@@ -60,6 +63,18 @@ module tb_fifo_sync_wb #(
     .idle_o(idle_o), .dma_tx_req_o(dma_tx_req_o), .dma_tx_ack_i(dma_tx_ack_i),
     .dma_rx_req_o(dma_rx_req_o), .dma_rx_ack_i(dma_rx_ack_i), .test_mode_i(test_mode_i),
     .scan_en_i(scan_en_i));
+
+  // Reference model (design/behavioral/fifo_model.sv): the monitor below reports every
+  // completed transfer to it; it checks the responses, the native port and the side band.
+  fifo_model #(
+    .DATA_W(DATA_W), .DEPTH(DEPTH), .BUS_SIDE(BUS_SIDE), .FWFT(FWFT),
+    .MEM_STYLE(MEM_STYLE), .ECC_EN(ECC_EN), .HAS_DMA(HAS_DMA)
+  ) u_model (
+    .clk(clk), .fifo_wr_en(fifo_wr_en), .fifo_wr_data(fifo_wr_data), .fifo_full(fifo_full),
+    .fifo_rd_en(fifo_rd_en), .fifo_rd_data(fifo_rd_data), .fifo_empty(fifo_empty),
+    .fifo_ecc_uncorr(fifo_ecc_uncorr), .irq_o(irq_o), .dbg_freeze_i(dbg_freeze_i),
+    .idle_o(idle_o), .dma_tx_req_o(dma_tx_req_o), .dma_tx_ack_i(dma_tx_ack_i),
+    .dma_rx_req_o(dma_rx_req_o), .dma_rx_ack_i(dma_rx_ack_i), .test_mode_i(test_mode_i));
 
   `include "fifo_tb_common.svh"
   `include "test_reset.sv"
@@ -132,8 +147,8 @@ module tb_fifo_sync_wb #(
         fail("ACK_O / ERR_O outside CYC_I & STB_I");
       if (CYC && STB && !stb_prev && WE) begin    // write enable cycle
         acc_cyc  = cyc;
-        m_wr_exp = m_err_en & ~map_wr_ok(ADR[11:2]);
-        sb_wr(ADR[11:2], DAT_W, SEL, m_wr_exp);
+        m_wr_exp = u_model.m_err_en & ~u_model.map_wr_ok(ADR[11:2]);
+        u_model.sb_wr(acc_cyc, ADR[11:2], DAT_W, SEL, m_wr_exp);
       end
       if (CYC && STB && (ACK_O === 1'b1 || ERR_O === 1'b1)) begin
         if (WE) begin
@@ -142,20 +157,20 @@ module tb_fifo_sync_wb #(
         end else begin
           acc_cyc = cyc - 1;                       // rd_en in the first STB cycle
           if ($isunknown(DAT_O)) fail($sformatf("DAT_O unknown: %h", DAT_O));
-          sb_rd(ADR[11:2], DAT_O, ERR_O);
+          u_model.sb_rd(acc_cyc, ADR[11:2], DAT_O, ERR_O);
         end
       end
       stb_prev = CYC && STB && !(ACK_O === 1'b1 || ERR_O === 1'b1);
-      sb_cycle();
+      u_model.sb_cycle();
     end
   end
 
   initial begin : p_main
     drv_bus_reset();
     run_all_tests();
-    if (fails == 0) $display("PASS tb_fifo_sync_wb");
+    if (n_fails() == 0) $display("PASS tb_fifo_sync_wb");
     else begin
-      $display("FAIL tb_fifo_sync_wb: %0d errors", fails);
+      $display("FAIL tb_fifo_sync_wb: %0d errors", n_fails());
       $finish(1);
     end
     $finish;

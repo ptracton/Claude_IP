@@ -31,11 +31,11 @@ task automatic test_back2back();
     for (int i = 0; i < n; i++) drv_write(A_DATA, rnd_data(), '1);
     chk_settled("back2back: filled");
     if (BUS_POP) begin
-      while (m_n() != 0) drv_read(A_DATA);
+      while (u_model.m_n() != 0) drv_read(A_DATA);
       drv_read(A_DATA);                          // refused pop
     end else begin
       native_run(100, 1'b1);
-      while (m_n() != 0) step();
+      while (u_model.m_n() != 0) step();
       native_hold();
     end
   end else begin
@@ -45,7 +45,7 @@ task automatic test_back2back();
     while (n < DEPTH + 20) begin step(); n++; end
     native_hold();
     steps(POP_AGE);
-    while (m_n() != 0) drv_read(A_DATA);
+    while (u_model.m_n() != 0) drv_read(A_DATA);
     drv_read(A_DATA);                            // refused pop
   end
   chk_settled("back2back: drained");

@@ -4,12 +4,15 @@
 //   AHB-Lite driver (below) --> fifo_sync_ahb (DUT) <-- native driver / checker
 //                                               (fifo_tb_common.svh)
 //
-// Model, scoreboard, native side and per-cycle checks: fifo_tb_common.svh; tests:
+// Model: design/behavioral/fifo_model.sv (u_model); native side: fifo_tb_common.svh; tests:
 // verification/tests/test_*.sv. // The driver is DATA_W wide (the shared tasks_ahb.sv is 32-bit and idles after every
 // transfer, directed_tests.md); it pipelines the next address phase into the data phase.
 // Languages: the DUT is the SV or the VHDL top (file list of sim_fifo.py).
 
 `timescale 1ns / 1ps
+
+// Reference model of the FIFO register IP (design/behavioral, on the include path).
+`include "fifo_model.sv"
 
 module tb_fifo_sync_ahb #(
   parameter int unsigned DATA_W    = 32,
@@ -64,6 +67,18 @@ module tb_fifo_sync_ahb #(
     .idle_o(idle_o), .dma_tx_req_o(dma_tx_req_o), .dma_tx_ack_i(dma_tx_ack_i),
     .dma_rx_req_o(dma_rx_req_o), .dma_rx_ack_i(dma_rx_ack_i), .test_mode_i(test_mode_i),
     .scan_en_i(scan_en_i));
+
+  // Reference model (design/behavioral/fifo_model.sv): the monitor below reports every
+  // completed transfer to it; it checks the responses, the native port and the side band.
+  fifo_model #(
+    .DATA_W(DATA_W), .DEPTH(DEPTH), .BUS_SIDE(BUS_SIDE), .FWFT(FWFT),
+    .MEM_STYLE(MEM_STYLE), .ECC_EN(ECC_EN), .HAS_DMA(HAS_DMA)
+  ) u_model (
+    .clk(clk), .fifo_wr_en(fifo_wr_en), .fifo_wr_data(fifo_wr_data), .fifo_full(fifo_full),
+    .fifo_rd_en(fifo_rd_en), .fifo_rd_data(fifo_rd_data), .fifo_empty(fifo_empty),
+    .fifo_ecc_uncorr(fifo_ecc_uncorr), .irq_o(irq_o), .dbg_freeze_i(dbg_freeze_i),
+    .idle_o(idle_o), .dma_tx_req_o(dma_tx_req_o), .dma_tx_ack_i(dma_tx_ack_i),
+    .dma_rx_req_o(dma_rx_req_o), .dma_rx_ack_i(dma_rx_ack_i), .test_mode_i(test_mode_i));
 
   `include "fifo_tb_common.svh"
   `include "test_reset.sv"
@@ -148,10 +163,10 @@ module tb_fifo_sync_ahb #(
         if (!dp_write && dp_len == 2) dp_rdata = HRDATA;
         if (HREADY === 1'b1) begin
           acc_cyc = cyc - (dp_len - 1);            // enable in the first data-phase cycle
-          if (dp_write) sb_wr(dp_addr, HWDATA, HWSTRB, HRESP);
+          if (dp_write) u_model.sb_wr(acc_cyc, dp_addr, HWDATA, HWSTRB, HRESP);
           else begin
             if ($isunknown(dp_rdata)) fail($sformatf("HRDATA unknown: %h", dp_rdata));
-            sb_rd(dp_addr, dp_rdata, HRESP);
+            u_model.sb_rd(acc_cyc, dp_addr, dp_rdata, HRESP);
           end
         end
       end
@@ -162,16 +177,16 @@ module tb_fifo_sync_ahb #(
         dp_addr  = HADDR[11:2];
         dp_len   = 0;
       end
-      sb_cycle();
+      u_model.sb_cycle();
     end
   end
 
   initial begin : p_main
     drv_bus_reset();
     run_all_tests();
-    if (fails == 0) $display("PASS tb_fifo_sync_ahb");
+    if (n_fails() == 0) $display("PASS tb_fifo_sync_ahb");
     else begin
-      $display("FAIL tb_fifo_sync_ahb: %0d errors", fails);
+      $display("FAIL tb_fifo_sync_ahb: %0d errors", n_fails());
       $finish(1);
     end
     $finish;

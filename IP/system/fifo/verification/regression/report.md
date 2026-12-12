@@ -1,23 +1,30 @@
-PASS
+FAIL
 
 # fifo_sync_<proto> Regression Report
 
-**Generated:** 2026-12-11 07:35 on csun.edu (collect only: no step was run)
+**Generated:** 2026-12-12 08:44 on csun.edu (collect only: no step was run)
 
-**Overall Result:** PASS - 1395/1395 entries pass, 206 skipped entries listed
+**Overall Result:** FAIL - 1395/1397 entries pass, 206 skipped entries listed
 
 ## Steps
 
 | Step | Entries | Pass | Result | Results written |
 |---|---|---|---|---|
-| sim | 674 | 674 | PASS | 2026-12-10 07:39 |
-| sim-mutants | 44 | 44 | PASS | 2026-12-10 07:43 |
-| lint | 146 | 146 | PASS | 2026-12-11 07:26 |
-| uvm | 270 | 270 | PASS | 2026-12-11 07:31 |
-| uvm-mutants | 40 | 40 | PASS | 2026-12-11 07:35 |
-| formal | 54 | 54 | PASS | 2026-12-10 17:56 |
+| sim | 674 | 674 | PASS | 2026-12-12 07:35 |
+| sim-mutants | 44 | 44 | PASS | 2026-12-12 07:36 |
+| lint | 147 | 146 | FAIL | 2026-12-11 07:26 |
+| uvm | 270 | 270 | PASS | 2026-12-12 08:40 |
+| uvm-mutants | 40 | 40 | PASS | 2026-12-12 08:44 |
+| formal | 55 | 54 | FAIL | 2026-12-10 17:56 |
 | firmware | 167 | 167 | PASS | 2026-12-11 06:51 |
 | formal-mutants | - | - | SKIP | not run on this host |
+
+## Failures
+
+| Entry | Note |
+|---|---|
+| lint/stale | ../common/verification/tools/verify_comp.py (2026-12-11 07:36) is newer than the oldest result (2026-12-11 07:26): re-run the step |
+| formal/stale | fifo/verification/tools/sim_fifo.py (2026-12-11 18:51) is newer than the oldest result (2026-12-10 17:56): re-run the step |
 
 ## All Entries
 
@@ -1099,6 +1106,7 @@ PASS
 | params/every | PASS |  |
 | params/out-of-range | PASS |  |
 | params/ip_meta.py | SKIPPED | --check  (ip_meta.py not written yet; no fifo.ip.yaml) |
+| lint/stale | FAIL | ../common/verification/tools/verify_comp.py (2026-12-11 07:36) is newer than the oldest result (2026-12-11 07:26): re-run the step |
 
 ### uvm
 
@@ -1478,6 +1486,7 @@ PASS
 | formal/fifo_sync_wb_w64_vhdl | PASS |  |
 | formal/fifo_sync_wb_sram_sv | PASS |  |
 | formal/fifo_sync_wb_sram_vhdl | PASS |  |
+| formal/stale | FAIL | fifo/verification/tools/sim_fifo.py (2026-12-11 18:51) is newer than the oldest result (2026-12-10 17:56): re-run the step |
 
 ### firmware
 

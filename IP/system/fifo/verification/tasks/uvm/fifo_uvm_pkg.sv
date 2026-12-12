@@ -7,8 +7,9 @@
 //   (DUT, SV or VHDL) - native side, side-band pins -> fifo_uvm_ctl_if <- fifo_native_drv, tests
 //   bus monitor (one item per beat) -> fifo_scoreboard (model, per-cycle checks, coverage)
 //
-// Model and timing (port of the directed bench's model, verification/testbench/
-// fifo_tb_common.svh, to classes). The scoreboard runs once per cycle at the falling edge:
+// Model and timing. The model is the directed benches' fifo_model (design/behavioral/
+// fifo_model.sv), instantiated in each top and called through fifo_model_api (amb_ok = 1,
+// chk_idle = 0; fifo_model's header). The scoreboard runs once per cycle at the falling edge:
 // first the bus beats the agent's monitor completed at the rising edge before, then the pins,
 // idle_o and the native side sampled one cycle earlier (the access the DUT took at that rising
 // edge, from the flags it showed then): the AXI4-Lite and Wishbone bridges write the regfile
@@ -154,7 +155,43 @@ package fifo_uvm_pkg;
   endclass : fifo_cfg
 
   // -------------------------------------------------------------------------
-  // Scoreboard: model of the FIFO register IP, response and per-cycle checks, coverage
+  // The behavioural model (design/behavioral/fifo_model.sv, shared with the directed benches)
+  // seen from the classes: each top instantiates fifo_model (u_model) and puts a
+  // fifo_model_api_c (fifo_uvm_model_api.svh, a class in the top that calls u_model) in
+  // uvm_config_db as "fifo_model". A package cannot name a module instance, hence the
+  // abstract class. Data are 64 bits here (the concrete class cuts them to DATA_W).
+  // -------------------------------------------------------------------------
+  virtual class fifo_model_api;
+    // calls (fifo_model's header describes each)
+    pure virtual task sb_wr(int unsigned acc, int unsigned a, logic [63:0] d, bit [7:0] s,
+                            logic err);
+    pure virtual task sb_rd_beat(int s, int unsigned a, logic [63:0] d, logic err);
+    pure virtual task sb_pins();
+    pure virtual task sb_native(int ncyc, logic wr_en, logic [63:0] wr_data, logic full,
+                                logic rd_en, logic [63:0] rd_data, logic empty,
+                                logic ecc_uncorr);
+    pure virtual task sb_end();
+    pure virtual task m_reset();
+    // knobs
+    pure virtual function void set_knobs(bit amb_ok, bit settled, bit chk_idle, bit dma_pop);
+    pure virtual function void set_dma_stat(bit [1:0] v);
+    // state
+    pure virtual function int unsigned cyc();
+    pure virtual function int unsigned m_n();
+    pure virtual function int unsigned fails();
+    pure virtual function string last_msg();
+    pure virtual function int unsigned last_kind();
+    pure virtual function logic [6:0] m_irq_status();
+    pure virtual function logic [6:0] m_irq_en();
+    pure virtual function logic m_tx_req();
+    pure virtual function logic m_rx_req();
+    pure virtual function int unsigned cnt(string name);   // c_<name>
+  endclass : fifo_model_api
+
+  // -------------------------------------------------------------------------
+  // Scoreboard: feeds every bus beat, the pins and the native side to fifo_model (response,
+  // data and per-cycle checks), turns its mismatches into UVM errors; keeps the parts that
+  // belong to the UVM bench: cycle of each beat, idle_o windows, settled pins, coverage
   // -------------------------------------------------------------------------
   class fifo_scoreboard extends uvm_component;
     `uvm_component_utils(fifo_scoreboard)
@@ -163,43 +200,17 @@ package fifo_uvm_pkg;
     fifo_cfg                  cfg;
     virtual claude_uvm_bus_if vif;
     virtual fifo_uvm_ctl_if   ctl;
+    fifo_model_api            mdl;
 
-    // Cycle count (falling edges out of reset) and time of the last falling edge
+    // Cycle (fifo_model's: rising edges, read at the falling edge) and time of the last
+    // falling edge
     int          cyc;
     realtime     t_neg;
     realtime     period;
 
-    // FIFO model: delivered data (a 2-bit error flips bits 1:0), ECC class (0 none, 1
-    // corrected, 2 uncorrectable), cycle recorded, entry id
-    logic [63:0] q_data [$];
-    int          q_ecc  [$];
-    int          q_cyc  [$];
-    int          m_arm;
-
-    // Register model
-    logic [15:0] m_ae, m_af;
-    logic [3:0]  m_stk;
-    logic [15:0] m_corr, m_uncorr;
-    logic        m_err_en, m_frz_en;
-    logic [6:0]  m_irq_en, m_irq_stk, m_irq_ovf, m_irq_stk_q;
-    logic        m_reg_err;
-    logic        m_tx_en, m_rx_en;
-    logic [1:0]  m_burst;
-    logic [11:0] m_tx_wm, m_rx_wm;
-    logic [1:0]  m_dma_stat;
-
-    // Native side
-    logic [63:0] nat_dl_data [3];
-    int          nat_dl_ecc  [3];
-    bit          nat_dl_v    [3];
-    logic [63:0] nat_hold_val;
-    int          nat_unc_next;
-    int          nat_skip;
-    int          last_npush, last_npop;    // cycles of the last native push / pop
-
-    // Native pins, sampled at a falling edge and processed one cycle later, after the bus
-    // beats that completed at the rising edge in between: the AXI4-Lite and Wishbone bridges
-    // write the regfile (wr_en) one cycle before BVALID / ACK_O, so a native pop in the
+    // Native pins, sampled at a falling edge and given to the model one cycle later, after the
+    // bus beats that completed at the rising edge in between: the AXI4-Lite and Wishbone
+    // bridges write the regfile (wr_en) one cycle before BVALID / ACK_O, so a native pop in the
     // completion cycle can already take a bus push (APB / AHB: same edge, no change).
     typedef struct {
       int          cyc;
@@ -209,7 +220,7 @@ package fifo_uvm_pkg;
     } nat_smp_t;
     nat_smp_t    nat_prev;
 
-    // Settled mode (set by the test) and DMA-pop mode
+    // Settled mode (set by the test) and DMA-pop mode: passed to the model with each beat
     bit          settled;
     bit          dma_pop;
 
@@ -226,11 +237,9 @@ package fifo_uvm_pkg;
     int          act_e [$];
     bit          dma_act [32];
 
-    // Coverage counters (gated in fifo_random_test)
-    int unsigned c_push, c_pop, c_ovf, c_unf, c_npush, c_npop, c_corr, c_unc, c_err, c_peek;
-    int unsigned c_frz, c_dma, c_clr, c_soft, c_idle, c_full, c_irq, c_amb_pop, c_amb_unf;
     int unsigned n_checks, n_settled;
-    int unsigned n_fail;                   // scoreboard errors (err())
+    int unsigned n_fail;                   // scoreboard errors (err(), model mismatches)
+    int unsigned n_mdl_seen;               // model mismatches already reported
 
     covergroup cg_xfer with function sample(int unsigned kind, int unsigned lvl);
       option.per_instance = 1;
@@ -274,6 +283,7 @@ package fifo_uvm_pkg;
     endfunction
 
     function void cov(int unsigned kind, int unsigned lvl);
+      if (kind > 8) return;                // no class (a mismatch)
       cg_xfer.sample(kind, lvl);
       cov_hit[kind][lvl]++;
     endfunction
@@ -311,166 +321,43 @@ package fifo_uvm_pkg;
     function void build_phase(uvm_phase phase);
       super.build_phase(phase);
       bus_f = new("bus_f", this);
+      if (!uvm_config_db #(fifo_model_api)::get(this, "", "fifo_model", mdl))
+        `uvm_fatal("SCB", "no fifo_model_api (fifo_model) in uvm_config_db")
+      // amb_ok: the random test pops young heads; chk_idle 0: idle_o by the windows below
+      mdl.set_knobs(1'b1, 1'b0, 1'b0, 1'b0);
     endfunction
 
     // ---------------------------------------------------------------------
-    // Model
+    // Model access
     // ---------------------------------------------------------------------
     function int unsigned m_n();
-      return q_data.size();
+      return mdl.m_n();
     endfunction
 
-    function logic [15:0] clip(logic [15:0] t);
-      return (t > 16'(cfg.depth)) ? 16'(cfg.depth) : t;
-    endfunction
-
-    function logic [6:0] m_irq_level();
-      return {4'b0000, 1'(m_n() <= clip(m_ae)), 1'(m_n() >= clip(m_af)), 1'(m_n() != 0)};
-    endfunction
-
-    function logic [6:0] m_irq_status();
-      return (m_irq_stk & IRQ_STICKY) | (m_irq_level() & ~IRQ_STICKY);
-    endfunction
-
-    function logic [31:0] m_status();
-      return {20'd0, m_stk, 4'd0, 1'(m_n() >= clip(m_af)), 1'(m_n() <= clip(m_ae)),
-              1'(m_n() == cfg.depth), 1'(m_n() == 0)};
-    endfunction
-
-    function logic [31:0] m_dma_ctrl();
-      return (cfg.has_dma != 0) ? {4'd0, m_rx_wm, m_tx_wm, m_burst, m_rx_en, m_tx_en} : 32'd0;
-    endfunction
-
-    function bit m_tx_req();
-      int unsigned unit, thr;
-      unit = 1 << m_burst;
-      thr  = (m_tx_wm > unit) ? m_tx_wm : unit;
-      return (cfg.has_dma != 0) && cfg.bus_push() && m_tx_en && ((cfg.depth - m_n()) >= thr);
-    endfunction
-
-    function bit m_rx_req();
-      int unsigned unit, thr;
-      unit = 1 << m_burst;
-      thr  = (m_rx_wm > unit) ? m_rx_wm : unit;
-      return (cfg.has_dma != 0) && cfg.bus_pop() && m_rx_en && (m_n() >= thr);
-    endfunction
-
-    // Registers that do not move with the FIFO
-    function bit is_static(int unsigned a);
-      case (a)
-        A_CTRL, A_THRESH, A_CONFIG, A_STD_ID, A_STD_VER, A_STD_PAR, A_STD_CTRL, A_IRQ_ENABLE,
-        A_DMA_CTRL, A_EVT_EN, A_EVT_MISS, A_OWNER, 'h3FE, 'h3FF: return 1'b1;
-        A_DMA_STAT: return cfg.has_dma == 0;
-        default: return 1'b0;
-      endcase
-    endfunction
-
-    function logic [31:0] static_val(int unsigned a);
-      case (a)
-        A_THRESH:     return {m_af, m_ae};
-        A_CONFIG:     return cfg.exp_config();
-        A_STD_ID:     return cfg.exp_std_id();
-        A_STD_VER:    return 32'h0000_0100;
-        A_STD_PAR:    return cfg.exp_std_par();
-        A_STD_CTRL:   return {28'd0, m_err_en, 2'b00, m_frz_en};
-        A_IRQ_ENABLE: return {25'd0, m_irq_en};
-        A_DMA_CTRL:   return m_dma_ctrl();
-        default:      return 32'd0;
-      endcase
-    endfunction
-
-    // Registers that move with the FIFO, compared in the settled state
-    function logic [31:0] dynamic_val(int unsigned a);
-      case (a)
-        A_STATUS:     return m_status();
-        A_LEVEL:      return 32'(m_n());
-        A_ECC_CNT:    return {m_uncorr, m_corr};
-        A_IRQ_STATUS: return {25'd0, m_irq_status()};
-        A_IRQ_OVF:    return {25'd0, m_irq_ovf};
-        A_DMA_STAT:   return {16'(m_n()), 14'd0, m_dma_stat};
-        A_STD_STAT:   return {28'd0, m_reg_err, 3'b000};
-        default:      return 32'd0;
-      endcase
-    endfunction
-
-    function void m_event(int unsigned cause);
-      m_stk[cause - 3] = 1'b1;
-      // the DUT judges overflow against its registered pending bit (start of the cycle)
-      if (m_irq_stk_q[cause]) m_irq_ovf[cause] = 1'b1;
-      m_irq_stk[cause] = 1'b1;
-    endfunction
-
-    function void m_flush();
-      q_data.delete();
-      q_ecc.delete();
-      q_cyc.delete();
-      m_arm = 0;
-      for (int i = 0; i < 3; i++) nat_dl_v[i] = 1'b0;
-      nat_hold_val = '0;
-      nat_unc_next = 0;
-      nat_skip     = 4;
-    endfunction
-
-    function void m_soft_status();
-      m_stk       = '0;
-      m_corr      = '0;
-      m_uncorr    = '0;
-      m_irq_stk   = '0;
-      m_irq_stk_q = '0;
-      m_irq_ovf   = '0;
-      m_reg_err   = 1'b0;
-      m_dma_stat  = '0;
+    function void set_dma_stat(bit [1:0] v);
+      mdl.set_dma_stat(v);
     endfunction
 
     // Reset state (called at build and by the tests' reset, bus idle)
-    function void m_reset();
-      m_flush();
-      m_soft_status();
-      m_ae       = 16'd0;
-      m_af       = 16'(cfg.depth);
-      m_err_en   = 1'b1;
-      m_frz_en   = 1'b1;
-      m_irq_en   = '0;
-      m_tx_en    = 1'b0;
-      m_rx_en    = 1'b0;
-      m_burst    = '0;
-      m_tx_wm    = '0;
-      m_rx_wm    = '0;
-      last_rd    = '0;
-      last_npush = -100;
-      last_npop  = -100;
+    task m_reset();
+      mdl.m_reset();
+      last_rd   = '0;
       act_s.delete();
       act_e.delete();
-      last_end   = -100;
+      last_end  = -100;
       foreach (dma_act[i]) dma_act[i] = 1'b0;
-    endfunction
+    endtask
 
-    function void m_push(logic [63:0] d);
-      int cls;
-      cls   = (cfg.ecc_en != 0) ? m_arm : 0;
-      m_arm = 0;
-      d     = d & cfg.mask();
-      q_data.push_back((cls == 2) ? (d ^ ((cfg.dw >= 2) ? 64'd3 : 64'd1)) : d);
-      q_ecc.push_back(cls);
-      q_cyc.push_back(cyc);
-      if (q_data.size() == cfg.depth) c_full++;
-    endfunction
-
-    function void m_pop(output logic [63:0] d, output int cls);
-      d   = q_data.pop_front();
-      cls = q_ecc.pop_front();
-      void'(q_cyc.pop_front());
-    endfunction
-
-    function void m_ecc_event(int cls);
-      if (cls == 1) begin
-        c_corr++;
-        m_event(IRQ_CORR);
-        if (m_corr != 16'hFFFF) m_corr++;
-      end else if (cls == 2) begin
-        c_unc++;
-        m_event(IRQ_UNCORR);
-        if (m_uncorr != 16'hFFFF) m_uncorr++;
+    // Mismatches the model found since the last call become UVM errors
+    function void sync_model(string tag);
+      int unsigned f;
+      f = mdl.fails();
+      if (f != n_mdl_seen) begin
+        n_fail += f - n_mdl_seen;
+        `uvm_error(tag, (f - n_mdl_seen == 1) ? mdl.last_msg()
+                   : $sformatf("%s (and %0d more, see the FAIL lines)", mdl.last_msg(),
+                               f - n_mdl_seen - 1))
+        n_mdl_seen = f;
       end
     endfunction
 
@@ -492,196 +379,35 @@ package fifo_uvm_pkg;
       return cyc - $rtoi((t_neg - (tp - period / 2.0)) / period + 0.5);
     endfunction
 
-    function logic [31:0] wmask(bit [7:0] s);
-      logic [31:0] m;
-      for (int b = 0; b < 4; b++) m[8 * b +: 8] = {8{s[b]}};
-      return m;
-    endfunction
-
     function int unsigned lvl_class();
       if (m_n() == 0) return 0;
       if (m_n() >= cfg.depth) return 2;
       return 1;
     endfunction
 
-    function bit head_ready(int s);
-      return (m_n() != 0) && (q_cyc[0] + int'(POP_AGE) <= s);
-    endfunction
-
-    // The head cannot have changed during the beat [s, e]
-    function bit head_stable(int s);
-      if (cfg.bus_side == 1) return last_npop < s - 4;
-      if (cfg.bus_side == 2 && m_n() == 0) return last_npush < s - 4;
-      return 1'b1;
-    endfunction
-
     // ---------------------------------------------------------------------
     // Bus beats
     // ---------------------------------------------------------------------
-    function void bus_write(claude_uvm_bus_item t, int s, int e);
-      int unsigned a;
-      bit          ok, e_exp;
-      logic [31:0] w, m, w1;
-      a     = (t.addr >> 2) & 32'h3FF;
-      ok    = cfg.map_wr_ok(a);
-      e_exp = m_err_en & ~ok;
-      n_wr_done++;
+    task bus_beat(claude_uvm_bus_item t, int s, int e);
+      int unsigned a, lvl, flush0;
+      a      = (t.addr >> 2) & 32'h3FF;
+      lvl    = lvl_class();
+      flush0 = mdl.cnt("clr") + mdl.cnt("soft");
+      mdl.set_knobs(1'b1, settled, 1'b0, dma_pop);
       n_checks++;
-      if (t.err !== e_exp) begin
-        err("SCB", $sformatf("write 0x%03h: error response %0b, expected %0b: %s", a << 2, t.err,
-                             e_exp, t.convert2string()));
-      end
-      if (!ok) begin
-        m_reg_err = 1'b1;
-        c_err++;
-        cov(8, lvl_class());
-        return;
-      end
-      m  = wmask(t.be);
-      w  = t.wdata[0][31:0];
-      w1 = w & m;
-      if (a == A_DATA) begin
-        if (m_n() < cfg.depth) begin
-          cov(0, lvl_class());
-          m_push(t.wdata[0]);
-          c_push++;
-          `uvm_info("PUSH", $sformatf("cycle %0d (beat %0d..%0d): bus push, %0d entries", cyc, s, e, m_n()), UVM_HIGH)
-        end else begin
-          cov(1, lvl_class());
-          m_event(IRQ_OVF);
-          c_ovf++;
-        end
-        return;
-      end
-      cov(7, lvl_class());
-      case (a)
-        A_STATUS: m_stk = m_stk & ~w1[11:8];
-        A_CTRL: begin
-          if (w1[0]) begin
-            m_flush();
-            c_clr++;
-            last_end = e + 1;                    // the flush request cycle
-          end
-          // ECC_INJ in the same write as CLEAR is dropped: the flush clears the arm in the
-          // edge that would take it (claude_fifo_sync p_inject)
-          if (cfg.ecc_en != 0 && !w1[0]) begin
-            if (w1[5]) m_arm = 2;
-            else if (w1[4] && m_arm == 0) m_arm = 1;
-          end
-        end
-        A_THRESH: begin
-          m_ae = (m_ae & ~m[15:0]) | w1[15:0];
-          m_af = (m_af & ~m[31:16]) | w1[31:16];
-        end
-        A_ECC_CNT: if (cfg.ecc_en != 0) begin
-          m_corr   = m_corr & ~w1[15:0];
-          m_uncorr = m_uncorr & ~w1[31:16];
-        end
-        A_STD_CTRL: begin
-          if (t.be[0]) begin
-            m_frz_en = w[0];
-            m_err_en = w[3];
-          end
-          if (t.be[1] && w[8]) begin             // SOFT_RST
-            m_flush();
-            m_soft_status();
-            c_soft++;
-            last_end = e + 1;
-          end
-        end
-        A_IRQ_STATUS: m_irq_stk = m_irq_stk & ~(w1[6:0] & IRQ_STICKY);
-        A_IRQ_ENABLE: m_irq_en  = (m_irq_en & ~m[6:0]) | w1[6:0];
-        A_IRQ_SET:    m_irq_stk = m_irq_stk | (w1[6:0] & IRQ_STICKY);
-        A_IRQ_OVF:    m_irq_ovf = m_irq_ovf & ~(w1[6:0] & IRQ_STICKY);
-        A_DMA_CTRL: if (cfg.has_dma != 0) begin
-          if (t.be[0]) begin
-            m_tx_en      = w[0];
-            m_rx_en      = w[1];
-            m_burst      = w[3:2];
-            m_tx_wm[3:0] = w[7:4];
-          end
-          if (t.be[1]) m_tx_wm[11:4] = w[15:8];
-          if (t.be[2]) m_rx_wm[7:0]  = w[23:16];
-          if (t.be[3]) m_rx_wm[11:8] = w[27:24];
-        end
-        A_DMA_STAT: if (cfg.has_dma != 0) m_dma_stat = m_dma_stat & ~w1[1:0];
-        A_STD_STAT: if (w1[3]) m_reg_err = 1'b0;
-        default: ;
-      endcase
-    endfunction
-
-    function void bus_read(claude_uvm_bus_item t, int s, int e);
-      int unsigned a;
-      bit          ok, e_exp, rdy, stb;
-      logic [63:0] d, hd, exp_d;
-      int          cls;
-      a     = (t.addr >> 2) & 32'h3FF;
-      d     = t.rdata & cfg.mask();
-      ok    = cfg.map_rd_ok(a);
-      e_exp = m_err_en & ~ok;
-      n_rd_done++;
-      last_rd     = d;
-      last_rd_err = t.err;
-      n_checks++;
-      if (t.err !== e_exp) begin
-        err("SCB", $sformatf("read 0x%03h: error response %0b, expected %0b: %s", a << 2, t.err,
-                             e_exp, t.convert2string()));
-      end
-      if (!ok) begin
-        m_reg_err = 1'b1;
-        c_err++;
-        cov(8, lvl_class());
-        chk($sformatf("error read 0x%03h data", a << 2), d, '0);
-        return;
-      end
-      rdy = head_ready(s);
-      stb = head_stable(s);
-      hd  = (m_n() != 0) ? q_data[0] : '0;
-      if (a == A_DATA) begin
-        if (m_frz_en && ctl.dbg_freeze_i === 1'b1) begin       // debug freeze: head, no pop
-          c_frz++;
-          cov(4, lvl_class());
-          if (rdy) chk("freeze DATA read (head)", d, hd);
-          else if (m_n() == 0 && stb) chk("freeze DATA read (empty)", d, '0);
-          else if (d !== '0 && d !== hd) chk("freeze DATA read (young head)", d, hd);
-        end else if (m_n() == 0) begin                          // refused
-          cov(3, 0);
-          chk("DATA read while empty", d, '0);
-          m_event(IRQ_UNF);
-          c_unf++;
-        end else if (d === hd) begin                                     // accepted
-          if (!rdy) c_amb_pop++;
-          cov(2, lvl_class());
-          m_pop(exp_d, cls);
-          m_ecc_event(cls);
-          c_pop++;
-          if (dma_pop) c_dma++;
-          n_checks++;
-        end else if (d === '0 && !rdy && !dma_pop) begin       // refused, head not yet there
-          c_amb_unf++;
-          cov(3, lvl_class());
-          m_event(IRQ_UNF);
-          c_unf++;
-          n_checks++;
-        end else begin
-          err("SCB", $sformatf("DATA pop: got 0x%0h, expected the head 0x%0h%s (%0d entries, head pushed in cycle %0d, beat %0d..%0d)",
-                               d, hd, (rdy || dma_pop) ? "" : " or 0 (refused)", m_n(), q_cyc[0], s, e));
-        end
-      end else if (a == A_PEEK) begin
-        cov(5, lvl_class());
-        if (!cfg.has_head()) chk("PEEK without a head (BUS_SIDE 1, FWFT 0)", d, '0);
-        else if (rdy && stb) begin
-          chk("PEEK", d, hd);
-          c_peek++;
-        end else if (m_n() == 0 && stb) chk("PEEK while empty", d, '0);
-        else if (settled) chk("PEEK (settled)", d, hd);
+      if (t.we) begin
+        n_wr_done++;
+        mdl.sb_wr(e, a, t.wdata[0], t.be, t.err);
+        if (mdl.cnt("clr") + mdl.cnt("soft") != flush0) last_end = e + 1;  // flush request
       end else begin
-        cov(6, lvl_class());
-        chk($sformatf("read 0x%03h upper bits (D-F9)", a << 2), d >> 32, '0);
-        if (is_static(a)) chk($sformatf("read 0x%03h", a << 2), d[31:0], static_val(a));
-        else if (settled) chk($sformatf("read 0x%03h (settled)", a << 2), d[31:0], dynamic_val(a));
+        n_rd_done++;
+        last_rd     = t.rdata & cfg.mask();
+        last_rd_err = t.err;
+        mdl.sb_rd_beat(s, a, t.rdata, t.err);
       end
-    endfunction
+      cov(mdl.last_kind(), lvl);
+      sync_model(t.we ? "WR" : "RD");
+    endtask
 
     // ---------------------------------------------------------------------
     // Per cycle: pins, idle_o, native side
@@ -695,6 +421,9 @@ package fifo_uvm_pkg;
       endcase
     endfunction
 
+    // idle_o (BUS_SIDE 0): 0 when a beat certainly accessed the regfile in the last 8 cycles
+    // (or a DMA pin was active), 1 after 10 quiet cycles (the beat's access cycle inside
+    // [s, e] is not known here, so the model's exact check is off)
     function void check_idle();
       bit exp0, exp1, any_dma;
       any_dma = 1'b0;
@@ -708,127 +437,39 @@ package fifo_uvm_pkg;
       n_checks++;
     endfunction
 
-    function void cycle_checks();
-      logic [63:0] rd;
-      rd = ctl.fifo_rd_data;
-      if ((^{ctl.fifo_full, ctl.fifo_empty, ctl.irq_o, ctl.idle_o, ctl.dma_tx_req_o,
-             ctl.dma_rx_req_o, ctl.fifo_ecc_uncorr, rd}) === 1'bx) begin
-        err("PIN", $sformatf("an output is X: full %b empty %b irq %b idle %b dma %b%b unc %b rd %h",
-                             ctl.fifo_full, ctl.fifo_empty, ctl.irq_o, ctl.idle_o,
-                             ctl.dma_tx_req_o, ctl.dma_rx_req_o, ctl.fifo_ecc_uncorr, rd));
-      end
-      if (cfg.bus_side != 1 && (rd !== '0 || ctl.fifo_ecc_uncorr !== 1'b0))
-        err("PIN", "native read outputs not 0 with BUS_SIDE != 1");
-      if (cfg.ecc_en == 0 && ctl.fifo_ecc_uncorr !== 1'b0) err("PIN", "fifo_ecc_uncorr with ECC_EN 0");
-      if (cfg.bus_side != 0 && ctl.idle_o !== 1'b0) err("PIN", "idle_o with a native port (BUS_SIDE != 0)");
-      if ((cfg.has_dma == 0 || cfg.bus_side == 2) && ctl.dma_tx_req_o !== 1'b0) err("PIN", "dma_tx_req_o not 0");
-      if ((cfg.has_dma == 0 || cfg.bus_side == 1) && ctl.dma_rx_req_o !== 1'b0) err("PIN", "dma_rx_req_o not 0");
+    task cycle_checks();
+      mdl.sb_pins();                     // X, outputs 0 in this configuration
+      n_checks++;
+      sync_model("PIN");
       // DMA pins count as activity with HAS_DMA 1 only (HAS_DMA 0: the acks are ignored)
       dma_act[cyc % 32] = (cfg.has_dma != 0) &&
                           (ctl.dma_tx_req_o === 1'b1 || ctl.dma_rx_req_o === 1'b1 ||
                            ctl.dma_tx_ack_i === 1'b1 || ctl.dma_rx_ack_i === 1'b1);
       if (pins_busy()) last_pin_busy = cyc;
       if (cfg.bus_side == 0) check_idle();
-      if (ctl.idle_o === 1'b1) c_idle++;
-      if (ctl.irq_o === 1'b1) c_irq++;
-    endfunction
-
-    function void native_cycle(nat_smp_t ns);
-      logic [63:0] d, rd;
-      int          cls;
-      rd = ns.rd_data & cfg.mask();
-      // native write side (BUS_SIDE 2): accepted at the coming edge unless full
-      if (cfg.bus_side == 2 && ns.wr_en === 1'b1) begin
-        last_npush = ns.cyc;
-        if (ns.full === 1'b1) begin
-          m_event(IRQ_OVF);
-          c_ovf++;
-        end else begin
-          m_push(ns.wr_data);
-          c_npush++;
-        end
-      end
-      if (cfg.bus_side != 1) return;
-      // native read side (BUS_SIDE 1)
-      if (nat_skip != 0) nat_skip--;
-      if (cfg.fwft != 0) begin
-        if (nat_skip == 0) begin
-          n_checks++;
-          if (ns.empty === 1'b0) begin
-            if (m_n() == 0) err("NAT", "fifo_empty low with an empty model");
-            else chk("native head (FWFT 1)", rd, q_data[0]);
-          end else begin
-            chk("native rd_data while empty (FWFT 1)", rd, '0);
-          end
-          if (cfg.ecc_en != 0 && ns.ecc_uncorr !== (nat_unc_next == 2))
-            err("NAT", $sformatf("fifo_ecc_uncorr %b, expected %0b", ns.ecc_uncorr, nat_unc_next == 2));
-        end
-        m_ecc_event(nat_unc_next);
-        nat_unc_next = 0;
-      end else begin
-        if (nat_dl_v[0]) begin
-          nat_hold_val = nat_dl_data[0];
-          m_ecc_event(nat_dl_ecc[0]);
-          if (nat_skip == 0) begin
-            chk("native rd_data (FWFT 0)", rd, nat_dl_data[0]);
-            if (cfg.ecc_en != 0 && ns.ecc_uncorr !== (nat_dl_ecc[0] == 2))
-              err("NAT", $sformatf("fifo_ecc_uncorr %b, expected %0b", ns.ecc_uncorr, nat_dl_ecc[0] == 2));
-          end
-        end else if (nat_skip == 0) begin
-          chk("native rd_data held (FWFT 0)", rd, nat_hold_val);
-          if (ns.ecc_uncorr !== 1'b0) err("NAT", "fifo_ecc_uncorr without a delivery");
-        end
-        for (int i = 0; i < 2; i++) begin
-          nat_dl_v[i]    = nat_dl_v[i + 1];
-          nat_dl_data[i] = nat_dl_data[i + 1];
-          nat_dl_ecc[i]  = nat_dl_ecc[i + 1];
-        end
-        nat_dl_v[2] = 1'b0;
-      end
-      if (ns.rd_en === 1'b1) begin
-        last_npop = ns.cyc;
-        if (ns.empty === 1'b1) begin
-          m_event(IRQ_UNF);
-          c_unf++;
-        end else if (m_n() == 0) begin
-          err("NAT", "native pop accepted with an empty model");
-        end else begin
-          m_pop(d, cls);
-          c_npop++;
-          `uvm_info("NAT", $sformatf("cycle %0d: native pop 0x%0h (ECC class %0d), %0d left", cyc, d, cls, m_n()), UVM_HIGH)
-          if (cfg.fwft != 0) begin
-            nat_unc_next = cls;
-          end else begin
-            nat_dl_v[cfg.rl() - 1]    = 1'b1;
-            nat_dl_data[cfg.rl() - 1] = d;
-            nat_dl_ecc[cfg.rl() - 1]  = cls;
-          end
-        end
-      end
-    endfunction
+    endtask
 
     // Pins that follow the model, compared by the tests in the settled state
     function void check_settled_pins(string what);
       n_settled++;
       chk({what, ": fifo_full"}, ctl.fifo_full, m_n() == cfg.depth);
       chk({what, ": fifo_empty"}, ctl.fifo_empty, m_n() == 0);
-      chk({what, ": irq_o"}, ctl.irq_o, |(m_irq_status() & m_irq_en));
-      chk({what, ": dma_tx_req_o"}, ctl.dma_tx_req_o, m_tx_req());
-      chk({what, ": dma_rx_req_o"}, ctl.dma_rx_req_o, m_rx_req());
+      chk({what, ": irq_o"}, ctl.irq_o, |(mdl.m_irq_status() & mdl.m_irq_en()));
+      chk({what, ": dma_tx_req_o"}, ctl.dma_tx_req_o, mdl.m_tx_req());
+      chk({what, ": dma_rx_req_o"}, ctl.dma_rx_req_o, mdl.m_rx_req());
     endfunction
 
     task run_phase(uvm_phase phase);
       claude_uvm_bus_item t;
       realtime            prev;
       int                 s, e;
-      cyc           = 0;
       prev          = 0.0;
       period        = 10.0;
       last_pin_busy = -100;
       rst_cyc       = 0;
       forever begin
         @(negedge vif.clk);
-        cyc++;
+        cyc   = int'(mdl.cyc());
         t_neg = $realtime;
         if (prev > 0.0) period = t_neg - prev;
         prev = t_neg;
@@ -841,8 +482,7 @@ package fifo_uvm_pkg;
         while (bus_f.try_get(t)) begin
           s = cyc_of(t.t_start);
           e = cyc_of(t.t_end);
-          if (t.we) bus_write(t, s, e);
-          else bus_read(t, s, e);
+          bus_beat(t, s, e);
           act_s.push_back(s);
           act_e.push_back(e);
           if (e > last_end) last_end = e;
@@ -852,12 +492,17 @@ package fifo_uvm_pkg;
           end
         end
         cycle_checks();
-        if (nat_prev.v) native_cycle(nat_prev);
+        if (nat_prev.v) begin
+          mdl.sb_native(nat_prev.cyc, nat_prev.wr_en, nat_prev.wr_data, nat_prev.full,
+                        nat_prev.rd_en, nat_prev.rd_data, nat_prev.empty, nat_prev.ecc_uncorr);
+          n_checks++;
+          sync_model("NAT");
+        end
         nat_prev = '{cyc: cyc, v: 1'b1, wr_en: ctl.fifo_wr_en, full: ctl.fifo_full,
                      rd_en: ctl.fifo_rd_en, empty: ctl.fifo_empty,
                      ecc_uncorr: ctl.fifo_ecc_uncorr, wr_data: ctl.fifo_wr_data,
                      rd_data: ctl.fifo_rd_data};
-        m_irq_stk_q = m_irq_stk;
+        mdl.sb_end();
       end
     endtask
 
@@ -866,20 +511,20 @@ package fifo_uvm_pkg;
     // ---------------------------------------------------------------------
     function int unsigned missing(output string which);
       which = "";
-      if (cfg.bus_push() && c_push == 0)              which = {which, " push"};
-      if (cfg.bus_pop() && c_pop == 0)                which = {which, " pop"};
-      if (c_full == 0)                                which = {which, " full"};
-      if (c_ovf == 0)                                 which = {which, " overflow"};
-      if (c_unf == 0)                                 which = {which, " underflow"};
-      if (c_err == 0)                                 which = {which, " error"};
-      if (c_clr == 0)                                 which = {which, " clear"};
-      if (c_irq == 0)                                 which = {which, " irq"};
-      if (cfg.bus_pop() && c_frz == 0)                which = {which, " freeze"};
-      if (cfg.has_head() && c_peek == 0)              which = {which, " peek"};
-      if (cfg.bus_side == 2 && c_npush == 0)          which = {which, " native-push"};
-      if (cfg.bus_side == 1 && c_npop == 0)           which = {which, " native-pop"};
-      if (cfg.ecc_en != 0 && (c_corr == 0 || c_unc == 0)) which = {which, " ecc"};
-      if (cfg.bus_side == 0 && c_idle == 0)           which = {which, " idle"};
+      if (cfg.bus_push() && mdl.cnt("push") == 0)     which = {which, " push"};
+      if (cfg.bus_pop() && mdl.cnt("pop") == 0)       which = {which, " pop"};
+      if (mdl.cnt("full") == 0)                       which = {which, " full"};
+      if (mdl.cnt("ovf") == 0)                        which = {which, " overflow"};
+      if (mdl.cnt("unf") == 0)                        which = {which, " underflow"};
+      if (mdl.cnt("err") == 0)                        which = {which, " error"};
+      if (mdl.cnt("clr") == 0)                        which = {which, " clear"};
+      if (mdl.cnt("irq") == 0)                        which = {which, " irq"};
+      if (cfg.bus_pop() && mdl.cnt("frz") == 0)       which = {which, " freeze"};
+      if (cfg.has_head() && mdl.cnt("peek") == 0)     which = {which, " peek"};
+      if (cfg.bus_side == 2 && mdl.cnt("npush") == 0) which = {which, " native-push"};
+      if (cfg.bus_side == 1 && mdl.cnt("npop") == 0)  which = {which, " native-pop"};
+      if (cfg.ecc_en != 0 && (mdl.cnt("corr") == 0 || mdl.cnt("unc") == 0)) which = {which, " ecc"};
+      if (cfg.bus_side == 0 && mdl.cnt("idle") == 0)  which = {which, " idle"};
       for (int k = 0; k < 9; k++)
         for (int l = 0; l < 3; l++)
           if (reachable(k, l) && cov_hit[k][l] == 0)
@@ -889,10 +534,14 @@ package fifo_uvm_pkg;
 
     function void report_phase(uvm_phase phase);
       `uvm_info("SCB", $sformatf("%s: %0d writes, %0d reads, %0d checks, %0d settled checks; push %0d pop %0d (young %0d) native push %0d pop %0d full %0d ovf %0d unf %0d (young %0d) err %0d peek %0d freeze %0d clr %0d soft %0d corr %0d unc %0d dma %0d idle %0d irq %0d; coverage %0.1f %%",
-                                 cfg.describe(), n_wr_done, n_rd_done, n_checks, n_settled, c_push,
-                                 c_pop, c_amb_pop, c_npush, c_npop, c_full, c_ovf, c_unf, c_amb_unf,
-                                 c_err, c_peek, c_frz, c_clr, c_soft, c_corr, c_unc, c_dma, c_idle,
-                                 c_irq, cg_xfer.get_inst_coverage()), UVM_NONE)
+                                 cfg.describe(), n_wr_done, n_rd_done, n_checks, n_settled,
+                                 mdl.cnt("push"), mdl.cnt("pop"), mdl.cnt("amb_pop"),
+                                 mdl.cnt("npush"), mdl.cnt("npop"), mdl.cnt("full"),
+                                 mdl.cnt("ovf"), mdl.cnt("unf"), mdl.cnt("amb_unf"),
+                                 mdl.cnt("err"), mdl.cnt("peek"), mdl.cnt("frz"),
+                                 mdl.cnt("clr"), mdl.cnt("soft"), mdl.cnt("corr"),
+                                 mdl.cnt("unc"), mdl.cnt("dma"), mdl.cnt("idle"),
+                                 mdl.cnt("irq"), cg_xfer.get_inst_coverage()), UVM_NONE)
       begin
         int unsigned hit, all;
         cov_count(hit, all);
@@ -1012,8 +661,11 @@ package fifo_uvm_pkg;
       scb.ctl = ctl;
       nat.cfg = cfg;
       nat.ctl = ctl;
-      scb.m_reset();
     endfunction
+
+    task run_phase(uvm_phase phase);
+      scb.m_reset();
+    endtask
   endclass : fifo_env
 
   // -------------------------------------------------------------------------
@@ -1575,7 +1227,7 @@ package fifo_uvm_pkg;
       // acknowledges without a request: DMA_STAT, W1C
       ack(1'b1);
       ack(1'b0);
-      if (cfg().has_dma != 0) scb().m_dma_stat = 2'b11;
+      if (cfg().has_dma != 0) scb().set_dma_stat(2'b11);
       settle_check("ack errors");
       wr_ctl(A_DMA_STAT, 32'h3);
       settle_check("ack errors cleared");

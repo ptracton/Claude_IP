@@ -3,6 +3,8 @@
 // Generated layout shared by tb_fifo_uvm_{apb,ahb,axi4l,wb}.sv (edit all four alike):
 //   claude_uvm_bus_if (AHB-Lite) -> fifo_sync_ahb (DUT, SV or VHDL: the runner's file list
 //   picks it) <- native side / side-band pins -> fifo_uvm_ctl_if
+//   DUT pins -> fifo_model u_model (design/behavioral/fifo_model.sv) <- fifo_scoreboard, through
+//   fifo_model_api_c (fifo_uvm_model_api.svh)
 // Clock 10 ns, reset 8 cycles (plus ctl.rst_req). DFT inputs tied 0 (functional mode,
 // .agents/uvm.md). Slave-side bus checks (p_bus_chk) report UVM errors.
 // Parameters (set per run with -generic_top / -pvalue): the DUT's, as sim_fifo.py's sets.
@@ -103,6 +105,9 @@ module tb_fifo_uvm_ahb #(
   assign b.HREADY = hready;
   assign b.HRESP  = hresp;
 
+  // Behavioural model (fifo_model, shared with the directed benches) and its class handle
+  `include "fifo_uvm_model_api.svh"
+
   // Slave-side bus checks (the agent's monitor reports responses only). AHB-Lite: HREADY / HRESP never X;
   // HRESP = 1 with HREADY = 0 must be followed by HRESP = 1 with HREADY = 1 (two-cycle ERROR).
   logic err1_q = 1'b0;    // last cycle was the first ERROR cycle (HRESP = 1, HREADY = 0)
@@ -130,6 +135,8 @@ module tb_fifo_uvm_ahb #(
     uvm_config_db #(int unsigned)::set(null, "*", "MEM_STYLE", MEM_STYLE);
     uvm_config_db #(int unsigned)::set(null, "*", "ECC_EN", ECC_EN);
     uvm_config_db #(int unsigned)::set(null, "*", "HAS_DMA", HAS_DMA);
+    u_model_api = new();
+    uvm_config_db #(fifo_model_api)::set(null, "*", "fifo_model", u_model_api);
     run_test();
   end
 

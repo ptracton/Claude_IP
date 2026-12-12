@@ -16,14 +16,14 @@ task automatic test_irq();
     chk_settled($sformatf("cause %0d enabled, empty", c));
     push_one(rnd_data());
     chk_settled($sformatf("cause %0d, one entry", c));
-    while (m_n() != 0) pop_one();
+    while (u_model.m_n() != 0) pop_one();
   end
   wr32(A_IRQ_ENABLE, 32'h78);
   push_one(rnd_data());
-  while (m_n() < DEPTH) push_one(rnd_data());
+  while (u_model.m_n() < DEPTH) push_one(rnd_data());
   push_one(rnd_data());                          // overflow
   push_one(rnd_data());                          // overflow again: IRQ_OVF
-  while (m_n() != 0) pop_one();
+  while (u_model.m_n() != 0) pop_one();
   pop_one();                                     // underflow
   wr32(A_IRQ_SET, 32'h7F);                       // sticky causes only
   chk_settled("sticky causes");
@@ -46,7 +46,7 @@ task automatic test_idle();
   steps(SETTLE);
   chk32("idle_o with data", 32'(idle_o), 32'(BUS_SIDE == 0));
   for (int g = 0; g < 12; g++) begin             // accesses with every gap length
-    rd_chk(A_LEVEL, 32'(m_n()), "LEVEL");
+    rd_chk(A_LEVEL, 32'(u_model.m_n()), "LEVEL");
     steps(g);
   end
 `ifndef CLAUDE_POSTSYN
@@ -58,7 +58,7 @@ task automatic test_idle();
   steps(SETTLE);
   chk32("idle_o after test mode", 32'(idle_o), 32'(BUS_SIDE == 0));
 `endif
-  while (m_n() != 0) pop_one();
+  while (u_model.m_n() != 0) pop_one();
   chk_settled("idle");
   t_end();
 endtask
@@ -74,7 +74,7 @@ task automatic test_dma();
   // acks with no request outstanding (none raised since reset): DMA_STAT, W1C
   dma_tx_ack_i = 1'b1; step(); dma_tx_ack_i = 1'b0;
   dma_rx_ack_i = 1'b1; step(); dma_rx_ack_i = 1'b0;
-  if (HAS_DMA != 0) m_dma_stat = 2'b11;
+  if (HAS_DMA != 0) u_model.m_dma_stat = 2'b11;
   chk_settled("ack errors");
   wr32(A_DMA_STAT, 32'h3);
   chk_settled("ack errors cleared");
@@ -83,7 +83,7 @@ task automatic test_dma();
     // odd bursts: watermarks below the unit (the unit is the threshold); even: above
     if (b % 2 != 0) wr32(A_DMA_CTRL, {4'd0, 12'd1, 12'd0, 2'(b), 2'b11});
     else wr32(A_DMA_CTRL, {4'd0, 12'(DEPTH / 2), 12'(DEPTH / 3), 2'(b), 2'b11});
-    while (m_n() > 0) pop_one();
+    while (u_model.m_n() > 0) pop_one();
     for (int lv = 0; lv <= DEPTH; lv++) begin
       if (DEPTH > 20 && !(lv <= 9 || lv + 9 >= DEPTH || lv == DEPTH / 2)) begin
         push_one(rnd_data());
@@ -95,7 +95,7 @@ task automatic test_dma();
   end
   // DMA master: serve requests for a while
   wr32(A_DMA_CTRL, {4'd0, 12'd0, 12'd0, 2'd1, 2'b11});
-  while (m_n() > 0) pop_one();
+  while (u_model.m_n() > 0) pop_one();
   unit = 2;
   moved = 0;
   if (BUS_SIDE == 2) native_run(60, 1'b1);
@@ -104,10 +104,10 @@ task automatic test_dma();
     @(smp_ev);
     if (dma_rx_req_o === 1'b1) begin             // a unit to read
       step();
-      dma_pop = 1'b1;
+      u_model.dma_pop = 1'b1;
       for (int i = 0; i < unit; i++) drv_read(A_DATA);
       drv_flush();
-      dma_pop = 1'b0;
+      u_model.dma_pop = 1'b0;
       dma_rx_ack_i = 1'b1; step(); dma_rx_ack_i = 1'b0;
       moved += unit;
       steps(2);                                  // request drops two cycles after the access
@@ -124,6 +124,6 @@ task automatic test_dma();
   end
   chk32("DMA master moved data", 32'(moved != 0), 32'd1);
   native_hold();
-  while (m_n() > 0) pop_one();
+  while (u_model.m_n() > 0) pop_one();
   t_end();
 endtask
