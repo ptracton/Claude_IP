@@ -2,7 +2,7 @@
 PrimeTime STA Report — bus_matrix IP
 Target        : SKY130 (130nm, SkyWater open-source PDK) — ff_n40C_1v95 (best-case)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-11-28
+Run date      : 2026-12-13
 ========================================================================
 
 STATUS: PASS — STA completed for all 8 variants (4 SV + 4 VHDL), no design-rule violators.

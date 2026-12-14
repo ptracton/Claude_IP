@@ -56,3 +56,23 @@ verification/lint/spyglass/VCSOptFile.txt
 # Python cache
 __pycache__/
 *.pyc
+
+# Design Compiler / PrimeTime scratch (csun.edu; committed: report_*.txt, synth.tcl, sta.tcl)
+synthesis/designcompiler/ARCH/
+synthesis/designcompiler/ENTI/
+synthesis/designcompiler/PACK/
+synthesis/designcompiler/cksum_dir/
+synthesis/designcompiler/netlists/
+synthesis/designcompiler/reports/
+synthesis/designcompiler/alib-*/
+synthesis/designcompiler/*.mr
+synthesis/designcompiler/*.syn
+synthesis/designcompiler/*.pvl
+synthesis/designcompiler/*.pvk
+synthesis/designcompiler/default.svf
+synthesis/designcompiler/command.log
+synthesis/designcompiler/dc_*_run.log
+synthesis/primetime/reports/
+synthesis/primetime/.rce/
+synthesis/primetime/pt_*_run.log
+synthesis/primetime/pt_shell_command.log

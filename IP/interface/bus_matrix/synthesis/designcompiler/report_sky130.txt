@@ -4,7 +4,7 @@ Target PDK    : SKY130 (130nm, SkyWater open-source PDK)
 Configuration : 2 masters, 4 slaves, round robin (bus_matrix_pkg defaults)
 Constraints   : 100 MHz clk; 3.0 ns input and output delay on every port
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-11-28
+Run date      : 2026-12-13
 ==============================================================================
 
 STATUS: PASS — synthesis completed.

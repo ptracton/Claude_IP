@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-13 (IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-14 (bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -25,6 +25,22 @@ not apply: the sram netlists have no clock gating; every SAED90 failure is in th
 netlists, which miss 100 MHz by 1.3-41 ns (accepted timing failure).)
 
 No open items.
+
+(Timer csun.edu re-verification 2026-12-13, lane Y, `~/claude_ip_logs/laneY.sh`, logs
+`timer_y_*.log`; RTL unchanged since 2026-10-03: VCS 8/8, Xcelium 8/8, SpyGlass 4/4 (VHDL
+skipped), DC 4 PDKs + PrimeTime 6 targets identical to October (SAED90 -0.40 ns accepted),
+gate level 12/12 + SAED90 4 known, PrimePower 12/12 (AXI4-Lite up to +6 %: shared
+`tasks_axi4l.sv` changed 2026-11-30), VC Formal 8/8 same counts. Timer README dates/table and
+`.gitignore` (DC / PT scratch) updated. Standard-host half still owed: Icarus / GHDL /
+Verilator lint / xsim UVM / SymbiYosys / Yosys / Vivado / Quartus.)
+
+(bus_matrix csun.edu re-verification 2026-12-13, lane Z, `~/claude_ip_logs/laneZ.sh`, logs
+`bm_z_*.log`; after the 2026-11-28 DRV fixes and the `claude_ahb_fv.sv` IDLE_STALL change:
+regression 108/108 (VCS + Xcelium 16 runs, UVM VCS 5 tests, SpyGlass SV 4/4, VC Formal 10/10
+same counts, 127 min), DC 4 PDKs + PrimeTime 6 targets identical to 2026-11-28 (SAED90
+-0.81 ns accepted), gate level 16/16, PrimePower 16/16 totals unchanged. README dates and
+`verification/regression/report.md` header updated; uncommitted. Standard-host half still
+owed: AHB Yosys / Vivado / Quartus re-run.)
 
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Items 1-5 done 2026-12-07, one sequential run each, system memory peak at most
@@ -560,7 +576,7 @@ Changes in this step (all uncommitted):
 - **Waivers:** bounded inconclusive data/err (user decision "accept bounded"), dp_sync RMW
   covers uncoverable, c_rvalid_wait.
 ~~Open: csun re-runs after the RTL edits~~ (done with the Step 10 re-verification, 2026-11-24/25) (VCS/Xcelium regression + coverage, SpyGlass, DC);
-timer/bus_matrix formal could be re-run once to confirm the shared-driver regex change (it only
+timer/bus_matrix formal could be re-run once to confirm the shared-driver regex change (done: timer 2026-12-13 lane Y, bus_matrix 2026-12-13 lane Z, same counts) (it only
 affects inconclusive rows). Commit when the user asks.
 
 ## Step 4 follow-ups (2026-11-07, uncommitted)

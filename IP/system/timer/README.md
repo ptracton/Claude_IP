@@ -161,7 +161,8 @@ Icarus/GHDL results generated 2026-03-19 on a standard host. VCS/Xcelium results
 generated 2026-10-03 on a `*.csun.edu` host — re-verified after the VC
 Formal-driven RTL fixes on 2026-09-26 (VHDL `timer_core` RESTART gated by
 EN; `timer_regfile` RESTART/SNAPSHOT pulse stretch; common `claude_ahb_if`
-one-cycle read wait state for late `HRDATA`) found no regressions.
+one-cycle read wait state for late `HRDATA`) found no regressions. Re-run 2026-12-13
+on csun.edu (VCS 8/8, Xcelium 8/8, unchanged RTL; lane Y).
 See `verification/work/icarus/*/results.log`, `verification/work/ghdl/*/results.log`,
 `verification/work/vcs/*/results.log`, and `verification/work/xcelium/*/results.log`
 for full output. VCS dumps waveforms to `vcdplus.vpd`; Xcelium dumps to `waves.shm/`
@@ -304,7 +305,8 @@ The waived results come from error responses that the common bus bridges
 tie off: the unreachable APB PSLVERR and Wishbone ERR_O covers, and the
 vacuous AHB ERROR-response check.
 
-Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-09-26.
+Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-09-26; re-run 2026-12-13 with the
+current shared bus checkers, identical counts (8/8 PASS).
 
 ### SymbiYosys (standard hosts) — SV
 
@@ -385,7 +387,7 @@ which is a good sign but not a substitute for re-running these two.
 | VHDL     | —        | —             | —        | —       | SKIPPED |
 
 Results generated: 2026-10-03 (re-verified after the 2026-09-26 RTL fixes —
-still 0 findings, both waivers intact). VHDL lint is unavailable on csun.edu — GHDL
+still 0 findings, both waivers intact); re-run 2026-12-13, 4/4 PASS. VHDL lint is unavailable on csun.edu — GHDL
 isn't installed there, and SpyGlass has no supported way to lint this
 repo's VHDL-2008 RTL. SV waivers: `timer_core.sv` (`STARC05-2.11.3.1`,
 accepted style deviation) and the shared `claude_apb_if.sv` (`W240`, unused
@@ -542,7 +544,8 @@ variants synthesized per PDK.
 | SAED14 (14nm)  | SS 0.72V 125°C              | 655 | 191 | PASS |
 | SKY130 (130nm) | `ss_100C_1v60` (worst-case) | 737 | 191 | PASS |
 
-Results generated: 2026-10-03. Tool: Design Compiler (`dc_shell`)
+Results generated: 2026-10-03; re-run 2026-12-13 (reports identical apart from the date).
+Tool: Design Compiler (`dc_shell`)
 Y-2026.03-SP1. SKY130's synthesis target was retuned from the typical to
 the worst-case corner to close its STA violation (see PrimeTime STA
 below); the PDK's `/tmp` install was briefly wiped by host cleanup and has
@@ -577,7 +580,7 @@ Clock: 100 MHz (10 ns), across all 8 variants (4 SV + 4 VHDL) per target.
 | SKY130 `tt_025C_1v80` (typical)    | 1.80 V, 25 °C             | +5.640 ns |    0.000 ns | MET      |
 | SKY130 `ff_n40C_1v95` (best-case)  | 1.95 V, -40 °C            | +7.230 ns |    0.000 ns | MET      |
 
-Results generated: 2026-10-03. Tool: PrimeTime (`pt_shell`) Y-2026.03-SP1.
+Results generated: 2026-10-03; re-run 2026-12-13, identical. Tool: PrimeTime (`pt_shell`) Y-2026.03-SP1.
 SKY130 was retuned to synthesize directly to its worst-case corner and now
 meets 100 MHz at all three PVT corners.
 
@@ -609,7 +612,8 @@ RTL language was synthesized).
 | SAED14 (14nm) | PASS | PASS | PASS | PASS |
 | SKY130 (130nm) | PASS | PASS | PASS | PASS |
 
-Results generated: 2026-10-03 (SKY130: 2026-10-09). Tool: VCS (`vcs`) Y-2026.03-SP1.
+Results generated: 2026-10-03 (SKY130: 2026-10-09); re-run 2026-12-13, same results.
+Tool: VCS (`vcs`) Y-2026.03-SP1.
 **SAED90's failures are the accepted timing violation above surfacing
 functionally** (`COUNT` reads back `X` — confirmed via a real `$setuphold`
 violation on `u_core/count_q_reg` at reset release when timing checks are
@@ -644,9 +648,9 @@ Total power, in mW, at 100 MHz:
 | PDK (corner) | APB | AHB | AXI4-Lite | Wishbone |
 |--------------|-----|-----|-----------|----------|
 | SAED90 (typ) | SKIP | SKIP | SKIP | SKIP |
-| SAED32 (tt 1.05 V 25 °C) | 0.432 | 0.457 | 0.614 | 0.443 |
-| SAED14 (tt 0.8 V 25 °C) | 0.054 | 0.051 | 0.070 | 0.047 |
-| SKY130 (tt 1.8 V 25 °C) | 0.808 | 0.840 | 1.150 | 0.806 |
+| SAED32 (tt 1.05 V 25 °C) | 0.432 | 0.457 | 0.615 | 0.443 |
+| SAED14 (tt 0.8 V 25 °C) | 0.054 | 0.051 | 0.074 | 0.047 |
+| SKY130 (tt 1.8 V 25 °C) | 0.810 | 0.840 | 1.160 | 0.806 |
 
 Breakdown for the APB variant (mW):
 
@@ -656,7 +660,9 @@ Breakdown for the APB variant (mW):
 | SAED14 | 0.037 | 0.017 | 0.0001 | 0.036 | 0.038 | 0.016 | 0.0003 |
 | SKY130 | 0.781 | 0.027 | 0.000003 | 0.761 | 0.607 | 0.200 | 0.001 |
 
-Results generated: 2026-10-09. Tool: PrimePower (`pt_shell`) Y-2026.03-SP1.
+Totals re-run 2026-12-13 on the same netlists (AXI4-Lite up to +6 %: more switching
+from the shared AXI4-Lite bench driver changes since October; the APB breakdown is from
+2026-10-09). Tool: PrimePower (`pt_shell`) Y-2026.03-SP1.
 
 How to read these numbers:
 - **SAED32 is leakage-dominated (~63%)**; SAED14 and SKY130 are almost

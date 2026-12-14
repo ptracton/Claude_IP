@@ -1,10 +1,11 @@
 # bus_matrix Regression Report
 
-Generated 2026-11-15 on `dcd159.csun.edu` by `run_regression.py --skip-formal`
-on the current RTL (after the 2026-11-13 edits and the `bus_matrix_ahb_ini`
-HADDR lint fix). The run re-ran VCS/Xcelium directed simulation, UVM on VCS and
-SpyGlass lint, and collected the VC Formal results of the full
-`formal_bus_matrix.py --tool vcf` run made the same day (10:31-11:59).
+Generated 2026-12-13 on `dcd159.csun.edu` by `run_regression.py --skip-formal`
+(18:58-19:00: VCS/Xcelium directed simulation, UVM on VCS, SpyGlass lint, 98/98),
+then the full `formal_bus_matrix.py --tool vcf` run (19:21-21:28) collected with
+`run_regression.py --skip-sim --skip-uvm --skip-formal --skip-lint` (107/107).
+This re-verifies the RTL after the 2026-11-28 DRV fixes and the shared AHB
+checker change. Previous csun regression: 2026-11-15, 108/108, same results.
 First csun regression: 2026-10-10.
 
 **Overall: PASS**: 108/108 collected results pass.
@@ -49,8 +50,8 @@ First csun regression: 2026-10-10.
 | bus_matrix_apb_vhdl        | 88/88 | 56/60 | 4  | PASS |
 | bus_matrix_ahb_sv          | 88/96 | 70/78 | 16 | PASS |
 | bus_matrix_ahb_vhdl        | 88/96 | 70/78 | 16 | PASS |
-| bus_matrix_axi4l_sv        | 96/96 | 60/72 | 12 | PASS (3 h budget; took 41 min) |
-| bus_matrix_axi4l_vhdl      | 96/96 | 60/72 | 12 | PASS (3 h budget; took 27 min) |
+| bus_matrix_axi4l_sv        | 96/96 | 60/72 | 12 | PASS (3 h budget; took 39 min) |
+| bus_matrix_axi4l_vhdl      | 96/96 | 60/72 | 12 | PASS (3 h budget; took 69 min) |
 | bus_matrix_wb_sv           | 72/72 | 56/60 | 4  | PASS |
 | bus_matrix_wb_vhdl         | 72/72 | 56/60 | 4  | PASS |
 
@@ -79,5 +80,5 @@ The waivers are justified in `verification/formal/vcf/README.md`.
   They are not installed on csun.edu; they were run on a standard host on
   2026-11-13 (regression 151/151 there).
 - Synthesis, STA, gate-level simulation and power are separate flows. Their
-  latest results (2026-11-14) are in the top-level README: DC and PrimeTime on
-  4 PDKs (SAED90 -0.56 ns accepted), gate-level 16/16 PASS, power 16/16.
+  latest results (re-run 2026-12-13, unchanged) are in the top-level README: DC and PrimeTime on
+  4 PDKs (SAED90 -0.81 ns accepted), gate-level 16/16 PASS, power 16/16.

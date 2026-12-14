@@ -141,8 +141,8 @@ bridge plus a 4 KB memory per slave (`bus_matrix_tb_mem`).
 | Wishbone  | Cadence Xcelium 25.03   | PASS (82) | PASS (82) |
 
 Results generated 2026-10-10 on a `*.csun.edu` host (AHB-Lite re-run
-2026-11-07 with HSIZE). **The 2026-11-13 AHB RTL edits (see Synthesis
-Results) postdate these runs; re-run VCS/Xcelium there to confirm them.**
+2026-11-07 with HSIZE). Re-run 2026-11-14 after the 2026-11-13 RTL edits and
+2026-12-13 (csun.edu re-verification, 16/16 runs PASS).
 
 Standard host (`salvage`), 2026-11-13 (OSS CAD Suite 2025-12-13, ModelSim
 Intel FPGA Edition 2021.1, Vivado 2023.2):
@@ -260,7 +260,8 @@ slave-side covers, and AXI back-pressure covers.
 Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-10-10; AHB jobs re-run
 2026-11-07 with HSIZE; all ten jobs re-run 2026-11-15 on the current RTL
 (after the 2026-11-13 edits and the `bus_matrix_ahb_ini` HADDR lint fix),
-same counts, about 90 minutes in total.
+same counts, about 90 minutes in total; re-run 2026-12-13, same counts, 127 minutes
+(AXI4-Lite SV 39 min, VHDL 69 min).
 
 ### SymbiYosys (standard hosts) — SV
 
@@ -365,7 +366,8 @@ python3 verification/tools/uvm_bus_matrix.py --test bus_matrix_map_test # xsim o
 | SV       | SpyGlass | Y-2026.03-SP1 | 0        | 0       | PASS    |
 | VHDL     | —        | —             | —        | —       | SKIPPED |
 
-Results generated 2026-10-10 (4 top-levels, `lint_rtl` goal).
+Results generated 2026-10-10 (4 top-levels, `lint_rtl` goal); re-run 2026-11-14 and
+2026-12-13 (0 real findings, 5 benign filtered per top-level).
 
 The redesigned RTL was written to be SpyGlass-clean without waivers:
 - no multiply-assigned signals in loops;
@@ -450,7 +452,8 @@ found by re-running Yosys, Vivado and Quartus on a standard host:
 
 These edits were re-verified on csun.edu on 2026-11-14 (VCS/Xcelium,
 SpyGlass, Design Compiler, PrimeTime, gate-level, power) and 2026-11-15
-(VC Formal, all ten jobs).
+(VC Formal, all ten jobs). The whole csun.edu set was re-run again on 2026-12-13 after the
+2026-11-28 DRV fixes and the shared AHB checker change: same results.
 
 **Quartus Prime Standard needs explicit generate regions.** It rejects
 `for (genvar i = ...)` and generate `if`/`for` without
@@ -484,6 +487,7 @@ all variants re-synthesized on 2026-11-14 after the 2026-11-13 RTL edits and the
 `bus_matrix_ahb_ini` HADDR lint fix. On SAED90 AHB SV is now -0.36 ns and AHB
 VHDL -0.20 ns (both inside the accepted -0.56 ns); AHB VHDL grew to about the
 SV size after the VHDL `lane_mask`/`be_size` rewrite. Other variants are unchanged.
+Re-run 2026-12-13: reports identical apart from the run date.
 **2026-11-28 (user-approved SAED32 design-rule fix):** every PDK re-synthesized with
 `set_ideal_network -no_propagate` on clock and reset, and SAED32 with a DC-only
 `set_max_capacitance 5.0` (after `write_sdc`); SAED32 cells +6–8 %, its PrimeTime
@@ -525,6 +529,7 @@ HSIZE change and again 2026-11-14 (AHB SV/VHDL and SAED90 TNS moved), and on
 2026-11-28 after the SAED32 design-rule fix. Since 2026-11-28 a target PASSes only with no
 design-rule violator (max_transition / max_capacitance / max_fanout, counted by
 `IP/common/synthesis/designcompiler/drv_check.py`); before, PASS only meant PrimeTime ran.
+Re-run 2026-12-13: reports identical apart from the run date.
 Tool: PrimeTime Y-2026.03-SP1.
 - SAED14's 280 min_capacitance violators (new 2026-11-07, `bus_matrix_ahb_vhdl`
   only) are core cells that drive the slave-side output ports directly
@@ -557,7 +562,7 @@ Verilog whichever RTL language was synthesized.
 | SKY130 (130nm) | PASS | PASS | PASS | PASS |
 
 Results generated 2026-10-10; AHB re-run on all four PDKs 2026-11-07 (PASS); all re-run
-2026-11-28 on the re-synthesized netlists (20/20 PASS).
+2026-11-28 on the re-synthesized netlists (20/20 PASS); re-run 2026-12-13 (20/20 PASS).
 - SAED90 cell models: since 2026-11-28 the shared corrected copies
   (`IP/common/verification/tools/pdk_cell_models.py`). The vendor `saed90nm.v` gives
   DFFSSRX* reset priority where the liberty gives set priority; the re-synthesized
@@ -601,7 +606,7 @@ APB breakdown (mW):
 Results generated 2026-10-10; AHB re-run 2026-11-07 after the HSIZE change
 (+8-14 %, from the 8 extra flops); all re-run 2026-11-28 on the re-synthesized netlists
 (SAED32 +3-16 %: the cells upsized for the 5 fF capacitance limit leak more; the other
-PDKs within 5 %). Tool: PrimePower Y-2026.03-SP1.
+PDKs within 5 %); re-run 2026-12-13, all 16 totals unchanged. Tool: PrimePower Y-2026.03-SP1.
 
 How to read these numbers:
 - **Power follows flip-flop count.** AXI4-Lite has 316 flops, because its
@@ -637,6 +642,9 @@ xsim, and SymbiYosys. In both cases it re-runs lint (`lint_bus_matrix.py`) and
 collects the result. Output: `verification/work/regression_results.log`.
 Synthesis is not part of the regression; run it with the commands under
 Synthesis Results.
+
+csun.edu, 2026-12-13: **108/108 PASS** (98 from `--skip-formal` with VC Formal
+collected afterwards; lint is in the 98).
 
 Standard host, 2026-11-13: **151/151 PASS**. That is 144 directed-test rows
 (4 simulators, 24 runs), 5 UVM tests on xsim, SymbiYosys and lint.
