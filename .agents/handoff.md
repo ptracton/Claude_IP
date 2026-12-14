@@ -42,6 +42,12 @@ same counts, 127 min), DC 4 PDKs + PrimeTime 6 targets identical to 2026-11-28 (
 `verification/regression/report.md` header updated; uncommitted. Standard-host half still
 owed: AHB Yosys / Vivado / Quartus re-run.)
 
+(2026-12-14, lane AA: timer and bus_matrix `synth.tcl` area/timing reports now use
+`redirect -file` instead of `redirect -append`; a DC run without `--clean` used to stack a second
+report into each `.rpt`, and bus_matrix `run_vendor_synth.py` parses those files. DC re-run
+without `--clean` on both, 4 PDKs PASS each: every `*_area.rpt` / `*_timing.rpt` (32 + 32 per
+IP) holds one report, `report_*.txt` unchanged apart from the run date; uncommitted.)
+
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Items 1-5 done 2026-12-07, one sequential run each, system memory peak at most
 +2.6 GB over baseline. skid_buffer UVM 50/50 + mutants 3/3 (`stream/README.md`); sram

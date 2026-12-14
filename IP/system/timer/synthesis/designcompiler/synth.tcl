@@ -168,11 +168,11 @@ proc synth_variant { variant clk_port reset_port rpt_dir net_dir suffix } {
     compile_ultra -no_autoungroup
 
     puts "\n--- Report Area ---"
-    redirect -append ${rpt_dir}/${variant}${suffix}_area.rpt   { report_area -hier }
+    redirect -file ${rpt_dir}/${variant}${suffix}_area.rpt   { report_area -hier }
     report_area -hier
 
     puts "\n--- Report Timing ---"
-    redirect -append ${rpt_dir}/${variant}${suffix}_timing.rpt { report_timing -max_paths 10 }
+    redirect -file ${rpt_dir}/${variant}${suffix}_timing.rpt { report_timing -max_paths 10 }
     report_timing -max_paths 10
 
     write -format verilog -hier -o "${net_dir}/${variant}${suffix}.v"
