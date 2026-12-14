@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-12 (standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-13 (IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -350,6 +350,9 @@ Phase 0.2 (`IP_PHASE_CHECKLIST.md`). Spec: `IP_SPEC_mem_bus.md` "Initiator side"
   `--collect`s their results.log) into `IP/common/verification/regression/report*.md`;
   required flows per host and a stale-result guard. On csun.edu: run it after the queue
   above to produce `report.md`.
+  **Done 2026-12-12 (lane X, `~/claude_ip_logs/laneX.sh`, log `common_regression.log`): csun.edu
+  full run PASS 2419/2419, all seven components, 456 min** (replaces the FAIL 1163/1198
+  collect of 2026-12-08).
 - **UVM and Verilator for IP/common (user 2026-11-30):** shared agents
   `IP/common/verification/tasks/uvm/`, environments `stream/uvm/`, `mst_if/uvm/`, runner
   `tools/uvm_common.py` (`--uvm` in both component runners). Rules for future common
@@ -369,7 +372,7 @@ Plan §21. cleanup.sh (+ `verification/firmware/`), `.gitignore` (xsim / Vivado 
 spec finalized, clean regression 513/513 on the standard host after one flow fix: the
 AXI4-Lite Verilator build compiles with `--build-jobs 1` (it was OOM-killed at the 8 GB cap;
 peak now 4.8 GB, build ~50 min). Tree cleaned again. **User commits and tags `v1.0.0`.**
-csun.edu still needs a clean regression for `report.md`.
+csun.edu clean regression for `report.md`: done 2026-12-12, 2419/2419 (lane X).
 
 ## Standard-host free/open-source flows (2026-11-25 evening, uncommitted) — read first
 Full log: `project_sram_plan.md` §20. Regression (standard host) **513/513 PASS**:

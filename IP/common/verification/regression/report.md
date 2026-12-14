@@ -1,10 +1,10 @@
-FAIL
+PASS
 
 # IP/common Regression Report
 
-**Generated:** 2026-12-08 21:24 on csun.edu (collect only: no runner was started), 0 min
+**Generated:** 2026-12-12 16:37 on csun.edu (ran skid_buffer, mst_if, mem_if, ecc, fifo_sync, if_err, std_regs), 456 min
 
-**Overall Result:** FAIL — 1163/1198 entries pass
+**Overall Result:** PASS — 2419/2419 entries pass
 
 Required flows on this host, stale-result guard and entry format: `verification/tools/regression_common.py`. SKIPPED entries (tool not on this host) are listed, not counted.
 
@@ -12,22 +12,90 @@ Required flows on this host, stale-result guard and entry format: `verification/
 
 | Component | Entries | Pass | Result | Flows (pass/run) | Source (time) |
 |---|---|---|---|---|---|
-| skid_buffer | 64 | 56 | FAIL | gls 16/16, sim 25/25 (+5 skipped), coverage 12/12, mutant 3/3, lint 0/1, param-check 0/1, formal 0/1, dc 0/1, sta 0/1, uvm 0/1, uvm-mutant 0/1, stale 0/1 | `verification/stream/results.log` (2026-12-05 21:04) |
-| mst_if | 43 | 32 | FAIL | sys 32/32 (+4 skipped), sim 0/1, coverage 0/1, lint 0/1, param-check 0/1, formal 0/1, dc 0/1, sta 0/1, gls 0/1, uvm 0/1, uvm-mutant 0/1, stale 0/1 | `verification/mst_if/results.log` (2026-12-05 21:06) |
-| mem_if | 35 | 32 | FAIL | lint 4/4 (+8 skipped), synth 0/0 (+4 skipped), sim 20/20 (+4 skipped), formal 8/8, uvm 0/1, uvm-mutant 0/1, stale 0/1 | `verification/mem_if/results.log` (2026-12-05 12:32) |
-| ecc | 307 | 306 | FAIL | lint 32/32 (+67 skipped), synth 0/0 (+32 skipped), param-check 7/7, dc 16/16, sta 24/24, gls 16/16, sim 86/86 (+5 skipped), coverage 70/70, uvm 40/40 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 6/6, mutant 6/6, stale 0/1 | `verification/ecc/results.log` (2026-12-06 05:44) |
-| fifo_sync | 447 | 443 | FAIL | lint 26/26 (+53 skipped), synth 0/0 (+26 skipped), param-check 11/11, dc 34/34, sta 54/54, gls 34/34, sim 130/130 (+5 skipped), coverage 54/54, uvm 70/70 (+1 skipped), uvm-mutant 4/4 (+1 skipped), formal 22/25, mutant 4/4, stale 0/1 | `verification/fifo/results.log` (2026-12-06 18:57) |
-| if_err | 76 | 68 | FAIL | gls 8/8, sim 40/40 (+5 skipped), coverage 18/18, mutant 2/2, lint 0/1, param-check 0/1, formal 0/1, dc 0/1, sta 0/1, uvm 0/1, uvm-mutant 0/1, stale 0/1 | `verification/if_err/results.log` (2026-12-06 00:34) |
-| std_regs | 226 | 226 | PASS | lint 12/12 (+25 skipped), synth 0/0 (+12 skipped), param-check 8/8, dc 16/16, sta 24/24, gls 16/16, sim 60/60 (+5 skipped), uvm 40/40 (+1 skipped), uvm-mutant 8/8 (+1 skipped), mutant 8/8, formal 8/8, coverage 26/26 | `verification/std_regs/results.log` (2026-12-08 21:23) |
+| skid_buffer | 171 | 171 | PASS | lint 5/5 (+11 skipped), synth 0/0 (+5 skipped), param-check 7/7, dc 16/16, sta 24/24, gls 16/16, sim 25/25 (+5 skipped), coverage 12/12, uvm 50/50 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 10/10, mutant 3/3 | `verification/stream/results.log` (2026-12-12 09:14) |
+| mst_if | 566 | 566 | PASS | lint 4/4 (+12 skipped), param-check 18/18, synth 0/0 (+4 skipped), dc 32/32, sta 48/48, gls 32/32, sys 32/32 (+4 skipped), uvm 120/120 (+1 skipped), uvm-mutant 5/5 (+1 skipped), sim 171/171 (+5 skipped), coverage 84/84, formal 20/20 | `verification/mst_if/results.log` (2026-12-12 09:51) |
+| mem_if | 157 | 157 | PASS | lint 4/4 (+8 skipped), synth 0/0 (+4 skipped), sim 20/20 (+4 skipped), uvm 120/120 (+1 skipped), uvm-mutant 5/5 (+1 skipped), formal 8/8 | `verification/mem_if/results.log` (2026-12-12 10:07) |
+| ecc | 306 | 306 | PASS | lint 32/32 (+67 skipped), synth 0/0 (+32 skipped), param-check 7/7, dc 16/16, sta 24/24, gls 16/16, sim 86/86 (+5 skipped), coverage 70/70, uvm 40/40 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 6/6, mutant 6/6 | `verification/ecc/results.log` (2026-12-12 10:38) |
+| fifo_sync | 435 | 435 | PASS | lint 26/26 (+53 skipped), synth 0/0 (+26 skipped), param-check 13/13, dc 34/34, sta 54/54, gls 34/34, sim 130/130 (+5 skipped), coverage 54/54, uvm 70/70 (+1 skipped), uvm-mutant 4/4 (+1 skipped), formal 12/12, mutant 4/4 | `verification/fifo/results.log` (2026-12-12 15:42) |
+| if_err | 558 | 558 | PASS | lint 32/32 (+68 skipped), synth 0/0 (+32 skipped), param-check 16/16, dc 32/32, sta 48/48, gls 32/32, sim 160/160 (+5 skipped), coverage 72/72, uvm 128/128 (+1 skipped), uvm-mutant 11/11 (+1 skipped), formal 16/16, mutant 11/11 | `verification/if_err/results.log` (2026-12-12 16:20) |
+| std_regs | 226 | 226 | PASS | lint 12/12 (+25 skipped), synth 0/0 (+12 skipped), param-check 8/8, dc 16/16, sta 24/24, gls 16/16, sim 60/60 (+5 skipped), coverage 26/26, uvm 40/40 (+1 skipped), uvm-mutant 8/8 (+1 skipped), formal 8/8, mutant 8/8 | `verification/std_regs/results.log` (2026-12-12 16:37) |
 
 ## All Entries
 
 ### skid_buffer
 
-Run: `verify_stream.py --sim all --coverage --mutants --gls --jobs 2  (2026-12-05 21:04)`
+Run: `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 09:14)`
 
 | Entry | Result |
 |---|---|
+| lint verilator claude_skid_buffer/default  (not in PATH) | SKIPPED |
+| lint ghdl claude_skid_buffer/default  (not in PATH) | SKIPPED |
+| synth yosys claude_skid_buffer/default  (not in PATH) | SKIPPED |
+| lint spyglass claude_skid_buffer_default  (0 finding(s)) | PASS |
+| lint verilator claude_skid_buffer/dw1_uw0  (not in PATH) | SKIPPED |
+| lint ghdl claude_skid_buffer/dw1_uw0  (not in PATH) | SKIPPED |
+| synth yosys claude_skid_buffer/dw1_uw0  (not in PATH) | SKIPPED |
+| lint spyglass claude_skid_buffer_dw1_uw0  (0 finding(s)) | PASS |
+| lint verilator claude_skid_buffer/keep  (not in PATH) | SKIPPED |
+| lint ghdl claude_skid_buffer/keep  (not in PATH) | SKIPPED |
+| synth yosys claude_skid_buffer/keep  (not in PATH) | SKIPPED |
+| lint spyglass claude_skid_buffer_keep  (0 finding(s)) | PASS |
+| lint verilator claude_skid_buffer/dw128  (not in PATH) | SKIPPED |
+| lint ghdl claude_skid_buffer/dw128  (not in PATH) | SKIPPED |
+| synth yosys claude_skid_buffer/dw128  (not in PATH) | SKIPPED |
+| lint spyglass claude_skid_buffer_dw128  (0 finding(s)) | PASS |
+| lint verilator claude_skid_buffer/reg0  (not in PATH) | SKIPPED |
+| lint ghdl claude_skid_buffer/reg0  (not in PATH) | SKIPPED |
+| synth yosys claude_skid_buffer/reg0  (not in PATH) | SKIPPED |
+| lint spyglass claude_skid_buffer_reg0  (0 finding(s)) | PASS |
+| lint claude_skid_buffer (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| param-check claude_skid_buffer defaults accepted (control, vcs) | PASS |
+| param-check claude_skid_buffer DW=4097 | PASS |
+| param-check claude_skid_buffer UW=65 | PASS |
+| param-check claude_skid_buffer IW=17 | PASS |
+| param-check claude_skid_buffer HAS_KEEP=2 | PASS |
+| param-check claude_skid_buffer DW=12,HAS_KEEP=1 | PASS |
+| param-check claude_skid_buffer REG=2 | PASS |
+| dc saed90 claude_skid_buffer  cells 116, FFs 41, area 1746.431979, WNS +0.260 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc saed90 claude_skid_buffer_dw128  cells 757, FFs 265, area 11400.191875, WNS +0.020 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc saed90 claude_skid_buffer_vhdl  cells 121, FFs 41, area 1784.217580, WNS +0.040 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc saed90 claude_skid_buffer_dw128_vhdl  cells 718, FFs 265, area 11176.243069, WNS +0.070 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc saed32 claude_skid_buffer  cells 152, FFs 41, area 456.950920, WNS +6.310 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc saed32 claude_skid_buffer_dw128  cells 818, FFs 265, area 2778.302268, WNS +6.200 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc saed32 claude_skid_buffer_vhdl  cells 150, FFs 41, area 450.597319, WNS +6.310 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc saed32 claude_skid_buffer_dw128_vhdl  cells 883, FFs 265, area 2801.429364, WNS +6.190 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc saed14 claude_skid_buffer  cells 126, FFs 41, area 70.329600, WNS +4.610 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc saed14 claude_skid_buffer_dw128  cells 719, FFs 265, area 435.208802, WNS +0.640 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc saed14 claude_skid_buffer_vhdl  cells 104, FFs 41, area 69.841202, WNS +3.840 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc saed14 claude_skid_buffer_dw128_vhdl  cells 592, FFs 265, area 434.720410, WNS +3.000 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc sky130 claude_skid_buffer  cells 123, FFs 41, area 1362.556762, WNS +4.280 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc sky130 claude_skid_buffer_dw128  cells 720, FFs 265, area 8505.657365, WNS +2.100 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| dc sky130 claude_skid_buffer_vhdl  cells 124, FFs 41, area 1368.812762, WNS +3.530 ns, dft_drc 0 violations, 41/41 scan-ready | PASS |
+| dc sky130 claude_skid_buffer_dw128_vhdl  cells 718, FFs 265, area 8501.903765, WNS +1.890 ns, dft_drc 0 violations, 265/265 scan-ready | PASS |
+| sta saed90 claude_skid_buffer  setup +0.260 ns, hold +1.130 ns, violators 0 | PASS |
+| sta saed90 claude_skid_buffer_dw128  setup +0.020 ns, hold +0.900 ns, violators 0 | PASS |
+| sta saed90 claude_skid_buffer_vhdl  setup +0.040 ns, hold +1.120 ns, violators 0 | PASS |
+| sta saed90 claude_skid_buffer_dw128_vhdl  setup +0.070 ns, hold +0.970 ns, violators 0 | PASS |
+| sta saed32 claude_skid_buffer  setup +6.310 ns, hold +0.270 ns, violators 0 | PASS |
+| sta saed32 claude_skid_buffer_dw128  setup +6.200 ns, hold +0.210 ns, violators 0 | PASS |
+| sta saed32 claude_skid_buffer_vhdl  setup +6.310 ns, hold +0.240 ns, violators 0 | PASS |
+| sta saed32 claude_skid_buffer_dw128_vhdl  setup +6.190 ns, hold +0.220 ns, violators 0 | PASS |
+| sta saed14 claude_skid_buffer  setup +4.610 ns, hold +0.160 ns, violators 0 | PASS |
+| sta saed14 claude_skid_buffer_dw128  setup +0.640 ns, hold +0.160 ns, violators 0 | PASS |
+| sta saed14 claude_skid_buffer_vhdl  setup +3.840 ns, hold +0.200 ns, violators 0 | PASS |
+| sta saed14 claude_skid_buffer_dw128_vhdl  setup +3.000 ns, hold +0.190 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_skid_buffer  setup +4.280 ns, hold +0.950 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_skid_buffer_dw128  setup +2.100 ns, hold +0.940 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_skid_buffer_vhdl  setup +3.530 ns, hold +0.950 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_skid_buffer_dw128_vhdl  setup +1.890 ns, hold +0.950 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_skid_buffer  setup +5.610 ns, hold +0.480 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_skid_buffer_dw128  setup +4.470 ns, hold +0.480 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_skid_buffer_vhdl  setup +5.230 ns, hold +0.480 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_skid_buffer_dw128_vhdl  setup +4.310 ns, hold +0.480 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_skid_buffer  setup +6.130 ns, hold +0.300 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_skid_buffer_dw128  setup +5.430 ns, hold +0.300 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_skid_buffer_vhdl  setup +5.860 ns, hold +0.300 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_skid_buffer_dw128_vhdl  setup +5.270 ns, hold +0.300 ns, violators 0 | PASS |
 | gls saed90 claude_skid_buffer  (6898 beats) | PASS |
 | gls saed90 claude_skid_buffer_dw128  (7346 beats) | PASS |
 | gls saed90 claude_skid_buffer_vhdl  (6898 beats) | PASS |
@@ -86,24 +154,231 @@ Run: `verify_stream.py --sim all --coverage --mutants --gls --jobs 2  (2026-12-0
 | coverage skid_buffer/sv-vhdl/reg0  score 100.00 (target 90; cond 100.00, toggle 100.00); urg 43.67, 31 waived, 0 open | PASS |
 | coverage skid_buffer/sv merged (5 runs)  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00) | PASS |
 | coverage skid_buffer/vhdl merged (5 runs)  score 93.56 (target 90; line 100.00, cond 72.22, toggle 95.57, fsm 100.00, branch 100.00) | PASS |
+| uvm xsim  (xvlog not in PATH) | SKIPPED |
+| uvm-mutant xsim  (xvlog not in PATH) | SKIPPED |
+| uvm vcs/skid_buffer/default/sv/skid_random_test | PASS |
+| uvm vcs/skid_buffer/default/sv/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/default/sv/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/default/sv/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/default/sv/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/default/vhdl/skid_random_test | PASS |
+| uvm vcs/skid_buffer/default/vhdl/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/default/vhdl/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/default/vhdl/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/default/vhdl/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/sv/skid_random_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/sv/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/sv/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/sv/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/sv/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/vhdl/skid_random_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/vhdl/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/vhdl/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/vhdl/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/dw1_uw0/vhdl/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/keep/sv/skid_random_test | PASS |
+| uvm vcs/skid_buffer/keep/sv/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/keep/sv/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/keep/sv/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/keep/sv/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/keep/vhdl/skid_random_test | PASS |
+| uvm vcs/skid_buffer/keep/vhdl/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/keep/vhdl/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/keep/vhdl/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/keep/vhdl/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/dw128/sv/skid_random_test | PASS |
+| uvm vcs/skid_buffer/dw128/sv/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/dw128/sv/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/dw128/sv/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/dw128/sv/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/dw128/vhdl/skid_random_test | PASS |
+| uvm vcs/skid_buffer/dw128/vhdl/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/dw128/vhdl/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/dw128/vhdl/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/dw128/vhdl/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/reg0/sv/skid_random_test | PASS |
+| uvm vcs/skid_buffer/reg0/sv/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/reg0/sv/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/reg0/sv/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/reg0/sv/skid_reset_test | PASS |
+| uvm vcs/skid_buffer/reg0/vhdl/skid_random_test | PASS |
+| uvm vcs/skid_buffer/reg0/vhdl/skid_full_rate_test | PASS |
+| uvm vcs/skid_buffer/reg0/vhdl/skid_backpressure_test | PASS |
+| uvm vcs/skid_buffer/reg0/vhdl/skid_ready_toggle_test | PASS |
+| uvm vcs/skid_buffer/reg0/vhdl/skid_reset_test | PASS |
+| uvm-mutant vcs/skid_buffer/ready_decode  (killed by skid_random_test, skid_backpressure_test, skid_ready_toggle_test, skid_reset_test) | PASS |
+| uvm-mutant vcs/skid_buffer/skid_not_first  (killed by skid_random_test, skid_backpressure_test, skid_ready_toggle_test, skid_reset_test) | PASS |
+| uvm-mutant vcs/skid_buffer/tlast_wrong_entry  (killed by skid_random_test, skid_full_rate_test, skid_backpressure_test, skid_ready_toggle_test, skid_reset_test) | PASS |
+| formal claude_skid_buffer_default_sv  asserts 7/8 proven, covers 12/12 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_default_vhdl  asserts 7/8 proven, covers 12/12 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_reg0_sv  asserts 3/4 proven, covers 8/8 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_reg0_vhdl  asserts 3/4 proven, covers 8/8 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_dw1_uw0_sv  asserts 7/8 proven, covers 12/12 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_dw1_uw0_vhdl  asserts 7/8 proven, covers 12/12 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_dw32_iw4_has_keep1_sv  asserts 9/10 proven, covers 14/14 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_dw32_iw4_has_keep1_vhdl  asserts 9/10 proven, covers 14/14 covered, 1 waived, 0 failing | PASS |
+| formal claude_skid_buffer_has_ready0_sv  asserts 7/9 proven, covers 9/12 covered, 5 waived, 0 failing | PASS |
+| formal claude_skid_buffer_has_ready0_vhdl  asserts 7/9 proven, covers 9/12 covered, 5 waived, 0 failing | PASS |
 | mutant skid_buffer/ready_decode  (formal killed (a_data, a_held_max, a_ready_exact); sim killed (FAIL [monitor] t=20000: in reset m_data_tvalid = 0, s_data_tready = 1)) | PASS |
 | mutant skid_buffer/skid_not_first  (formal killed (a_data); sim killed (FAIL [tasks_stream] t=2260000: beat 201 got 0x8373, expected 0x26a14)) | PASS |
 | mutant skid_buffer/tlast_wrong_entry  (formal killed (a_data, p_hold); sim killed (FAIL [tasks_stream] t=150000: beat 6 got 0x473dc, expected 0x573dc)) | PASS |
-| lint: not run (required on the csun.edu) | FAIL |
-| param-check: not run (required on the csun.edu) | FAIL |
-| formal: not run (required on the csun.edu) | FAIL |
-| dc: not run (required on the csun.edu) | FAIL |
-| sta: not run (required on the csun.edu) | FAIL |
-| uvm: not run (required on the csun.edu) | FAIL |
-| uvm-mutant: not run (required on the csun.edu) | FAIL |
-| results older than verification/stream/uvm/skid_buffer_uvm_pkg.sv (2026-12-05 21:13): re-run | FAIL |
 
 ### mst_if
 
-Run: `verify_mst_if.py --sys --jobs 2  (2026-12-05 21:06)`
+Run: `verify_mst_if.py --sim all --coverage --lint --formal --dc --sta --gls --sys --uvm --jobs 3  (2026-12-12 09:51)`
 
 | Entry | Result |
 |---|---|
+| lint verilator claude_apb_mst_if  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_mst_if  (not in PATH) | SKIPPED |
+| param-check claude_apb_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| param-check claude_apb_mst_if DATA_W=12 | PASS |
+| param-check claude_apb_mst_if DATA_W=64 | PASS |
+| param-check claude_apb_mst_if ADDR_W=33 | PASS |
+| synth yosys claude_apb_mst_if  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_mst_if  (0 finding(s)) | PASS |
+| lint claude_apb_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| lint verilator claude_ahb_mst_if  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_mst_if  (not in PATH) | SKIPPED |
+| param-check claude_ahb_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| param-check claude_ahb_mst_if DATA_W=24 | PASS |
+| param-check claude_ahb_mst_if DATA_W=2048 | PASS |
+| param-check claude_ahb_mst_if ADDR_W=65 | PASS |
+| param-check claude_ahb_mst_if HAS_HWSTRB=2 | PASS |
+| synth yosys claude_ahb_mst_if  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_mst_if  (0 finding(s)) | PASS |
+| lint claude_ahb_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| lint verilator claude_axi4l_mst_if  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_mst_if  (not in PATH) | SKIPPED |
+| param-check claude_axi4l_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| param-check claude_axi4l_mst_if DATA_W=16 | PASS |
+| param-check claude_axi4l_mst_if DATA_W=128 | PASS |
+| param-check claude_axi4l_mst_if ADDR_W=65 | PASS |
+| synth yosys claude_axi4l_mst_if  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_mst_if  (0 finding(s)) | PASS |
+| lint claude_axi4l_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| lint verilator claude_wb_mst_if  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_mst_if  (not in PATH) | SKIPPED |
+| param-check claude_wb_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| param-check claude_wb_mst_if DATA_W=24 | PASS |
+| param-check claude_wb_mst_if DATA_W=128 | PASS |
+| param-check claude_wb_mst_if ADDR_W=65 | PASS |
+| param-check claude_wb_mst_if MAX_RETRY=256 | PASS |
+| synth yosys claude_wb_mst_if  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_mst_if  (0 finding(s)) | PASS |
+| lint claude_wb_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| dc saed90 claude_apb_mst_if  cells 275, FFs 111, area 4382.207937, WNS +0.020 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed90 claude_ahb_mst_if  cells 305, FFs 111, area 4596.019140, WNS +0.050 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed90 claude_axi4l_mst_if  cells 386, FFs 148, area 5988.556720, WNS +0.000 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc saed90 claude_wb_mst_if  cells 298, FFs 110, area 4500.172743, WNS +0.010 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc saed90 claude_apb_mst_if_vhdl  cells 281, FFs 111, area 4407.091140, WNS +0.010 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed90 claude_ahb_mst_if_vhdl  cells 300, FFs 111, area 4533.350342, WNS +0.040 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed90 claude_axi4l_mst_if_vhdl  cells 392, FFs 148, area 6031.871919, WNS +0.050 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc saed90 claude_wb_mst_if_vhdl  cells 300, FFs 110, area 4508.467143, WNS +0.020 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc saed32 claude_apb_mst_if  cells 369, FFs 111, area 1138.565137, WNS +6.500 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed32 claude_ahb_mst_if  cells 388, FFs 111, area 1172.620434, WNS +6.400 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed32 claude_axi4l_mst_if  cells 506, FFs 148, area 1544.178966, WNS +6.270 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc saed32 claude_wb_mst_if  cells 389, FFs 110, area 1161.946385, WNS +6.130 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc saed32 claude_apb_mst_if_vhdl  cells 374, FFs 111, area 1142.631441, WNS +6.450 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed32 claude_ahb_mst_if_vhdl  cells 380, FFs 111, area 1160.929809, WNS +6.430 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed32 claude_axi4l_mst_if_vhdl  cells 505, FFs 148, area 1538.841941, WNS +6.340 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc saed32 claude_wb_mst_if_vhdl  cells 384, FFs 110, area 1155.846929, WNS +6.270 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc saed14 claude_apb_mst_if  cells 253, FFs 111, area 168.453604, WNS +3.920 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed14 claude_ahb_mst_if  cells 273, FFs 111, area 170.540403, WNS +2.980 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed14 claude_axi4l_mst_if  cells 350, FFs 148, area 225.596405, WNS +3.010 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc saed14 claude_wb_mst_if  cells 266, FFs 110, area 170.629203, WNS +3.250 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc saed14 claude_apb_mst_if_vhdl  cells 254, FFs 111, area 167.432404, WNS +4.150 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed14 claude_ahb_mst_if_vhdl  cells 270, FFs 111, area 171.250803, WNS +1.270 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc saed14 claude_axi4l_mst_if_vhdl  cells 352, FFs 148, area 225.729605, WNS +4.340 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc saed14 claude_wb_mst_if_vhdl  cells 265, FFs 110, area 170.185204, WNS +3.430 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc sky130 claude_apb_mst_if  cells 251, FFs 111, area 3301.916722, WNS +2.860 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc sky130 claude_ahb_mst_if  cells 264, FFs 111, area 3364.476721, WNS +2.830 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc sky130 claude_axi4l_mst_if  cells 356, FFs 148, area 4479.295893, WNS +3.470 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc sky130 claude_wb_mst_if  cells 271, FFs 110, area 3356.969520, WNS +3.510 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| dc sky130 claude_apb_mst_if_vhdl  cells 253, FFs 111, area 3303.167922, WNS +2.770 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc sky130 claude_ahb_mst_if_vhdl  cells 278, FFs 111, area 3418.278320, WNS +4.160 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
+| dc sky130 claude_axi4l_mst_if_vhdl  cells 357, FFs 148, area 4480.547093, WNS +2.780 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
+| dc sky130 claude_wb_mst_if_vhdl  cells 265, FFs 110, area 3333.196720, WNS +2.900 ns, dft_drc 0 violations, 110/110 scan-ready | PASS |
+| sta saed90 claude_apb_mst_if  setup +0.020 ns, hold +1.040 ns, violators 0 | PASS |
+| sta saed90 claude_ahb_mst_if  setup +0.050 ns, hold +0.960 ns, violators 0 | PASS |
+| sta saed90 claude_axi4l_mst_if  setup +0.000 ns, hold +1.040 ns, violators 0 | PASS |
+| sta saed90 claude_wb_mst_if  setup +0.010 ns, hold +0.990 ns, violators 0 | PASS |
+| sta saed90 claude_apb_mst_if_vhdl  setup +0.010 ns, hold +0.790 ns, violators 0 | PASS |
+| sta saed90 claude_ahb_mst_if_vhdl  setup +0.040 ns, hold +0.960 ns, violators 0 | PASS |
+| sta saed90 claude_axi4l_mst_if_vhdl  setup +0.050 ns, hold +0.950 ns, violators 0 | PASS |
+| sta saed90 claude_wb_mst_if_vhdl  setup +0.020 ns, hold +0.950 ns, violators 0 | PASS |
+| sta saed32 claude_apb_mst_if  setup +6.500 ns, hold +0.250 ns, violators 0 | PASS |
+| sta saed32 claude_ahb_mst_if  setup +6.400 ns, hold +0.250 ns, violators 0 | PASS |
+| sta saed32 claude_axi4l_mst_if  setup +6.270 ns, hold +0.220 ns, violators 0 | PASS |
+| sta saed32 claude_wb_mst_if  setup +6.130 ns, hold +0.230 ns, violators 0 | PASS |
+| sta saed32 claude_apb_mst_if_vhdl  setup +6.450 ns, hold +0.260 ns, violators 0 | PASS |
+| sta saed32 claude_ahb_mst_if_vhdl  setup +6.430 ns, hold +0.230 ns, violators 0 | PASS |
+| sta saed32 claude_axi4l_mst_if_vhdl  setup +6.340 ns, hold +0.210 ns, violators 0 | PASS |
+| sta saed32 claude_wb_mst_if_vhdl  setup +6.270 ns, hold +0.230 ns, violators 0 | PASS |
+| sta saed14 claude_apb_mst_if  setup +3.920 ns, hold +0.180 ns, violators 0 | PASS |
+| sta saed14 claude_ahb_mst_if  setup +2.980 ns, hold +0.180 ns, violators 0 | PASS |
+| sta saed14 claude_axi4l_mst_if  setup +3.010 ns, hold +0.160 ns, violators 0 | PASS |
+| sta saed14 claude_wb_mst_if  setup +3.250 ns, hold +0.150 ns, violators 0 | PASS |
+| sta saed14 claude_apb_mst_if_vhdl  setup +4.150 ns, hold +0.160 ns, violators 0 | PASS |
+| sta saed14 claude_ahb_mst_if_vhdl  setup +1.270 ns, hold +0.180 ns, violators 0 | PASS |
+| sta saed14 claude_axi4l_mst_if_vhdl  setup +4.340 ns, hold +0.160 ns, violators 0 | PASS |
+| sta saed14 claude_wb_mst_if_vhdl  setup +3.430 ns, hold +0.150 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_apb_mst_if  setup +2.860 ns, hold +0.890 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_ahb_mst_if  setup +2.830 ns, hold +0.910 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_axi4l_mst_if  setup +3.470 ns, hold +0.870 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_wb_mst_if  setup +3.510 ns, hold +0.870 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_apb_mst_if_vhdl  setup +2.770 ns, hold +0.870 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_ahb_mst_if_vhdl  setup +4.160 ns, hold +0.870 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_axi4l_mst_if_vhdl  setup +2.780 ns, hold +0.900 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_wb_mst_if_vhdl  setup +2.900 ns, hold +0.870 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_apb_mst_if  setup +4.870 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_ahb_mst_if  setup +4.820 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_axi4l_mst_if  setup +5.220 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_wb_mst_if  setup +5.170 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_apb_mst_if_vhdl  setup +4.820 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_ahb_mst_if_vhdl  setup +5.510 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_axi4l_mst_if_vhdl  setup +4.850 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_wb_mst_if_vhdl  setup +4.880 ns, hold +0.450 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_apb_mst_if  setup +5.630 ns, hold +0.290 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_ahb_mst_if  setup +5.640 ns, hold +0.290 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_axi4l_mst_if  setup +5.880 ns, hold +0.280 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_wb_mst_if  setup +5.820 ns, hold +0.290 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_apb_mst_if_vhdl  setup +5.600 ns, hold +0.290 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_ahb_mst_if_vhdl  setup +6.030 ns, hold +0.280 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_axi4l_mst_if_vhdl  setup +5.640 ns, hold +0.280 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_wb_mst_if_vhdl  setup +5.640 ns, hold +0.300 ns, violators 0 | PASS |
+| gls saed90 claude_apb_mst_if  (1245 requests, 132 errors) | PASS |
+| gls saed90 claude_ahb_mst_if  (1245 requests, 136 errors) | PASS |
+| gls saed90 claude_axi4l_mst_if  (1245 requests, 134 errors) | PASS |
+| gls saed90 claude_wb_mst_if  (1262 requests, 139 errors) | PASS |
+| gls saed90 claude_apb_mst_if_vhdl  (1245 requests, 132 errors) | PASS |
+| gls saed90 claude_ahb_mst_if_vhdl  (1245 requests, 136 errors) | PASS |
+| gls saed90 claude_axi4l_mst_if_vhdl  (1245 requests, 134 errors) | PASS |
+| gls saed90 claude_wb_mst_if_vhdl  (1262 requests, 139 errors) | PASS |
+| gls saed32 claude_apb_mst_if  (1245 requests, 132 errors) | PASS |
+| gls saed32 claude_ahb_mst_if  (1245 requests, 136 errors) | PASS |
+| gls saed32 claude_axi4l_mst_if  (1245 requests, 134 errors) | PASS |
+| gls saed32 claude_wb_mst_if  (1262 requests, 139 errors) | PASS |
+| gls saed32 claude_apb_mst_if_vhdl  (1245 requests, 132 errors) | PASS |
+| gls saed32 claude_ahb_mst_if_vhdl  (1245 requests, 136 errors) | PASS |
+| gls saed32 claude_axi4l_mst_if_vhdl  (1245 requests, 134 errors) | PASS |
+| gls saed32 claude_wb_mst_if_vhdl  (1262 requests, 139 errors) | PASS |
+| gls saed14 claude_apb_mst_if  (1245 requests, 132 errors) | PASS |
+| gls saed14 claude_ahb_mst_if  (1245 requests, 136 errors) | PASS |
+| gls saed14 claude_axi4l_mst_if  (1245 requests, 134 errors) | PASS |
+| gls saed14 claude_wb_mst_if  (1262 requests, 139 errors) | PASS |
+| gls saed14 claude_apb_mst_if_vhdl  (1245 requests, 132 errors) | PASS |
+| gls saed14 claude_ahb_mst_if_vhdl  (1245 requests, 136 errors) | PASS |
+| gls saed14 claude_axi4l_mst_if_vhdl  (1245 requests, 134 errors) | PASS |
+| gls saed14 claude_wb_mst_if_vhdl  (1262 requests, 139 errors) | PASS |
+| gls sky130 claude_apb_mst_if  (1245 requests, 132 errors) | PASS |
+| gls sky130 claude_ahb_mst_if  (1245 requests, 136 errors) | PASS |
+| gls sky130 claude_axi4l_mst_if  (1245 requests, 134 errors) | PASS |
+| gls sky130 claude_wb_mst_if  (1262 requests, 139 errors) | PASS |
+| gls sky130 claude_apb_mst_if_vhdl  (1245 requests, 132 errors) | PASS |
+| gls sky130 claude_ahb_mst_if_vhdl  (1245 requests, 136 errors) | PASS |
+| gls sky130 claude_axi4l_mst_if_vhdl  (1245 requests, 134 errors) | PASS |
+| gls sky130 claude_wb_mst_if_vhdl  (1262 requests, 139 errors) | PASS |
 | sys icarus  (iverilog not in PATH) | SKIPPED |
 | sys verilator  (verilator not in PATH) | SKIPPED |
 | sys xsim  (xvlog not in PATH) | SKIPPED |
@@ -140,21 +415,417 @@ Run: `verify_mst_if.py --sys --jobs 2  (2026-12-05 21:06)`
 | sys xcelium/wb/adapters-vhdl_bus_matrix-vhdl | PASS |
 | sys xcelium/wb/adapters-sv_bus_matrix-vhdl | PASS |
 | sys xcelium/wb/adapters-vhdl_bus_matrix-sv | PASS |
-| sim: not run (required on the csun.edu) | FAIL |
-| coverage: not run (required on the csun.edu) | FAIL |
-| lint: not run (required on the csun.edu) | FAIL |
-| param-check: not run (required on the csun.edu) | FAIL |
-| formal: not run (required on the csun.edu) | FAIL |
-| dc: not run (required on the csun.edu) | FAIL |
-| sta: not run (required on the csun.edu) | FAIL |
-| gls: not run (required on the csun.edu) | FAIL |
-| uvm: not run (required on the csun.edu) | FAIL |
-| uvm-mutant: not run (required on the csun.edu) | FAIL |
-| results older than verification/tools/verify_mst_if.py (2026-12-08 21:09): re-run | FAIL |
+| uvm xsim  (xvlog not in PATH) | SKIPPED |
+| uvm-mutant xsim  (xvlog not in PATH) | SKIPPED |
+| uvm vcs/mst_if/apb/w32/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/apb/w32/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/apb/w32/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/apb/w32/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/apb/w32/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/apb/w32/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/apb/w32/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/apb/w32/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/apb/w32/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/apb/w32/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/apb/w16/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/apb/w16/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/apb/w16/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/apb/w16/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/apb/w16/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/apb/w16/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/apb/w16/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/apb/w16/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/apb/w16/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/apb/w16/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/apb/w8/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/apb/w8/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/apb/w8/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/apb/w8/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/apb/w8/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/apb/w8/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/apb/w8/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/apb/w8/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/apb/w8/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/apb/w8/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w32/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w32/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w32/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w32/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w32/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w32/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w32/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w32/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w32/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w32/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w16/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w16/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w16/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w16/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w16/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w16/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w16/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w16/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w16/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w16/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w8/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w8/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w8/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w8/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w8/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w8/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w8/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w8/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w8/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w8/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/ahb/w32_nohwstrb/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/axi4l/w32/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/axi4l/w64/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/wb/w32/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/wb/w32/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/wb/w32/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/wb/w32/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/wb/w32/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/wb/w32/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/wb/w32/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/wb/w32/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/wb/w32/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/wb/w32/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/wb/w16/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/wb/w16/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/wb/w16/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/wb/w16/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/wb/w16/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/wb/w16/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/wb/w16/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/wb/w16/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/wb/w16/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/wb/w16/vhdl/mst_b2b_test | PASS |
+| uvm vcs/mst_if/wb/w8/sv/mst_rw_test | PASS |
+| uvm vcs/mst_if/wb/w8/sv/mst_random_test | PASS |
+| uvm vcs/mst_if/wb/w8/sv/mst_error_test | PASS |
+| uvm vcs/mst_if/wb/w8/sv/mst_stall_test | PASS |
+| uvm vcs/mst_if/wb/w8/sv/mst_b2b_test | PASS |
+| uvm vcs/mst_if/wb/w8/vhdl/mst_rw_test | PASS |
+| uvm vcs/mst_if/wb/w8/vhdl/mst_random_test | PASS |
+| uvm vcs/mst_if/wb/w8/vhdl/mst_error_test | PASS |
+| uvm vcs/mst_if/wb/w8/vhdl/mst_stall_test | PASS |
+| uvm vcs/mst_if/wb/w8/vhdl/mst_b2b_test | PASS |
+| uvm-mutant vcs/mst_if/apb_pslverr_dropped  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
+| uvm-mutant vcs/mst_if/apb_paddr_bit5  (killed by mst_rw_test, mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
+| uvm-mutant vcs/mst_if/ahb_rule8_removed  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
+| uvm-mutant vcs/mst_if/axi4l_err_from_rresp0  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
+| uvm-mutant vcs/mst_if/wb_err_dropped  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
+| sim icarus  (iverilog not in PATH) | SKIPPED |
+| sim verilator  (verilator not in PATH) | SKIPPED |
+| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim xsim  (xvlog not in PATH) | SKIPPED |
+| sim modelsim  (vsim not in PATH) | SKIPPED |
+| sim vcs/apb/sv-sv/w32 | PASS |
+| sim vcs/apb/sv-sv/w16 | PASS |
+| sim vcs/apb/sv-sv/w8 | PASS |
+| sim vcs/apb/sv-vhdl/w32 | PASS |
+| sim vcs/apb/sv-vhdl/w16 | PASS |
+| sim vcs/apb/sv-vhdl/w8 | PASS |
+| sim vcs/apb/vhdl-sv/w32 | PASS |
+| sim vcs/apb/vhdl-sv/w16 | PASS |
+| sim vcs/apb/vhdl-sv/w8 | PASS |
+| sim vcs/apb/vhdl-vhdl/w32 | PASS |
+| sim vcs/apb/vhdl-vhdl/w16 | PASS |
+| sim vcs/apb/vhdl-vhdl/w8 | PASS |
+| sim vcs/ahb/sv-sv/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/sv-sv/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/sv-sv/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/sv-sv/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/sv-sv/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/sv-sv/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/sv-vhdl/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/sv-vhdl/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/sv-vhdl/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/sv-vhdl/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/sv-vhdl/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/sv-vhdl/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/vhdl-sv/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/vhdl-sv/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/vhdl-sv/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/vhdl-sv/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/vhdl-sv/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/vhdl-sv/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/vhdl-vhdl/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/vhdl-vhdl/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/vhdl-vhdl/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs/ahb/vhdl-vhdl/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/vhdl-vhdl/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/ahb/vhdl-vhdl/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs/axi4l/sv-sv/w32 | PASS |
+| sim vcs/axi4l/sv-sv/w64 | PASS |
+| sim vcs/axi4l/sv-vhdl/w32 | PASS |
+| sim vcs/axi4l/sv-vhdl/w64 | PASS |
+| sim vcs/axi4l/vhdl-sv/w32 | PASS |
+| sim vcs/axi4l/vhdl-sv/w64 | PASS |
+| sim vcs/axi4l/vhdl-vhdl/w32 | PASS |
+| sim vcs/axi4l/vhdl-vhdl/w64 | PASS |
+| sim vcs/wb/sv-sv/w32_max_retry4 | PASS |
+| sim vcs/wb/sv-sv/w16_max_retry4 | PASS |
+| sim vcs/wb/sv-sv/w8_max_retry4 | PASS |
+| sim vcs/wb/sv-sv/w64_max_retry4 | PASS |
+| sim vcs/wb/sv-sv/w32_max_retry0 | PASS |
+| sim vcs/wb/sv-sv/w16_max_retry0 | PASS |
+| sim vcs/wb/sv-sv/w8_max_retry0 | PASS |
+| sim vcs/wb/sv-sv/w64_max_retry0 | PASS |
+| sim vcs/wb/sv-vhdl/w32_max_retry4 | PASS |
+| sim vcs/wb/sv-vhdl/w16_max_retry4 | PASS |
+| sim vcs/wb/sv-vhdl/w8_max_retry4 | PASS |
+| sim vcs/wb/sv-vhdl/w64_max_retry4 | PASS |
+| sim vcs/wb/sv-vhdl/w32_max_retry0 | PASS |
+| sim vcs/wb/sv-vhdl/w16_max_retry0 | PASS |
+| sim vcs/wb/sv-vhdl/w8_max_retry0 | PASS |
+| sim vcs/wb/sv-vhdl/w64_max_retry0 | PASS |
+| sim vcs/wb/vhdl-sv/w32_max_retry4 | PASS |
+| sim vcs/wb/vhdl-sv/w16_max_retry4 | PASS |
+| sim vcs/wb/vhdl-sv/w8_max_retry4 | PASS |
+| sim vcs/wb/vhdl-sv/w64_max_retry4 | PASS |
+| sim vcs/wb/vhdl-sv/w32_max_retry0 | PASS |
+| sim vcs/wb/vhdl-sv/w16_max_retry0 | PASS |
+| sim vcs/wb/vhdl-sv/w8_max_retry0 | PASS |
+| sim vcs/wb/vhdl-sv/w64_max_retry0 | PASS |
+| sim vcs/wb/vhdl-vhdl/w32_max_retry4 | PASS |
+| sim vcs/wb/vhdl-vhdl/w16_max_retry4 | PASS |
+| sim vcs/wb/vhdl-vhdl/w8_max_retry4 | PASS |
+| sim vcs/wb/vhdl-vhdl/w64_max_retry4 | PASS |
+| sim vcs/wb/vhdl-vhdl/w32_max_retry0 | PASS |
+| sim vcs/wb/vhdl-vhdl/w16_max_retry0 | PASS |
+| sim vcs/wb/vhdl-vhdl/w8_max_retry0 | PASS |
+| sim vcs/wb/vhdl-vhdl/w64_max_retry0 | PASS |
+| sim vcs_vhdl/apb/vhdl-vhdl/w32 | PASS |
+| sim vcs_vhdl/apb/vhdl-vhdl/w16 | PASS |
+| sim vcs_vhdl/apb/vhdl-vhdl/w8 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/w32 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/w64 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w32_max_retry4 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w16_max_retry4 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w8_max_retry4 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w64_max_retry4 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w32_max_retry0 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w16_max_retry0 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w8_max_retry0 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/w64_max_retry0 | PASS |
+| sim xcelium/apb/sv-sv/w32 | PASS |
+| sim xcelium/apb/sv-sv/w16 | PASS |
+| sim xcelium/apb/sv-sv/w8 | PASS |
+| sim xcelium/apb/sv-vhdl/w32 | PASS |
+| sim xcelium/apb/sv-vhdl/w16 | PASS |
+| sim xcelium/apb/sv-vhdl/w8 | PASS |
+| sim xcelium/apb/vhdl-sv/w32 | PASS |
+| sim xcelium/apb/vhdl-sv/w16 | PASS |
+| sim xcelium/apb/vhdl-sv/w8 | PASS |
+| sim xcelium/apb/vhdl-vhdl/w32 | PASS |
+| sim xcelium/apb/vhdl-vhdl/w16 | PASS |
+| sim xcelium/apb/vhdl-vhdl/w8 | PASS |
+| sim xcelium/ahb/sv-sv/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/sv-sv/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/sv-sv/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/sv-sv/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/sv-sv/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/sv-sv/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/sv-vhdl/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/sv-vhdl/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/sv-vhdl/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/sv-vhdl/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/sv-vhdl/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/sv-vhdl/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/vhdl-sv/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/vhdl-sv/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/vhdl-sv/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/vhdl-sv/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/vhdl-sv/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/vhdl-sv/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/vhdl-vhdl/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/vhdl-vhdl/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/vhdl-vhdl/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim xcelium/ahb/vhdl-vhdl/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/vhdl-vhdl/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/ahb/vhdl-vhdl/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim xcelium/axi4l/sv-sv/w32 | PASS |
+| sim xcelium/axi4l/sv-sv/w64 | PASS |
+| sim xcelium/axi4l/sv-vhdl/w32 | PASS |
+| sim xcelium/axi4l/sv-vhdl/w64 | PASS |
+| sim xcelium/axi4l/vhdl-sv/w32 | PASS |
+| sim xcelium/axi4l/vhdl-sv/w64 | PASS |
+| sim xcelium/axi4l/vhdl-vhdl/w32 | PASS |
+| sim xcelium/axi4l/vhdl-vhdl/w64 | PASS |
+| sim xcelium/wb/sv-sv/w32_max_retry4 | PASS |
+| sim xcelium/wb/sv-sv/w16_max_retry4 | PASS |
+| sim xcelium/wb/sv-sv/w8_max_retry4 | PASS |
+| sim xcelium/wb/sv-sv/w64_max_retry4 | PASS |
+| sim xcelium/wb/sv-sv/w32_max_retry0 | PASS |
+| sim xcelium/wb/sv-sv/w16_max_retry0 | PASS |
+| sim xcelium/wb/sv-sv/w8_max_retry0 | PASS |
+| sim xcelium/wb/sv-sv/w64_max_retry0 | PASS |
+| sim xcelium/wb/sv-vhdl/w32_max_retry4 | PASS |
+| sim xcelium/wb/sv-vhdl/w16_max_retry4 | PASS |
+| sim xcelium/wb/sv-vhdl/w8_max_retry4 | PASS |
+| sim xcelium/wb/sv-vhdl/w64_max_retry4 | PASS |
+| sim xcelium/wb/sv-vhdl/w32_max_retry0 | PASS |
+| sim xcelium/wb/sv-vhdl/w16_max_retry0 | PASS |
+| sim xcelium/wb/sv-vhdl/w8_max_retry0 | PASS |
+| sim xcelium/wb/sv-vhdl/w64_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-sv/w32_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-sv/w16_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-sv/w8_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-sv/w64_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-sv/w32_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-sv/w16_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-sv/w8_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-sv/w64_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w32_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w16_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w8_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w64_max_retry4 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w32_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w16_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w8_max_retry0 | PASS |
+| sim xcelium/wb/vhdl-vhdl/w64_max_retry0 | PASS |
+| coverage apb/sv-sv/w16  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage apb/sv-sv/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage apb/sv-sv/w8  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage apb/sv-vhdl/w16  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage apb/sv-vhdl/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage apb/sv-vhdl/w8  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage apb/vhdl-sv/w16  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.27, 7 waived, 0 open | PASS |
+| coverage apb/vhdl-sv/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.27, 7 waived, 0 open | PASS |
+| coverage apb/vhdl-sv/w8  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.27, 7 waived, 0 open | PASS |
+| coverage apb/vhdl-vhdl/w16  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.27, 7 waived, 0 open | PASS |
+| coverage apb/vhdl-vhdl/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.27, 7 waived, 0 open | PASS |
+| coverage apb/vhdl-vhdl/w8  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.27, 7 waived, 0 open | PASS |
+| coverage ahb/sv-sv/w16_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.71, 23 waived, 0 open | PASS |
+| coverage ahb/sv-sv/w16_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 93.92, 15 waived, 0 open | PASS |
+| coverage ahb/sv-sv/w32_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 97.69, 10 waived, 0 open | PASS |
+| coverage ahb/sv-sv/w32_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.97, 7 waived, 0 open | PASS |
+| coverage ahb/sv-sv/w8_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 89.93, 25 waived, 0 open | PASS |
+| coverage ahb/sv-sv/w8_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 93.13, 17 waived, 0 open | PASS |
+| coverage ahb/sv-vhdl/w16_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 90.71, 23 waived, 0 open | PASS |
+| coverage ahb/sv-vhdl/w16_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 93.92, 15 waived, 0 open | PASS |
+| coverage ahb/sv-vhdl/w32_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 97.69, 10 waived, 0 open | PASS |
+| coverage ahb/sv-vhdl/w32_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.97, 7 waived, 0 open | PASS |
+| coverage ahb/sv-vhdl/w8_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 89.93, 25 waived, 0 open | PASS |
+| coverage ahb/sv-vhdl/w8_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 93.13, 17 waived, 0 open | PASS |
+| coverage ahb/vhdl-sv/w16_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 84.29, 46 waived, 0 open | PASS |
+| coverage ahb/vhdl-sv/w16_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 83.05, 46 waived, 0 open | PASS |
+| coverage ahb/vhdl-sv/w32_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 89.89, 35 waived, 0 open | PASS |
+| coverage ahb/vhdl-sv/w32_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 87.10, 38 waived, 0 open | PASS |
+| coverage ahb/vhdl-sv/w8_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 82.05, 50 waived, 0 open | PASS |
+| coverage ahb/vhdl-sv/w8_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.85, 50 waived, 0 open | PASS |
+| coverage ahb/vhdl-vhdl/w16_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 84.29, 46 waived, 0 open | PASS |
+| coverage ahb/vhdl-vhdl/w16_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 83.05, 46 waived, 0 open | PASS |
+| coverage ahb/vhdl-vhdl/w32_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 89.89, 35 waived, 0 open | PASS |
+| coverage ahb/vhdl-vhdl/w32_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 87.10, 38 waived, 0 open | PASS |
+| coverage ahb/vhdl-vhdl/w8_has_hwstrb0_has_hnonsec0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 82.05, 50 waived, 0 open | PASS |
+| coverage ahb/vhdl-vhdl/w8_has_hwstrb1_has_hnonsec1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.85, 50 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 97.42, 4 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/w64  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 97.42, 4 waived, 0 open | PASS |
+| coverage axi4l/sv-vhdl/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 97.42, 4 waived, 0 open | PASS |
+| coverage axi4l/sv-vhdl/w64  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 97.42, 4 waived, 0 open | PASS |
+| coverage axi4l/vhdl-sv/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 95.22, 8 waived, 0 open | PASS |
+| coverage axi4l/vhdl-sv/w64  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 95.22, 8 waived, 0 open | PASS |
+| coverage axi4l/vhdl-vhdl/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 95.22, 8 waived, 0 open | PASS |
+| coverage axi4l/vhdl-vhdl/w64  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 95.22, 8 waived, 0 open | PASS |
+| coverage wb/sv-sv/w16_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.61, 22 waived, 0 open | PASS |
+| coverage wb/sv-sv/w16_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-sv/w32_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.75, 22 waived, 0 open | PASS |
+| coverage wb/sv-sv/w32_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-sv/w64_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.88, 22 waived, 0 open | PASS |
+| coverage wb/sv-sv/w64_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-sv/w8_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.48, 22 waived, 0 open | PASS |
+| coverage wb/sv-sv/w8_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w16_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.61, 22 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w16_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w32_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.75, 22 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w32_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w64_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.88, 22 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w64_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w8_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 80.48, 22 waived, 0 open | PASS |
+| coverage wb/sv-vhdl/w8_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 98.06, 3 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w16_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w16_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w32_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w32_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w64_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w64_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w8_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-sv/w8_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w16_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w16_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w32_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w32_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w64_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w64_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w8_max_retry0  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 77.23, 23 waived, 0 open | PASS |
+| coverage wb/vhdl-vhdl/w8_max_retry4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00); urg 94.60, 10 waived, 0 open | PASS |
+| coverage apb/sv merged (6 runs)  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, fsm 100.00, branch 100.00) | PASS |
+| coverage apb/vhdl merged (6 runs)  score 90.27 (target 90; line 98.04, cond 58.33, toggle 100.00, fsm 100.00, branch 95.00) | PASS |
+| coverage ahb/sv merged (12 runs)  score 98.84 (target 90; line 100.00, cond 96.69, toggle 97.49, fsm 100.00, branch 100.00) | PASS |
+| coverage ahb/vhdl merged (12 runs)  score 92.58 (target 90; line 96.25, cond 78.12, toggle 93.38, fsm 100.00, branch 95.12) | PASS |
+| coverage axi4l/sv merged (4 runs)  score 97.42 (target 90; line 100.00, cond 87.10, toggle 100.00, fsm 100.00, branch 100.00) | PASS |
+| coverage axi4l/vhdl merged (4 runs)  score 95.87 (target 90; line 98.68, cond 83.87, toggle 100.00, fsm 100.00, branch 96.77) | PASS |
+| coverage wb/sv merged (16 runs)  score 97.86 (target 90; line 100.00, cond 90.32, toggle 98.95, fsm 100.00, branch 100.00) | PASS |
+| coverage wb/vhdl merged (16 runs)  score 96.18 (target 90; line 98.08, cond 86.84, toggle 100.00, fsm 100.00, branch 96.00) | PASS |
+| formal claude_apb_mst_if_w32_sv  asserts 21/21 proven, covers 14/15 covered, 1 waived, 0 failing | PASS |
+| formal claude_apb_mst_if_w32_vhdl  asserts 21/21 proven, covers 14/15 covered, 1 waived, 0 failing | PASS |
+| formal claude_apb_mst_if_w8_sv  asserts 21/21 proven, covers 14/15 covered, 1 waived, 0 failing | PASS |
+| formal claude_apb_mst_if_w8_vhdl  asserts 21/21 proven, covers 14/15 covered, 1 waived, 0 failing | PASS |
+| formal claude_ahb_mst_if_w32_sv  asserts 21/21 proven, covers 17/19 covered, 2 waived, 0 failing | PASS |
+| formal claude_ahb_mst_if_w32_vhdl  asserts 21/21 proven, covers 17/19 covered, 2 waived, 0 failing | PASS |
+| formal claude_ahb_mst_if_w32_hwstrb0_hnonsec1_sv  asserts 21/21 proven, covers 17/20 covered, 3 waived, 0 failing | PASS |
+| formal claude_ahb_mst_if_w32_hwstrb0_hnonsec1_vhdl  asserts 21/21 proven, covers 17/20 covered, 3 waived, 0 failing | PASS |
+| formal claude_ahb_mst_if_w8_sv  asserts 21/21 proven, covers 16/19 covered, 3 waived, 0 failing | PASS |
+| formal claude_ahb_mst_if_w8_vhdl  asserts 21/21 proven, covers 16/19 covered, 3 waived, 0 failing | PASS |
+| formal claude_axi4l_mst_if_w32_sv  asserts 25/25 proven, covers 17/20 covered, 3 waived, 0 failing | PASS |
+| formal claude_axi4l_mst_if_w32_vhdl  asserts 25/25 proven, covers 17/20 covered, 3 waived, 0 failing | PASS |
+| formal claude_axi4l_mst_if_w64_sv  asserts 25/25 proven, covers 17/20 covered, 3 waived, 0 failing | PASS |
+| formal claude_axi4l_mst_if_w64_vhdl  asserts 25/25 proven, covers 17/20 covered, 3 waived, 0 failing | PASS |
+| formal claude_wb_mst_if_w32_sv  asserts 18/18 proven, covers 16/17 covered, 1 waived, 0 failing | PASS |
+| formal claude_wb_mst_if_w32_vhdl  asserts 18/18 proven, covers 16/17 covered, 1 waived, 0 failing | PASS |
+| formal claude_wb_mst_if_w32_retry0_sv  asserts 18/18 proven, covers 15/16 covered, 1 waived, 0 failing | PASS |
+| formal claude_wb_mst_if_w32_retry0_vhdl  asserts 18/18 proven, covers 15/16 covered, 1 waived, 0 failing | PASS |
+| formal claude_wb_mst_if_w8_sv  asserts 18/18 proven, covers 16/17 covered, 1 waived, 0 failing | PASS |
+| formal claude_wb_mst_if_w8_vhdl  asserts 18/18 proven, covers 16/17 covered, 1 waived, 0 failing | PASS |
 
 ### mem_if
 
-Run: `verify_mem_if.py --sim all --formal --lint  (2026-12-05 12:32)`
+Run: `verify_mem_if.py --sim all --formal --lint --uvm  (2026-12-12 10:07)`
 
 | Entry | Result |
 |---|---|
@@ -198,6 +869,133 @@ Run: `verify_mem_if.py --sim all --formal --lint  (2026-12-05 12:32)`
 | sim xcelium/tb_claude_wb_mem_if_vhdl | PASS |
 | sim xcelium/claude_mem_if_elab_sv | PASS |
 | sim xcelium/claude_mem_if_elab_vhdl | PASS |
+| uvm xsim  (xvlog not in PATH) | SKIPPED |
+| uvm-mutant xsim  (xvlog not in PATH) | SKIPPED |
+| uvm vcs/mem_if/apb/w32/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/apb/w32/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/apb/w32/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/apb/w32/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/apb/w32/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/apb/w32/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/apb/w32/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/apb/w32/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/apb/w32/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/apb/w32/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/apb/w16/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/apb/w16/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/apb/w16/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/apb/w16/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/apb/w16/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/apb/w16/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/apb/w16/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/apb/w16/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/apb/w16/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/apb/w16/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/apb/w8/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/apb/w8/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/apb/w8/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/apb/w8/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/apb/w8/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/apb/w8/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/apb/w8/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/apb/w8/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/apb/w8/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/apb/w8/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w32/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w32/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w32/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w32/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w32/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w32/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w32/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w32/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w32/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w32/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w16/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w16/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w16/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w16/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w16/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w16/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w16/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w16/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w16/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w16/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w8/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w8/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w8/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w8/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w8/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w8/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w8/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w8/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w8/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w8/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w64/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w64/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w64/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w64/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w64/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/ahb/w64/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/ahb/w64/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/ahb/w64/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/ahb/w64/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/ahb/w64/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/axi4l/w32/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/axi4l/w64/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/wb/w32/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/wb/w32/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/wb/w32/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/wb/w32/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/wb/w32/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/wb/w32/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/wb/w32/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/wb/w32/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/wb/w32/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/wb/w32/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/wb/w16/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/wb/w16/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/wb/w16/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/wb/w16/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/wb/w16/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/wb/w16/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/wb/w16/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/wb/w16/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/wb/w16/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/wb/w16/vhdl/memif_b2b_test | PASS |
+| uvm vcs/mem_if/wb/w8/sv/memif_rw_test | PASS |
+| uvm vcs/mem_if/wb/w8/sv/memif_random_test | PASS |
+| uvm vcs/mem_if/wb/w8/sv/memif_error_test | PASS |
+| uvm vcs/mem_if/wb/w8/sv/memif_stall_test | PASS |
+| uvm vcs/mem_if/wb/w8/sv/memif_b2b_test | PASS |
+| uvm vcs/mem_if/wb/w8/vhdl/memif_rw_test | PASS |
+| uvm vcs/mem_if/wb/w8/vhdl/memif_random_test | PASS |
+| uvm vcs/mem_if/wb/w8/vhdl/memif_error_test | PASS |
+| uvm vcs/mem_if/wb/w8/vhdl/memif_stall_test | PASS |
+| uvm vcs/mem_if/wb/w8/vhdl/memif_b2b_test | PASS |
+| uvm-mutant vcs/mem_if/memif_apb_pslverr_dropped  (killed by memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
+| uvm-mutant vcs/mem_if/memif_ahb_hwstrb_ignored  (killed by memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
+| uvm-mutant vcs/mem_if/memif_ahb_addr_bit6  (killed by memif_rw_test, memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
+| uvm-mutant vcs/mem_if/memif_axi4l_wstrb_ignored  (killed by memif_rw_test, memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
+| uvm-mutant vcs/mem_if/memif_wb_err_dropped  (killed by memif_random_test, memif_error_test, memif_stall_test, memif_b2b_test) | PASS |
 | formal claude_apb_mem_if_sv  asserts 13/13 proven, covers 14/14 covered, 0 waived, 0 failing | PASS |
 | formal claude_apb_mem_if_vhdl  asserts 13/13 proven, covers 14/14 covered, 0 waived, 0 failing | PASS |
 | formal claude_ahb_mem_if_sv  asserts 14/14 proven, covers 19/19 covered, 0 waived, 0 failing | PASS |
@@ -206,13 +1004,10 @@ Run: `verify_mem_if.py --sim all --formal --lint  (2026-12-05 12:32)`
 | formal claude_axi4l_mem_if_vhdl  asserts 29/29 proven, covers 18/18 covered, 0 waived, 0 failing | PASS |
 | formal claude_wb_mem_if_sv  asserts 14/14 proven, covers 14/14 covered, 0 waived, 0 failing | PASS |
 | formal claude_wb_mem_if_vhdl  asserts 14/14 proven, covers 14/14 covered, 0 waived, 0 failing | PASS |
-| uvm: not run (required on the csun.edu) | FAIL |
-| uvm-mutant: not run (required on the csun.edu) | FAIL |
-| results older than verification/tools/uvm_common.py (2026-12-05 21:10): re-run | FAIL |
 
 ### ecc
 
-Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 1  (2026-12-06 05:44)`
+Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 10:38)`
 
 | Entry | Result |
 |---|---|
@@ -628,11 +1423,10 @@ Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --
 | mutant ecc_pipe/cover_mask_bit  (formal killed (a_clean, a_code, a_double); sim vcs killed (FAIL [tb] codeword 3e9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
 | mutant ecc_pipe/parity_omitted  (formal killed (a_clean, a_code, a_double); sim vcs killed (FAIL [tb] codeword 3f9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
 | mutant ecc_pipe/correct_on_double  (formal killed (a_double, a_sram); sim vcs killed (FAIL [tb] decode at 460000)) | PASS |
-| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-08 21:18): re-run | FAIL |
 
 ### fifo_sync
 
-Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 2  (2026-12-06 09:40)`
+Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 15:42)`
 
 | Entry | Result |
 |---|---|
@@ -736,10 +1530,10 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | lint ghdl claude_fifo_sync/ecc_w1  (not in PATH) | SKIPPED |
 | synth yosys claude_fifo_sync/ecc_w1  (not in PATH) | SKIPPED |
 | lint spyglass claude_fifo_sync_ecc_w1  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_fwft_d1  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_fwft_d1  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_fwft_d1  (not in PATH) | SKIPPED |
-| lint spyglass claude_fifo_sync_ecc_fwft_d1  (0 finding(s)) | PASS |
+| lint verilator claude_fifo_sync/ecc_fwft_ram_d4  (not in PATH) | SKIPPED |
+| lint ghdl claude_fifo_sync/ecc_fwft_ram_d4  (not in PATH) | SKIPPED |
+| synth yosys claude_fifo_sync/ecc_fwft_ram_d4  (not in PATH) | SKIPPED |
+| lint spyglass claude_fifo_sync_ecc_fwft_ram_d4  (0 finding(s)) | PASS |
 | lint claude_fifo_sync (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
 | param-check claude_fifo_sync defaults accepted (control, vcs) | PASS |
 | param-check claude_fifo_sync W=0 | PASS |
@@ -752,6 +1546,8 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | param-check claude_fifo_sync ECC_EN=2 | PASS |
 | param-check claude_fifo_sync MEM_STYLE=2,W=129 | PASS |
 | param-check claude_fifo_sync ECC_EN=1,W=4097 | PASS |
+| param-check claude_fifo_sync FWFT=1,MEM_STYLE=1,DEPTH=2 | PASS |
+| param-check claude_fifo_sync FWFT=1,ECC_EN=1,DEPTH=3 | PASS |
 | dc saed90 claude_fifo_sync_w32d16  cells 2167, FFs 563, area 27934.617612, WNS +0.010 ns, dft_drc 0 violations, 563/563 scan-ready | PASS |
 | dc saed90 claude_fifo_sync_w32d17  cells 2233, FFs 597, area 29416.550387, WNS +0.030 ns, dft_drc 0 violations, 597/597 scan-ready | PASS |
 | dc saed90 claude_fifo_sync_w32d16_vhdl  cells 2140, FFs 563, area 27771.494400, WNS +0.020 ns, dft_drc 0 violations, 563/563 scan-ready | PASS |
@@ -904,7 +1700,7 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | sim vcs/fifo_sync/sv-sv/ecc_sram | PASS |
 | sim vcs/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
 | sim vcs/fifo_sync/sv-sv/ecc_w1 | PASS |
-| sim vcs/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim vcs/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
 | sim vcs/fifo_sync/sv-vhdl/default | PASS |
 | sim vcs/fifo_sync/sv-vhdl/d1 | PASS |
 | sim vcs/fifo_sync/sv-vhdl/d2 | PASS |
@@ -930,7 +1726,7 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | sim vcs/fifo_sync/sv-vhdl/ecc_sram | PASS |
 | sim vcs/fifo_sync/sv-vhdl/ecc_fwft_sram | PASS |
 | sim vcs/fifo_sync/sv-vhdl/ecc_w1 | PASS |
-| sim vcs/fifo_sync/sv-vhdl/ecc_fwft_d1 | PASS |
+| sim vcs/fifo_sync/sv-vhdl/ecc_fwft_ram_d4 | PASS |
 | sim vcs_vhdl/fifo_sync/vhdl-vhdl/default | PASS |
 | sim vcs_vhdl/fifo_sync/vhdl-vhdl/d1 | PASS |
 | sim vcs_vhdl/fifo_sync/vhdl-vhdl/d2 | PASS |
@@ -956,7 +1752,7 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | sim vcs_vhdl/fifo_sync/vhdl-vhdl/ecc_sram | PASS |
 | sim vcs_vhdl/fifo_sync/vhdl-vhdl/ecc_fwft_sram | PASS |
 | sim vcs_vhdl/fifo_sync/vhdl-vhdl/ecc_w1 | PASS |
-| sim vcs_vhdl/fifo_sync/vhdl-vhdl/ecc_fwft_d1 | PASS |
+| sim vcs_vhdl/fifo_sync/vhdl-vhdl/ecc_fwft_ram_d4 | PASS |
 | sim xcelium/fifo_sync/sv-sv/default | PASS |
 | sim xcelium/fifo_sync/sv-sv/d1 | PASS |
 | sim xcelium/fifo_sync/sv-sv/d2 | PASS |
@@ -982,7 +1778,7 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | sim xcelium/fifo_sync/sv-sv/ecc_sram | PASS |
 | sim xcelium/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
 | sim xcelium/fifo_sync/sv-sv/ecc_w1 | PASS |
-| sim xcelium/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim xcelium/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
 | sim xcelium/fifo_sync/sv-vhdl/default | PASS |
 | sim xcelium/fifo_sync/sv-vhdl/d1 | PASS |
 | sim xcelium/fifo_sync/sv-vhdl/d2 | PASS |
@@ -1008,7 +1804,7 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | sim xcelium/fifo_sync/sv-vhdl/ecc_sram | PASS |
 | sim xcelium/fifo_sync/sv-vhdl/ecc_fwft_sram | PASS |
 | sim xcelium/fifo_sync/sv-vhdl/ecc_w1 | PASS |
-| sim xcelium/fifo_sync/sv-vhdl/ecc_fwft_d1 | PASS |
+| sim xcelium/fifo_sync/sv-vhdl/ecc_fwft_ram_d4 | PASS |
 | coverage fifo_sync/sv-sv/d1  score 98.18 (target 90; line 100.00, cond 92.73, toggle 100.00, branch 100.00); urg 93.05, 16 waived, 4 open | PASS |
 | coverage fifo_sync/sv-sv/d1000_ram  score 99.56 (target 90; line 100.00, cond 98.25, toggle 100.00, branch 100.00); urg 99.56, 0 waived, 1 open | PASS |
 | coverage fifo_sync/sv-sv/d17  score 99.58 (target 90; line 100.00, cond 98.31, toggle 100.00, branch 100.00); urg 99.58, 0 waived, 1 open | PASS |
@@ -1017,8 +1813,8 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | coverage fifo_sync/sv-sv/default  score 99.58 (target 90; line 100.00, cond 98.31, toggle 100.00, branch 100.00); urg 99.58, 0 waived, 1 open | PASS |
 | coverage fifo_sync/sv-sv/ecc  score 99.69 (target 90; line 100.00, cond 98.77, toggle 100.00, branch 100.00); urg 99.69, 0 waived, 1 open | PASS |
 | coverage fifo_sync/sv-sv/ecc_fwft  score 99.45 (target 90; line 100.00, cond 99.07, toggle 98.74, branch 100.00); urg 99.45, 0 waived, 9 open | PASS |
-| coverage fifo_sync/sv-sv/ecc_fwft_d1  score 97.87 (target 90; line 100.00, cond 93.81, toggle 97.66, branch 100.00); urg 95.21, 16 waived, 12 open | PASS |
 | coverage fifo_sync/sv-sv/ecc_fwft_ram  score 99.15 (target 90; line 100.00, cond 98.02, toggle 98.57, branch 100.00); urg 99.15, 0 waived, 10 open | PASS |
+| coverage fifo_sync/sv-sv/ecc_fwft_ram_d4  score 99.05 (target 90; line 100.00, cond 98.02, toggle 98.19, branch 100.00); urg 99.05, 0 waived, 10 open | PASS |
 | coverage fifo_sync/sv-sv/ecc_fwft_sram  score 97.06 (target 90; line 100.00, cond 98.02, toggle 90.22, branch 100.00); urg 97.06, 0 waived, 12 open | PASS |
 | coverage fifo_sync/sv-sv/ecc_ram  score 99.66 (target 90; line 100.00, cond 98.65, toggle 100.00, branch 100.00); urg 99.66, 0 waived, 1 open | PASS |
 | coverage fifo_sync/sv-sv/ecc_sram  score 97.24 (target 90; line 100.00, cond 98.65, toggle 90.30, branch 100.00); urg 97.24, 0 waived, 3 open | PASS |
@@ -1035,34 +1831,34 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | coverage fifo_sync/sv-sv/w129_d17  score 99.58 (target 90; line 100.00, cond 98.31, toggle 100.00, branch 100.00); urg 99.58, 0 waived, 1 open | PASS |
 | coverage fifo_sync/sv-sv/w32  score 99.58 (target 90; line 100.00, cond 98.31, toggle 100.00, branch 100.00); urg 99.58, 0 waived, 1 open | PASS |
 | coverage fifo_sync/sv-sv/w8  score 99.58 (target 90; line 100.00, cond 98.31, toggle 100.00, branch 100.00); urg 99.58, 0 waived, 1 open | PASS |
-| coverage fifo_sync/sv-vhdl/d1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 58.93, 42 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/d1000_ram  score 98.17 (target 90; line 100.00, cond 100.00, toggle 92.69, branch 100.00); urg 61.03, 29 waived, 2 open | PASS |
-| coverage fifo_sync/sv-vhdl/d17  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 60.99, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/d2  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 60.82, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/d3  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 60.84, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/default  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 60.97, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 68.35, 17 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_fwft  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 92.48, 16 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_fwft_d1  score 94.80 (target 90; line 100.00, cond 93.14, toggle 86.08, branch 100.00); urg 86.04, 27 waived, 9 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_fwft_ram  score 96.70 (target 90; line 100.00, cond 99.03, toggle 87.78, branch 100.00); urg 88.91, 16 waived, 3 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_fwft_sram  score 96.63 (target 90; line 100.00, cond 99.03, toggle 87.50, branch 100.00); urg 87.50, 16 waived, 3 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_ram  score 97.16 (target 90; line 100.00, cond 100.00, toggle 88.66, branch 100.00); urg 64.93, 17 waived, 2 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_sram  score 96.67 (target 90; line 100.00, cond 100.00, toggle 86.69, branch 100.00); urg 62.65, 17 waived, 2 open | PASS |
-| coverage fifo_sync/sv-vhdl/ecc_w1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 68.35, 17 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/fwft  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 56.22, 41 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/fwft_d1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 53.08, 54 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/fwft_ram  score 96.51 (target 90; line 100.00, cond 95.45, toggle 90.59, branch 100.00); urg 84.46, 28 waived, 6 open | PASS |
-| coverage fifo_sync/sv-vhdl/fwft_ram_d3  score 95.86 (target 90; line 100.00, cond 94.32, toggle 89.12, branch 100.00); urg 83.75, 28 waived, 7 open | PASS |
-| coverage fifo_sync/sv-vhdl/fwft_sram  score 96.56 (target 90; line 100.00, cond 95.45, toggle 90.80, branch 100.00); urg 83.17, 28 waived, 6 open | PASS |
-| coverage fifo_sync/sv-vhdl/ram  score 97.65 (target 90; line 100.00, cond 100.00, toggle 90.59, branch 100.00); urg 60.35, 29 waived, 2 open | PASS |
-| coverage fifo_sync/sv-vhdl/sram  score 97.65 (target 90; line 100.00, cond 100.00, toggle 90.59, branch 100.00); urg 58.40, 29 waived, 2 open | PASS |
-| coverage fifo_sync/sv-vhdl/w1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 60.08, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/w1024_d4  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 61.80, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/w129_d17  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 61.65, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/w32  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 61.27, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv-vhdl/w8  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 60.65, 29 waived, 0 open | PASS |
-| coverage fifo_sync/sv/claude_fifo_sync merged (26 runs)  score 98.86 (target 90; line 100.00, cond 98.12, toggle 97.33, branch 100.00) | PASS |
-| coverage fifo_sync/vhdl/claude_fifo_sync merged (26 runs)  score 99.50 (target 90; line 100.00, cond 100.00, toggle 97.98, branch 100.00); 8 waived (in every run) | PASS |
+| coverage fifo_sync/sv-vhdl/d1  score 97.03 (target 90; line 100.00, cond 88.14, toggle 100.00, branch 100.00); urg 58.40, 42 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/d1000_ram  score 95.35 (target 90; line 100.00, cond 88.71, toggle 92.69, branch 100.00); urg 60.47, 29 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/d17  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 60.44, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/d2  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 60.27, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/d3  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 60.30, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/default  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 60.42, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc  score 97.67 (target 90; line 100.00, cond 90.67, toggle 100.00, branch 100.00); urg 67.75, 17 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_fwft  score 98.70 (target 90; line 100.00, cond 94.78, toggle 100.00, branch 100.00); urg 91.52, 16 waived, 6 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_fwft_ram  score 95.38 (target 90; line 100.00, cond 93.75, toggle 87.78, branch 100.00); urg 87.95, 16 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_fwft_ram_d4  score 95.31 (target 90; line 100.00, cond 93.75, toggle 87.50, branch 100.00); urg 87.88, 16 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_fwft_sram  score 95.31 (target 90; line 100.00, cond 93.75, toggle 87.50, branch 100.00); urg 86.54, 16 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_ram  score 94.73 (target 90; line 100.00, cond 90.28, toggle 88.66, branch 100.00); urg 64.34, 17 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_sram  score 94.24 (target 90; line 100.00, cond 90.28, toggle 86.69, branch 100.00); urg 62.06, 17 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/ecc_w1  score 97.67 (target 90; line 100.00, cond 90.67, toggle 100.00, branch 100.00); urg 67.75, 17 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/fwft  score 97.58 (target 90; line 100.00, cond 90.32, toggle 100.00, branch 100.00); urg 55.89, 41 waived, 6 open | PASS |
+| coverage fifo_sync/sv-vhdl/fwft_d1  score 97.54 (target 90; line 100.00, cond 90.16, toggle 100.00, branch 100.00); urg 52.76, 54 waived, 6 open | PASS |
+| coverage fifo_sync/sv-vhdl/fwft_ram  score 95.07 (target 90; line 100.00, cond 89.69, toggle 90.59, branch 100.00); urg 83.47, 28 waived, 12 open | PASS |
+| coverage fifo_sync/sv-vhdl/fwft_ram_d3  score 94.44 (target 90; line 100.00, cond 88.66, toggle 89.12, branch 100.00); urg 82.77, 28 waived, 13 open | PASS |
+| coverage fifo_sync/sv-vhdl/fwft_sram  score 95.12 (target 90; line 100.00, cond 89.69, toggle 90.80, branch 100.00); urg 82.18, 28 waived, 12 open | PASS |
+| coverage fifo_sync/sv-vhdl/ram  score 94.82 (target 90; line 100.00, cond 88.71, toggle 90.59, branch 100.00); urg 59.79, 29 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/sram  score 94.82 (target 90; line 100.00, cond 88.71, toggle 90.59, branch 100.00); urg 57.84, 29 waived, 9 open | PASS |
+| coverage fifo_sync/sv-vhdl/w1  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 59.53, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/w1024_d4  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 61.25, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/w129_d17  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 61.10, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/w32  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 60.72, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv-vhdl/w8  score 97.08 (target 90; line 100.00, cond 88.33, toggle 100.00, branch 100.00); urg 60.10, 29 waived, 7 open | PASS |
+| coverage fifo_sync/sv/claude_fifo_sync merged (26 runs)  score 98.86 (target 90; line 100.00, cond 98.02, toggle 97.41, branch 100.00) | PASS |
+| coverage fifo_sync/vhdl/claude_fifo_sync merged (26 runs)  score 99.16 (target 90; line 100.00, cond 98.43, toggle 98.22, branch 100.00); 8 waived (in every run) | PASS |
 | uvm xsim  (xvlog not in PATH) | SKIPPED |
 | uvm-mutant xsim  (xvlog not in PATH) | SKIPPED |
 | uvm vcs/fifo_sync/default/sv/fifo_random_test | PASS |
@@ -1139,51 +1935,289 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | uvm-mutant vcs/fifo_sync/full_from_pointers  (killed by fifo_random_test, fifo_fill_drain_test, fifo_ecc_test) | PASS |
 | uvm-mutant vcs/fifo_sync/prefetch_not_counted  (killed by fifo_random_test, fifo_full_rate_test, fifo_fill_drain_test, fifo_clr_reset_test, fifo_ecc_test) | PASS |
 | uvm-mutant vcs/fifo_sync/decoder_bypassed  (killed by fifo_random_test, fifo_ecc_test) | PASS |
+| formal claude_fifo_sync_w8_depth4_fwft1_mem_style1_ecc_en1_sv  asserts 12/13 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
+| formal claude_fifo_sync_w8_depth4_fwft1_mem_style1_ecc_en1_vhdl  asserts 13/13 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
+| formal claude_fifo_sync_w8_depth3_ecc_en1_sv  asserts 11/12 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
+| formal claude_fifo_sync_w8_depth3_ecc_en1_vhdl  asserts 11/12 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
+| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_sv  asserts 12/12 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
+| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_vhdl  asserts 12/12 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth3_sv  asserts 12/12 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth3_vhdl  asserts 12/12 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth4_fwft1_sv  asserts 13/13 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth4_fwft1_vhdl  asserts 13/13 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_sv  asserts 12/13 proven, covers 3/3 covered, 1 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_vhdl  asserts 12/13 proven, covers 3/3 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth3_ecc_en1_sv  asserts 11/12 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth3_ecc_en1_vhdl  asserts 11/12 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_ecc_en1_sv  asserts 12/13 proven, covers 4/4 covered, 0 waived, 1 failing | FAIL |
-| formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_ecc_en1_vhdl  asserts 12/13 proven, covers 4/4 covered, 0 waived, 1 failing | FAIL |
-| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_sv  asserts 12/12 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_vhdl  asserts 12/12 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
 | mutant fifo_sync/wrap_off_by_one  (formal killed (a_order); sim vcs killed (FAIL [tb] 290000: rd_data ea8a, model 4619)) | PASS |
 | mutant fifo_sync/full_from_pointers  (formal killed (a_full, a_not_both, a_order); sim vcs killed (FAIL [tb] 220000: full 0 at size 16)) | PASS |
 | mutant fifo_sync/prefetch_not_counted  (formal killed (a_order); sim vcs killed (FAIL [tb] 110000: head 8f3a, model 4619)) | PASS |
 | mutant fifo_sync/decoder_bypassed  (formal killed (a_order); sim vcs killed (FAIL [tb] 4700000: rd_data 5679, model 5678)) | PASS |
-| formal claude_fifo_sync_w8_depth4_fwft1_mem_style1_ecc_en1_sv  asserts 13/13 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth4_fwft1_mem_style1_ecc_en1_vhdl  asserts 13/13 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth3_sv  asserts 12/12 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth3_vhdl  asserts 12/12 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth4_fwft1_sv  asserts 13/13 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth4_fwft1_vhdl  asserts 13/13 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_sv  asserts 12/13 proven, covers 3/3 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_vhdl  asserts 12/13 proven, covers 3/3 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth3_ecc_en1_sv  asserts 11/12 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth3_ecc_en1_vhdl  asserts 11/12 proven, covers 4/4 covered, 1 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_sv  asserts 11/12 proven, covers 4/4 covered, 0 waived, 1 failing | FAIL |
-| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_vhdl  asserts 12/12 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
-| formal claude_fifo_sync_w8_depth4_mem_style2_ecc_en1_sv  asserts 12/12 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
-| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-08 21:18): re-run | FAIL |
 
 ### if_err
 
-Run: `verify_if_err.py --comp apb --sim all --coverage --mutants --gls --jobs 2  (2026-12-06 00:34)`
+Run: `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 16:20)`
 
 | Entry | Result |
 |---|---|
+| lint verilator claude_apb_if_err/default  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/default  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/default  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_default  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/a10  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_a10  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/a1  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_a1  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/d8  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/d8  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/d8  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_d8  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/d16  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/d16  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/d16  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_d16  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/d64  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/d64  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/d64  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_d64  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_d8_a1  (0 finding(s)) | PASS |
+| lint verilator claude_apb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_apb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_apb_if_err_d64_a10  (0 finding(s)) | PASS |
+| lint claude_apb_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| param-check claude_apb_if_err defaults accepted (control, vcs) | PASS |
+| param-check claude_apb_if_err DATA_W=24 | PASS |
+| param-check claude_apb_if_err DATA_W=128 | PASS |
+| param-check claude_apb_if_err ADDR_W=11 | PASS |
+| lint verilator claude_ahb_if_err/default  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/default  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/default  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_default  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/a10  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_a10  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/a1  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_a1  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/d8  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/d8  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/d8  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_d8  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/d16  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/d16  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/d16  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_d16  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/d64  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/d64  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/d64  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_d64  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_d8_a1  (0 finding(s)) | PASS |
+| lint verilator claude_ahb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_ahb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_ahb_if_err_d64_a10  (0 finding(s)) | PASS |
+| lint claude_ahb_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| param-check claude_ahb_if_err defaults accepted (control, vcs) | PASS |
+| param-check claude_ahb_if_err DATA_W=24 | PASS |
+| param-check claude_ahb_if_err DATA_W=128 | PASS |
+| param-check claude_ahb_if_err ADDR_W=11 | PASS |
+| lint verilator claude_axi4l_if_err/default  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/default  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/default  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_default  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/a10  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_a10  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/a1  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_a1  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/d8  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/d8  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/d8  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_d8  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/d16  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/d16  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/d16  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_d16  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/d64  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/d64  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/d64  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_d64  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/d8_a1  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_d8_a1  (0 finding(s)) | PASS |
+| lint verilator claude_axi4l_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_axi4l_if_err/d64_a10  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_axi4l_if_err_d64_a10  (0 finding(s)) | PASS |
+| lint claude_axi4l_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| param-check claude_axi4l_if_err defaults accepted (control, vcs) | PASS |
+| param-check claude_axi4l_if_err DATA_W=24 | PASS |
+| param-check claude_axi4l_if_err DATA_W=128 | PASS |
+| param-check claude_axi4l_if_err ADDR_W=11 | PASS |
+| lint verilator claude_wb_if_err/default  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/default  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/default  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_default  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/a10  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_a10  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/a1  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_a1  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/d8  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/d8  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/d8  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_d8  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/d16  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/d16  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/d16  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_d16  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/d64  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/d64  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/d64  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_d64  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_d8_a1  (0 finding(s)) | PASS |
+| lint verilator claude_wb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint ghdl claude_wb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint spyglass claude_wb_if_err_d64_a10  (0 finding(s)) | PASS |
+| lint claude_wb_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
+| param-check claude_wb_if_err defaults accepted (control, vcs) | PASS |
+| param-check claude_wb_if_err DATA_W=24 | PASS |
+| param-check claude_wb_if_err DATA_W=128 | PASS |
+| param-check claude_wb_if_err ADDR_W=11 | PASS |
+| dc saed90 claude_apb_if_err_syn_d32a10  cells 9, FFs 0, area 44.236801, WNS +2.960 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc saed90 claude_apb_if_err_syn_d32a10_vhdl  cells 9, FFs 0, area 44.236801, WNS +2.960 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc saed90 claude_ahb_if_err_syn_d32a10  cells 45, FFs 15, area 621.158393, WNS +0.120 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc saed90 claude_ahb_if_err_syn_d32a10_vhdl  cells 45, FFs 15, area 621.158393, WNS +0.120 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc saed90 claude_axi4l_if_err_syn_d32a10  cells 242, FFs 96, area 3785.011147, WNS +0.180 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc saed90 claude_axi4l_if_err_syn_d32a10_vhdl  cells 254, FFs 96, area 3850.444749, WNS +0.180 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc saed90 claude_wb_if_err_syn_d32a10  cells 15, FFs 3, area 147.456000, WNS +3.160 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc saed90 claude_wb_if_err_syn_d32a10_vhdl  cells 15, FFs 3, area 147.456000, WNS +3.160 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc saed32 claude_apb_if_err_syn_d32a10  cells 8, FFs 0, area 11.944768, WNS +3.850 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc saed32 claude_apb_if_err_syn_d32a10_vhdl  cells 8, FFs 0, area 11.944768, WNS +3.850 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc saed32 claude_ahb_if_err_syn_d32a10  cells 58, FFs 15, area 161.127298, WNS +3.840 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc saed32 claude_ahb_if_err_syn_d32a10_vhdl  cells 58, FFs 15, area 161.127298, WNS +3.840 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc saed32 claude_axi4l_if_err_syn_d32a10  cells 318, FFs 96, area 975.912974, WNS +6.580 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc saed32 claude_axi4l_if_err_syn_d32a10_vhdl  cells 319, FFs 96, area 976.421262, WNS +6.570 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc saed32 claude_wb_if_err_syn_d32a10  cells 19, FFs 3, area 42.950337, WNS +3.840 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc saed32 claude_wb_if_err_syn_d32a10_vhdl  cells 19, FFs 3, area 42.950337, WNS +3.840 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc saed14 claude_apb_if_err_syn_d32a10  cells 8, FFs 0, area 2.131200, WNS +3.790 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc saed14 claude_apb_if_err_syn_d32a10_vhdl  cells 8, FFs 0, area 2.131200, WNS +3.790 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc saed14 claude_ahb_if_err_syn_d32a10  cells 54, FFs 15, area 23.354400, WNS +3.530 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc saed14 claude_ahb_if_err_syn_d32a10_vhdl  cells 42, FFs 15, area 24.553200, WNS +3.680 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc saed14 claude_axi4l_if_err_syn_d32a10  cells 217, FFs 96, area 146.697604, WNS +4.690 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc saed14 claude_axi4l_if_err_syn_d32a10_vhdl  cells 216, FFs 96, area 142.302003, WNS +4.050 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc saed14 claude_wb_if_err_syn_d32a10  cells 16, FFs 3, area 5.772000, WNS +3.770 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc saed14 claude_wb_if_err_syn_d32a10_vhdl  cells 16, FFs 3, area 5.772000, WNS +3.770 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc sky130 claude_apb_if_err_syn_d32a10  cells 9, FFs 0, area 35.033599, WNS +3.510 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc sky130 claude_apb_if_err_syn_d32a10_vhdl  cells 9, FFs 0, area 35.033599, WNS +3.510 ns, dft_drc n/a (no sequential cells; D8 only) | PASS |
+| dc sky130 claude_ahb_if_err_syn_d32a10  cells 43, FFs 15, area 472.953588, WNS +3.280 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc sky130 claude_ahb_if_err_syn_d32a10_vhdl  cells 43, FFs 15, area 472.953588, WNS +3.280 ns, dft_drc 0 violations, 15/15 scan-ready | PASS |
+| dc sky130 claude_axi4l_if_err_syn_d32a10  cells 220, FFs 96, area 2845.228733, WNS +4.090 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc sky130 claude_axi4l_if_err_syn_d32a10_vhdl  cells 220, FFs 96, area 2845.228733, WNS +3.770 ns, dft_drc 0 violations, 96/96 scan-ready | PASS |
+| dc sky130 claude_wb_if_err_syn_d32a10  cells 17, FFs 3, area 118.863997, WNS +3.470 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| dc sky130 claude_wb_if_err_syn_d32a10_vhdl  cells 17, FFs 3, area 118.863997, WNS +3.470 ns, dft_drc 0 violations, 3/3 scan-ready | PASS |
+| sta saed90 claude_apb_if_err_syn_d32a10  setup +2.960 ns, hold +6.000 ns, violators 0 | PASS |
+| sta saed90 claude_apb_if_err_syn_d32a10_vhdl  setup +2.960 ns, hold +6.000 ns, violators 0 | PASS |
+| sta saed90 claude_ahb_if_err_syn_d32a10  setup +0.120 ns, hold +1.090 ns, violators 0 | PASS |
+| sta saed90 claude_ahb_if_err_syn_d32a10_vhdl  setup +0.120 ns, hold +1.090 ns, violators 0 | PASS |
+| sta saed90 claude_axi4l_if_err_syn_d32a10  setup +0.180 ns, hold +0.970 ns, violators 0 | PASS |
+| sta saed90 claude_axi4l_if_err_syn_d32a10_vhdl  setup +0.180 ns, hold +0.960 ns, violators 0 | PASS |
+| sta saed90 claude_wb_if_err_syn_d32a10  setup +3.160 ns, hold +1.720 ns, violators 0 | PASS |
+| sta saed90 claude_wb_if_err_syn_d32a10_vhdl  setup +3.160 ns, hold +1.720 ns, violators 0 | PASS |
+| sta saed32 claude_apb_if_err_syn_d32a10  setup +3.850 ns, hold +6.000 ns, violators 0 | PASS |
+| sta saed32 claude_apb_if_err_syn_d32a10_vhdl  setup +3.850 ns, hold +6.000 ns, violators 0 | PASS |
+| sta saed32 claude_ahb_if_err_syn_d32a10  setup +3.840 ns, hold +0.210 ns, violators 0 | PASS |
+| sta saed32 claude_ahb_if_err_syn_d32a10_vhdl  setup +3.840 ns, hold +0.210 ns, violators 0 | PASS |
+| sta saed32 claude_axi4l_if_err_syn_d32a10  setup +6.580 ns, hold +0.220 ns, violators 0 | PASS |
+| sta saed32 claude_axi4l_if_err_syn_d32a10_vhdl  setup +6.570 ns, hold +0.220 ns, violators 0 | PASS |
+| sta saed32 claude_wb_if_err_syn_d32a10  setup +3.840 ns, hold +0.220 ns, violators 0 | PASS |
+| sta saed32 claude_wb_if_err_syn_d32a10_vhdl  setup +3.840 ns, hold +0.220 ns, violators 0 | PASS |
+| sta saed14 claude_apb_if_err_syn_d32a10  setup +3.790 ns, hold +6.000 ns, violators 0 | PASS |
+| sta saed14 claude_apb_if_err_syn_d32a10_vhdl  setup +3.790 ns, hold +6.000 ns, violators 0 | PASS |
+| sta saed14 claude_ahb_if_err_syn_d32a10  setup +3.530 ns, hold +0.180 ns, violators 0 | PASS |
+| sta saed14 claude_ahb_if_err_syn_d32a10_vhdl  setup +3.680 ns, hold +0.150 ns, violators 0 | PASS |
+| sta saed14 claude_axi4l_if_err_syn_d32a10  setup +4.690 ns, hold +0.140 ns, violators 0 | PASS |
+| sta saed14 claude_axi4l_if_err_syn_d32a10_vhdl  setup +4.050 ns, hold +0.140 ns, violators 0 | PASS |
+| sta saed14 claude_wb_if_err_syn_d32a10  setup +3.770 ns, hold +0.410 ns, violators 0 | PASS |
+| sta saed14 claude_wb_if_err_syn_d32a10_vhdl  setup +3.770 ns, hold +0.410 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_apb_if_err_syn_d32a10  setup +3.510 ns, hold +6.000 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_apb_if_err_syn_d32a10_vhdl  setup +3.510 ns, hold +6.000 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_ahb_if_err_syn_d32a10  setup +3.280 ns, hold +0.850 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_ahb_if_err_syn_d32a10_vhdl  setup +3.280 ns, hold +0.850 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_axi4l_if_err_syn_d32a10  setup +4.090 ns, hold +0.900 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_axi4l_if_err_syn_d32a10_vhdl  setup +3.770 ns, hold +0.900 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_wb_if_err_syn_d32a10  setup +3.470 ns, hold +1.130 ns, violators 0 | PASS |
+| sta ss_100C_1v60 claude_wb_if_err_syn_d32a10_vhdl  setup +3.470 ns, hold +1.130 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_apb_if_err_syn_d32a10  setup +3.760 ns, hold +6.000 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_apb_if_err_syn_d32a10_vhdl  setup +3.760 ns, hold +6.000 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_ahb_if_err_syn_d32a10  setup +3.600 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_ahb_if_err_syn_d32a10_vhdl  setup +3.600 ns, hold +0.450 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_axi4l_if_err_syn_d32a10  setup +5.520 ns, hold +0.440 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_axi4l_if_err_syn_d32a10_vhdl  setup +5.340 ns, hold +0.440 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_wb_if_err_syn_d32a10  setup +3.710 ns, hold +0.580 ns, violators 0 | PASS |
+| sta tt_025C_1v80 claude_wb_if_err_syn_d32a10_vhdl  setup +3.710 ns, hold +0.580 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_apb_if_err_syn_d32a10  setup +3.840 ns, hold +6.000 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_apb_if_err_syn_d32a10_vhdl  setup +3.840 ns, hold +6.000 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_ahb_if_err_syn_d32a10  setup +3.780 ns, hold +0.290 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_ahb_if_err_syn_d32a10_vhdl  setup +3.780 ns, hold +0.290 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_axi4l_if_err_syn_d32a10  setup +6.050 ns, hold +0.280 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_axi4l_if_err_syn_d32a10_vhdl  setup +5.940 ns, hold +0.280 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_wb_if_err_syn_d32a10  setup +3.840 ns, hold +0.390 ns, violators 0 | PASS |
+| sta ff_n40C_1v95 claude_wb_if_err_syn_d32a10_vhdl  setup +3.840 ns, hold +0.390 ns, violators 0 | PASS |
 | gls saed90 claude_apb_if_err_syn_d32a10 | PASS |
 | gls saed90 claude_apb_if_err_syn_d32a10_vhdl | PASS |
+| gls saed90 claude_ahb_if_err_syn_d32a10 | PASS |
+| gls saed90 claude_ahb_if_err_syn_d32a10_vhdl | PASS |
+| gls saed90 claude_axi4l_if_err_syn_d32a10 | PASS |
+| gls saed90 claude_axi4l_if_err_syn_d32a10_vhdl | PASS |
+| gls saed90 claude_wb_if_err_syn_d32a10 | PASS |
+| gls saed90 claude_wb_if_err_syn_d32a10_vhdl | PASS |
 | gls saed32 claude_apb_if_err_syn_d32a10 | PASS |
 | gls saed32 claude_apb_if_err_syn_d32a10_vhdl | PASS |
+| gls saed32 claude_ahb_if_err_syn_d32a10 | PASS |
+| gls saed32 claude_ahb_if_err_syn_d32a10_vhdl | PASS |
+| gls saed32 claude_axi4l_if_err_syn_d32a10 | PASS |
+| gls saed32 claude_axi4l_if_err_syn_d32a10_vhdl | PASS |
+| gls saed32 claude_wb_if_err_syn_d32a10 | PASS |
+| gls saed32 claude_wb_if_err_syn_d32a10_vhdl | PASS |
 | gls saed14 claude_apb_if_err_syn_d32a10 | PASS |
 | gls saed14 claude_apb_if_err_syn_d32a10_vhdl | PASS |
+| gls saed14 claude_ahb_if_err_syn_d32a10 | PASS |
+| gls saed14 claude_ahb_if_err_syn_d32a10_vhdl | PASS |
+| gls saed14 claude_axi4l_if_err_syn_d32a10 | PASS |
+| gls saed14 claude_axi4l_if_err_syn_d32a10_vhdl | PASS |
+| gls saed14 claude_wb_if_err_syn_d32a10 | PASS |
+| gls saed14 claude_wb_if_err_syn_d32a10_vhdl | PASS |
 | gls sky130 claude_apb_if_err_syn_d32a10 | PASS |
 | gls sky130 claude_apb_if_err_syn_d32a10_vhdl | PASS |
+| gls sky130 claude_ahb_if_err_syn_d32a10 | PASS |
+| gls sky130 claude_ahb_if_err_syn_d32a10_vhdl | PASS |
+| gls sky130 claude_axi4l_if_err_syn_d32a10 | PASS |
+| gls sky130 claude_axi4l_if_err_syn_d32a10_vhdl | PASS |
+| gls sky130 claude_wb_if_err_syn_d32a10 | PASS |
+| gls sky130 claude_wb_if_err_syn_d32a10_vhdl | PASS |
 | sim icarus  (iverilog not in PATH) | SKIPPED |
 | sim verilator  (verilator not in PATH) | SKIPPED |
 | sim ghdl  (ghdl not in PATH) | SKIPPED |
@@ -1205,6 +2239,54 @@ Run: `verify_if_err.py --comp apb --sim all --coverage --mutants --gls --jobs 2 
 | sim vcs/apb/sv-vhdl/d64 | PASS |
 | sim vcs/apb/sv-vhdl/d8_a1 | PASS |
 | sim vcs/apb/sv-vhdl/d64_a10 | PASS |
+| sim vcs/ahb/sv-sv/default | PASS |
+| sim vcs/ahb/sv-sv/a10 | PASS |
+| sim vcs/ahb/sv-sv/a1 | PASS |
+| sim vcs/ahb/sv-sv/d8 | PASS |
+| sim vcs/ahb/sv-sv/d16 | PASS |
+| sim vcs/ahb/sv-sv/d64 | PASS |
+| sim vcs/ahb/sv-sv/d8_a1 | PASS |
+| sim vcs/ahb/sv-sv/d64_a10 | PASS |
+| sim vcs/ahb/sv-vhdl/default | PASS |
+| sim vcs/ahb/sv-vhdl/a10 | PASS |
+| sim vcs/ahb/sv-vhdl/a1 | PASS |
+| sim vcs/ahb/sv-vhdl/d8 | PASS |
+| sim vcs/ahb/sv-vhdl/d16 | PASS |
+| sim vcs/ahb/sv-vhdl/d64 | PASS |
+| sim vcs/ahb/sv-vhdl/d8_a1 | PASS |
+| sim vcs/ahb/sv-vhdl/d64_a10 | PASS |
+| sim vcs/axi4l/sv-sv/default | PASS |
+| sim vcs/axi4l/sv-sv/a10 | PASS |
+| sim vcs/axi4l/sv-sv/a1 | PASS |
+| sim vcs/axi4l/sv-sv/d8 | PASS |
+| sim vcs/axi4l/sv-sv/d16 | PASS |
+| sim vcs/axi4l/sv-sv/d64 | PASS |
+| sim vcs/axi4l/sv-sv/d8_a1 | PASS |
+| sim vcs/axi4l/sv-sv/d64_a10 | PASS |
+| sim vcs/axi4l/sv-vhdl/default | PASS |
+| sim vcs/axi4l/sv-vhdl/a10 | PASS |
+| sim vcs/axi4l/sv-vhdl/a1 | PASS |
+| sim vcs/axi4l/sv-vhdl/d8 | PASS |
+| sim vcs/axi4l/sv-vhdl/d16 | PASS |
+| sim vcs/axi4l/sv-vhdl/d64 | PASS |
+| sim vcs/axi4l/sv-vhdl/d8_a1 | PASS |
+| sim vcs/axi4l/sv-vhdl/d64_a10 | PASS |
+| sim vcs/wb/sv-sv/default | PASS |
+| sim vcs/wb/sv-sv/a10 | PASS |
+| sim vcs/wb/sv-sv/a1 | PASS |
+| sim vcs/wb/sv-sv/d8 | PASS |
+| sim vcs/wb/sv-sv/d16 | PASS |
+| sim vcs/wb/sv-sv/d64 | PASS |
+| sim vcs/wb/sv-sv/d8_a1 | PASS |
+| sim vcs/wb/sv-sv/d64_a10 | PASS |
+| sim vcs/wb/sv-vhdl/default | PASS |
+| sim vcs/wb/sv-vhdl/a10 | PASS |
+| sim vcs/wb/sv-vhdl/a1 | PASS |
+| sim vcs/wb/sv-vhdl/d8 | PASS |
+| sim vcs/wb/sv-vhdl/d16 | PASS |
+| sim vcs/wb/sv-vhdl/d64 | PASS |
+| sim vcs/wb/sv-vhdl/d8_a1 | PASS |
+| sim vcs/wb/sv-vhdl/d64_a10 | PASS |
 | sim vcs_vhdl/apb/vhdl-vhdl/default | PASS |
 | sim vcs_vhdl/apb/vhdl-vhdl/a10 | PASS |
 | sim vcs_vhdl/apb/vhdl-vhdl/a1 | PASS |
@@ -1213,6 +2295,30 @@ Run: `verify_if_err.py --comp apb --sim all --coverage --mutants --gls --jobs 2 
 | sim vcs_vhdl/apb/vhdl-vhdl/d64 | PASS |
 | sim vcs_vhdl/apb/vhdl-vhdl/d8_a1 | PASS |
 | sim vcs_vhdl/apb/vhdl-vhdl/d64_a10 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/default | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/a10 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/a1 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/d8 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/d16 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/d64 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/d8_a1 | PASS |
+| sim vcs_vhdl/ahb/vhdl-vhdl/d64_a10 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/default | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/a10 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/a1 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/d8 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/d16 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/d64 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/d8_a1 | PASS |
+| sim vcs_vhdl/axi4l/vhdl-vhdl/d64_a10 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/default | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/a10 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/a1 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/d8 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/d16 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/d64 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/d8_a1 | PASS |
+| sim vcs_vhdl/wb/vhdl-vhdl/d64_a10 | PASS |
 | sim xcelium/apb/sv-sv/default | PASS |
 | sim xcelium/apb/sv-sv/a10 | PASS |
 | sim xcelium/apb/sv-sv/a1 | PASS |
@@ -1229,6 +2335,54 @@ Run: `verify_if_err.py --comp apb --sim all --coverage --mutants --gls --jobs 2 
 | sim xcelium/apb/sv-vhdl/d64 | PASS |
 | sim xcelium/apb/sv-vhdl/d8_a1 | PASS |
 | sim xcelium/apb/sv-vhdl/d64_a10 | PASS |
+| sim xcelium/ahb/sv-sv/default | PASS |
+| sim xcelium/ahb/sv-sv/a10 | PASS |
+| sim xcelium/ahb/sv-sv/a1 | PASS |
+| sim xcelium/ahb/sv-sv/d8 | PASS |
+| sim xcelium/ahb/sv-sv/d16 | PASS |
+| sim xcelium/ahb/sv-sv/d64 | PASS |
+| sim xcelium/ahb/sv-sv/d8_a1 | PASS |
+| sim xcelium/ahb/sv-sv/d64_a10 | PASS |
+| sim xcelium/ahb/sv-vhdl/default | PASS |
+| sim xcelium/ahb/sv-vhdl/a10 | PASS |
+| sim xcelium/ahb/sv-vhdl/a1 | PASS |
+| sim xcelium/ahb/sv-vhdl/d8 | PASS |
+| sim xcelium/ahb/sv-vhdl/d16 | PASS |
+| sim xcelium/ahb/sv-vhdl/d64 | PASS |
+| sim xcelium/ahb/sv-vhdl/d8_a1 | PASS |
+| sim xcelium/ahb/sv-vhdl/d64_a10 | PASS |
+| sim xcelium/axi4l/sv-sv/default | PASS |
+| sim xcelium/axi4l/sv-sv/a10 | PASS |
+| sim xcelium/axi4l/sv-sv/a1 | PASS |
+| sim xcelium/axi4l/sv-sv/d8 | PASS |
+| sim xcelium/axi4l/sv-sv/d16 | PASS |
+| sim xcelium/axi4l/sv-sv/d64 | PASS |
+| sim xcelium/axi4l/sv-sv/d8_a1 | PASS |
+| sim xcelium/axi4l/sv-sv/d64_a10 | PASS |
+| sim xcelium/axi4l/sv-vhdl/default | PASS |
+| sim xcelium/axi4l/sv-vhdl/a10 | PASS |
+| sim xcelium/axi4l/sv-vhdl/a1 | PASS |
+| sim xcelium/axi4l/sv-vhdl/d8 | PASS |
+| sim xcelium/axi4l/sv-vhdl/d16 | PASS |
+| sim xcelium/axi4l/sv-vhdl/d64 | PASS |
+| sim xcelium/axi4l/sv-vhdl/d8_a1 | PASS |
+| sim xcelium/axi4l/sv-vhdl/d64_a10 | PASS |
+| sim xcelium/wb/sv-sv/default | PASS |
+| sim xcelium/wb/sv-sv/a10 | PASS |
+| sim xcelium/wb/sv-sv/a1 | PASS |
+| sim xcelium/wb/sv-sv/d8 | PASS |
+| sim xcelium/wb/sv-sv/d16 | PASS |
+| sim xcelium/wb/sv-sv/d64 | PASS |
+| sim xcelium/wb/sv-sv/d8_a1 | PASS |
+| sim xcelium/wb/sv-sv/d64_a10 | PASS |
+| sim xcelium/wb/sv-vhdl/default | PASS |
+| sim xcelium/wb/sv-vhdl/a10 | PASS |
+| sim xcelium/wb/sv-vhdl/a1 | PASS |
+| sim xcelium/wb/sv-vhdl/d8 | PASS |
+| sim xcelium/wb/sv-vhdl/d16 | PASS |
+| sim xcelium/wb/sv-vhdl/d64 | PASS |
+| sim xcelium/wb/sv-vhdl/d8_a1 | PASS |
+| sim xcelium/wb/sv-vhdl/d64_a10 | PASS |
 | coverage apb/sv-sv/a1  score 100.00 (target 90; cond 100.00, toggle 100.00); urg 92.86, 2 waived, 0 open | PASS |
 | coverage apb/sv-sv/a10  score 100.00 (target 90; cond 100.00, toggle 100.00); urg 92.86, 2 waived, 0 open | PASS |
 | coverage apb/sv-sv/d16  score 100.00 (target 90; cond 100.00, toggle 100.00); urg 92.86, 2 waived, 0 open | PASS |
@@ -1245,22 +2399,234 @@ Run: `verify_if_err.py --comp apb --sim all --coverage --mutants --gls --jobs 2 
 | coverage apb/sv-vhdl/d8  score 100.00 (target 90; cond 100.00, toggle 100.00, branch 100.00); urg 87.95, 11 waived, 0 open | PASS |
 | coverage apb/sv-vhdl/d8_a1  score 100.00 (target 90; cond 100.00, toggle 100.00, branch 100.00); urg 87.90, 11 waived, 0 open | PASS |
 | coverage apb/sv-vhdl/default  score 100.00 (target 90; cond 100.00, toggle 100.00, branch 100.00); urg 88.26, 11 waived, 0 open | PASS |
+| coverage ahb/sv-sv/a1  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/a10  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/d16  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/d64  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/d64_a10  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/d8  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/d8_a1  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-sv/default  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00); urg 98.48, 0 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/a1  score 99.85 (target 90; line 100.00, cond 100.00, toggle 99.42, branch 100.00); urg 95.80, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/a10  score 99.87 (target 90; line 100.00, cond 100.00, toggle 99.50, branch 100.00); urg 95.82, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/d16  score 99.78 (target 90; line 100.00, cond 100.00, toggle 99.12, branch 100.00); urg 95.72, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/d64  score 99.92 (target 90; line 100.00, cond 100.00, toggle 99.68, branch 100.00); urg 95.87, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/d64_a10  score 99.93 (target 90; line 100.00, cond 100.00, toggle 99.70, branch 100.00); urg 95.87, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/d8  score 99.68 (target 90; line 100.00, cond 100.00, toggle 98.73, branch 100.00); urg 95.63, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/d8_a1  score 99.64 (target 90; line 100.00, cond 100.00, toggle 98.57, branch 100.00); urg 95.59, 6 waived, 2 open | PASS |
+| coverage ahb/sv-vhdl/default  score 99.86 (target 90; line 100.00, cond 100.00, toggle 99.45, branch 100.00); urg 95.81, 6 waived, 2 open | PASS |
+| coverage axi4l/sv-sv/a1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/a10  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/d16  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/d64  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/d64_a10  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/d8  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/d8_a1  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-sv/default  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00); urg 100.00, 0 waived, 0 open | PASS |
+| coverage axi4l/sv-vhdl/a1  score 96.35 (target 90; line 100.00, cond 88.46, toggle 96.96, branch 100.00); urg 92.21, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/a10  score 96.45 (target 90; line 100.00, cond 88.46, toggle 97.32, branch 100.00); urg 92.30, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/d16  score 95.96 (target 90; line 100.00, cond 88.46, toggle 95.38, branch 100.00); urg 91.81, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/d64  score 96.70 (target 90; line 100.00, cond 88.46, toggle 98.33, branch 100.00); urg 92.55, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/d64_a10  score 96.72 (target 90; line 100.00, cond 88.46, toggle 98.41, branch 100.00); urg 92.57, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/d8  score 95.48 (target 90; line 100.00, cond 88.46, toggle 93.44, branch 100.00); urg 91.33, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/d8_a1  score 95.30 (target 90; line 100.00, cond 88.46, toggle 92.73, branch 100.00); urg 91.15, 6 waived, 19 open | PASS |
+| coverage axi4l/sv-vhdl/default  score 96.39 (target 90; line 100.00, cond 88.46, toggle 97.09, branch 100.00); urg 92.24, 6 waived, 19 open | PASS |
+| coverage wb/sv-sv/a1  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/a10  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/d16  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/d64  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/d64_a10  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/d8  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/d8_a1  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-sv/default  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00); urg 95.69, 0 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/a1  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/a10  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/d16  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/d64  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/d64_a10  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/d8  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/d8_a1  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
+| coverage wb/sv-vhdl/default  score 95.97 (target 90; line 100.00, cond 83.87, toggle 100.00, branch 100.00); urg 92.57, 6 waived, 5 open | PASS |
 | coverage apb/sv/claude_apb_if_err merged (8 runs)  score 100.00 (target 90; cond 100.00, toggle 100.00); 2 waived (in every run) | PASS |
 | coverage apb/vhdl/claude_apb_if_err merged (8 runs)  score 100.00 (target 90; cond 100.00, toggle 100.00, branch 100.00); 22 waived (in every run) | PASS |
+| coverage ahb/sv/claude_ahb_if_err merged (8 runs)  score 98.48 (target 90; line 100.00, cond 93.94, toggle 100.00, branch 100.00) | PASS |
+| coverage ahb/vhdl/claude_ahb_if_err merged (8 runs)  score 99.86 (target 90; line 100.00, cond 100.00, toggle 99.45, branch 100.00); 3 waived (in every run) | PASS |
+| coverage axi4l/sv/claude_axi4l_if_err merged (8 runs)  score 100.00 (target 90; line 100.00, cond 100.00, toggle 100.00, branch 100.00) | PASS |
+| coverage axi4l/vhdl/claude_axi4l_if_err merged (8 runs)  score 96.69 (target 90; line 100.00, cond 89.66, toggle 97.12, branch 100.00); 3 waived (in every run) | PASS |
+| coverage wb/sv/claude_wb_if_err merged (8 runs)  score 95.69 (target 90; line 100.00, cond 82.76, toggle 100.00, branch 100.00) | PASS |
+| coverage wb/vhdl/claude_wb_if_err merged (8 runs)  score 96.32 (target 90; line 100.00, cond 85.29, toggle 100.00, branch 100.00); 3 waived (in every run) | PASS |
+| uvm xsim  (xvlog not in PATH) | SKIPPED |
+| uvm-mutant xsim  (xvlog not in PATH) | SKIPPED |
+| uvm vcs/apb/default/sv/iferr_random_test | PASS |
+| uvm vcs/apb/default/sv/iferr_error_test | PASS |
+| uvm vcs/apb/default/sv/iferr_b2b_test | PASS |
+| uvm vcs/apb/default/sv/iferr_reset_test | PASS |
+| uvm vcs/apb/default/vhdl/iferr_random_test | PASS |
+| uvm vcs/apb/default/vhdl/iferr_error_test | PASS |
+| uvm vcs/apb/default/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/apb/default/vhdl/iferr_reset_test | PASS |
+| uvm vcs/apb/a1/sv/iferr_random_test | PASS |
+| uvm vcs/apb/a1/sv/iferr_error_test | PASS |
+| uvm vcs/apb/a1/sv/iferr_b2b_test | PASS |
+| uvm vcs/apb/a1/sv/iferr_reset_test | PASS |
+| uvm vcs/apb/a1/vhdl/iferr_random_test | PASS |
+| uvm vcs/apb/a1/vhdl/iferr_error_test | PASS |
+| uvm vcs/apb/a1/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/apb/a1/vhdl/iferr_reset_test | PASS |
+| uvm vcs/apb/d8/sv/iferr_random_test | PASS |
+| uvm vcs/apb/d8/sv/iferr_error_test | PASS |
+| uvm vcs/apb/d8/sv/iferr_b2b_test | PASS |
+| uvm vcs/apb/d8/sv/iferr_reset_test | PASS |
+| uvm vcs/apb/d8/vhdl/iferr_random_test | PASS |
+| uvm vcs/apb/d8/vhdl/iferr_error_test | PASS |
+| uvm vcs/apb/d8/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/apb/d8/vhdl/iferr_reset_test | PASS |
+| uvm vcs/apb/d64_a10/sv/iferr_random_test | PASS |
+| uvm vcs/apb/d64_a10/sv/iferr_error_test | PASS |
+| uvm vcs/apb/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm vcs/apb/d64_a10/sv/iferr_reset_test | PASS |
+| uvm vcs/apb/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm vcs/apb/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm vcs/apb/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/apb/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm vcs/ahb/default/sv/iferr_random_test | PASS |
+| uvm vcs/ahb/default/sv/iferr_error_test | PASS |
+| uvm vcs/ahb/default/sv/iferr_b2b_test | PASS |
+| uvm vcs/ahb/default/sv/iferr_reset_test | PASS |
+| uvm vcs/ahb/default/vhdl/iferr_random_test | PASS |
+| uvm vcs/ahb/default/vhdl/iferr_error_test | PASS |
+| uvm vcs/ahb/default/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/ahb/default/vhdl/iferr_reset_test | PASS |
+| uvm vcs/ahb/a1/sv/iferr_random_test | PASS |
+| uvm vcs/ahb/a1/sv/iferr_error_test | PASS |
+| uvm vcs/ahb/a1/sv/iferr_b2b_test | PASS |
+| uvm vcs/ahb/a1/sv/iferr_reset_test | PASS |
+| uvm vcs/ahb/a1/vhdl/iferr_random_test | PASS |
+| uvm vcs/ahb/a1/vhdl/iferr_error_test | PASS |
+| uvm vcs/ahb/a1/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/ahb/a1/vhdl/iferr_reset_test | PASS |
+| uvm vcs/ahb/d8/sv/iferr_random_test | PASS |
+| uvm vcs/ahb/d8/sv/iferr_error_test | PASS |
+| uvm vcs/ahb/d8/sv/iferr_b2b_test | PASS |
+| uvm vcs/ahb/d8/sv/iferr_reset_test | PASS |
+| uvm vcs/ahb/d8/vhdl/iferr_random_test | PASS |
+| uvm vcs/ahb/d8/vhdl/iferr_error_test | PASS |
+| uvm vcs/ahb/d8/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/ahb/d8/vhdl/iferr_reset_test | PASS |
+| uvm vcs/ahb/d64_a10/sv/iferr_random_test | PASS |
+| uvm vcs/ahb/d64_a10/sv/iferr_error_test | PASS |
+| uvm vcs/ahb/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm vcs/ahb/d64_a10/sv/iferr_reset_test | PASS |
+| uvm vcs/ahb/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm vcs/ahb/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm vcs/ahb/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/ahb/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm vcs/axi4l/default/sv/iferr_random_test | PASS |
+| uvm vcs/axi4l/default/sv/iferr_error_test | PASS |
+| uvm vcs/axi4l/default/sv/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/default/sv/iferr_reset_test | PASS |
+| uvm vcs/axi4l/default/vhdl/iferr_random_test | PASS |
+| uvm vcs/axi4l/default/vhdl/iferr_error_test | PASS |
+| uvm vcs/axi4l/default/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/default/vhdl/iferr_reset_test | PASS |
+| uvm vcs/axi4l/a1/sv/iferr_random_test | PASS |
+| uvm vcs/axi4l/a1/sv/iferr_error_test | PASS |
+| uvm vcs/axi4l/a1/sv/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/a1/sv/iferr_reset_test | PASS |
+| uvm vcs/axi4l/a1/vhdl/iferr_random_test | PASS |
+| uvm vcs/axi4l/a1/vhdl/iferr_error_test | PASS |
+| uvm vcs/axi4l/a1/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/a1/vhdl/iferr_reset_test | PASS |
+| uvm vcs/axi4l/d8/sv/iferr_random_test | PASS |
+| uvm vcs/axi4l/d8/sv/iferr_error_test | PASS |
+| uvm vcs/axi4l/d8/sv/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/d8/sv/iferr_reset_test | PASS |
+| uvm vcs/axi4l/d8/vhdl/iferr_random_test | PASS |
+| uvm vcs/axi4l/d8/vhdl/iferr_error_test | PASS |
+| uvm vcs/axi4l/d8/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/d8/vhdl/iferr_reset_test | PASS |
+| uvm vcs/axi4l/d64_a10/sv/iferr_random_test | PASS |
+| uvm vcs/axi4l/d64_a10/sv/iferr_error_test | PASS |
+| uvm vcs/axi4l/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/d64_a10/sv/iferr_reset_test | PASS |
+| uvm vcs/axi4l/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm vcs/axi4l/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm vcs/axi4l/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/axi4l/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm vcs/wb/default/sv/iferr_random_test | PASS |
+| uvm vcs/wb/default/sv/iferr_error_test | PASS |
+| uvm vcs/wb/default/sv/iferr_b2b_test | PASS |
+| uvm vcs/wb/default/sv/iferr_reset_test | PASS |
+| uvm vcs/wb/default/vhdl/iferr_random_test | PASS |
+| uvm vcs/wb/default/vhdl/iferr_error_test | PASS |
+| uvm vcs/wb/default/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/wb/default/vhdl/iferr_reset_test | PASS |
+| uvm vcs/wb/a1/sv/iferr_random_test | PASS |
+| uvm vcs/wb/a1/sv/iferr_error_test | PASS |
+| uvm vcs/wb/a1/sv/iferr_b2b_test | PASS |
+| uvm vcs/wb/a1/sv/iferr_reset_test | PASS |
+| uvm vcs/wb/a1/vhdl/iferr_random_test | PASS |
+| uvm vcs/wb/a1/vhdl/iferr_error_test | PASS |
+| uvm vcs/wb/a1/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/wb/a1/vhdl/iferr_reset_test | PASS |
+| uvm vcs/wb/d8/sv/iferr_random_test | PASS |
+| uvm vcs/wb/d8/sv/iferr_error_test | PASS |
+| uvm vcs/wb/d8/sv/iferr_b2b_test | PASS |
+| uvm vcs/wb/d8/sv/iferr_reset_test | PASS |
+| uvm vcs/wb/d8/vhdl/iferr_random_test | PASS |
+| uvm vcs/wb/d8/vhdl/iferr_error_test | PASS |
+| uvm vcs/wb/d8/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/wb/d8/vhdl/iferr_reset_test | PASS |
+| uvm vcs/wb/d64_a10/sv/iferr_random_test | PASS |
+| uvm vcs/wb/d64_a10/sv/iferr_error_test | PASS |
+| uvm vcs/wb/d64_a10/sv/iferr_b2b_test | PASS |
+| uvm vcs/wb/d64_a10/sv/iferr_reset_test | PASS |
+| uvm vcs/wb/d64_a10/vhdl/iferr_random_test | PASS |
+| uvm vcs/wb/d64_a10/vhdl/iferr_error_test | PASS |
+| uvm vcs/wb/d64_a10/vhdl/iferr_b2b_test | PASS |
+| uvm vcs/wb/d64_a10/vhdl/iferr_reset_test | PASS |
+| uvm-mutant vcs/apb/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/apb/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/ahb/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/ahb/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/ahb/error_one_cycle  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/axi4l/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/axi4l/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/axi4l/rresp_from_wr_err  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/wb/wr_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/wb/rd_err_ignored  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| uvm-mutant vcs/wb/ack_with_err  (killed by iferr_random_test, iferr_error_test, iferr_b2b_test, iferr_reset_test) | PASS |
+| formal claude_apb_if_err_syn_data_w8_addr_w2_sv  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_apb_if_err_syn_data_w8_addr_w2_vhdl  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_apb_if_err_syn_default_sv  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_apb_if_err_syn_default_vhdl  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_ahb_if_err_syn_data_w8_addr_w2_sv  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
+| formal claude_ahb_if_err_syn_data_w8_addr_w2_vhdl  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
+| formal claude_ahb_if_err_syn_default_sv  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
+| formal claude_ahb_if_err_syn_default_vhdl  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
+| formal claude_axi4l_if_err_syn_data_w8_addr_w2_sv  asserts 23/23 proven, covers 11/11 covered, 0 waived, 0 failing | PASS |
+| formal claude_axi4l_if_err_syn_data_w8_addr_w2_vhdl  asserts 23/23 proven, covers 11/11 covered, 0 waived, 0 failing | PASS |
+| formal claude_axi4l_if_err_syn_default_sv  asserts 23/23 proven, covers 11/11 covered, 0 waived, 0 failing | PASS |
+| formal claude_axi4l_if_err_syn_default_vhdl  asserts 23/23 proven, covers 11/11 covered, 0 waived, 0 failing | PASS |
+| formal claude_wb_if_err_syn_data_w8_addr_w2_sv  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_wb_if_err_syn_data_w8_addr_w2_vhdl  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_wb_if_err_syn_default_sv  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_wb_if_err_syn_default_vhdl  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
 | mutant apb/wr_err_ignored  (formal killed (a_wr_resp, c_wr_error); sim vcs killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
 | mutant apb/rd_err_ignored  (formal killed (a_rd_resp, c_rd_error); sim vcs killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
-| lint: not run (required on the csun.edu) | FAIL |
-| param-check: not run (required on the csun.edu) | FAIL |
-| formal: not run (required on the csun.edu) | FAIL |
-| dc: not run (required on the csun.edu) | FAIL |
-| sta: not run (required on the csun.edu) | FAIL |
-| uvm: not run (required on the csun.edu) | FAIL |
-| uvm-mutant: not run (required on the csun.edu) | FAIL |
-| results older than synthesis/comp/designcompiler/synth.tcl (2026-12-08 21:18): re-run | FAIL |
+| mutant ahb/wr_err_ignored  (formal killed (a_err_w_first, a_wr_resp, c_wr_error); sim vcs killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant ahb/rd_err_ignored  (formal killed (a_err_r_first, a_rd_resp, c_rd_error); sim vcs killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant ahb/error_one_cycle  (formal killed (s_error_two_cycle, s_idle_okay, a_err_r_first); sim vcs killed (FAIL [err_unmapped] ERROR response: HRESP = 1 with HREADY = 1 without the HREADY)) | PASS |
+| mutant axi4l/wr_err_ignored  (formal killed (a_wr_resp, c_wr_error); sim vcs killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant axi4l/rd_err_ignored  (formal killed (a_rd_resp, c_rd_error); sim vcs killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant axi4l/rresp_from_wr_err  (formal killed (a_equiv, a_rd_resp); sim vcs killed (FAIL [okay_rw] RRESP x0 (only OKAY / SLVERR) at 80000)) | PASS |
+| mutant wb/wr_err_ignored  (formal killed (a_wr_resp, c_wr_error); sim vcs killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
+| mutant wb/rd_err_ignored  (formal killed (a_rd_resp, c_rd_error); sim vcs killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
+| mutant wb/ack_with_err  (formal killed (s_ack_err_excl); sim vcs killed (FAIL [err_unmapped] ACK_O and ERR_O together at 2410000)) | PASS |
 
 ### std_regs
 
-Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 2  (2026-12-08 21:02)`
+Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 16:37)`
 
 | Entry | Result |
 |---|---|
@@ -1321,6 +2687,10 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | param-check claude_std_regs_syn HAS_FREEZE_ACT=2 | PASS |
 | param-check claude_std_regs_syn HAS_HALT=2 | PASS |
 | param-check claude_std_regs_syn HAS_FRAME_ERR=2 | PASS |
+| dc saed90 claude_std_regs_syn_fifo  cells 329, FFs 50, area 3494.707179, WNS +0.040 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
+| dc saed90 claude_std_regs_syn_full  cells 898, FFs 154, area 10005.811141, WNS +0.010 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
+| dc saed90 claude_std_regs_syn_fifo_vhdl  cells 357, FFs 50, area 3527.884796, WNS +0.010 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
+| dc saed90 claude_std_regs_syn_full_vhdl  cells 888, FFs 154, area 9883.238351, WNS +0.020 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
 | dc saed32 claude_std_regs_syn_fifo  cells 307, FFs 50, area 818.343687, WNS +3.360 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
 | dc saed32 claude_std_regs_syn_full  cells 873, FFs 154, area 2361.760213, WNS +3.220 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
 | dc saed32 claude_std_regs_syn_fifo_vhdl  cells 334, FFs 50, area 836.133767, WNS +3.350 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
@@ -1333,6 +2703,10 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | dc sky130 claude_std_regs_syn_full  cells 810, FFs 154, area 6580.060637, WNS +0.210 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
 | dc sky130 claude_std_regs_syn_fifo_vhdl  cells 302, FFs 50, area 2347.251144, WNS +0.800 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
 | dc sky130 claude_std_regs_syn_full_vhdl  cells 822, FFs 154, area 6606.335834, WNS +0.720 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
+| sta saed90 claude_std_regs_syn_fifo  setup +0.040 ns, hold +1.020 ns, violators 0 | PASS |
+| sta saed90 claude_std_regs_syn_full  setup +0.010 ns, hold +0.940 ns, violators 0 | PASS |
+| sta saed90 claude_std_regs_syn_fifo_vhdl  setup +0.010 ns, hold +1.120 ns, violators 0 | PASS |
+| sta saed90 claude_std_regs_syn_full_vhdl  setup +0.020 ns, hold +0.920 ns, violators 0 | PASS |
 | sta saed32 claude_std_regs_syn_fifo  setup +3.360 ns, hold +0.260 ns, violators 0 | PASS |
 | sta saed32 claude_std_regs_syn_full  setup +3.220 ns, hold +0.220 ns, violators 0 | PASS |
 | sta saed32 claude_std_regs_syn_fifo_vhdl  setup +3.350 ns, hold +0.220 ns, violators 0 | PASS |
@@ -1353,6 +2727,10 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | sta ff_n40C_1v95 claude_std_regs_syn_full  setup +2.810 ns, hold +0.300 ns, violators 0 | PASS |
 | sta ff_n40C_1v95 claude_std_regs_syn_fifo_vhdl  setup +2.950 ns, hold +0.300 ns, violators 0 | PASS |
 | sta ff_n40C_1v95 claude_std_regs_syn_full_vhdl  setup +2.930 ns, hold +0.300 ns, violators 0 | PASS |
+| gls saed90 claude_std_regs_syn_fifo | PASS |
+| gls saed90 claude_std_regs_syn_full | PASS |
+| gls saed90 claude_std_regs_syn_fifo_vhdl | PASS |
+| gls saed90 claude_std_regs_syn_full_vhdl | PASS |
 | gls saed32 claude_std_regs_syn_fifo | PASS |
 | gls saed32 claude_std_regs_syn_full | PASS |
 | gls saed32 claude_std_regs_syn_fifo_vhdl | PASS |
@@ -1430,6 +2808,32 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | sim xcelium/std_regs/sv-vhdl/halt_fe | PASS |
 | sim xcelium/std_regs/sv-vhdl/evt5 | PASS |
 | sim xcelium/std_regs/sv-vhdl/evt32_miss_hi | PASS |
+| coverage std_regs/sv-sv/default  score 96.57 (target 90; line 100.00, cond 95.74, toggle 90.55, branch 100.00); urg 96.57, 0 waived, 22 open | PASS |
+| coverage std_regs/sv-sv/evt32_miss_hi  score 97.28 (target 90; line 100.00, cond 95.77, toggle 93.35, branch 100.00); urg 97.28, 0 waived, 24 open | PASS |
+| coverage std_regs/sv-sv/evt5  score 96.75 (target 90; line 100.00, cond 95.77, toggle 91.22, branch 100.00); urg 96.75, 0 waived, 22 open | PASS |
+| coverage std_regs/sv-sv/fa  score 96.80 (target 90; line 100.00, cond 95.83, toggle 91.39, branch 100.00); urg 96.80, 0 waived, 18 open | PASS |
+| coverage std_regs/sv-sv/full  score 98.05 (target 90; line 100.00, cond 98.14, toggle 94.08, branch 100.00); urg 98.05, 0 waived, 35 open | PASS |
+| coverage std_regs/sv-sv/halt_fe  score 94.65 (target 90; line 100.00, cond 92.86, toggle 85.75, branch 100.00); urg 94.65, 0 waived, 33 open | PASS |
+| coverage std_regs/sv-sv/irq1_level  score 96.56 (target 90; line 100.00, cond 95.92, toggle 90.33, branch 100.00); urg 96.56, 0 waived, 22 open | PASS |
+| coverage std_regs/sv-sv/irq1_sticky  score 96.57 (target 90; line 100.00, cond 95.38, toggle 90.89, branch 100.00); urg 96.57, 0 waived, 20 open | PASS |
+| coverage std_regs/sv-sv/irq32_level  score 94.68 (target 90; line 100.00, cond 95.62, toggle 83.11, branch 100.00); urg 94.68, 0 waived, 22 open | PASS |
+| coverage std_regs/sv-sv/irq32_mixed  score 96.30 (target 90; line 100.00, cond 95.74, toggle 89.47, branch 100.00); urg 96.30, 0 waived, 82 open | PASS |
+| coverage std_regs/sv-sv/irq32_sticky  score 97.60 (target 90; line 100.00, cond 95.68, toggle 94.72, branch 100.00); urg 97.60, 0 waived, 18 open | PASS |
+| coverage std_regs/sv-sv/nodma  score 93.80 (target 90; line 100.00, cond 90.36, toggle 84.82, branch 100.00); urg 93.80, 0 waived, 42 open | PASS |
+| coverage std_regs/sv-vhdl/default  score 97.45 (target 90; line 100.00, cond 100.00, toggle 89.82, branch 100.00); urg 85.07, 52 waived, 16 open | PASS |
+| coverage std_regs/sv-vhdl/evt32_miss_hi  score 98.23 (target 90; line 100.00, cond 100.00, toggle 92.91, branch 100.00); urg 89.67, 49 waived, 18 open | PASS |
+| coverage std_regs/sv-vhdl/evt5  score 97.64 (target 90; line 100.00, cond 100.00, toggle 90.57, branch 100.00); urg 87.01, 48 waived, 16 open | PASS |
+| coverage std_regs/sv-vhdl/fa  score 97.68 (target 90; line 100.00, cond 100.00, toggle 90.72, branch 100.00); urg 85.61, 51 waived, 12 open | PASS |
+| coverage std_regs/sv-vhdl/full  score 98.45 (target 90; line 100.00, cond 100.00, toggle 93.81, branch 100.00); urg 92.91, 79 waived, 32 open | PASS |
+| coverage std_regs/sv-vhdl/halt_fe  score 96.43 (target 90; line 100.00, cond 100.00, toggle 85.71, branch 100.00); urg 80.96, 45 waived, 20 open | PASS |
+| coverage std_regs/sv-vhdl/irq1_level  score 97.37 (target 90; line 100.00, cond 100.00, toggle 89.49, branch 100.00); urg 83.41, 56 waived, 16 open | PASS |
+| coverage std_regs/sv-vhdl/irq1_sticky  score 97.53 (target 90; line 100.00, cond 100.00, toggle 90.10, branch 100.00); urg 84.96, 44 waived, 12 open | PASS |
+| coverage std_regs/sv-vhdl/irq32_level  score 95.53 (target 90; line 100.00, cond 100.00, toggle 82.12, branch 100.00); urg 81.20, 56 waived, 16 open | PASS |
+| coverage std_regs/sv-vhdl/irq32_mixed  score 97.23 (target 90; line 100.00, cond 100.00, toggle 88.91, branch 100.00); urg 85.29, 172 waived, 76 open | PASS |
+| coverage std_regs/sv-vhdl/irq32_sticky  score 98.62 (target 90; line 100.00, cond 100.00, toggle 94.46, branch 100.00); urg 88.10, 44 waived, 12 open | PASS |
+| coverage std_regs/sv-vhdl/nodma  score 96.20 (target 90; line 100.00, cond 100.00, toggle 84.78, branch 100.00); urg 78.02, 62 waived, 26 open | PASS |
+| coverage std_regs/sv/claude_std_regs merged (12 runs)  score 96.88 (target 90; line 100.00, cond 94.98, toggle 92.53, branch 100.00) | PASS |
+| coverage std_regs/vhdl/claude_std_regs merged (12 runs)  score 96.74 (target 90; line 100.00, cond 100.00, toggle 86.94, branch 100.00); 20 waived (in every run) | PASS |
 | uvm xsim  (xvlog not in PATH) | SKIPPED |
 | uvm-mutant xsim  (xvlog not in PATH) | SKIPPED |
 | uvm vcs/std_regs/default/sv/std_random_test | PASS |
@@ -1480,26 +2884,6 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | uvm-mutant vcs/std_regs/evt_mask_ignored  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
 | uvm-mutant vcs/std_regs/miss_clear_wins  (killed by std_random_test, std_irq_test, std_soft_test, std_reset_test) | PASS |
 | uvm-mutant vcs/std_regs/irq_unregistered_en  (killed by std_random_test, std_irq_test, std_soft_test, std_decode_test, std_reset_test) | PASS |
-| mutant std_regs/clear_wins  (formal killed (a_irq, a_rd_val, a_set_wins); sim vcs killed (FAIL [tb] 1160000: rd_val @3f4 = 00000000, model 00000008)) | PASS |
-| mutant std_regs/ovf_not_pending  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 18280000: rd_val @3f7 = 00000078, model 00000058)) | PASS |
-| mutant std_regs/soft_in_test_mode  (formal killed (a_irq, a_rd_val, a_soft); sim vcs killed (FAIL [tb] 1490000: soft_rst_o 1)) | PASS |
-| mutant std_regs/params_writable_ok  (formal killed (a_wr_bad); sim vcs killed (FAIL [tb] 380000: wr_bad 0 @3f2)) | PASS |
-| mutant std_regs/strobes_ignored  (formal killed (a_dma, a_err_en, a_freeze); sim vcs killed (FAIL [tb] 990000: dma_tx_en_o)) | PASS |
-| mutant std_regs/evt_mask_ignored  (formal killed (a_evt_en, a_rd_val); sim vcs killed (FAIL [tb] 1840000: evt_en_o ffffffff, model 00000000)) | PASS |
-| mutant std_regs/miss_clear_wins  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 1910000: rd_val @3f9 = 00000000, model ffffffff)) | PASS |
-| mutant std_regs/irq_unregistered_en  (formal killed (a_irq); sim vcs killed (FAIL [tb] 2740000: irq_o 1, model 0)) | PASS |
-| dc saed90 claude_std_regs_syn_fifo  cells 329, FFs 50, area 3494.707179, WNS +0.040 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
-| dc saed90 claude_std_regs_syn_full  cells 898, FFs 154, area 10005.811141, WNS +0.010 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
-| dc saed90 claude_std_regs_syn_fifo_vhdl  cells 357, FFs 50, area 3527.884796, WNS +0.010 ns, dft_drc 0 violations, 50/50 scan-ready | PASS |
-| dc saed90 claude_std_regs_syn_full_vhdl  cells 888, FFs 154, area 9883.238351, WNS +0.020 ns, dft_drc 0 violations, 154/154 scan-ready | PASS |
-| sta saed90 claude_std_regs_syn_fifo  setup +0.040 ns, hold +1.020 ns, violators 0 | PASS |
-| sta saed90 claude_std_regs_syn_full  setup +0.010 ns, hold +0.940 ns, violators 0 | PASS |
-| sta saed90 claude_std_regs_syn_fifo_vhdl  setup +0.010 ns, hold +1.120 ns, violators 0 | PASS |
-| sta saed90 claude_std_regs_syn_full_vhdl  setup +0.020 ns, hold +0.920 ns, violators 0 | PASS |
-| gls saed90 claude_std_regs_syn_fifo | PASS |
-| gls saed90 claude_std_regs_syn_full | PASS |
-| gls saed90 claude_std_regs_syn_fifo_vhdl | PASS |
-| gls saed90 claude_std_regs_syn_full_vhdl | PASS |
 | formal claude_std_regs_syn_default_sv  asserts 23/23 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
 | formal claude_std_regs_syn_default_vhdl  asserts 23/23 proven, covers 4/4 covered, 0 waived, 0 failing | PASS |
 | formal claude_std_regs_syn_irq_n32_sticky_lo21845_sticky_hi32768_has_freeze_act1_has_halt1_has_frame_err1_evt_n32_miss_lo65535_miss_hi65535_sv  asserts 48/48 proven, covers 6/6 covered, 0 waived, 0 failing | PASS |
@@ -1508,29 +2892,11 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | formal claude_std_regs_syn_irq_n1_sticky_lo0_vhdl  asserts 17/17 proven, covers 2/2 covered, 0 waived, 0 failing | PASS |
 | formal claude_std_regs_syn_has_dma0_evt_n5_miss_lo3_sv  asserts 23/23 proven, covers 5/5 covered, 0 waived, 0 failing | PASS |
 | formal claude_std_regs_syn_has_dma0_evt_n5_miss_lo3_vhdl  asserts 23/23 proven, covers 5/5 covered, 0 waived, 0 failing | PASS |
-| coverage std_regs/sv-sv/default  score 96.57 (target 90; line 100.00, cond 95.74, toggle 90.55, branch 100.00); urg 96.57, 0 waived, 22 open | PASS |
-| coverage std_regs/sv-sv/evt32_miss_hi  score 97.28 (target 90; line 100.00, cond 95.77, toggle 93.35, branch 100.00); urg 97.28, 0 waived, 24 open | PASS |
-| coverage std_regs/sv-sv/evt5  score 96.75 (target 90; line 100.00, cond 95.77, toggle 91.22, branch 100.00); urg 96.75, 0 waived, 22 open | PASS |
-| coverage std_regs/sv-sv/fa  score 96.80 (target 90; line 100.00, cond 95.83, toggle 91.39, branch 100.00); urg 96.80, 0 waived, 18 open | PASS |
-| coverage std_regs/sv-sv/full  score 98.05 (target 90; line 100.00, cond 98.14, toggle 94.08, branch 100.00); urg 98.05, 0 waived, 35 open | PASS |
-| coverage std_regs/sv-sv/halt_fe  score 94.65 (target 90; line 100.00, cond 92.86, toggle 85.75, branch 100.00); urg 94.65, 0 waived, 33 open | PASS |
-| coverage std_regs/sv-sv/irq1_level  score 96.56 (target 90; line 100.00, cond 95.92, toggle 90.33, branch 100.00); urg 96.56, 0 waived, 22 open | PASS |
-| coverage std_regs/sv-sv/irq1_sticky  score 96.57 (target 90; line 100.00, cond 95.38, toggle 90.89, branch 100.00); urg 96.57, 0 waived, 20 open | PASS |
-| coverage std_regs/sv-sv/irq32_level  score 94.68 (target 90; line 100.00, cond 95.62, toggle 83.11, branch 100.00); urg 94.68, 0 waived, 22 open | PASS |
-| coverage std_regs/sv-sv/irq32_mixed  score 96.30 (target 90; line 100.00, cond 95.74, toggle 89.47, branch 100.00); urg 96.30, 0 waived, 82 open | PASS |
-| coverage std_regs/sv-sv/irq32_sticky  score 97.60 (target 90; line 100.00, cond 95.68, toggle 94.72, branch 100.00); urg 97.60, 0 waived, 18 open | PASS |
-| coverage std_regs/sv-sv/nodma  score 93.80 (target 90; line 100.00, cond 90.36, toggle 84.82, branch 100.00); urg 93.80, 0 waived, 42 open | PASS |
-| coverage std_regs/sv-vhdl/default  score 97.45 (target 90; line 100.00, cond 100.00, toggle 89.82, branch 100.00); urg 85.07, 52 waived, 16 open | PASS |
-| coverage std_regs/sv-vhdl/evt32_miss_hi  score 98.23 (target 90; line 100.00, cond 100.00, toggle 92.91, branch 100.00); urg 89.67, 49 waived, 18 open | PASS |
-| coverage std_regs/sv-vhdl/evt5  score 97.64 (target 90; line 100.00, cond 100.00, toggle 90.57, branch 100.00); urg 87.01, 48 waived, 16 open | PASS |
-| coverage std_regs/sv-vhdl/fa  score 97.68 (target 90; line 100.00, cond 100.00, toggle 90.72, branch 100.00); urg 85.61, 51 waived, 12 open | PASS |
-| coverage std_regs/sv-vhdl/full  score 98.45 (target 90; line 100.00, cond 100.00, toggle 93.81, branch 100.00); urg 92.91, 79 waived, 32 open | PASS |
-| coverage std_regs/sv-vhdl/halt_fe  score 96.43 (target 90; line 100.00, cond 100.00, toggle 85.71, branch 100.00); urg 80.96, 45 waived, 20 open | PASS |
-| coverage std_regs/sv-vhdl/irq1_level  score 97.37 (target 90; line 100.00, cond 100.00, toggle 89.49, branch 100.00); urg 83.41, 56 waived, 16 open | PASS |
-| coverage std_regs/sv-vhdl/irq1_sticky  score 97.53 (target 90; line 100.00, cond 100.00, toggle 90.10, branch 100.00); urg 84.96, 44 waived, 12 open | PASS |
-| coverage std_regs/sv-vhdl/irq32_level  score 95.53 (target 90; line 100.00, cond 100.00, toggle 82.12, branch 100.00); urg 81.20, 56 waived, 16 open | PASS |
-| coverage std_regs/sv-vhdl/irq32_mixed  score 97.23 (target 90; line 100.00, cond 100.00, toggle 88.91, branch 100.00); urg 85.29, 172 waived, 76 open | PASS |
-| coverage std_regs/sv-vhdl/irq32_sticky  score 98.62 (target 90; line 100.00, cond 100.00, toggle 94.46, branch 100.00); urg 88.10, 44 waived, 12 open | PASS |
-| coverage std_regs/sv-vhdl/nodma  score 96.20 (target 90; line 100.00, cond 100.00, toggle 84.78, branch 100.00); urg 78.02, 62 waived, 26 open | PASS |
-| coverage std_regs/sv/claude_std_regs merged (12 runs)  score 96.88 (target 90; line 100.00, cond 94.98, toggle 92.53, branch 100.00) | PASS |
-| coverage std_regs/vhdl/claude_std_regs merged (12 runs)  score 96.74 (target 90; line 100.00, cond 100.00, toggle 86.94, branch 100.00); 20 waived (in every run) | PASS |
+| mutant std_regs/clear_wins  (formal killed (a_irq, a_rd_val, a_set_wins); sim vcs killed (FAIL [tb] 1160000: rd_val @3f4 = 00000000, model 00000008)) | PASS |
+| mutant std_regs/ovf_not_pending  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 18280000: rd_val @3f7 = 00000078, model 00000058)) | PASS |
+| mutant std_regs/soft_in_test_mode  (formal killed (a_irq, a_rd_val, a_soft); sim vcs killed (FAIL [tb] 1490000: soft_rst_o 1)) | PASS |
+| mutant std_regs/params_writable_ok  (formal killed (a_wr_bad); sim vcs killed (FAIL [tb] 380000: wr_bad 0 @3f2)) | PASS |
+| mutant std_regs/strobes_ignored  (formal killed (a_dma, a_err_en, a_freeze); sim vcs killed (FAIL [tb] 990000: dma_tx_en_o)) | PASS |
+| mutant std_regs/evt_mask_ignored  (formal killed (a_evt_en, a_rd_val); sim vcs killed (FAIL [tb] 1840000: evt_en_o ffffffff, model 00000000)) | PASS |
+| mutant std_regs/miss_clear_wins  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 1910000: rd_val @3f9 = 00000000, model ffffffff)) | PASS |
+| mutant std_regs/irq_unregistered_en  (formal killed (a_irq); sim vcs killed (FAIL [tb] 2740000: irq_o 1, model 0)) | PASS |
