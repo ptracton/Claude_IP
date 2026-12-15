@@ -48,6 +48,19 @@ report into each `.rpt`, and bus_matrix `run_vendor_synth.py` parses those files
 without `--clean` on both, 4 PDKs PASS each: every `*_area.rpt` / `*_timing.rpt` (32 + 32 per
 IP) holds one report, `report_*.txt` unchanged apart from the run date; uncommitted.)
 
+(2026-12-14, lane AB: `sim_sram.py --postsyn` now passes each SDF through
+`verify_comp.sdf_ideal_clock_gates` like every verify_comp IP (no-op today: no clock gating,
+0 zeroed in all 32 compiles). Gate level re-run: 24/24 PASS + 8 SAED90 known, same as
+2026-12-11; `synthesis/known_issues.md` updated; uncommitted.)
+
+(2026-12-14, lanes AC + AD: sram full csun regression 2749/2749 PASS, `report.md` rewritten.
+Lane AC got 2747/2749: `/` (holds /tmp) filled to 100 %, SpyGlass `axi4l_dp_generic` aborted
+and VC Formal `dp_sync_vhdl` `b_err_rule` ran out of its 30-minute budget. After deleting the
+compiled simulator snapshots (`xcelium.d`, `*.daidir`, `csrc` in sram / fifo / bus_matrix /
+timer `verification/work`, 16 GB, user OK) lane AD re-ran that formal job (51/51 proven), lint
+24/24 and `--collect`. sram README + formal README note; uncommitted. Check `df -h /` before
+long lanes.)
+
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Items 1-5 done 2026-12-07, one sequential run each, system memory peak at most
 +2.6 GB over baseline. skid_buffer UVM 50/50 + mutants 3/3 (`stream/README.md`); sram

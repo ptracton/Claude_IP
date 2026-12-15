@@ -434,7 +434,10 @@ def run_vcs_postsyn(proto: str, lang: str, pdk: str, waves: bool, sram_path: str
     """Gate-level simulation of the three DC netlists of (proto, RTL language,
     PDK) in tb_sram_<proto> (+define+SRAM_POSTSYN, sram_tb_postsyn_body.svh),
     with DC's SDF on each, the vendor SRAM macro models and the standard-cell
-    models. +notimingcheck: function is checked; timing is PrimeTime's job
+    models. Each SDF goes through verify_comp.sdf_ideal_clock_gates, as in every
+    verify_comp-based IP: clock-gate AND cells and gated-clock / TE wires get zero
+    delay (STA assumes ideal clocks). The sram netlists have no clock gating today,
+    so DC's SDF is used unchanged. +notimingcheck: function is checked; timing is PrimeTime's job
     (synthesis/run_primetime_sta.py). Returns (passed, summary)."""
     os.makedirs(work_dir, exist_ok=True)
     results = os.path.join(work_dir, "results.log")
@@ -442,7 +445,11 @@ def run_vcs_postsyn(proto: str, lang: str, pdk: str, waves: bool, sram_path: str
     tag = f"[postsyn/{proto}_{lang}/{pdk}]"
     net_dir = os.path.join(sram_path, "synthesis", "designcompiler", "netlists", pdk)
     lsuf = "_vhdl" if lang == "vhdl" else ""
+    sys.path.insert(0, os.path.join(get_common_path(sram_path), "verification", "tools"))
+    import pdk_cell_models  # noqa: E402
+    import verify_comp  # noqa: E402
     nets, sdfs, defs = [], [], []
+    n_ideal = 0
     for inst, csuf in POSTSYN_NETLISTS:
         top = f"sram_{proto}{'_dp' if csuf == '_dp' else ''}{'_opts' if csuf == '_opts' else ''}{lsuf}"
         src = os.path.join(net_dir, f"{top}.v")
@@ -456,13 +463,15 @@ def run_vcs_postsyn(proto: str, lang: str, pdk: str, waves: bool, sram_path: str
         nets.append(dst)
         sdf_file = os.path.join(net_dir, f"{top}.sdf")
         if sdf and os.path.isfile(sdf_file):
+            sdf_cg = os.path.join(work_dir, f"{top}_ideal_cg.sdf")
+            k = verify_comp.sdf_ideal_clock_gates(sdf_file, sdf_cg)
+            if k:
+                sdf_file, n_ideal = sdf_cg, n_ideal + k
             sdfs += ["-sdf", f"typ:{tb_top}.{inst}:{sdf_file}"]
         defs.append(f"+define+PS_{inst[2:].upper()}={top}")
     cfg = POSTSYN_CELLS[pdk]
     # Corrected copies where a vendor cell model disagrees with its liberty
     # (SAED90 SSR flip-flops, IP/common/verification/tools/pdk_cell_models.py)
-    sys.path.insert(0, os.path.join(get_common_path(sram_path), "verification", "tools"))
-    import pdk_cell_models  # noqa: E402
     cells = pdk_cell_models.cell_files(pdk, work_dir) or list(cfg["cells"])
     for name in cfg.get("nettype_wire", []):
         src = os.path.join(_sky130_verilog(), name)
@@ -493,7 +502,8 @@ def run_vcs_postsyn(proto: str, lang: str, pdk: str, waves: bool, sram_path: str
            + ([] if sdf else ["+delay_mode_zero"])
            + defs + sdfs + macro_models(pdk, sram_path, work_dir, gate_level=True) + cells + nets + bench
            + v_libs + ["-top", tb_top])
-    print(f"  {tag} Compiling (3 netlists, SDF {len(sdfs) // 2}) ...")
+    print(f"  {tag} Compiling (3 netlists, SDF {len(sdfs) // 2}, "
+          f"{n_ideal} clock-gate cells / wires zeroed) ...")
     out, rc = _run(cmd, work_dir, 1800)
     with open(os.path.join(work_dir, "compile.log"), "w") as fh:
         fh.write(" ".join(cmd) + "\n\n" + out)

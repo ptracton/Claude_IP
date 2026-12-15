@@ -196,11 +196,14 @@ fixed 0.6 ns failed two fifo SKY130 netlists whose macro -> ECC path has
 2026-12-11 (`sim_sram.py --postsyn --proto all --lang all --pdk all`):
 SKY130 8/8 PASS with the macro IOPATH delays annotated from the SDF (no
 annotation warning on the macros); SAED32 / SAED14 8/8 each, SAED90 still 8
-known. The sram runner passes DC's SDF as written: the gated-clock / TE wire
-zeroing that made fifo's SAED90 `base` netlists pass
-(`verify_comp.sdf_ideal_clock_gates`, 2026-12-10) is not applied here, and it
-would change nothing: the sram netlists have no clock gating (0 clock-gate
-cells and 0 TE wires in all 24 SAED90 SDFs, checked 2026-12-11). Every SAED90
+known. Since 2026-12-14 the sram runner passes every SDF through the same
+gated-clock / TE wire zeroing that made fifo's SAED90 `base` netlists pass
+(`verify_comp.sdf_ideal_clock_gates`, 2026-12-10), so that any later clock gating
+(macro clock gating is optional in the plan) gets the ideal-clock treatment STA
+assumes. Today it changes nothing: the sram netlists have no clock gating (0
+clock-gate cells and 0 TE wires in all 24 SAED90 SDFs, checked 2026-12-11; the
+2026-12-14 re-run reports 0 zeroed in all 32 compiles, same results: 24/24 PASS,
+8 SAED90 known). Every SAED90
 failure is in an `opts` or `dp` netlist (reset never ends, wrong read data),
 which miss 100 MHz by 1.3 to 41 ns; the `base` netlists (WNS -0.40 / +0.08 ns)
 report no failure, but share a run with them. So the 8 known failures are the

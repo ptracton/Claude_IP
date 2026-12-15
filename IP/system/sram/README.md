@@ -10,7 +10,10 @@
 > `claude_ecc_*` files from `IP/common`. Results below that name `sram_ecc_*` predate the
 > switch. csun.edu re-runs after the switch (all as signed off): 2026-12-05 full regression
 > 2749/2749 (simulation, coverage, formal incl. the ecc job, SpyGlass) and Design Compiler;
-> 2026-12-06 PrimeTime and gate level (rows below).
+> 2026-12-06 PrimeTime and gate level (rows below). 2026-12-14 full regression (lanes AC + AD):
+> 2749/2749. The first pass got 2747: the host disk filled, so one SpyGlass configuration
+> aborted and `dp_sync_vhdl` ran out of time on `b_err_rule`; both re-run after the cleanup
+> and passed. Gate level re-run 2026-12-14 with the shared SDF clock-gate zeroing: unchanged.
 > Standard host after the switch (2026-12-01): regression 513/513 PASS
 > (`verification/regression/report_standard_host.md`).
 

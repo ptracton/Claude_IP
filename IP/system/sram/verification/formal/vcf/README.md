@@ -185,6 +185,11 @@ slave rule of its protocol and answers within `BUS_WAIT` cycles.
 | `ecc` | SV | 15/15 | 10/10 | 0 | — | PASS |
 | `ecc` | VHDL | 15/15 | 10/10 | 0 | — | PASS |
 
+`dp_sync` VHDL re-run 2026-12-14 on its own (no other job; the full-regression run of the
+same day hit a full disk and left `b_err_rule` inconclusive at depth 17, no counterexample):
+51/51 proven, 4 waived. How far the bounded jobs get within the 30-minute budget depends on
+host load, so the table keeps the full-run counts.
+
 All 26 runs pass; no property is falsified. "Bounded" lists the waived
 inconclusive assertions and the depth (cycles from reset) to which each
 was proven within the 30-minute budget. Every other assertion is a full
