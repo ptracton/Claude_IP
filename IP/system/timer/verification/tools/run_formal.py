@@ -15,7 +15,7 @@ import os
 import subprocess
 import sys
 
-SBY = "/opt/oss-cad-suite/bin/sby"
+SBY = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "sby")
 SUPPORTED_PROTOS = ["ahb", "apb", "axi4l", "wb"]
 
 

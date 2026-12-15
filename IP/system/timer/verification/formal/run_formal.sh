@@ -10,7 +10,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SBY=/opt/oss-cad-suite/bin/sby
+SBY=${OSS_CAD_SUITE_PATH:-/opt/oss-cad-suite}/bin/sby
 
 # ---------------------------------------------------------------------------
 # Clean mode

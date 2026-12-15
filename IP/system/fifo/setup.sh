@@ -103,14 +103,17 @@ fi
 
 # ---------------------------------------------------------------------------
 # PATH — updated last so these entries are never overwritten by sourced scripts
-# On csun.edu: VCS and Xcelium are already on the system PATH; OSS CAD Suite,
-#             Quartus, and ModelSim are not installed on that host, but the
-#             cross-compiler toolchains are (from CROSS_COMPILERS_PATH above).
+# On csun.edu: VCS and Xcelium are already on the system PATH; Quartus and
+#             ModelSim are not installed on that host; the cross-compiler
+#             toolchains are (CROSS_COMPILERS_PATH above), and a per-user OSS CAD
+#             Suite is appended (IP/common/oss_cad_suite_csun.sh).
 # ---------------------------------------------------------------------------
 if [ "${_ON_CSUN}" -eq 0 ]; then
     export PATH="${XPACK_RISCV_PATH}/bin:${OSS_CAD_SUITE_PATH}/bin:${QUARTUS_PATH}:${MODELSIM_PATH}:${PATH}"
 else
     export PATH="${XPACK_RISCV_PATH}/bin:${ARM_TOOLCHAIN_PATH}/bin:${PATH}"
+    # OSS CAD Suite (per-user copy, appended to PATH) + Verilator workarounds
+    source "${IP_COMMON_PATH}/oss_cad_suite_csun.sh"
 fi
 
 unset _HOSTNAME _ON_CSUN

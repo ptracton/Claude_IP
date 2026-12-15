@@ -280,8 +280,9 @@ def main() -> int:
             return 1
         if s not in vc.SIMS:
             ap.error(f"unknown simulator '{s}'")
-        if ON_CSUN and s not in CSUN_SIMS:
-            print(f"ERROR: {s} is not available on csun.edu (use vcs, xcelium)")
+        # csun.edu: other simulators only when installed (per-user OSS CAD Suite)
+        if ON_CSUN and s not in CSUN_SIMS and not shutil.which(vc.SIMS[s][0]):
+            print(f"ERROR: {s} is not installed on this csun.edu host (use vcs, xcelium)")
             return 1
     if args.coverage and "vcs" not in sims:
         ap.error("--coverage needs VCS (--sim vcs or all on csun.edu)")

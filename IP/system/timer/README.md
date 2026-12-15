@@ -126,20 +126,20 @@ SC = self-clearing command bit (reads back as 0; write 1 to trigger one-cycle ac
 ## Simulation Results
 
 Directed simulation in SystemVerilog and VHDL-2008 across four simulators. All 32
-combinations pass — Icarus Verilog and GHDL on standard hosts, Synopsys VCS MX and
-Cadence Xcelium on `*.csun.edu` hosts (Icarus/GHDL are not installed there; see
-[setup.sh](setup.sh) for host detection).
+combinations pass — Icarus Verilog and GHDL (standard hosts; on `*.csun.edu` from a
+per-user OSS CAD Suite, `IP/common/oss_cad_suite_csun.sh`), Synopsys VCS MX and Cadence
+Xcelium on `*.csun.edu` hosts (see [setup.sh](setup.sh) for host detection).
 
 | Variant   | Simulator            | Language | Tests                                   | Result |
 |-----------|-----------------------|----------|-----------------------------------------|--------|
-| APB4      | Icarus Verilog 12.0   | SV       | reset, rw, back2back, strobe, timer_ops | PASS   |
-| AHB-Lite  | Icarus Verilog 12.0   | SV       | reset, rw, back2back, strobe, timer_ops | PASS   |
-| AXI4-Lite | Icarus Verilog 12.0   | SV       | reset, rw, back2back, strobe, timer_ops | PASS   |
-| Wishbone  | Icarus Verilog 12.0   | SV       | reset, rw, back2back, strobe, timer_ops | PASS   |
-| APB4      | GHDL 3.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
-| AHB-Lite  | GHDL 3.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
-| AXI4-Lite | GHDL 3.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
-| Wishbone  | GHDL 3.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
+| APB4      | Icarus Verilog 13.0 (devel) | SV | reset, rw, back2back, strobe, timer_ops | PASS   |
+| AHB-Lite  | Icarus Verilog 13.0 (devel) | SV | reset, rw, back2back, strobe, timer_ops | PASS   |
+| AXI4-Lite | Icarus Verilog 13.0 (devel) | SV | reset, rw, back2back, strobe, timer_ops | PASS   |
+| Wishbone  | Icarus Verilog 13.0 (devel) | SV | reset, rw, back2back, strobe, timer_ops | PASS   |
+| APB4      | GHDL 6.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
+| AHB-Lite  | GHDL 6.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
+| AXI4-Lite | GHDL 6.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
+| Wishbone  | GHDL 6.0.0-dev        | VHDL     | reset, rw, timer_ops                    | PASS   |
 | APB4      | Synopsys VCS Y-2026.03 | SV      | reset, rw, back2back, strobe, timer_ops | PASS   |
 | AHB-Lite  | Synopsys VCS Y-2026.03 | SV      | reset, rw, back2back, strobe, timer_ops | PASS   |
 | AXI4-Lite | Synopsys VCS Y-2026.03 | SV      | reset, rw, back2back, strobe, timer_ops | PASS   |
@@ -157,7 +157,9 @@ Cadence Xcelium on `*.csun.edu` hosts (Icarus/GHDL are not installed there; see
 | AXI4-Lite | Cadence Xcelium 25.03  | VHDL    | reset, rw, timer_ops                    | PASS   |
 | Wishbone  | Cadence Xcelium 25.03  | VHDL    | reset, rw, timer_ops                    | PASS   |
 
-Icarus/GHDL results generated 2026-03-19 on a standard host. VCS/Xcelium results
+Icarus/GHDL results generated 2026-03-19 on a standard host; re-run 2026-12-14 on
+csun.edu with OSS CAD Suite (Icarus 13.0 devel, GHDL 6.0.0-dev): 8/8 PASS, the first
+Icarus/GHDL run after the 2026-09-26 RTL fixes (lane AE). VCS/Xcelium results
 generated 2026-10-03 on a `*.csun.edu` host — re-verified after the VC
 Formal-driven RTL fixes on 2026-09-26 (VHDL `timer_core` RESTART gated by
 EN; `timer_regfile` RESTART/SNAPSHOT pulse stretch; common `claude_ahb_if`
@@ -322,12 +324,8 @@ All four bus-interface variants verified with 9 properties each (P1–P9) plus 3
 
 Results generated: 2026-03-19. See `verification/formal/` for `.sby` scripts and flat wrapper modules.
 
-**Not yet re-verified** against the 2026-09-26 RTL fixes — SymbiYosys isn't
-installed on csun.edu, where this session ran. The VC Formal results above
-(unbounded proof, strictly stronger than this bounded depth-20 BMC) *were*
-re-verified post-fix and pass clean, which covers the same properties with
-more rigor — but re-run this on a standard host too before relying on it
-specifically.
+Re-run 2026-12-14 on csun.edu with OSS CAD Suite (SBY v0.60, `formal_timer.py --tool
+sby`): 4/4 PASS, the first SymbiYosys run after the 2026-09-26 RTL fixes (lane AE).
 
 **Properties verified (all variants):**
 - P1: `irq == ctrl_intr_en & (ctrl_irq_mode ? hw_intr_set : status_intr)` (IRQ mode-aware gate: level when `IRQ_MODE=0`, one-cycle pulse when `IRQ_MODE=1`)
@@ -370,16 +368,13 @@ See `verification/work/xsim/uvm/results.log` for full simulator output.
 | VHDL     | GHDL       | 6.0.0-dev (4.1.0.r1095)    | 0        | 0       | PASS   |
 
 Results generated: 2026-03-18. No waivers required — all RTL sources are clean.
+Re-run 2026-12-14 on csun.edu with OSS CAD Suite (`lint_timer.py --lang all --sv-tool
+verilator`): Verilator 4/4 and GHDL 11/11 files PASS, 0 warnings — re-verified against
+the 2026-09-26 RTL fixes (lane AE).
 
-**Not yet re-verified** against the 2026-09-26 RTL fixes (both tools lint
-RTL that changed: Verilator covers `claude_ahb_if.sv`/`timer_regfile.sv`,
-GHDL covers `claude_ahb_if.vhd`/`timer_core.vhd`/`timer_regfile.vhd`) —
-Verilator/GHDL aren't installed on csun.edu, where this session ran, so
-this couldn't be regenerated here. The csun.edu/SpyGlass row below *was*
-re-verified (SpyGlass covers the same SV sources) and still passes clean,
-which is a good sign but not a substitute for re-running these two.
-
-**On csun.edu** (Verilator/GHDL not installed there — see `.agents/reference_spyglass_lint.md`):
+**On csun.edu** (SpyGlass by default; `--sv-tool verilator` runs the standard-host SV lint
+with the per-user OSS CAD Suite, and VHDL lint uses its GHDL — see
+`.agents/reference_spyglass_lint.md` for why SpyGlass cannot lint the VHDL-2008):
 
 | Language | Tool     | Version       | Findings | Waivers | Result  |
 |----------|----------|---------------|----------|---------|---------|
@@ -387,9 +382,9 @@ which is a good sign but not a substitute for re-running these two.
 | VHDL     | —        | —             | —        | —       | SKIPPED |
 
 Results generated: 2026-10-03 (re-verified after the 2026-09-26 RTL fixes —
-still 0 findings, both waivers intact); re-run 2026-12-13, 4/4 PASS. VHDL lint is unavailable on csun.edu — GHDL
-isn't installed there, and SpyGlass has no supported way to lint this
-repo's VHDL-2008 RTL. SV waivers: `timer_core.sv` (`STARC05-2.11.3.1`,
+still 0 findings, both waivers intact); re-run 2026-12-13, 4/4 PASS. SpyGlass has no
+supported way to lint this repo's VHDL-2008 RTL; since 2026-12-14 the VHDL row runs GHDL
+from the per-user OSS CAD Suite when it is installed (above). SV waivers: `timer_core.sv` (`STARC05-2.11.3.1`,
 accepted style deviation) and the shared `claude_apb_if.sv` (`W240`, unused
 pass-through clock/reset ports — same rationale as its existing Verilator
 waiver). See `verification/lint/waivers.md` for full justifications.
@@ -467,30 +462,24 @@ Technology-independent synthesis using Yosys 0.60 targeting generic gate primiti
 FPGA synthesis scripts for Vivado and Quartus are provided in `synthesis/` but require
 the respective vendor tools (not run as part of the open-source flow).
 
-On `*.csun.edu` (Vivado/Quartus/Yosys not installed there), synthesis and STA
-run through Synopsys Design Compiler and PrimeTime instead — see the two
+On `*.csun.edu` (Vivado/Quartus not installed there; Yosys from the per-user OSS CAD
+Suite), ASIC synthesis and STA run through Synopsys Design Compiler and PrimeTime — see the two
 csun.edu subsections below.
 
 ### Yosys (technology-independent)
 
 | Variant   | Top module   | Total cells | Flip-flops | Result |
 |-----------|--------------|-------------|------------|--------|
-| APB4      | timer_apb    | 847         | 191        | PASS   |
-| AHB-Lite  | timer_ahb    | 852         | 197        | PASS   |
+| APB4      | timer_apb    | 848         | 191        | PASS   |
+| AHB-Lite  | timer_ahb    | 857         | 198        | PASS   |
 | AXI4-Lite | timer_axi4l  | 938         | 273        | PASS   |
-| Wishbone  | timer_wb     | 849         | 192        | PASS   |
+| Wishbone  | timer_wb     | 850         | 192        | PASS   |
 
-Results generated: 2026-03-19. Cell counts use Yosys 0.60+36 generic gate library (`synth -flatten`).
-Flip-flop count = `$_SDFFE_*` + `$_SDFF_*` cells. Higher count vs. previous run reflects
-CAPTURE register, RESTART/SNAPSHOT command bits, IRQ_MODE, and OVF status additions.
+Results generated 2026-12-14 on csun.edu with OSS CAD Suite (Yosys 0.60+36, `synth -flatten`,
+lane AE): the first run after the 2026-09-26 RTL fixes. Against 2026-03-19: APB +1, AHB-Lite
++5 cells and +1 flip-flop (the `claude_ahb_if` read wait state), Wishbone +1, AXI4-Lite unchanged.
+Flip-flop count = `$_SDFFE_*` + `$_SDFF_*` cells.
 See `synthesis/yosys/work/synthesis_report.log` for full cell breakdown.
-
-**Not yet re-verified** against the 2026-09-26 RTL fixes (`timer_regfile.sv`
-RESTART/SNAPSHOT pulse stretch, affecting all four variants; common
-`claude_ahb_if.sv` one-cycle read wait state, affecting AHB-Lite) — Yosys
-isn't installed on csun.edu, where this session ran, so these numbers
-couldn't be regenerated here. Re-run `synthesis/yosys/run_synth.py` on a
-standard host to confirm before relying on exact cell counts.
 
 Run: `python3 synthesis/yosys/run_synth.py`
 

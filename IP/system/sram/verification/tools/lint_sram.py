@@ -78,8 +78,8 @@ CDC_GOAL = "cdc/cdc_verify_struct"
 # Clock / reset ports of the dual-port tops (all resets synchronous; WB active-high)
 CDC_PINS = {"ahb": ("HCLK", "HRESETn", 0), "apb": ("PCLK", "PRESETn", 0),
             "axi4l": ("ACLK", "ARESETn", 0), "wb": ("CLK_I", "RST_I", 1)}
-VERILATOR_BIN = "/opt/oss-cad-suite/bin/verilator"
-GHDL_BIN = "/opt/oss-cad-suite/bin/ghdl"
+VERILATOR_BIN = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "verilator")
+GHDL_BIN = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "ghdl")
 RUN_TIMEOUT = 1800
 
 
@@ -433,6 +433,8 @@ def main() -> int:
     ap.add_argument("--cfg", choices=[c[0] for c in all_cfgs] + ["all"], default="all")
     ap.add_argument("--jobs", type=int, default=3, help="parallel SpyGlass runs (max 3)")
     ap.add_argument("--list", action="store_true", help="list the configurations")
+    ap.add_argument("--sv-tool", choices=["auto", "spyglass", "verilator"], default="auto",
+                    help="SV lint tool: auto = SpyGlass on csun.edu, Verilator elsewhere")
     args = ap.parse_args()
     if args.list:
         for name, top, _, tech, params in all_cfgs:
@@ -443,14 +445,17 @@ def main() -> int:
 
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     host = "csun.edu" if ON_CSUN else "standard host"
-    det = [f"lint_sram.py {stamp} ({host}), --lang {args.lang}, --cfg {args.cfg}"]
+    sv_tool = args.sv_tool if args.sv_tool != "auto" else ("spyglass" if ON_CSUN else "verilator")
+    det = [f"lint_sram.py {stamp} ({host}), --lang {args.lang}, --cfg {args.cfg}, "
+           f"--sv-tool {sv_tool}"]
     ok = True
     if args.lang in ("sv", "all"):
-        o, d = lint_spyglass(ip, cfgs, args.jobs) if ON_CSUN else lint_verilator(ip, cfgs)
+        o, d = lint_spyglass(ip, cfgs, args.jobs) if sv_tool == "spyglass" else lint_verilator(ip, cfgs)
         ok &= o
         det += d
     if args.lang in ("vhdl", "all"):
-        if ON_CSUN:
+        # csun.edu: GHDL comes from the per-user OSS CAD Suite when it is installed
+        if ON_CSUN and not os.path.isfile(GHDL_BIN):
             det += ["[VHDL] SKIPPED — no VHDL lint on csun.edu: GHDL is not installed and",
                     "[VHDL] SpyGlass has no VHDL-2008 path (.agents/reference_spyglass_lint.md)."]
         else:

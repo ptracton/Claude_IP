@@ -128,6 +128,10 @@ else
     _path_prepend "${ARM_TOOLCHAIN_PATH}/bin" "${XPACK_RISCV_PATH}/bin"
 fi
 export PATH
+if [ "${_ON_CSUN}" -eq 1 ]; then
+    # OSS CAD Suite (per-user copy, appended to PATH) + Verilator workarounds
+    source "${IP_COMMON_PATH}/oss_cad_suite_csun.sh"
+fi
 
 unset -f _path_prepend
 unset _HOSTNAME _ON_CSUN

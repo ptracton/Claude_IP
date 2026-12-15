@@ -137,8 +137,8 @@ except ImportError:
 
 SUPPORTED_LANGS = ["sv", "vhdl", "all"]
 
-VERILATOR_BIN = "/opt/oss-cad-suite/bin/verilator"
-GHDL_BIN      = "/opt/oss-cad-suite/bin/ghdl"
+VERILATOR_BIN = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "verilator")
+GHDL_BIN      = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "ghdl")
 
 # Common RTL files (always included, in dependency order)
 SV_COMMON_FILES = [
@@ -421,7 +421,15 @@ def main() -> None:
         default="all",
         help="HDL language(s) to lint (default: %(default)s)",
     )
+    parser.add_argument(
+        "--sv-tool",
+        choices=["auto", "spyglass", "verilator"],
+        default="auto",
+        help="SV lint tool: auto = SpyGlass on csun.edu, Verilator elsewhere; verilator "
+             "on csun.edu uses the per-user OSS CAD Suite (default: %(default)s)",
+    )
     args = parser.parse_args()
+    sv_tool = args.sv_tool if args.sv_tool != "auto" else ("spyglass" if ON_CSUN else "verilator")
 
     lint_dir = os.path.join(ip_path, "verification", "lint")
     os.makedirs(lint_dir, exist_ok=True)
@@ -438,10 +446,10 @@ def main() -> None:
 
     all_passed = True
     all_details: List[str] = [f"lint_bus_matrix.py run: {timestamp}", f"--lang={args.lang}",
-                               f"host={_hostname_fqdn()}", f"on_csun={ON_CSUN}"]
+                               f"host={_hostname_fqdn()}", f"on_csun={ON_CSUN}", f"sv_tool={sv_tool}"]
 
     if args.lang in ("sv", "all"):
-        if ON_CSUN:
+        if sv_tool == "spyglass":
             sv_passed, sv_details = run_spyglass_lint(ip_path)
         else:
             sv_passed, sv_details = run_sv_lint(ip_path, common_path)
@@ -456,7 +464,8 @@ def main() -> None:
         print()
 
     if args.lang in ("vhdl", "all"):
-        if ON_CSUN:
+        # csun.edu: GHDL comes from the per-user OSS CAD Suite when it is installed
+        if ON_CSUN and not os.path.isfile(GHDL_BIN):
             skip_details = [
                 "[VHDL] SKIPPED — no VHDL lint available on csun.edu.",
                 "[VHDL] GHDL is not installed on csun.edu, and the installed",

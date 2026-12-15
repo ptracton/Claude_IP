@@ -361,7 +361,7 @@ SRAM_UNITS = [
 CLK_PORT = {"apb": "PCLK", "ahb": "HCLK", "axi4l": "ACLK", "wb": "CLK_I"}
 OPTS = {"ECC_EN": 1, "BANK_PG": 1, "NUM_BANKS": 2, "BIST_EN": 1, "READ_LATENCY": 2}
 TECH_NUM = {"generic": 0, "xilinx": 1, "altera": 2}
-YOSYS = "/opt/oss-cad-suite/bin/yosys"
+YOSYS = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "yosys")
 FPGA_TIMEOUT = 1800
 
 
@@ -631,11 +631,14 @@ def main() -> None:
             ("sky130", args.dcsky130)]
     dc_any = args.dc or any(f for _, f in pick)
     fpga_any = args.vivado or args.quartus or args.yosys
+    # csun.edu: Yosys from the per-user OSS CAD Suite when installed; no Vivado / Quartus
+    csun_yosys = ON_CSUN and args.yosys and os.path.isfile(YOSYS)
     if ON_CSUN:
-        if fpga_any:
-            print("ERROR: Vivado, Quartus and Yosys are not available on csun.edu.")
+        if args.vivado or args.quartus or (args.yosys and not csun_yosys):
+            print("ERROR: Vivado and Quartus are not available on csun.edu"
+                  + ("" if csun_yosys or not args.yosys else "; Yosys is not installed") + ".")
             sys.exit(1)
-        dc_pdks = [p for p, f in pick if args.dc or f or not dc_any]
+        dc_pdks = [p for p, f in pick if args.dc or f or not (dc_any or csun_yosys)]
     else:
         if dc_any:
             print("ERROR: Design Compiler is only available on csun.edu.")
@@ -651,6 +654,9 @@ def main() -> None:
         results.update(run_design_compiler(synth_dir, dc_pdks, args.cfg or CFGS,
                                            max(1, args.jobs), args.proto or PROTOS,
                                            args.lang or ["sv", "vhdl"]))
+    if csun_yosys:
+        results["yosys"] = run_yosys(synth_dir, {"cfg": args.cfg, "proto": args.proto,
+                                                 "lang": args.lang}, max(1, args.jobs))
     if not ON_CSUN:
         run_all = not fpga_any
         sel = {"cfg": args.cfg, "proto": args.proto, "lang": args.lang}

@@ -15,17 +15,22 @@ Step 4 complete and all directed tests passing.
 **Standard hosts** (not csun.edu):
 - `verilator` 5.0+ and `vhdl_ls` (or `vunit`) are on `$PATH`.
 
-**On *.csun.edu** (Verilator and GHDL are NOT installed):
+**On *.csun.edu** (SpyGlass by default; Verilator / GHDL from the per-user OSS CAD Suite):
 - `verification/lint/spyglass/` directory exists with one static `.prj` file
   per SV top-level variant.
 - `spyglass_vc` is on `$PATH` (Synopsys SpyGlass, via VC Static compat layer).
-- There is no VHDL lint on csun.edu — see the SpyGlass subsection below.
+- VHDL lint runs GHDL from the per-user OSS CAD Suite when it is installed (SpyGlass has no
+  VHDL-2008 path — see the SpyGlass subsection below); `--sv-tool verilator` runs the
+  standard-host SV lint.
 
 ## Machine-Specific Environment: *.csun.edu
 
-When running on `*.csun.edu`, Verilator and GHDL are **not installed** — do
-not attempt to invoke them there (mirrors how `synthesis.md`/`run_vendor_synth.py`
-skip Vivado/Quartus/Yosys on csun.edu in favor of Design Compiler).
+When running on `*.csun.edu`, SV lint defaults to SpyGlass. Since 2026-12-14 a per-user OSS CAD Suite (`~/tools/oss-cad-suite`, appended to PATH by
+`setup.sh` via `IP/common/oss_cad_suite_csun.sh`, with the Verilator workarounds) provides
+Icarus, GHDL, Verilator, Yosys and SymbiYosys on csun.edu. Defaults there stay Synopsys /
+Cadence so csun results remain comparable; the open-source tools run when asked for and
+a runner refuses one only when it is not installed (`shutil.which` / `OSS_CAD_SUITE_PATH`).
+Gate any Verilator / GHDL call on the binary being present, never on the host alone.
 `lint_IP_NAME.py` must detect this environment the same way `run_vendor_synth.py`
 does:
 

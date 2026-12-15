@@ -161,6 +161,10 @@ cross-compiler paths, and `CLAUDE_SKY130_PDK_PATH` (the SkyWater sky130A PDK roo
 `IP/common/synthesis/designcompiler/build_sky130_libs.py`; csun default
 `/home/users6/pet43490/PDK/sky130A`, overridable by pre-setting it). There is no fallback
 path in the Python: if the variable is unset, sky130 synthesis/STA/post-syn report it.
+Its csun.edu branch also sources `IP/common/oss_cad_suite_csun.sh` (since 2026-12-14): the
+per-user OSS CAD Suite appended to PATH, `OSS_CAD_SUITE_PATH` pointed at it, and the Verilator
+workarounds while perl-FindBin / libatomic are missing. Runners take tool locations from
+`OSS_CAD_SUITE_PATH` (default `/opt/oss-cad-suite`), never a hard-coded path.
 
 ---
 

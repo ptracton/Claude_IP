@@ -76,3 +76,4 @@ synthesis/primetime/reports/
 synthesis/primetime/.rce/
 synthesis/primetime/pt_*_run.log
 synthesis/primetime/pt_shell_command.log
+synthesis/yosys/work/

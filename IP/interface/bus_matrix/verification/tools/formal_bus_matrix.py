@@ -35,7 +35,7 @@ from datetime import datetime
 from pathlib import Path
 
 PROTOCOLS = ["apb", "ahb", "axi4l", "wb"]
-SBY_PATH = "/opt/oss-cad-suite/bin/sby"
+SBY_PATH = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "sby")
 
 # ---------------------------------------------------------------------------
 # VC Formal job description (the reusable machinery lives in

@@ -17,7 +17,8 @@ Step 8 (regression) passes: `run_regression.py` exits 0, which covers the direct
 - `vivado` is on `$PATH` (from `setup.sh` via Vivado 2023.2 `settings64.sh`).
 - `quartus_sh` is on `$PATH` (from `setup.sh` — `/opt/intelFPGA_lite/23.1std/quartus/bin`).
 
-**On *.csun.edu** (Vivado, Quartus, and Yosys are NOT available):
+**On *.csun.edu** (Vivado and Quartus are NOT available; Yosys from the per-user OSS CAD
+Suite runs when asked for, see `lint.md`):
 - `synthesis/designcompiler/` directory exists.
 - `dc_shell` is on `$PATH` (Synopsys Design Compiler).
 - 90nm PDK at `/opt/ECE_Lib/SAED90nm_EDK_10072017/SAED90_EDK/SAED_EDK90nm`.

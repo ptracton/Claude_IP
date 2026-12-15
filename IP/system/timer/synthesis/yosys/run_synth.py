@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 
-YOSYS  = "/opt/oss-cad-suite/bin/yosys"
+YOSYS  = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", "yosys")
 PROTOS = ["apb", "ahb", "axi4l", "wb"]
 
 

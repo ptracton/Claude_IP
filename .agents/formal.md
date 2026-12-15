@@ -15,7 +15,8 @@ Step 6 complete (UVM passing), Step 5 lint passing, and all directed tests passi
 - `IP_COMMON_PATH` is set (sourced from `setup.sh`).
 - Yosys with SymbiYosys (`sby`) from OSS CAD Suite is on `$PATH` (sourced from `setup.sh`).
 
-**On *.csun.edu** (OSS CAD Suite / `sby` is NOT installed):
+**On *.csun.edu** (VC Formal by default; `sby` from the per-user OSS CAD Suite when asked
+for, e.g. `--tool sby`, see `lint.md` for the setup):
 - Synopsys VC Formal `vcf` is on `$PATH`
   (`/opt/synopsys/vc_formal/Y-2026.03-SP1/bin`).
 - Use the VC Formal flow in **Section 6** instead of Sections 1b–4. It

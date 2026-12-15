@@ -26,6 +26,7 @@ csun.edu only — gate-level simulation of the Design Compiler netlists
 
 import argparse
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -55,6 +56,17 @@ ON_CSUN = _hostname_fqdn().endswith(".csun.edu")
 
 # Simulators that are not available on csun.edu
 _CSUN_BLOCKED = {"icarus", "ghdl", "modelsim", "xsim"}
+
+# Simulator binaries; on csun.edu a simulator outside VCS / Xcelium runs only when
+# installed (the per-user OSS CAD Suite gives Icarus, GHDL and Verilator; no ModelSim / xsim).
+_SIM_BIN = {"icarus": "iverilog", "ghdl": "ghdl", "verilator": "verilator",
+            "modelsim": "vsim", "xsim": "xvlog"}
+
+
+def _sim_installed(sim):
+    b = _SIM_BIN[sim]
+    return bool(shutil.which(b) or os.path.isfile(os.path.join(
+        os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", b)))
 
 # ---------------------------------------------------------------------------
 # Environment guard
@@ -177,7 +189,7 @@ POSTSYN_KNOWN_FAILURES: set = set()
 # ---------------------------------------------------------------------------
 # Tool paths
 # ---------------------------------------------------------------------------
-OSS_CAD = "/opt/oss-cad-suite/bin"
+OSS_CAD = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin")
 IVERILOG = os.path.join(OSS_CAD, "iverilog")
 VVP      = os.path.join(OSS_CAD, "vvp")
 GHDL     = os.path.join(OSS_CAD, "ghdl")
@@ -1467,8 +1479,8 @@ def main() -> None:
     if sim_arg is None:
         sim_arg = "vcs" if ON_CSUN else "icarus"
 
-    if ON_CSUN and sim_arg in _CSUN_BLOCKED:
-        print(f"ERROR: --sim {sim_arg} is not available on *.csun.edu.")
+    if ON_CSUN and sim_arg in _CSUN_BLOCKED and not _sim_installed(sim_arg):
+        print(f"ERROR: --sim {sim_arg} is not installed on this csun.edu host.")
         print("       Use --sim vcs or --sim xcelium on this host.")
         sys.exit(1)
 

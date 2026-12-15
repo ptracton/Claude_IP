@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-14 (bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-14 (OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -60,6 +60,22 @@ compiled simulator snapshots (`xcelium.d`, `*.daidir`, `csrc` in sram / fifo / b
 timer `verification/work`, 16 GB, user OK) lane AD re-ran that formal job (51/51 proven), lint
 24/24 and `--collect`. sram README + formal README note; uncommitted. Check `df -h /` before
 long lanes.)
+
+(2026-12-14, user decision: OSS CAD Suite allowed on csun.edu. `IP/common/oss_cad_suite_csun.sh`
+(sourced by the four IP `setup.sh` on csun) appends `~/tools/oss-cad-suite/bin` to PATH, sets
+`OSS_CAD_SUITE_PATH`, and applies the Verilator workarounds (FindBin shim
+`IP/common/verification/tools/csun_perl5/`, `MAKEFLAGS=CFG_LDLIBS_THREADS=-pthread`) only while
+perl-FindBin / libatomic are missing (IT request `~/oss-cad-suite_IT_request.md`). Runners read
+`OSS_CAD_SUITE_PATH` instead of `/opt/oss-cad-suite`; sim_timer / sim_bus_matrix / sim_sram /
+sim_fifo refuse a non-Synopsys simulator on csun only when it is not installed; lint_timer /
+lint_bus_matrix / lint_sram run GHDL for VHDL on csun when installed and take `--sv-tool
+{auto,spyglass,verilator}`; sram `run_vendor_synth.py --yosys` works on csun. csun defaults stay
+VCS / Xcelium / SpyGlass / VC Formal / DC. verify_comp-based runners (IP/common, fifo) already
+pick tools by PATH, so their csun lint now also runs Verilator / GHDL / Yosys (entry counts grow).
+Rules updated: lint.md, formal.md, synthesis.md, setup.md. Timer open-source set on csun (lane
+AE): Icarus 4/4, GHDL 4/4, Verilator + GHDL lint PASS, SymbiYosys 4/4, Yosys 4/4 (AHB +5 cells /
++1 FF vs March) — first runs after the 2026-09-26 RTL fixes; README updated. Uncommitted. Timer
+standard-host half still owed: xsim UVM, Vivado, Quartus.)
 
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Items 1-5 done 2026-12-07, one sequential run each, system memory peak at most

@@ -63,9 +63,9 @@ if [[ "${_HOSTNAME}" == *.csun.edu ]]; then
   fi
 fi
 
-IVERILOG="/opt/oss-cad-suite/bin/iverilog"
-VVP="/opt/oss-cad-suite/bin/vvp"
-GHDL="/opt/oss-cad-suite/bin/ghdl"
+IVERILOG="${OSS_CAD_SUITE_PATH:-/opt/oss-cad-suite}/bin/iverilog"
+VVP="${OSS_CAD_SUITE_PATH:-/opt/oss-cad-suite}/bin/vvp"
+GHDL="${OSS_CAD_SUITE_PATH:-/opt/oss-cad-suite}/bin/ghdl"
 
 RTL="${CLAUDE_TIMER_PATH}/design/rtl/verilog"
 VHDL_RTL="${CLAUDE_TIMER_PATH}/design/rtl/vhdl"

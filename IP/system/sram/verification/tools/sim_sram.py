@@ -104,6 +104,17 @@ def _hostname_fqdn() -> str:
 ON_CSUN = _hostname_fqdn().endswith(".csun.edu")
 _CSUN_BLOCKED = {"verilator", "icarus", "ghdl", "modelsim", "xsim"}
 
+# Simulator binaries; on csun.edu a simulator outside VCS / Xcelium runs only when
+# installed (the per-user OSS CAD Suite gives Icarus, GHDL and Verilator; no ModelSim / xsim).
+_SIM_BIN = {"icarus": "iverilog", "ghdl": "ghdl", "verilator": "verilator",
+            "modelsim": "vsim", "xsim": "xvlog"}
+
+
+def _sim_installed(sim):
+    b = _SIM_BIN[sim]
+    return bool(shutil.which(b) or os.path.isfile(os.path.join(
+        os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-suite"), "bin", b)))
+
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -1575,8 +1586,8 @@ def main() -> int:
         return run_postsyn(args, sram_path)
 
     sim = args.sim or ("vcs" if ON_CSUN else "verilator")
-    if ON_CSUN and sim in _CSUN_BLOCKED:
-        print(f"ERROR: --sim {sim} is not available on *.csun.edu; use vcs or xcelium.")
+    if ON_CSUN and sim in _CSUN_BLOCKED and not _sim_installed(sim):
+        print(f"ERROR: --sim {sim} is not installed on this csun.edu host; use vcs or xcelium.")
         return 1
     sims = (["vcs", "xcelium"] if ON_CSUN else ["verilator", "xsim"]) if sim == "all" else [sim]
     protos = SUPPORTED_PROTOS if args.proto == "all" else [args.proto]
