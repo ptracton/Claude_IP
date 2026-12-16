@@ -37,7 +37,15 @@ interface timer_apb_if (
   // -------------------------------------------------------------------------
   // IP-level outputs (observable by monitor / test)
   // -------------------------------------------------------------------------
-  logic        irq;
-  logic        trigger_out;
+  logic        irq_o;            // interrupt (IRQ_STATUS & IRQ_ENABLE, registered)
+  logic        evt_underflow_o;  // event: one-cycle pulse per underflow (EVT_EN[0])
+  logic        idle_o;           // no clock edges needed
+
+  // -------------------------------------------------------------------------
+  // Side-band inputs (tied inactive by tb_timer_uvm)
+  // -------------------------------------------------------------------------
+  logic        dbg_freeze_i;
+  logic        test_mode_i;
+  logic        scan_en_i;
 
 endinterface : timer_apb_if

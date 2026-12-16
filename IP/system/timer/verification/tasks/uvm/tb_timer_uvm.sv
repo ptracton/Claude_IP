@@ -65,7 +65,6 @@ module tb_timer_uvm;
   // -------------------------------------------------------------------------
   timer_apb #(
     .DATA_W  (32),
-    .ADDR_W  (4),
     .RST_POL (0)   // active-low reset
   ) u_dut (
     .PCLK        (clk),
@@ -79,9 +78,18 @@ module tb_timer_uvm;
     .PRDATA      (u_apb_if.PRDATA),
     .PREADY      (u_apb_if.PREADY),
     .PSLVERR     (u_apb_if.PSLVERR),
-    .irq         (u_apb_if.irq),
-    .trigger_out (u_apb_if.trigger_out)
+    .irq_o           (u_apb_if.irq_o),
+    .dbg_freeze_i    (u_apb_if.dbg_freeze_i),
+    .idle_o          (u_apb_if.idle_o),
+    .evt_underflow_o (u_apb_if.evt_underflow_o),
+    .test_mode_i     (u_apb_if.test_mode_i),
+    .scan_en_i       (u_apb_if.scan_en_i)
   );
+
+  // Side-band inputs inactive
+  assign u_apb_if.dbg_freeze_i = 1'b0;
+  assign u_apb_if.test_mode_i  = 1'b0;
+  assign u_apb_if.scan_en_i    = 1'b0;
 
   // -------------------------------------------------------------------------
   // UVM config_db: publish virtual interface to the testbench hierarchy

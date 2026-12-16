@@ -2,128 +2,111 @@
 
 ## Overview
 
-The `timer` IP block is a programmable countdown/countup timer peripheral for FPGA and ASIC
-SoC designs. Key features include:
+The `timer` IP block is a programmable 32-bit down-counter for FPGA and ASIC SoC designs.
+Full requirements and timing: [doc/spec.md](doc/spec.md).
 
-- **Programmable pre-scaler**: a configurable divider on the input clock reduces the effective
-  counting frequency, enabling long timeout periods without large counter widths.
-- **Single interrupt output**: an active-high interrupt signal is asserted when the timer
-  reaches its terminal count, allowing the host CPU to respond to timeout events.
-- **One-shot mode**: the timer counts once from the programmed load value to terminal count
-  and then stops, ideal for single-event timeouts and watchdog-style deadlines.
-- **Normal (free-running) mode**: the timer automatically reloads and restarts after each
-  terminal count, providing a periodic interrupt source for OS tick generation or PWM.
-- **External trigger output**: a dedicated output signal pulses at each terminal count,
-  allowing the timer to synchronize or initiate actions in other SoC peripherals without
-  CPU intervention.
+- **8-bit prescaler**: the counter steps every `PRESCALE` + 1 clocks.
+- **One-shot and repeat modes**: stop at the first underflow, or reload from `LOAD` and run on.
+- **RESTART and SNAPSHOT commands**: reload while running; latch the counter into `CAPTURE`
+  for a race-free read.
+- **Interrupt** (`irq_o`): level, registered; one sticky cause `UNDERFLOW` in the standard
+  `IRQ_STATUS` / `IRQ_ENABLE` / `IRQ_SET` / `IRQ_OVF` registers.
+- **Event output** (`evt_underflow_o`): one-cycle pulse per underflow, enabled by `EVT_EN[0]`,
+  for other IP (ADC start, DMA) without the CPU.
+- **Standard side-band** (`.agents/IP_SPEC_sideband.md`): debug freeze, `idle_o`, soft reset,
+  register access errors (error-capable bridges), DFT ports, the standard register block at
+  `0xFC0`.
+
+**Side-band retrofit (2026-12-16).** The legacy `irq` (`CTRL.INTR_EN`, `CTRL.IRQ_MODE`,
+`STATUS.INTR`, `STATUS.OVF`) and `trigger_out` (`CTRL.TRIG_EN`) are gone; `ADDR_W` is no
+longer a parameter. There were no users of the old ports.
 
 ## Design Architecture
 
-The timer IP is organized as three cooperating modules:
-
 ```
-         ┌──────────────────────────────────────────────┐
-         │  timer_apb / timer_ahb / timer_axi4l / timer_wb  │
-         │   (bus adapter — protocol decode only)        │
-         │                                               │
-         │  ┌──────────────┐   ┌──────────────────────┐ │
-Bus ────►│  │ timer_XXX_if │──►│   timer_regfile      │ │
-         │  │ (protocol IF)│   │  (CTRL/STATUS/LOAD/  │ │
-         │  └──────────────┘   │  COUNT/CAPTURE regs) │ │
-         │                     └──────────┬───────────┘ │
-         │                                │              │
-         │                     ┌──────────▼───────────┐ │
-         │                     │   timer_core         │ │
-         │                     │  (32-bit counter,    │ │
-         │                     │   8-bit pre-scaler,  │ │
-         │                     │   IRQ, trigger out)  │ │
-         │                     └──────────────────────┘ │
-         └──────────────────────────────────────────────┘
-                                              │irq  │trigger_out
+          ┌───────────────────────────────────────────────────────────┐
+          │  timer_apb / timer_ahb / timer_axi4l / timer_wb           │
+          │                                                           │
+          │  ┌────────────────────┐  wr/rd, err  ┌─────────────────┐  │
+ Bus ────►│  │ claude_<p>_if_err  │◄────────────►│ timer_regfile   │──┼──► irq_o
+          │  │ (IP/common bridge) │              │ CTRL STATUS LOAD│◄─┼─── dbg_freeze_i
+          │  └────────────────────┘              │ COUNT CAPTURE + │◄─┼─── test_mode_i
+          │                                      │ claude_std_regs │  │
+          │                                      └───────┬─────────┘  │
+          │                                              │            │
+          │                                      ┌───────▼─────────┐  │
+          │                                      │ timer_core      │──┼──► evt_underflow_o
+          │                                      │ prescaler,      │──┼──► idle_o
+          │                                      │ 32-bit counter  │  │
+          │                                      └─────────────────┘  │
+          └───────────────────────────────────────────────────────────┘
 ```
 
-- **`timer_XXX_if`** — protocol-to-register-bus bridge (APB4, AHB-Lite, AXI4-Lite, Wishbone B4). Produces a simple `wr_en/wr_addr/wr_data/wr_strb` + `rd_en/rd_addr/rd_data` internal bus.
-- **`timer_regfile`** — five 32-bit registers (CTRL, STATUS, LOAD, COUNT, CAPTURE). Handles byte-enable writes, W1C STATUS.INTR/OVF, RO STATUS.ACTIVE/COUNT/CAPTURE, and self-clearing CTRL.RESTART/SNAPSHOT command bits.
-- **`timer_core`** — 32-bit down-counter with 8-bit pre-scaler, one-shot / repeating mode, interrupt pulse/level output, overrun detection, LOAD=0 protection, and gated trigger output.
+- **`claude_<proto>_if_err`** (`IP/common`) — bus bridge with error responses
+  (`.agents/IP_SPEC_if_err.md`): a simple `wr_en/wr_addr/wr_data/wr_strb` +
+  `rd_en/rd_addr/rd_data` register bus with `wr_err` / `rd_err`, 10-bit word address (4 KiB).
+- **`timer_regfile`** — CTRL, STATUS, LOAD, COUNT, CAPTURE; the access map and errors;
+  RESTART / SNAPSHOT pulses; the standard block `claude_std_regs` (`IP/common`): STD_ID,
+  STD_VERSION, STD_PARAMS, STD_CTRL, IRQ_*, EVT_EN, STD_STAT, and `irq_o`.
+- **`timer_core`** — prescaler and down-counter, one-shot / repeat, LOAD = 0 counts as 1,
+  debug freeze, soft reset, the underflow pulse to the regfile, `evt_underflow_o`, `idle_o`.
 
 ## Register Map
 
-Full register map: [doc/timer_regs.html](doc/timer_regs.html)
+Authoritative source: [design/systemrdl/timer.rdl](design/systemrdl/timer.rdl); field tables
+in [doc/spec.md](doc/spec.md) and [doc/timer_regs.html](doc/timer_regs.html). Generated by
+`python3 design/systemrdl/tools/generate_timer.py` (`--check` compares the committed files).
 
-Base address: configured at integration time. All registers are 32-bit, word-aligned.
+| Offset | Name | Access | Description |
+|--------|------|--------|-------------|
+| `0x000` | `CTRL` | RW | `EN`[0], `MODE`[1] (1 = one-shot), `PRESCALE`[11:4]; `RESTART`[12], `SNAPSHOT`[14] write-1 pulses |
+| `0x004` | `STATUS` | RO | `ACTIVE`[1] |
+| `0x008` | `LOAD` | RW | reload value (0 counts as 1) |
+| `0x00C` | `COUNT` | RO | counter value |
+| `0x010` | `CAPTURE` | RO | counter at the last `SNAPSHOT` |
+| `0xFC0`… | standard block | | `STD_ID` `0x0001_0000`, `STD_VERSION` `0x0000_0100`, `STD_PARAMS` `0x0001_0100`, `STD_CTRL`, `IRQ_STATUS`/`IRQ_ENABLE`/`IRQ_SET`/`IRQ_OVF` (bit 0 `UNDERFLOW`), `EVT_EN` (bit 0), `STD_STAT` |
 
-### Register Summary
-
-| Offset | Name    | Access  | Reset         | Description                                     |
-|--------|---------|---------|---------------|-------------------------------------------------|
-| `0x00` | CTRL    | RW      | `0x0000_0000` | Control register                                |
-| `0x04` | STATUS  | RO/W1C  | `0x0000_0000` | Status register                                 |
-| `0x08` | LOAD    | RW      | `0x0000_0000` | Reload / initial count value                    |
-| `0x0C` | COUNT   | RO      | `0x0000_0000` | Current counter value (hw-updated)              |
-| `0x10` | CAPTURE | RO      | `0x0000_0000` | Race-free counter snapshot (hw-updated on SNAP) |
-
-### CTRL — Control Register (offset `0x00`)
-
-| Bits  | Field           | Access | Reset  | Description |
-|-------|-----------------|--------|--------|-------------|
-| 31:15 | reserved        | —      | 0      | Read-as-zero, ignore on write |
-| 14    | `SNAPSHOT`      | SC     | 0      | Write `1` to atomically latch COUNT into CAPTURE. Self-clears the next cycle |
-| 13    | `IRQ_MODE`      | RW     | 0      | IRQ output mode. `0` = level (asserted while STATUS.INTR=1). `1` = pulse (one cycle per underflow) |
-| 12    | `RESTART`       | SC     | 0      | Write `1` to force-reload COUNT from LOAD and reset prescaler without toggling EN. Self-clears the next cycle |
-| 11:4  | `PRESCALE[7:0]` | RW     | `0x00` | Clock pre-scale. Divide ratio = PRESCALE + 1. `0` = divide-by-1 |
-| 3     | `TRIG_EN`       | RW     | 0      | Trigger output enable. When set, `trigger_out` pulses one cycle on underflow |
-| 2     | `INTR_EN`       | RW     | 0      | Interrupt enable. Gates `STATUS.INTR` (or underflow pulse) to the `irq` output |
-| 1     | `MODE`          | RW     | 0      | `0` = repeat/free-run (auto-reload). `1` = one-shot (stop after first underflow) |
-| 0     | `EN`            | RW     | 0      | Timer enable. `1` = counting; `0` = halted |
-
-SC = self-clearing command bit (reads back as 0; write 1 to trigger one-cycle action).
-
-### STATUS — Status Register (offset `0x04`)
-
-| Bits | Field    | Access | Reset | Description |
-|------|----------|--------|-------|-------------|
-| 31:3 | reserved | —      | 0     | Read-as-zero |
-| 2    | `OVF`    | W1C    | 0     | Overrun flag. Set by hardware when an underflow occurs while STATUS.INTR is already pending. Clear by writing `1` |
-| 1    | `ACTIVE` | RO     | 0     | Timer is running. Set/cleared by hardware; reflects `CTRL.EN` qualified by one-shot completion |
-| 0    | `INTR`   | W1C    | 0     | Interrupt pending. Set by hardware on underflow. Clear by writing `1`. Not gated by `CTRL.INTR_EN` |
-
-### LOAD — Load Register (offset `0x08`)
-
-| Bits | Field         | Access | Reset         | Description |
-|------|---------------|--------|---------------|-------------|
-| 31:0 | `VALUE[31:0]` | RW     | `0x0000_0000` | 32-bit reload value. Loaded into the counter on enable or RESTART, and on every underflow in repeat mode. Hardware enforces a minimum effective count of 1 (LOAD=0 treated as 1 in repeat mode) |
-
-### COUNT — Count Register (offset `0x0C`)
-
-| Bits | Field         | Access | Reset         | Description |
-|------|---------------|--------|---------------|-------------|
-| 31:0 | `VALUE[31:0]` | RO     | `0x0000_0000` | Current value of the 32-bit down-counter. Updated by hardware every prescaled clock cycle. Writes ignored |
-
-### CAPTURE — Capture Register (offset `0x10`)
-
-| Bits | Field         | Access | Reset         | Description |
-|------|---------------|--------|---------------|-------------|
-| 31:0 | `VALUE[31:0]` | RO     | `0x0000_0000` | Race-free snapshot of COUNT. Updated by hardware on the cycle that CTRL.SNAPSHOT is written. Holds its value until the next snapshot. Writes ignored |
+Any other address, a write to a read-only register and a read of `IRQ_SET` are access errors:
+error response when `STD_CTRL.ERR_EN` = 1 (reset), `STD_STAT.REG_ERR` set either way.
 
 ## Interfaces
 
 ### Bus interfaces (one top-level module per protocol)
 
-| Module | Protocol | Address bits | Data width | Clock/Reset |
-|--------|----------|-------------|-----------|-------------|
-| `timer_apb` | APB4 | 12-bit byte addr (PADDR[11:0]) | 32-bit | PCLK / PRESETn (active-low) |
-| `timer_ahb` | AHB-Lite | 32-bit byte addr (HADDR[31:0]) | 32-bit | HCLK / HRESETn (active-low); writes zero-wait, reads 1 wait state |
-| `timer_axi4l` | AXI4-Lite | 32-bit byte addr | 32-bit | ACLK / ARESETn (active-low) |
-| `timer_wb` | Wishbone B4 | 4-bit word addr (ADR_I[3:0]) | 32-bit | CLK_I / RST_I (active-high) |
+| Module | Protocol | Address | Data | Clock / reset |
+|--------|----------|---------|------|---------------|
+| `timer_apb` | APB4 | `PADDR[11:0]` | 32-bit | `PCLK` / `PRESETn` (active-low) |
+| `timer_ahb` | AHB-Lite | `HADDR[11:0]` | 32-bit | `HCLK` / `HRESETn` (active-low) |
+| `timer_axi4l` | AXI4-Lite | `AWADDR` / `ARADDR[11:0]` | 32-bit | `ACLK` / `ARESETn` (active-low) |
+| `timer_wb` | Wishbone B4 | `ADR_I[11:0]` | 32-bit | `CLK_I` / `RST_I` (active-high) |
 
-### IP-level outputs (all variants)
+Parameters: `DATA_W` (32 only, checked at elaboration) and `RST_POL`.
+
+### Side-band ports (all variants, after the bus ports)
 
 | Signal | Direction | Description |
 |--------|-----------|-------------|
-| `irq` | output | Masked interrupt — level (STATUS.INTR=1 & CTRL.INTR_EN=1) or pulse (one cycle per underflow & CTRL.INTR_EN=1), selected by CTRL.IRQ_MODE |
-| `trigger_out` | output | One-cycle pulse on counter underflow when CTRL.TRIG_EN=1 |
+| `irq_o` | output | interrupt, level, registered (`IRQ_STATUS & IRQ_ENABLE`) |
+| `dbg_freeze_i` | input | debug freeze: prescaler and counter hold (`STD_CTRL.DBG_FREEZE_EN`) |
+| `idle_o` | output | no clock edges needed (registered) |
+| `evt_underflow_o` | output | one-cycle pulse per underflow (`EVT_EN[0]`) |
+| `test_mode_i` | input | scan test mode (0 in functional use) |
+| `scan_en_i` | input | scan shift enable (0 in functional use) |
 
 ## Simulation Results
+
+> **Side-band retrofit 2026-12-16.** The csun.edu results (VCS and Xcelium simulation,
+> SpyGlass lint, VC Formal, Design Compiler, PrimeTime, gate-level simulation, PrimePower,
+> `ip_meta`) were re-run on the retrofitted RTL on 2026-12-16 (lane AG). The open-source and
+> FPGA results (Icarus, GHDL, Verilator, Yosys, SymbiYosys, Vivado, Quartus) predate the
+> retrofit and are kept as history until they re-run on a standard host.
+
+**After the retrofit (2026-12-16, csun.edu, `sim_timer.py`):** VCS and Xcelium, all four
+protocols, `--lang sv`, `vhdl` and `vhdl_sv` (VHDL RTL under the SV bench): 24/24 PASS. The
+SV benches add `test_sideband` (IRQ_SET, IRQ_OVF, access errors and `ERR_EN`, debug freeze,
+soft reset, `idle_o`); the VHDL benches check the standard block, `irq_o` and the error
+responses.
+
 
 Directed simulation in SystemVerilog and VHDL-2008 across four simulators. All 32
 combinations pass — Icarus Verilog and GHDL (standard hosts; on `*.csun.edu` from a
@@ -270,7 +253,7 @@ source /path/to/verification/vivado/wave_apb.tcl
 |-------|----------|
 | Clock & Reset | `clk`, reset signal |
 | Bus signals | Protocol-specific (APB/AHB/AXI4-Lite/WB) |
-| IP Outputs | `irq`, `trigger_out` |
+| IP Outputs | `irq_o`, `evt_underflow_o`, `idle_o` |
 | DUT: regfile ports | All `wr_*`, `rd_*`, `ctrl_*`, `load_val`, `status_intr` ports |
 | DUT: regfile storage | `ctrl_q`, `status_q`, `load_q`, `count_q`, `capture_q` |
 | DUT: core internals | `count_q`, `prescale_cnt_q`, `tick`, `hw_intr_set`, `hw_ovf_set`, `hw_active` |
@@ -296,21 +279,23 @@ python3 verification/tools/formal_timer.py --tool vcf
 
 | Top-level | Language | Assertions proven | Covers covered | Waived | Result |
 |-----------|----------|-------------------|----------------|--------|--------|
-| `timer_apb`   | SV   | 70/70 | 47/48 | 1 | PASS |
-| `timer_apb`   | VHDL | 70/70 | 47/48 | 1 | PASS |
-| `timer_ahb`   | SV   | 71/72 | 49/49 | 1 | PASS |
-| `timer_ahb`   | VHDL | 71/72 | 49/49 | 1 | PASS |
-| `timer_axi4l` | SV   | 79/79 | 50/50 | 0 | PASS |
-| `timer_axi4l` | VHDL | 79/79 | 50/50 | 0 | PASS |
-| `timer_wb`    | SV   | 72/72 | 47/48 | 1 | PASS |
-| `timer_wb`    | VHDL | 72/72 | 47/48 | 1 | PASS |
+| `timer_apb`   | SV   | 89/89 | 73/73 | 0 | PASS |
+| `timer_apb`   | VHDL | 89/89 | 73/73 | 0 | PASS |
+| `timer_ahb`   | SV   | 91/91 | 74/74 | 0 | PASS |
+| `timer_ahb`   | VHDL | 91/91 | 74/74 | 0 | PASS |
+| `timer_axi4l` | SV   | 97/97 | 75/75 | 0 | PASS |
+| `timer_axi4l` | VHDL | 97/97 | 75/75 | 0 | PASS |
+| `timer_wb`    | SV   | 91/91 | 73/73 | 0 | PASS |
+| `timer_wb`    | VHDL | 91/91 | 73/73 | 0 | PASS |
 
-The waived results come from error responses that the common bus bridges
-tie off: the unreachable APB PSLVERR and Wishbone ERR_O covers, and the
-vacuous AHB ERROR-response check.
+No waivers. The `claude_<proto>_if_err` bridges drive real error responses (unmapped
+address, read-only write, write-only read), so the APB PSLVERR, Wishbone ERR_O and AHB
+ERROR checks that were waived before the retrofit are now proven and covered.
 
-Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-09-26; re-run 2026-12-13 with the
-current shared bus checkers, identical counts (8/8 PASS).
+Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-12-16 (lane AG), on the retrofitted
+RTL with the shared block checkers `verification/formal/timer_regfile_fv.sv` and
+`timer_core_fv.sv`; 8/8 PASS. Earlier runs (2026-09-26, 2026-12-13) were on the
+pre-retrofit RTL.
 
 ### SymbiYosys (standard hosts) — SV
 
@@ -331,18 +316,8 @@ sby`): 4/4 PASS, the first SymbiYosys run after the 2026-09-26 RTL fixes (lane A
 **Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
 ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
 
-**Properties verified (all variants):**
-- P1: `irq == ctrl_intr_en & (ctrl_irq_mode ? hw_intr_set : status_intr)` (IRQ mode-aware gate: level when `IRQ_MODE=0`, one-cycle pulse when `IRQ_MODE=1`)
-- P2: `hw_active` de-asserts within one cycle of `ctrl_en` going low
-- P3: `hw_intr_set` is a maximum one-cycle-wide pulse
-- P4: `trigger_out` is a maximum one-cycle-wide pulse
-- P5: `trigger_out` is gated by `ctrl_trig_en`
-- P6: Counter loads `load_val` one cycle after `ctrl_en` rises (excluding `load_val=0` which is treated as 1)
-- P7: CTRL register write updates `ctrl_en` next cycle
-- P8: W1C write to STATUS clears `status_intr`
-- P9: `hw_intr_set` sets `status_intr` next cycle
-
-**Assumption:** Degenerate `load_val=0` excluded from P6 — hardware treats LOAD=0 as 1 (`safe_load_val`).
+The SymbiYosys flow is being moved to the shared block checkers of the VC Formal flow
+(as the fifo); the old P1–P9 properties checked the legacy `irq` / `trigger_out` and are gone.
 
 ## UVM Verification Results
 
@@ -355,12 +330,33 @@ UVM sources are in `verification/tasks/uvm/`.
 
 Scoreboard: PASS=4 FAIL=0. No UVM_ERROR or UVM_FATAL.
 
+Side-band retrofit 2026-12-16: the sequences and scoreboard use `IRQ_STATUS` /
+`IRQ_ENABLE` (one-shot underflow, W1C) and the new ports; the xsim run is pending on a
+standard host.
+
 Results generated: 2026-03-18. Vivado version: 2023.2.
 
 Run with: `python3 verification/tools/uvm_timer.py --test timer_base_test`
 Skip UVM (no Vivado): `python3 verification/tools/run_regression.py --skip-uvm`
 
 See `verification/work/xsim/uvm/results.log` for full simulator output.
+
+## Metadata and parameter checks (`timer.ip.yaml`)
+
+`timer.ip.yaml` (`.agents/IP_SPEC_ip_meta.md` v1.1) describes the tops, parameters, ports,
+planes (control with the standard block and error bridges, `evt_underflow_o`, `irq_o`, DFT)
+and register map; the part below its "generated sections" line is written by
+`python3 IP/common/tools/ip_meta.py IP/system/timer`. The test file lists come from
+`verification/tools/ip_meta_hooks.py`.
+
+- Each top checks `DATA_W = 32` at elaboration (`doc/spec.md`, Parameters).
+- `design/systemrdl/timer.rdl` is standard SystemRDL and includes `claude_std_regs.rdl`;
+  `design/systemrdl/tools/generate_timer.py` generates the SV / VHDL packages, the C header
+  and the HTML from it (`--check` PASS 2026-12-16). The register file RTL is hand-written.
+
+| Check (csun.edu, VCS) | Result |
+|-----------------------|--------|
+| `ip_meta.py --check` (2026-12-16, after the side-band retrofit) | PARAMS PASS 46/46, 0 warnings |
 
 ## Lint Results
 
@@ -386,11 +382,11 @@ with the per-user OSS CAD Suite, and VHDL lint uses its GHDL — see
 | SV       | SpyGlass | Y-2026.03-SP1 | 0        | 2       | PASS    |
 | VHDL     | —        | —             | —        | —       | SKIPPED |
 
-Results generated: 2026-10-03 (re-verified after the 2026-09-26 RTL fixes —
-still 0 findings, both waivers intact); re-run 2026-12-13, 4/4 PASS. SpyGlass has no
+Results generated: 2026-10-03; re-run 2026-12-13; re-run 2026-12-16 on the retrofitted RTL
+(lane AG), 4/4 PASS, 0 findings, both waivers in place. SpyGlass has no
 supported way to lint this repo's VHDL-2008 RTL; since 2026-12-14 the VHDL row runs GHDL
 from the per-user OSS CAD Suite when it is installed (above). SV waivers: `timer_core.sv` (`STARC05-2.11.3.1`,
-accepted style deviation) and the shared `claude_apb_if.sv` (`W240`, unused
+accepted style deviation) and the shared `claude_apb_if_err.sv` (`W240`, unused
 pass-through clock/reset ports — same rationale as its existing Verilator
 waiver). See `verification/lint/waivers.md` for full justifications.
 
@@ -400,7 +396,7 @@ See `verification/lint/lint_results.log` for full output (either host).
 
 ### Build Targets
 
-Driver source: `firmware/src/timer.c` (20 functions, ~278 lines of C99).
+Driver source: `firmware/src/timer.c` (25 functions, C99).
 
 The firmware is cross-compiled for embedded targets only — host GCC is never used.
 Run `bash firmware/build.sh` to build all targets, or pass `arm` / `riscv` to build one.
@@ -440,26 +436,36 @@ No OS dependencies.  No dynamic allocation.  C99 only.
 
 | Function | Signature | Description |
 |----------|-----------|-------------|
-| `timer_init` | `void timer_init(uintptr_t base, uint32_t load_val, uint8_t prescale, uint8_t mode)` | Initialise the peripheral: reset CTRL, write load value, set prescaler and mode.  Timer is left disabled. |
+| `timer_check_id` | `int timer_check_id(uintptr_t base)` | `TIMER_OK` if STD_ID type is `TIMER_TYPE_CODE` and STD_VERSION major matches, else `TIMER_ERR_ID`. |
+| `timer_init` | `void timer_init(uintptr_t base, uint32_t load_val, uint8_t prescale, uint8_t mode)` | Reset CTRL, write LOAD, set prescaler and mode (`TIMER_CTRL_MODE_REPEAT` / `_ONESHOT`), clear IRQ_STATUS and IRQ_OVF. Timer left disabled. |
 | `timer_enable` | `void timer_enable(uintptr_t base)` | Set CTRL.EN to start the countdown. |
-| `timer_disable` | `void timer_disable(uintptr_t base)` | Clear CTRL.EN to freeze the counter. |
-| `timer_set_load` | `void timer_set_load(uintptr_t base, uint32_t val)` | Write a new reload value to TIMER_LOAD. |
-| `timer_get_count` | `uint32_t timer_get_count(uintptr_t base)` | Read the current counter value from TIMER_COUNT (read-only register). |
-| `timer_irq_enable` | `void timer_irq_enable(uintptr_t base)` | Set CTRL.INTR_EN to enable the interrupt output. |
-| `timer_irq_disable` | `void timer_irq_disable(uintptr_t base)` | Clear CTRL.INTR_EN to mask the interrupt output. |
-| `timer_irq_pending` | `int timer_irq_pending(uintptr_t base)` | Return non-zero if STATUS.INTR (bit 0) is set. |
-| `timer_irq_clear` | `void timer_irq_clear(uintptr_t base)` | Write 1 to STATUS.INTR to clear the pending interrupt (W1C). |
-| `timer_trigger_enable` | `void timer_trigger_enable(uintptr_t base)` | Set CTRL.TRIG_EN to enable the hardware trigger output pulse. |
-| `timer_trigger_disable` | `void timer_trigger_disable(uintptr_t base)` | Clear CTRL.TRIG_EN to disable the trigger output. |
-| `timer_is_active` | `int timer_is_active(uintptr_t base)` | Return non-zero if STATUS.ACTIVE (bit 1) is set — timer is counting. |
-| `timer_ovf_pending` | `int timer_ovf_pending(uintptr_t base)` | Return non-zero if STATUS.OVF (bit 2) is set — overrun occurred before previous interrupt was cleared. |
-| `timer_ovf_clear` | `void timer_ovf_clear(uintptr_t base)` | Write 1 to STATUS.OVF to clear the overrun flag (W1C). |
-| `timer_restart` | `void timer_restart(uintptr_t base)` | Force-reload COUNT from LOAD and reset prescaler without toggling EN (writes self-clearing CTRL.RESTART). |
-| `timer_set_irq_mode` | `void timer_set_irq_mode(uintptr_t base, uint8_t mode)` | Set IRQ output mode: `TIMER_CTRL_IRQ_MODE_LEVEL` (0) for level, `TIMER_CTRL_IRQ_MODE_PULSE` (1) for one-cycle pulse per underflow. |
-| `timer_snapshot` | `void timer_snapshot(uintptr_t base)` | Atomically latch current COUNT into CAPTURE register (writes self-clearing CTRL.SNAPSHOT). |
-| `timer_get_capture` | `uint32_t timer_get_capture(uintptr_t base)` | Read the most recently captured counter value from TIMER_CAPTURE. |
-| `timer_write_reg` | `void timer_write_reg(uintptr_t base, uint32_t offset, uint32_t value)` | Raw 32-bit register write (for platform bring-up and testing). |
-| `timer_read_reg` | `uint32_t timer_read_reg(uintptr_t base, uint32_t offset)` | Raw 32-bit register read (for platform bring-up and testing). |
+| `timer_disable` | `void timer_disable(uintptr_t base)` | Clear CTRL.EN to stop the counter. |
+| `timer_set_load` | `void timer_set_load(uintptr_t base, uint32_t val)` | Write a new reload value to LOAD. |
+| `timer_get_count` | `uint32_t timer_get_count(uintptr_t base)` | Read COUNT. |
+| `timer_irq_enable` | `void timer_irq_enable(uintptr_t base)` | Set IRQ_ENABLE[UNDERFLOW]. |
+| `timer_irq_disable` | `void timer_irq_disable(uintptr_t base)` | Clear IRQ_ENABLE[UNDERFLOW]. |
+| `timer_irq_pending` | `int timer_irq_pending(uintptr_t base)` | Non-zero if IRQ_STATUS[UNDERFLOW] is set. |
+| `timer_irq_clear` | `void timer_irq_clear(uintptr_t base)` | W1C IRQ_STATUS[UNDERFLOW]. |
+| `timer_irq_force` | `void timer_irq_force(uintptr_t base)` | Set IRQ_STATUS[UNDERFLOW] through IRQ_SET (test the interrupt path). |
+| `timer_ovf_pending` | `int timer_ovf_pending(uintptr_t base)` | Non-zero if IRQ_OVF[UNDERFLOW] is set (underflow while the previous one was pending). |
+| `timer_ovf_clear` | `void timer_ovf_clear(uintptr_t base)` | W1C IRQ_OVF[UNDERFLOW]. |
+| `timer_event_enable` | `void timer_event_enable(uintptr_t base)` | Set EVT_EN[0]: `evt_underflow_o` pulses at each underflow. |
+| `timer_event_disable` | `void timer_event_disable(uintptr_t base)` | Clear EVT_EN[0]. |
+| `timer_is_active` | `int timer_is_active(uintptr_t base)` | Non-zero if STATUS.ACTIVE is set. |
+| `timer_restart` | `void timer_restart(uintptr_t base)` | Reload COUNT from LOAD while running (CTRL.RESTART). |
+| `timer_snapshot` | `void timer_snapshot(uintptr_t base)` | Latch the counter into CAPTURE (CTRL.SNAPSHOT). |
+| `timer_get_capture` | `uint32_t timer_get_capture(uintptr_t base)` | Read CAPTURE. |
+| `timer_soft_reset` | `void timer_soft_reset(uintptr_t base)` | STD_CTRL.SOFT_RST: clear the counter, IRQ_STATUS, IRQ_OVF and REG_ERR; registers kept. |
+| `timer_set_debug_freeze` | `void timer_set_debug_freeze(uintptr_t base, int on)` | STD_CTRL.DBG_FREEZE_EN (reset 1). |
+| `timer_set_err_en` | `void timer_set_err_en(uintptr_t base, int on)` | STD_CTRL.ERR_EN (reset 1). |
+| `timer_take_reg_err` | `int timer_take_reg_err(uintptr_t base)` | Read and clear STD_STAT.REG_ERR. |
+| `timer_write_reg` | `void timer_write_reg(uintptr_t base, uint32_t offset, uint32_t value)` | Raw 32-bit register write. |
+| `timer_read_reg` | `uint32_t timer_read_reg(uintptr_t base, uint32_t offset)` | Raw 32-bit register read. |
+
+Side-band retrofit 2026-12-16: the API above replaces the `CTRL.INTR_EN` / `TRIG_EN` /
+`IRQ_MODE` and `STATUS.INTR` / `OVF` functions. Host `gcc -std=c99 -Wall -Wextra -Werror
+-pedantic -fsyntax-only` of the driver and example is clean; the cross builds below predate
+the retrofit (the cross compilers are not on csun.edu).
 
 ## Synthesis Results
 
@@ -535,12 +541,15 @@ variants synthesized per PDK.
 
 | PDK | Corner (synthesis target) | Total cells | Flip-flops | Result |
 |-----|---------------------------|-------------|------------|--------|
-| SAED90 (90nm)  | `saed90nm_max`              | 838 | 191 | PASS |
-| SAED32 (32nm)  | SS 0.95V 125°C              | 675 | 191 | PASS |
-| SAED14 (14nm)  | SS 0.72V 125°C              | 655 | 191 | PASS |
-| SKY130 (130nm) | `ss_100C_1v60` (worst-case) | 737 | 191 | PASS |
+| SAED90 (90nm)  | `saed90nm_max`              | 970 | 198 | PASS |
+| SAED32 (32nm)  | SS 0.95V 125°C              | 784 | 198 | PASS |
+| SAED14 (14nm)  | SS 0.72V 125°C              | 871 | 198 | PASS |
+| SKY130 (130nm) | `ss_100C_1v60` (worst-case) | 828 | 198 | PASS |
 
-Results generated: 2026-10-03; re-run 2026-12-13 (reports identical apart from the date).
+Results generated: 2026-12-16 (lane AG), on the retrofitted RTL (`timer_apb`, the variant
+the report counts). Before the retrofit: 838/675/655/737 cells, 191 flops (2026-10-03,
+re-run 2026-12-13). The retrofit adds the standard register block (`claude_std_regs`), the
+error-response bridges and the side-band logic.
 Tool: Design Compiler (`dc_shell`)
 Y-2026.03-SP1. SKY130's synthesis target was retuned from the typical to
 the worst-case corner to close its STA violation (see PrimeTime STA
@@ -569,18 +578,22 @@ Clock: 100 MHz (10 ns), across all 8 variants (4 SV + 4 VHDL) per target.
 
 | Target | Corner / Voltage / Temp | Worst-case WNS | Total TNS | Result |
 |--------|--------------------------|-----------------|-----------|--------|
-| SAED90 (90nm)               | `saed90nm_max` (single corner)  | -0.400 ns |  -25.540 ns | VIOLATED |
-| SAED32 (32nm)               | SS 0.95V 125°C (single corner)  | +7.810 ns |    0.000 ns | MET      |
-| SAED14 (14nm)               | SS 0.72V 125°C (single corner)  | +4.920 ns |    0.000 ns | MET      |
-| SKY130 `ss_100C_1v60` (worst-case) | 1.60 V, 100 °C            | +1.390 ns |    0.000 ns | MET      |
-| SKY130 `tt_025C_1v80` (typical)    | 1.80 V, 25 °C             | +5.640 ns |    0.000 ns | MET      |
-| SKY130 `ff_n40C_1v95` (best-case)  | 1.95 V, -40 °C            | +7.230 ns |    0.000 ns | MET      |
+| SAED90 (90nm)               | `saed90nm_max` (single corner)  | -0.080 ns |   -1.290 ns | VIOLATED |
+| SAED32 (32nm)               | SS 0.95V 125°C (single corner)  | +7.950 ns |    0.000 ns | MET      |
+| SAED14 (14nm)               | SS 0.72V 125°C (single corner)  | +4.830 ns |    0.000 ns | MET      |
+| SKY130 `ss_100C_1v60` (worst-case) | 1.60 V, 100 °C            | +0.020 ns |    0.000 ns | MET      |
+| SKY130 `tt_025C_1v80` (typical)    | 1.80 V, 25 °C             | +4.910 ns |    0.000 ns | MET      |
+| SKY130 `ff_n40C_1v95` (best-case)  | 1.95 V, -40 °C            | +6.800 ns |    0.000 ns | MET      |
 
-Results generated: 2026-10-03; re-run 2026-12-13, identical. Tool: PrimeTime (`pt_shell`) Y-2026.03-SP1.
+Results generated: 2026-12-16 (lane AG), on the retrofitted RTL. Tool: PrimeTime (`pt_shell`)
+Y-2026.03-SP1. Before the retrofit (2026-10-03, re-run 2026-12-13): SAED90 -0.400 ns /
+-25.540 ns TNS, SAED32 +7.810, SAED14 +4.920, SKY130 ss/tt/ff +1.390/+5.640/+7.230 ns.
+**SKY130 at its slow corner now meets 100 MHz by only +0.02 ns** (was +1.39 ns); the
+worst SAED90 path is the core's prescaler-to-counter path.
 SKY130 was retuned to synthesize directly to its worst-case corner and now
 meets 100 MHz at all three PVT corners.
 
-**SAED90 violates 100 MHz by -0.40 ns and this is accepted, not fixed** —
+**SAED90 violates 100 MHz (-0.08 ns after the retrofit, -0.40 ns before) and this is accepted, not fixed** —
 see `synthesis/known_issues.md` for the full writeup. This repo's DC flow
 is flat, pre-layout synthesis with a generic wire-load model (no
 floorplan, no clock-tree synthesis); a margin this small would plausibly
@@ -608,7 +621,8 @@ RTL language was synthesized).
 | SAED14 (14nm) | PASS | PASS | PASS | PASS |
 | SKY130 (130nm) | PASS | PASS | PASS | PASS |
 
-Results generated: 2026-10-03 (SKY130: 2026-10-09); re-run 2026-12-13, same results.
+Results generated: 2026-10-03 (SKY130: 2026-10-09); re-run 2026-12-13; re-run 2026-12-16 on
+the retrofitted RTL (lane AG), same results. The suite now includes `test_sideband`.
 Tool: VCS (`vcs`) Y-2026.03-SP1.
 **SAED90's failures are the accepted timing violation above surfacing
 functionally** (`COUNT` reads back `X` — confirmed via a real `$setuphold`
@@ -644,28 +658,29 @@ Total power, in mW, at 100 MHz:
 | PDK (corner) | APB | AHB | AXI4-Lite | Wishbone |
 |--------------|-----|-----|-----------|----------|
 | SAED90 (typ) | SKIP | SKIP | SKIP | SKIP |
-| SAED32 (tt 1.05 V 25 °C) | 0.432 | 0.457 | 0.615 | 0.443 |
-| SAED14 (tt 0.8 V 25 °C) | 0.054 | 0.051 | 0.074 | 0.047 |
-| SKY130 (tt 1.8 V 25 °C) | 0.810 | 0.840 | 1.160 | 0.806 |
+| SAED32 (tt 1.05 V 25 °C) | 0.464 | 0.509 | 0.677 | 0.482 |
+| SAED14 (tt 0.8 V 25 °C) | 0.052 | 0.055 | 0.074 | 0.049 |
+| SKY130 (tt 1.8 V 25 °C) | 0.845 | 0.913 | 1.245 | 0.853 |
 
 Breakdown for the APB variant (mW):
 
 | PDK | Internal | Switching | Leakage | Clock network | `u_regfile` | `u_core` | bus bridge |
 |-----|----------|-----------|---------|---------------|-------------|----------|------------|
-| SAED32 | 0.156 | 0.002 | 0.274 | 0.152 | 0.315 | 0.116 | 0.0005 |
-| SAED14 | 0.037 | 0.017 | 0.0001 | 0.036 | 0.038 | 0.016 | 0.0003 |
-| SKY130 | 0.781 | 0.027 | 0.000003 | 0.761 | 0.607 | 0.200 | 0.001 |
+| SAED32 | 0.163 | 0.002 | 0.299 | 0.158 | 0.332 | 0.132 | 0.0007 |
+| SAED14 | 0.036 | 0.016 | 0.0001 | 0.034 | 0.034 | 0.018 | 0.0004 |
+| SKY130 | 0.814 | 0.030 | 0.000003 | 0.789 | 0.625 | 0.218 | 0.002 |
 
-Totals re-run 2026-12-13 on the same netlists (AXI4-Lite up to +6 %: more switching
-from the shared AXI4-Lite bench driver changes since October; the APB breakdown is from
-2026-10-09). Tool: PrimePower (`pt_shell`) Y-2026.03-SP1.
+Results generated: 2026-12-16 (lane AG), on the retrofitted RTL. `u_regfile` includes the
+standard register block `u_std` (about 5 % of total). Before the retrofit (2026-12-13)
+the totals were SAED32 0.432/0.457/0.615/0.443, SAED14 0.054/0.051/0.074/0.047 and SKY130
+0.810/0.840/1.160/0.806 mW; the retrofit adds about 7 % on SAED32 and SKY130. Tool: PrimePower (`pt_shell`) Y-2026.03-SP1.
 
 How to read these numbers:
-- **SAED32 is leakage-dominated (~63%)**; SAED14 and SKY130 are almost
+- **SAED32 is leakage-dominated (~64%)**; SAED14 and SKY130 are almost
   entirely dynamic. SKY130 is the highest-power target by far: 94% of its
   power is flop clock-pin internal power (about 4 µW per flop at 1.8 V),
   and its leakage is negligible (~3 nW total). The register file holds
-  70–75% of total power on every PDK because it has the most flops — the flops' clock-pin internal power is the
+  65–74% of total power on every PDK because it has the most flops — the flops' clock-pin internal power is the
   `clock_network` group.
 - **AXI4-Lite costs ~40% more than the other buses** — its bridge has the
   most state (separate read/write channels).

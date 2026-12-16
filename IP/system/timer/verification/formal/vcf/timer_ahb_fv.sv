@@ -1,47 +1,51 @@
-// timer_ahb_fv.sv — VC Formal top-level checker for timer_ahb (SV and VHDL).
+// timer_ahb_fv.sv - VC Formal top-level checker of timer_ahb (AHB-Lite, SV and VHDL).
 //
-// Combines the common AHB-Lite protocol checker/observer with the
-// protocol-neutral timer register-map checker. Bound to timer_ahb by
-// timer_ahb_fv_bind.
+// The common AHB-Lite protocol checker (claude_ahb_fv: master rules assumed, slave rules
+// asserted, transaction observer) and the protocol-neutral register map (timer_regmap_fv).
+// Bound into timer_ahb by timer_ahb_fv_bind; ports only. The bridge is claude_ahb_if_err:
+// error responses are legal (register access errors with STD_CTRL.ERR_EN = 1) and
+// checked by the protocol checker's slave rules. Side-band ports (irq_o, evt_underflow_o,
+// idle_o, dbg_freeze_i, test_mode_i) are checked through the block checkers
+// (timer_regfile_fv, timer_core_fv; timer_block_binds.svh).
 
 module timer_ahb_fv #(
-  parameter int unsigned DATA_W = 32,
-  parameter int unsigned ADDR_W = 4
+  parameter int unsigned DATA_W = 32
 ) (
-  input  logic                  HCLK,
-  input  logic                  HRESETn,
-  input  logic                  HSEL,
-  input  logic [11:0]           HADDR,
-  input  logic [1:0]            HTRANS,
-  input  logic                  HWRITE,
-  input  logic [DATA_W-1:0]     HWDATA,
-  input  logic [DATA_W/8-1:0]   HWSTRB,
-  input  logic [DATA_W-1:0]     HRDATA,
-  input  logic                  HREADY,
-  input  logic                  HRESP,
-  input  logic                  irq,
-  input  logic                  trigger_out
+  input  logic HCLK,
+  input  logic HRESETn,
+  input  logic HSEL,
+  input  logic [11:0] HADDR,
+  input  logic [1:0] HTRANS,
+  input  logic HWRITE,
+  input  logic [DATA_W-1:0] HWDATA,
+  input  logic [DATA_W/8-1:0] HWSTRB,
+  input  logic [DATA_W-1:0] HRDATA,
+  input  logic HREADY,
+  input  logic HRESP
 );
 
+  localparam int unsigned AddrW = 10;   // regfile word address (timer_ahb)
+
+  wire clk_w   = HCLK;
+  wire rst_n_w = HRESETn;
+
   logic                obs_wr_vld, obs_wr_busy, obs_rd_req, obs_rd_vld;
-  logic [ADDR_W-1:0]   obs_wr_addr, obs_rd_addr;
+  logic [AddrW-1:0]    obs_wr_addr, obs_rd_addr;
   logic [DATA_W-1:0]   obs_wr_data, obs_rd_data;
   logic [DATA_W/8-1:0] obs_wr_strb;
 
-  claude_ahb_fv #(.DATA_W(DATA_W), .ADDR_W(ADDR_W)) u_bus (
-    .HCLK, .HRESETn, .HSEL, .HADDR, .HTRANS, .HWRITE, .HWDATA, .HWSTRB, .HRDATA, .HREADY, .HRESP,
-    .obs_wr_vld, .obs_wr_addr, .obs_wr_data, .obs_wr_strb, .obs_wr_busy,
-    .obs_rd_req, .obs_rd_vld, .obs_rd_addr, .obs_rd_data
+  claude_ahb_fv #(.DATA_W(DATA_W), .ADDR_W(AddrW), .HADDR_W(12), .SINGLE_ONLY(1'b1), .MASTER_IS_ENV(1'b1)) u_bus (
+    .HCLK(HCLK), .HRESETn(HRESETn), .HSEL(HSEL), .HADDR(HADDR), .HTRANS(HTRANS), .HWRITE(HWRITE), .HWDATA(HWDATA), .HWSTRB(HWSTRB), .HRDATA(HRDATA), .HREADY(HREADY), .HRESP(HRESP),
+    .obs_wr_vld(obs_wr_vld), .obs_wr_addr(obs_wr_addr), .obs_wr_data(obs_wr_data),
+    .obs_wr_strb(obs_wr_strb), .obs_wr_busy(obs_wr_busy), .obs_rd_req(obs_rd_req),
+    .obs_rd_vld(obs_rd_vld), .obs_rd_addr(obs_rd_addr), .obs_rd_data(obs_rd_data)
   );
 
-  timer_regmap_fv #(.DATA_W(DATA_W), .ADDR_W(ADDR_W)) u_regmap (
-    .clk(HCLK), .rst_n(HRESETn),
-    .obs_wr_vld, .obs_wr_addr, .obs_wr_data, .obs_wr_strb, .obs_wr_busy,
-    .obs_rd_req, .obs_rd_vld, .obs_rd_addr, .obs_rd_data
+  timer_regmap_fv #(.DATA_W(DATA_W), .ADDR_W(AddrW)) u_regmap (
+    .clk(clk_w), .rst_n(rst_n_w),
+    .obs_wr_vld(obs_wr_vld), .obs_wr_addr(obs_wr_addr), .obs_wr_data(obs_wr_data),
+    .obs_wr_strb(obs_wr_strb), .obs_wr_busy(obs_wr_busy), .obs_rd_req(obs_rd_req),
+    .obs_rd_vld(obs_rd_vld), .obs_rd_addr(obs_rd_addr), .obs_rd_data(obs_rd_data)
   );
-
-  default clocking cb @(posedge HCLK); endclocking
-  // The timer never signals an error response.
-  p_no_error: assert property (disable iff (!HRESETn) !HRESP);
 
 endmodule : timer_ahb_fv

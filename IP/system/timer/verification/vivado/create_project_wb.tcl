@@ -43,10 +43,12 @@ set_property target_language Verilog  [current_project]
 # Add RTL design sources
 # ---------------------------------------------------------------------------
 add_files -norecurse [list \
+    "${common_dir}/design/rtl/verilog/claude_std_regs_pkg.sv" \
+    "${common_dir}/design/rtl/verilog/claude_std_regs.sv" \
     "${rtl_dir}/timer_reg_pkg.sv" \
     "${rtl_dir}/timer_regfile.sv" \
     "${rtl_dir}/timer_core.sv"    \
-    "${common_dir}/design/rtl/verilog/claude_wb_if.sv" \
+    "${common_dir}/design/rtl/verilog/claude_wb_if_err.sv" \
     "${rtl_dir}/timer_wb.sv"                          \
 ]
 

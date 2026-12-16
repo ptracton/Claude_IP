@@ -29,7 +29,6 @@ architecture sim of tb_timer_ahb is
   component timer_ahb is
     generic (
       DATA_W  : positive := 32;
-      ADDR_W  : positive := 4;
       RST_POL : natural  := 0
     );
     port (
@@ -44,8 +43,12 @@ architecture sim of tb_timer_ahb is
       HRDATA      : out std_ulogic_vector(31 downto 0);
       HREADY      : out std_ulogic;
       HRESP       : out std_ulogic;
-      irq         : out std_ulogic;
-      trigger_out : out std_ulogic
+      irq_o           : out std_ulogic;
+      dbg_freeze_i    : in  std_ulogic;
+      idle_o          : out std_ulogic;
+      evt_underflow_o : out std_ulogic;
+      test_mode_i     : in  std_ulogic;
+      scan_en_i       : in  std_ulogic
     );
   end component timer_ahb;
 
@@ -67,8 +70,13 @@ architecture sim of tb_timer_ahb is
   signal HRDATA  : std_ulogic_vector(31 downto 0);
   signal HREADY  : std_ulogic;
   signal HRESP   : std_ulogic;
-  signal irq         : std_ulogic;
-  signal trigger_out : std_ulogic;
+  signal irq_o           : std_ulogic;
+  signal idle_o          : std_ulogic;
+  signal evt_underflow_o : std_ulogic;
+  -- side-band inputs at their inactive values (IP_SPEC_sideband.md rule 1)
+  signal dbg_freeze_i    : std_ulogic := '0';
+  signal test_mode_i     : std_ulogic := '0';
+  signal scan_en_i       : std_ulogic := '0';
 
   signal sim_done : boolean := false;
 
@@ -77,7 +85,7 @@ begin
   clk <= not clk after CLK_PERIOD / 2;
 
   u_dut : timer_ahb
-    generic map (DATA_W => 32, ADDR_W => 4, RST_POL => 0)
+    generic map (DATA_W => 32, RST_POL => 0)
     port map (
       HCLK        => clk,
       HRESETn     => rst_n,
@@ -90,8 +98,12 @@ begin
       HRDATA      => HRDATA,
       HREADY      => HREADY,
       HRESP       => HRESP,
-      irq         => irq,
-      trigger_out => trigger_out
+      irq_o           => irq_o,
+      dbg_freeze_i    => dbg_freeze_i,
+      idle_o          => idle_o,
+      evt_underflow_o => evt_underflow_o,
+      test_mode_i     => test_mode_i,
+      scan_en_i       => scan_en_i
     );
 
   p_timeout : process is
@@ -167,6 +179,22 @@ begin
     wait until rising_edge(clk); rdata_v := HRDATA;
     check_eq(rdata_v, x"00000000", "COUNT reset");
 
+    -- Read STD_ID (0xFC0): type 0x0001, no options
+    wait until rising_edge(clk);
+    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"FC0"; HWRITE <= '0';
+    wait until rising_edge(clk); HTRANS <= HTRANS_IDLE; HSEL <= '0';
+    wait until rising_edge(clk);
+    wait until rising_edge(clk); rdata_v := HRDATA;
+    check_eq(rdata_v, x"00010000", "STD_ID");
+
+    -- Read STD_CTRL (0xFCC)
+    wait until rising_edge(clk);
+    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"FCC"; HWRITE <= '0';
+    wait until rising_edge(clk); HTRANS <= HTRANS_IDLE; HSEL <= '0';
+    wait until rising_edge(clk);
+    wait until rising_edge(clk); rdata_v := HRDATA;
+    check_eq(rdata_v, x"00000009", "STD_CTRL reset");
+
     test_done("test_reset");
 
     -- ---- Test: write/read CTRL ----
@@ -175,7 +203,7 @@ begin
     wait until rising_edge(clk);
     HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"000"; HWRITE <= '1';
     wait until rising_edge(clk);
-    HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000005"; HWSTRB <= x"F";
+    HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000F02"; HWSTRB <= x"F";
     wait until rising_edge(clk); HWRITE <= '0';
 
     wait until rising_edge(clk);
@@ -183,7 +211,7 @@ begin
     wait until rising_edge(clk); HTRANS <= HTRANS_IDLE; HSEL <= '0';
     wait until rising_edge(clk);
     wait until rising_edge(clk); rdata_v := HRDATA;
-    check_eq(rdata_v, x"00000005", "CTRL write/read");
+    check_eq(rdata_v, x"00000F02", "CTRL write/read");
 
     -- Clear CTRL
     wait until rising_edge(clk);
@@ -241,6 +269,13 @@ begin
     -- ---- Test: timer repeat mode interrupt ----
     test_start("test_timer_ops");
 
+    -- Write IRQ_ENABLE=1 (0xFD4)
+    wait until rising_edge(clk);
+    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"FD4"; HWRITE <= '1';
+    wait until rising_edge(clk);
+    HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000001"; HWSTRB <= x"F";
+    wait until rising_edge(clk); HWRITE <= '0';
+
     -- Write LOAD=8
     wait until rising_edge(clk);
     HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"008"; HWRITE <= '1';
@@ -248,33 +283,40 @@ begin
     HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000008"; HWSTRB <= x"F";
     wait until rising_edge(clk); HWRITE <= '0';
 
-    -- Write CTRL: EN=1, INTR_EN=1
+    -- Write CTRL: EN=1 (repeat)
     wait until rising_edge(clk);
     HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"000"; HWRITE <= '1';
     wait until rising_edge(clk);
-    HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000005"; HWSTRB <= x"F";
+    HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000001"; HWSTRB <= x"F";
     wait until rising_edge(clk); HWRITE <= '0';
 
-    -- Wait for irq
+    -- Wait for irq_o
     timeout := 0;
-    while irq = '0' and timeout < 200 loop
+    while irq_o = '0' and timeout < 200 loop
       wait until rising_edge(clk);
       timeout := timeout + 1;
     end loop;
     if timeout >= 200 then
-      report "FAIL tb_timer_ahb: timeout waiting for irq" severity failure;
+      report "FAIL tb_timer_ahb: timeout waiting for irq_o" severity failure;
     end if;
 
-    -- Read STATUS: check INTR and ACTIVE
+    -- Read IRQ_STATUS (0xFD0): UNDERFLOW
+    wait until rising_edge(clk);
+    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"FD0"; HWRITE <= '0';
+    wait until rising_edge(clk); HTRANS <= HTRANS_IDLE; HSEL <= '0';
+    wait until rising_edge(clk);
+    wait until rising_edge(clk); rdata_v := HRDATA;
+    check_eq(rdata_v and x"00000001", x"00000001", "IRQ_STATUS.UNDERFLOW set");
+
+    -- Read STATUS: check ACTIVE
     wait until rising_edge(clk);
     HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"004"; HWRITE <= '0';
     wait until rising_edge(clk); HTRANS <= HTRANS_IDLE; HSEL <= '0';
     wait until rising_edge(clk);
     wait until rising_edge(clk); rdata_v := HRDATA;
-    check_eq(rdata_v and x"00000001", x"00000001", "STATUS.INTR set");
     check_eq(rdata_v and x"00000002", x"00000002", "STATUS.ACTIVE set");
 
-    -- Disable timer FIRST so repeat mode cannot re-assert INTR before W1C clear.
+    -- Disable timer FIRST so repeat mode cannot set the cause again before W1C clear.
     wait until rising_edge(clk);
     HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"000"; HWRITE <= '1';
     wait until rising_edge(clk);
@@ -283,22 +325,22 @@ begin
     wait until rising_edge(clk);
     wait until rising_edge(clk);
 
-    -- W1C clear STATUS.INTR
+    -- W1C clear IRQ_STATUS.UNDERFLOW (W1C, 0xFD0)
     wait until rising_edge(clk);
-    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"004"; HWRITE <= '1';
+    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"FD0"; HWRITE <= '1';
     wait until rising_edge(clk);
     HTRANS <= HTRANS_IDLE; HSEL <= '0'; HWDATA <= x"00000001"; HWSTRB <= x"F";
     wait until rising_edge(clk); HWRITE <= '0';
     wait until rising_edge(clk);
     wait until rising_edge(clk);
 
-    -- Read STATUS: INTR should be 0
+    -- Read IRQ_STATUS: UNDERFLOW should be 0
     wait until rising_edge(clk);
-    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"004"; HWRITE <= '0';
+    HSEL <= '1'; HTRANS <= HTRANS_NONSEQ; HADDR <= x"FD0"; HWRITE <= '0';
     wait until rising_edge(clk); HTRANS <= HTRANS_IDLE; HSEL <= '0';
     wait until rising_edge(clk);
     wait until rising_edge(clk); rdata_v := HRDATA;
-    check_eq(rdata_v and x"00000001", x"00000000", "STATUS.INTR cleared");
+    check_eq(rdata_v and x"00000001", x"00000000", "IRQ_STATUS cleared");
 
     -- Disable timer
     wait until rising_edge(clk);

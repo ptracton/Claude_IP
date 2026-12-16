@@ -11,6 +11,7 @@
 //   4. test_back2back — back-to-back transactions
 //   5. test_strobe   — byte-enable combinations
 //   6. test_timer_ops — timer functional tests
+//   7. test_sideband  — standard block, errors, freeze, soft reset, idle_o
 //
 // On success prints "PASS" and calls $finish.
 // On any assertion failure calls $finish(1).
@@ -43,17 +44,20 @@ module tb_timer_apb;
   logic        PSLVERR;
 
   // -------------------------------------------------------------------------
-  // IP outputs — observable for timer_ops tests
+  // Side-band — observable / driven by the timer_ops and sideband tests
   // -------------------------------------------------------------------------
-  logic irq;
-  logic trigger_out;
+  logic irq_o;                   // interrupt (IRQ_STATUS & IRQ_ENABLE)
+  logic idle_o;                  // idle (clock may be gated)
+  logic evt_underflow_o;         // underflow event (EVT_EN[0])
+  logic dbg_freeze_i = 1'b0;     // debug freeze (test_sideband drives it)
+  logic test_mode_i  = 1'b0;     // DFT test mode (test_sideband drives it)
+  logic scan_en_i    = 1'b0;     // DFT scan enable (tied off)
 
   // -------------------------------------------------------------------------
   // DUT instantiation — timer_apb (explicit, no defines)
   // -------------------------------------------------------------------------
   timer_apb #(
     .DATA_W  (32),
-    .ADDR_W  (4),
     .RST_POL (0)
   ) u_dut (
     .PCLK       (clk),
@@ -67,8 +71,12 @@ module tb_timer_apb;
     .PRDATA     (PRDATA),
     .PREADY     (PREADY),
     .PSLVERR    (PSLVERR),
-    .irq        (irq),
-    .trigger_out(trigger_out)
+    .irq_o           (irq_o),
+    .dbg_freeze_i    (dbg_freeze_i),
+    .idle_o          (idle_o),
+    .evt_underflow_o (evt_underflow_o),
+    .test_mode_i     (test_mode_i),
+    .scan_en_i       (scan_en_i)
   );
 
   // -------------------------------------------------------------------------
@@ -81,6 +89,7 @@ module tb_timer_apb;
   `include "test_back2back.sv"
   `include "test_strobe.sv"
   `include "test_timer_ops.sv"
+  `include "test_sideband.sv"
 
   // -------------------------------------------------------------------------
   // Waveform dump
@@ -131,6 +140,7 @@ module tb_timer_apb;
     test_back2back;
     test_strobe;
     test_timer_ops;
+    test_sideband;
 
     // All tests passed
     $display("PASS tb_timer_apb: all tests passed");

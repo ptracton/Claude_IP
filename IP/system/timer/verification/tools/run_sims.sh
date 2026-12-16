@@ -88,18 +88,20 @@ run_icarus() {
 
   echo "--- Icarus ${proto} SV ---"
 
-  # Protocol-specific RTL files (claude_*_if comes from common/)
+  # Protocol-specific RTL files (claude_*_if_err comes from common/)
   local COMMON_RTL="${IP_COMMON}/design/rtl/verilog"
   local if_files=""
   case "${proto}" in
-    ahb)   if_files="${COMMON_RTL}/claude_ahb_if.sv ${RTL}/timer_ahb.sv" ;;
-    apb)   if_files="${COMMON_RTL}/claude_apb_if.sv ${RTL}/timer_apb.sv" ;;
-    axi4l) if_files="${COMMON_RTL}/claude_axi4l_if.sv ${RTL}/timer_axi4l.sv" ;;
-    wb)    if_files="${COMMON_RTL}/claude_wb_if.sv ${RTL}/timer_wb.sv" ;;
+    ahb)   if_files="${COMMON_RTL}/claude_ahb_if_err.sv ${RTL}/timer_ahb.sv" ;;
+    apb)   if_files="${COMMON_RTL}/claude_apb_if_err.sv ${RTL}/timer_apb.sv" ;;
+    axi4l) if_files="${COMMON_RTL}/claude_axi4l_if_err.sv ${RTL}/timer_axi4l.sv" ;;
+    wb)    if_files="${COMMON_RTL}/claude_wb_if_err.sv ${RTL}/timer_wb.sv" ;;
   esac
 
   if "${IVERILOG}" -g2012 -Wall -Wno-timescale \
        -I "${TASKS}" -I "${TESTS}" -I "${COMMON_TESTS}" \
+       "${COMMON_RTL}/claude_std_regs_pkg.sv" \
+       "${COMMON_RTL}/claude_std_regs.sv" \
        "${RTL}/timer_reg_pkg.sv" \
        "${RTL}/timer_regfile.sv" \
        "${RTL}/timer_core.sv" \
@@ -136,14 +138,14 @@ run_ghdl() {
 
   echo "--- GHDL ${proto} VHDL ---"
 
-  # Protocol-specific VHDL files (claude_*_if comes from common/)
+  # Protocol-specific VHDL files (claude_*_if_err comes from common/)
   local COMMON_VHDL="${IP_COMMON}/design/rtl/vhdl"
   local if_files=""
   case "${proto}" in
-    ahb)   if_files="${COMMON_VHDL}/claude_ahb_if.vhd ${VHDL_RTL}/timer_ahb.vhd" ;;
-    apb)   if_files="${COMMON_VHDL}/claude_apb_if.vhd ${VHDL_RTL}/timer_apb.vhd" ;;
-    axi4l) if_files="${COMMON_VHDL}/claude_axi4l_if.vhd ${VHDL_RTL}/timer_axi4l.vhd" ;;
-    wb)    if_files="${COMMON_VHDL}/claude_wb_if.vhd ${VHDL_RTL}/timer_wb.vhd" ;;
+    ahb)   if_files="${COMMON_VHDL}/claude_ahb_if_err.vhd ${VHDL_RTL}/timer_ahb.vhd" ;;
+    apb)   if_files="${COMMON_VHDL}/claude_apb_if_err.vhd ${VHDL_RTL}/timer_apb.vhd" ;;
+    axi4l) if_files="${COMMON_VHDL}/claude_axi4l_if_err.vhd ${VHDL_RTL}/timer_axi4l.vhd" ;;
+    wb)    if_files="${COMMON_VHDL}/claude_wb_if_err.vhd ${VHDL_RTL}/timer_wb.vhd" ;;
   esac
 
   local ok=1
@@ -151,6 +153,8 @@ run_ghdl() {
 
   # Analyze all files in dependency order
   for f in \
+    "${COMMON_VHDL}/claude_std_regs_pkg.vhd" \
+    "${COMMON_VHDL}/claude_std_regs.vhd" \
     "${VHDL_RTL}/timer_reg_pkg.vhd" \
     "${VHDL_RTL}/timer_regfile.vhd" \
     "${VHDL_RTL}/timer_core.vhd" \

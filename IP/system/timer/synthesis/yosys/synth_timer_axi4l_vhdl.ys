@@ -4,7 +4,9 @@
 
 plugin -i ghdl
 ghdl --std=08 \
-    ../../../../common/design/rtl/vhdl/claude_axi4l_if.vhd \
+    ../../../../common/design/rtl/vhdl/claude_std_regs_pkg.vhd \
+    ../../../../common/design/rtl/vhdl/claude_std_regs.vhd \
+    ../../../../common/design/rtl/vhdl/claude_axi4l_if_err.vhd \
     ../../design/rtl/vhdl/timer_reg_pkg.vhd \
     ../../design/rtl/vhdl/timer_regfile.vhd \
     ../../design/rtl/vhdl/timer_core.vhd \

@@ -1,83 +1,87 @@
 // timer_core.sv — Timer IP core logic.
 //
-// Implements the 32-bit down-counter with 8-bit pre-scaler, two operating
-// modes (repeating / one-shot), interrupt generation, and trigger output.
-// Extended with: RESTART force-reload, IRQ_MODE level/pulse select,
-// OVF overrun detection, and LOAD=0 minimum-count protection.
+// 32-bit down-counter with 8-bit pre-scaler, repeat / one-shot modes, RESTART
+// force-reload, LOAD=0 minimum-count protection, the underflow interrupt cause and
+// event, debug freeze, soft reset and idle_o (.agents/IP_SPEC_sideband.md,
+// IP_SPEC_event.md; side-band retrofit 2026-12-16).
 //
-// This module is bus-protocol-agnostic.  All register-file decoded outputs
-// come in as inputs and all hardware-update signals go out as outputs.
+// This module is bus-protocol-agnostic: register-file outputs come in as inputs and
+// hardware-update signals go out as outputs.
 //
-// Ports:
-//   clk            : input  — system clock (rising-edge active)
-//   rst_n          : input  — synchronous active-low reset
-//   ctrl_en        : input  — CTRL.EN; enables counter operation
-//   ctrl_mode      : input  — CTRL.MODE; 0=repeat, 1=one-shot
-//   ctrl_intr_en   : input  — CTRL.INTR_EN; interrupt mask
-//   ctrl_trig_en   : input  — CTRL.TRIG_EN; trigger-output gate
-//   ctrl_prescale  : input  [7:0]  — CTRL.PRESCALE; prescaler reload value
-//   ctrl_restart   : input  — CTRL.RESTART self-clearing pulse; force-reload
-//   ctrl_irq_mode  : input  — CTRL.IRQ_MODE; 0=level, 1=pulse irq output
-//   load_val       : input  [31:0] — LOAD register value; counter reload
-//   status_intr    : input  — STATUS.INTR bit (from regfile); for IRQ masking
-//   hw_count_val   : output [31:0] — current count to regfile COUNT register
-//   hw_intr_set    : output — one-cycle pulse; sets STATUS.INTR in regfile
-//   hw_ovf_set     : output — one-cycle pulse; sets STATUS.OVF (underflow while INTR pending)
-//   hw_active      : output — asserted while counter is running
-//   irq            : output — masked interrupt output
-//   trigger_out    : output — one-cycle pulse on underflow (gated by TRIG_EN)
+// Behaviour:
+//   - Prescaler: reloads from CTRL.PRESCALE while EN = 0, on RESTART and while the
+//     counter is stopped (one-shot finished); otherwise counts down and gives one tick
+//     per PRESCALE + 1 cycles.
+//   - Counter: loads LOAD (min 1) when EN rises; RESTART reloads it while running; on
+//     a tick it counts down; at 0 it underflows: reload (repeat) or stop (one-shot).
+//   - ev_underflow: registered one-cycle pulse per underflow (interrupt cause 0).
+//   - evt_underflow_o: the same pulse gated by EVT_EN[0] (event, IP_SPEC_event.md).
+//   - freeze (dbg_freeze_i & STD_CTRL.DBG_FREEZE_EN): prescaler and counter hold, so no
+//     tick, underflow, interrupt or event; EN, RESTART and LOAD writes still act. On
+//     release counting resumes from the held values.
+//   - soft_rst: the core state (prescaler, counter, running flag, EN edge detector,
+//     pulses) goes to its reset values; with EN still 1 the counter then reloads.
+//   - idle_o (registered): 1 after 4 consecutive cycles with no bus access, counter
+//     stopped, no EN edge pending, prescaler at its reload value and no pulse in
+//     flight, so nothing in the IP changes while it is 1 (the interrupt has settled);
+//     0 in test mode.
+//
+// Parameters: DATA_W — counter / load width (32; checked in the tops).
 
 module timer_core #(
   parameter int unsigned DATA_W = 32  // counter / load value width
 ) (
   // Clock and synchronous active-low reset
-  input  logic                  clk,          // system clock
-  input  logic                  rst_n,        // synchronous active-low reset
+  input  logic                  clk,             // system clock
+  input  logic                  rst_n,           // synchronous active-low reset
 
-  // Decoded register outputs (from timer_regfile)
-  input  logic                  ctrl_en,       // CTRL.EN
-  input  logic                  ctrl_mode,     // CTRL.MODE (0=repeat, 1=one-shot)
-  input  logic                  ctrl_intr_en,  // CTRL.INTR_EN
-  input  logic                  ctrl_trig_en,  // CTRL.TRIG_EN
-  input  logic [7:0]            ctrl_prescale, // CTRL.PRESCALE (divide = PRESCALE+1)
-  input  logic                  ctrl_restart,  // CTRL.RESTART self-clearing pulse
-  input  logic                  ctrl_irq_mode, // CTRL.IRQ_MODE: 0=level, 1=pulse
-  input  logic [DATA_W-1:0]     load_val,      // LOAD register value
+  // From the register file
+  input  logic                  ctrl_en,         // CTRL.EN
+  input  logic                  ctrl_mode,       // CTRL.MODE (0=repeat, 1=one-shot)
+  input  logic [7:0]            ctrl_prescale,   // CTRL.PRESCALE (divide = PRESCALE+1)
+  input  logic                  ctrl_restart,    // CTRL.RESTART pulse
+  input  logic [DATA_W-1:0]     load_val,        // LOAD
+  input  logic                  freeze,          // debug freeze (with DBG_FREEZE_EN)
+  input  logic                  soft_rst,        // soft reset pulse
+  input  logic                  evt_en,          // EVT_EN[0]
+  input  logic                  bus_act,         // register access this cycle
 
-  // Status feedback from regfile (needed to compute masked IRQ and OVF)
-  input  logic                  status_intr,   // STATUS.INTR sticky bit
+  // To the register file
+  output logic [DATA_W-1:0]     hw_count_val,    // current count value
+  output logic                  hw_active,       // counter running
+  output logic                  ev_underflow,    // underflow (registered pulse)
 
-  // Hardware update outputs (to timer_regfile)
-  output logic [DATA_W-1:0]     hw_count_val,  // current count value
-  output logic                  hw_intr_set,   // one-cycle pulse to set STATUS.INTR
-  output logic                  hw_ovf_set,    // one-cycle pulse to set STATUS.OVF
-  output logic                  hw_active,     // counter is enabled and running
-
-  // External IP outputs
-  output logic                  irq,           // masked interrupt output
-  output logic                  trigger_out    // one-cycle trigger pulse on underflow
+  // Side-band outputs
+  output logic                  evt_underflow_o, // event: one-cycle pulse per underflow
+  output logic                  idle_o,          // no clock edges needed (registered)
+  input  logic                  test_mode_i      // DFT: forces idle_o to 0
 );
 
   // -------------------------------------------------------------------------
   // Internal signals
   // -------------------------------------------------------------------------
   logic [7:0]        prescale_cnt_q; // prescaler down-counter
-  logic [DATA_W-1:0] count_q;        // main 32-bit down-counter
+  logic [DATA_W-1:0] count_q;        // main down-counter
   logic              active_q;       // counter running flag
   logic              tick;           // one-cycle pulse from prescaler
-
   logic              en_prev_q;      // previous-cycle ctrl_en for edge detect
   logic              load_pulse;     // asserted one cycle when EN asserts
+  logic              core_rst;       // reset or soft reset
+  logic              underflow;      // counter underflows this cycle
+  logic              evt_q;          // evt_underflow_o
+  logic              ev_q;           // ev_underflow
 
   // LOAD=0 protection: minimum reload value is 1 to prevent infinite underflow
   // in repeat mode.  One-shot mode already halts after one underflow.
   logic [DATA_W-1:0] safe_load_val;
 
+  assign core_rst = !rst_n || soft_rst;
+
   // -------------------------------------------------------------------------
   // EN rising-edge detection: reload counter when EN transitions 0->1
   // -------------------------------------------------------------------------
   always_ff @(posedge clk) begin : p_en_edge
-    if (!rst_n) begin
+    if (core_rst) begin
       en_prev_q <= 1'b0;
     end else begin
       en_prev_q <= ctrl_en;
@@ -91,25 +95,18 @@ module timer_core #(
   // -------------------------------------------------------------------------
   // Pre-scaler: counts from ctrl_prescale down to 0, then wraps and asserts
   // tick for one cycle.  When ctrl_prescale == 0 tick fires every cycle.
-  // RESTART resets the prescaler to ctrl_prescale (same as disable state).
+  // Holds while frozen.
   // -------------------------------------------------------------------------
-  // SpyGlass STARC05-2.11.3.1 flags the next-value logic below as combinational
-  // FSM logic living in the same always block as the state register, since it's
-  // computed inline via if/else rather than in a separate always_comb block (the
-  // two-process pattern documented in VerilogCodingStyle.md). Accepted as a style
-  // deviation for now — this is a plain synchronous counter (always_ff-only, no
-  // blocking assignments, no combinational logic), not a functional issue.
+  // SpyGlass STARC05-2.11.3.1: next-value logic inline in the always_ff (plain
+  // synchronous counter, accepted style deviation).
   //spyglass disable_block STARC05-2.11.3.1
   always_ff @(posedge clk) begin : p_prescaler
-    if (!rst_n) begin
+    if (core_rst) begin
       prescale_cnt_q <= 8'h00;
-    end else if (!ctrl_en) begin
-      // Hold prescaler in reset while timer is disabled.
+    end else if (!ctrl_en || ctrl_restart || (!active_q && !load_pulse)) begin
+      // Disabled, force-reload, or counter stopped: hold at the reload value.
       prescale_cnt_q <= ctrl_prescale;
-    end else if (ctrl_restart) begin
-      // Force-reload: reset prescaler so next tick starts a fresh period.
-      prescale_cnt_q <= ctrl_prescale;
-    end else begin
+    end else if (!freeze) begin
       if (prescale_cnt_q == 8'h00) begin
         prescale_cnt_q <= ctrl_prescale; // reload prescaler
       end else begin
@@ -120,15 +117,15 @@ module timer_core #(
   //spyglass enable_block STARC05-2.11.3.1
 
   // tick fires when the prescaler wraps to zero (output phase)
-  assign tick = ctrl_en & (prescale_cnt_q == 8'h00);
+  assign tick = ctrl_en & ~freeze & (prescale_cnt_q == 8'h00);
 
   // -------------------------------------------------------------------------
-  // Main 32-bit down-counter and active flag
+  // Main down-counter and active flag
   // Uses safe_load_val (min 1) to prevent infinite zero-period loops.
   // RESTART force-reloads the counter without toggling EN.
   // -------------------------------------------------------------------------
   always_ff @(posedge clk) begin : p_counter
-    if (!rst_n) begin
+    if (core_rst) begin
       count_q  <= {DATA_W{1'b0}};
       active_q <= 1'b0;
     end else begin
@@ -137,9 +134,7 @@ module timer_core #(
         count_q  <= safe_load_val;
         active_q <= 1'b1;
       end else if (ctrl_en && ctrl_restart && active_q) begin
-        // Force-reload: reload without disabling; active_q stays 1.
-        // Guard with ctrl_en to match prescaler behavior — RESTART is a no-op
-        // when the timer is disabled, so !ctrl_en always wins.
+        // Force-reload while running; a no-op when disabled.
         count_q <= safe_load_val;
       end else if (active_q && tick) begin
         if (count_q == {DATA_W{1'b0}}) begin
@@ -157,64 +152,58 @@ module timer_core #(
           count_q <= count_q - {{(DATA_W-1){1'b0}}, 1'b1};
         end
       end else if (!ctrl_en) begin
-        // EN deasserted externally: stop counter.
+        // EN deasserted: stop counter.
         active_q <= 1'b0;
       end
     end
   end
 
-  // -------------------------------------------------------------------------
-  // Underflow detection — combinational, one cycle ahead of register update
-  // Underflow occurs when count_q == 0 AND tick fires AND counter is active.
-  // -------------------------------------------------------------------------
-  logic underflow;
+  // Underflow: count_q == 0 when a tick fires while running (tick is 0 when frozen)
   assign underflow = active_q & tick & (count_q == {DATA_W{1'b0}});
 
   // -------------------------------------------------------------------------
-  // hw_intr_set: one-cycle pulse to regfile on underflow
+  // Underflow pulses: interrupt cause and event (registered)
   // -------------------------------------------------------------------------
-  always_ff @(posedge clk) begin : p_intr_set
-    if (!rst_n) begin
-      hw_intr_set <= 1'b0;
+  always_ff @(posedge clk) begin : p_pulses
+    if (core_rst) begin
+      ev_q  <= 1'b0;
+      evt_q <= 1'b0;
     end else begin
-      hw_intr_set <= underflow;
+      ev_q  <= underflow;
+      evt_q <= underflow & evt_en;
     end
   end
 
+  assign ev_underflow    = ev_q;
+  assign evt_underflow_o = evt_q;
+  assign hw_count_val    = count_q;
+  assign hw_active       = active_q;
+
   // -------------------------------------------------------------------------
-  // hw_ovf_set: one-cycle pulse when underflow fires while INTR is already set.
-  // Indicates a missed interrupt (overrun): timer fired again before SW cleared it.
+  // idle_o: nothing in the IP will change without an input
   // -------------------------------------------------------------------------
-  always_ff @(posedge clk) begin : p_ovf_set
+  logic       quiet;      // no state change pending this cycle
+  logic [1:0] quiet_cnt;  // consecutive quiet cycles (saturates at 3)
+  logic       idle_q;     // idle_o
+
+  assign quiet = ~bus_act & ~active_q & (ctrl_en == en_prev_q) &
+                 (prescale_cnt_q == ctrl_prescale) & ~ev_q & ~evt_q;
+
+  // Quiet-cycle counter and registered idle_o (rst_n only: soft reset is a bus access)
+  always_ff @(posedge clk) begin : p_idle
     if (!rst_n) begin
-      hw_ovf_set <= 1'b0;
+      quiet_cnt <= 2'd0;
+      idle_q    <= 1'b0;
     end else begin
-      hw_ovf_set <= underflow & status_intr;
+      if (!quiet) begin
+        quiet_cnt <= 2'd0;
+      end else if (quiet_cnt != 2'd3) begin
+        quiet_cnt <= quiet_cnt + 2'd1;
+      end
+      idle_q <= quiet & (quiet_cnt == 2'd3) & ~test_mode_i;
     end
   end
 
-  // -------------------------------------------------------------------------
-  // trigger_out: one-cycle pulse on underflow, gated by ctrl_trig_en
-  // -------------------------------------------------------------------------
-  always_ff @(posedge clk) begin : p_trigger
-    if (!rst_n) begin
-      trigger_out <= 1'b0;
-    end else begin
-      trigger_out <= underflow & ctrl_trig_en;
-    end
-  end
-
-  // -------------------------------------------------------------------------
-  // hw_count_val and hw_active: combinational from register state
-  // -------------------------------------------------------------------------
-  assign hw_count_val = count_q;
-  assign hw_active    = active_q;
-
-  // -------------------------------------------------------------------------
-  // irq: masked interrupt output, mode-selectable
-  //   Level mode (ctrl_irq_mode=0): irq is asserted as long as STATUS.INTR is set
-  //   Pulse mode (ctrl_irq_mode=1): irq is a one-cycle pulse per underflow event
-  // -------------------------------------------------------------------------
-  assign irq = ctrl_intr_en & (ctrl_irq_mode ? hw_intr_set : status_intr);
+  assign idle_o = idle_q;
 
 endmodule : timer_core

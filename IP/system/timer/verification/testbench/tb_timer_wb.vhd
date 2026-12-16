@@ -9,7 +9,7 @@
 --
 -- Note: Wishbone uses synchronous active-high RST_I (RST_POL=0 means
 -- the DUT's internal reset is active-low; RST_I is inverted inside the IF).
--- Bus transactions are inlined in the stimulus process to avoid VHDL
+-- A cycle ends with ACK_O or ERR_O (Wishbone B4). Bus transactions are inlined in the stimulus process to avoid VHDL
 -- signal-mode procedure-parameter constraints.
 
 library ieee;
@@ -26,7 +26,6 @@ architecture sim of tb_timer_wb is
   component timer_wb is
     generic (
       DATA_W  : positive := 32;
-      ADDR_W  : positive := 4;
       RST_POL : natural  := 0
     );
     port (
@@ -41,8 +40,12 @@ architecture sim of tb_timer_wb is
       DAT_O   : out std_ulogic_vector(31 downto 0);
       ACK_O   : out std_ulogic;
       ERR_O   : out std_ulogic;
-      irq         : out std_ulogic;
-      trigger_out : out std_ulogic
+      irq_o           : out std_ulogic;
+      dbg_freeze_i    : in  std_ulogic;
+      idle_o          : out std_ulogic;
+      evt_underflow_o : out std_ulogic;
+      test_mode_i     : in  std_ulogic;
+      scan_en_i       : in  std_ulogic
     );
   end component timer_wb;
 
@@ -60,8 +63,13 @@ architecture sim of tb_timer_wb is
   signal DAT_O : std_ulogic_vector(31 downto 0);
   signal ACK_O : std_ulogic;
   signal ERR_O : std_ulogic;
-  signal irq         : std_ulogic;
-  signal trigger_out : std_ulogic;
+  signal irq_o           : std_ulogic;
+  signal idle_o          : std_ulogic;
+  signal evt_underflow_o : std_ulogic;
+  -- side-band inputs at their inactive values (IP_SPEC_sideband.md rule 1)
+  signal dbg_freeze_i    : std_ulogic := '0';
+  signal test_mode_i     : std_ulogic := '0';
+  signal scan_en_i       : std_ulogic := '0';
 
   signal sim_done : boolean := false;
 
@@ -70,7 +78,7 @@ begin
   clk <= not clk after CLK_PERIOD / 2;
 
   u_dut : timer_wb
-    generic map (DATA_W => 32, ADDR_W => 4, RST_POL => 0)
+    generic map (DATA_W => 32, RST_POL => 0)
     port map (
       CLK_I       => clk,
       RST_I       => RST_I,
@@ -83,8 +91,12 @@ begin
       DAT_O       => DAT_O,
       ACK_O       => ACK_O,
       ERR_O       => ERR_O,
-      irq         => irq,
-      trigger_out => trigger_out
+      irq_o           => irq_o,
+      dbg_freeze_i    => dbg_freeze_i,
+      idle_o          => idle_o,
+      evt_underflow_o => evt_underflow_o,
+      test_mode_i     => test_mode_i,
+      scan_en_i       => scan_en_i
     );
 
   p_timeout : process is
@@ -128,7 +140,7 @@ begin
     -- Read CTRL (0x000)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"000"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
@@ -137,7 +149,7 @@ begin
     -- Read STATUS (0x004)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"004"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
@@ -146,7 +158,7 @@ begin
     -- Read LOAD (0x008)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"008"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
@@ -155,11 +167,29 @@ begin
     -- Read COUNT (0x00C)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"00C"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
     check_eq(rdata_v, x"00000000", "COUNT reset");
+
+    -- Read STD_ID (0xFC0): type 0x0001, no options
+    wait until rising_edge(clk);
+    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"FC0"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
+    rdata_v := DAT_O;
+    CYC_I <= '0'; STB_I <= '0';
+    wait until rising_edge(clk);
+    check_eq(rdata_v, x"00010000", "STD_ID");
+
+    -- Read STD_CTRL (0xFCC)
+    wait until rising_edge(clk);
+    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"FCC"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
+    rdata_v := DAT_O;
+    CYC_I <= '0'; STB_I <= '0';
+    wait until rising_edge(clk);
+    check_eq(rdata_v, x"00000009", "STD_CTRL reset");
 
     test_done("test_reset");
 
@@ -168,24 +198,24 @@ begin
 
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
-    ADR_I <= x"000"; DAT_I <= x"00000005"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    ADR_I <= x"000"; DAT_I <= x"00000F02"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"000"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
-    check_eq(rdata_v, x"00000005", "CTRL write/read");
+    check_eq(rdata_v, x"00000F02", "CTRL write/read");
 
     -- Clear CTRL
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"000"; DAT_I <= x"00000000"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
@@ -193,13 +223,13 @@ begin
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"008"; DAT_I <= x"DEADBEEF"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"008"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
@@ -209,7 +239,7 @@ begin
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"008"; DAT_I <= x"00000000"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
@@ -217,23 +247,25 @@ begin
     -- Read COUNT before write attempt (save baseline)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"00C"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     saved_count := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
 
-    -- Attempt write to COUNT (should be no-op)
+    -- Attempt write to COUNT: read-only, ends with ERR_O (register access error)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"00C"; DAT_I <= x"FFFFFFFF"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
+    assert ERR_O = '1'
+      report "FAIL tb_timer_wb: COUNT write did not end with ERR_O" severity failure;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
     -- Read COUNT again: must equal saved value (write was ignored)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"00C"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
@@ -244,75 +276,91 @@ begin
     -- ---- Test: timer repeat mode interrupt ----
     test_start("test_timer_ops");
 
+    -- Write IRQ_ENABLE=1 (0xFD4)
+    wait until rising_edge(clk);
+    CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
+    ADR_I <= x"FD4"; DAT_I <= x"00000001"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
+    CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
+    wait until rising_edge(clk);
+
     -- Write LOAD=8
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"008"; DAT_I <= x"00000008"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
-    -- Write CTRL: EN=1, INTR_EN=1
+    -- Write CTRL: EN=1 (repeat)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
-    ADR_I <= x"000"; DAT_I <= x"00000005"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    ADR_I <= x"000"; DAT_I <= x"00000001"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 
-    -- Wait for irq
+    -- Wait for irq_o
     timeout := 0;
-    while irq = '0' and timeout < 200 loop
+    while irq_o = '0' and timeout < 200 loop
       wait until rising_edge(clk);
       timeout := timeout + 1;
     end loop;
     if timeout >= 200 then
-      report "FAIL tb_timer_wb: timeout waiting for irq" severity failure;
+      report "FAIL tb_timer_wb: timeout waiting for irq_o" severity failure;
     end if;
 
-    -- Read STATUS: check INTR and ACTIVE
+    -- Read IRQ_STATUS (0xFD0): UNDERFLOW
     wait until rising_edge(clk);
-    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"004"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"FD0"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
-    check_eq(rdata_v and x"00000001", x"00000001", "STATUS.INTR set");
+    check_eq(rdata_v and x"00000001", x"00000001", "IRQ_STATUS.UNDERFLOW set");
+
+    -- Read STATUS: check ACTIVE
+    wait until rising_edge(clk);
+    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"004"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
+    rdata_v := DAT_O;
+    CYC_I <= '0'; STB_I <= '0';
+    wait until rising_edge(clk);
     check_eq(rdata_v and x"00000002", x"00000002", "STATUS.ACTIVE set");
 
-    -- Disable timer FIRST so repeat mode cannot re-assert INTR before W1C clear.
+    -- Disable timer FIRST so repeat mode cannot set the cause again before W1C clear.
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"000"; DAT_I <= x"00000000"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
     wait until rising_edge(clk);
 
-    -- W1C clear STATUS.INTR
+    -- W1C clear IRQ_STATUS.UNDERFLOW (W1C, 0xFD0)
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
-    ADR_I <= x"004"; DAT_I <= x"00000001"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    ADR_I <= x"FD0"; DAT_I <= x"00000001"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
     wait until rising_edge(clk);
     wait until rising_edge(clk);
 
-    -- Read STATUS: INTR should be 0
+    -- Read IRQ_STATUS: UNDERFLOW should be 0
     wait until rising_edge(clk);
-    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"004"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    CYC_I <= '1'; STB_I <= '1'; WE_I <= '0'; ADR_I <= x"FD0"; SEL_I <= x"F";
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := DAT_O;
     CYC_I <= '0'; STB_I <= '0';
     wait until rising_edge(clk);
-    check_eq(rdata_v and x"00000001", x"00000000", "STATUS.INTR cleared");
+    check_eq(rdata_v and x"00000001", x"00000000", "IRQ_STATUS cleared");
 
     -- Disable timer
     wait until rising_edge(clk);
     CYC_I <= '1'; STB_I <= '1'; WE_I <= '1';
     ADR_I <= x"000"; DAT_I <= x"00000000"; SEL_I <= x"F";
-    while ACK_O = '0' loop wait until rising_edge(clk); end loop;
+    while ACK_O = '0' and ERR_O = '0' loop wait until rising_edge(clk); end loop;
     CYC_I <= '0'; STB_I <= '0'; WE_I <= '0';
     wait until rising_edge(clk);
 

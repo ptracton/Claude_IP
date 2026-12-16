@@ -30,9 +30,10 @@ task automatic test_back2back;
 
     // --- Sequential write all 4 addresses ---
     write_reg(12'h000, 32'h0000_0020, 4'hF); // CTRL
-    write_reg(12'h004, 32'h0000_0020, 4'hF); // STATUS: W1C fields, harmless
+    write_reg(12'hFD4, 32'h0000_0000, 4'hF); // IRQ_ENABLE
     write_reg(12'h008, 32'hCAFE_CAFE, 4'hF); // LOAD
-    write_reg(12'h00C, 32'hBEEF_BEEF, 4'hF); // COUNT: RO, write ignored
+    write_reg(12'h00C, 32'hBEEF_BEEF, 4'hF); // COUNT: RO, error, write ignored
+    check_eq(32'(bfm_err), 32'd1, "COUNT write: error response");
 
     read_reg(12'h000, rdata0);
     check_eq(rdata0, 32'h0000_0020, "CTRL after seq write");

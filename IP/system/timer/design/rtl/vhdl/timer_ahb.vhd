@@ -1,16 +1,15 @@
--- timer_ahb.vhd — AHB-Lite top-level for Timer IP (VHDL-2008).
+-- timer_ahb.vhd — AHB-Lite top-level of the timer IP (VHDL-2008).
 --
--- Instantiates claude_ahb_if, timer_regfile, and timer_core.
--- Contains no logic — only port declarations and submodule wiring.
+-- Instantiates claude_ahb_if_err (IP/common), timer_regfile and timer_core. Contains
+-- no logic: port declarations, wiring and the parameter check.
+-- Side-band (.agents/IP_SPEC_sideband.md, retrofit 2026-12-16): irq_o, dbg_freeze_i,
+-- idle_o, the underflow event evt_underflow_o (IP_SPEC_event.md) and the DFT ports;
+-- standard register block at 0xFC0 of the 4 KiB window; register access errors.
 -- Port-for-port equivalent to timer_ahb.sv.
 --
--- Component instantiation is used (rather than direct entity instantiation)
--- so that ghdl -s can check each file individually without a compiled library.
---
 -- Generics:
---   DATA_W  : data bus width              (default 32)
---   ADDR_W  : regfile word-address width  (default 4)
---   RST_POL : reset polarity, 0=active-low (default 0)
+--   DATA_W  : data bus width, 32 only (checked below)
+--   RST_POL : reset polarity, 0 = active-low (default; carried by the bus reset pin)
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -18,7 +17,6 @@ use ieee.std_logic_1164.all;
 entity timer_ahb is
   generic (
     DATA_W  : positive := 32; -- data bus width
-    ADDR_W  : positive := 4;  -- regfile word-address width
     RST_POL : natural  := 0   -- 0 = active-low reset
   );
   port (
@@ -35,127 +33,69 @@ entity timer_ahb is
     HREADY   : out std_ulogic;                                   -- ready
     HRESP    : out std_ulogic;                                   -- response
 
-    -- IP-level outputs
-    irq         : out std_ulogic;                                -- masked interrupt
-    trigger_out : out std_ulogic                                 -- one-cycle trigger pulse
+    -- Side-band (IP_SPEC_sideband.md)
+    irq_o           : out std_ulogic;  -- interrupt, level (IRQ_STATUS & IRQ_ENABLE)
+    dbg_freeze_i    : in  std_ulogic;  -- debug freeze: prescaler and counter hold
+    idle_o          : out std_ulogic;  -- no clock edges needed (registered)
+
+    -- Events (IP_SPEC_event.md)
+    evt_underflow_o : out std_ulogic;  -- one-cycle pulse per underflow (EVT_EN(0))
+
+    -- DFT
+    test_mode_i     : in  std_ulogic;  -- scan test mode (0 in functional use)
+    scan_en_i       : in  std_ulogic   -- scan shift enable (0 in functional use)
   );
 end entity timer_ahb;
 
 architecture rtl of timer_ahb is
 
   -- -------------------------------------------------------------------------
-  -- Component declarations
+  -- Parameter checks (rtl.md 4f, IP_SPEC_sideband.md rule 6): the timer register
+  -- file is 32 bits wide (doc/spec.md, timer.ip.yaml). Evaluated in a constant, so
+  -- the check reports at elaboration before the fixed-width timer_regfile port maps
+  -- below can fail on a size mismatch.
   -- -------------------------------------------------------------------------
-  component claude_ahb_if is
-    generic (
-      DATA_W : positive;
-      ADDR_W : positive
-    );
-    port (
-      HCLK    : in  std_ulogic;
-      HRESETn : in  std_ulogic;
-      HSEL    : in  std_ulogic;
-      HADDR   : in  std_ulogic_vector(11 downto 0);
-      HTRANS  : in  std_ulogic_vector(1 downto 0);
-      HWRITE  : in  std_ulogic;
-      HWDATA  : in  std_ulogic_vector(DATA_W - 1 downto 0);
-      HWSTRB  : in  std_ulogic_vector(DATA_W / 8 - 1 downto 0);
-      HRDATA  : out std_ulogic_vector(DATA_W - 1 downto 0);
-      HREADY  : out std_ulogic;
-      HRESP   : out std_ulogic;
-      wr_en   : out std_ulogic;
-      wr_addr : out std_ulogic_vector(ADDR_W - 1 downto 0);
-      wr_data : out std_ulogic_vector(DATA_W - 1 downto 0);
-      wr_strb : out std_ulogic_vector(DATA_W / 8 - 1 downto 0);
-      rd_en   : out std_ulogic;
-      rd_addr : out std_ulogic_vector(ADDR_W - 1 downto 0);
-      rd_data : in  std_ulogic_vector(DATA_W - 1 downto 0)
-    );
-  end component claude_ahb_if;
+  function params_ok (data_w : natural) return boolean is
+  begin
+    assert data_w = 32
+      report "timer_ahb: DATA_W = " & integer'image(data_w) & " out of range {32}"
+      severity failure;
+    return data_w = 32;
+  end function params_ok;
 
-  component timer_regfile is
-    port (
-      clk           : in  std_ulogic;
-      rst_n         : in  std_ulogic;
-      wr_en         : in  std_ulogic;
-      wr_addr       : in  std_ulogic_vector(3 downto 0);
-      wr_data       : in  std_ulogic_vector(31 downto 0);
-      wr_strb       : in  std_ulogic_vector(3 downto 0);
-      rd_en         : in  std_ulogic;
-      rd_addr       : in  std_ulogic_vector(3 downto 0);
-      rd_data       : out std_ulogic_vector(31 downto 0);
-      hw_count_val  : in  std_ulogic_vector(31 downto 0);
-      hw_intr_set   : in  std_ulogic;
-      hw_ovf_set    : in  std_ulogic;
-      hw_active     : in  std_ulogic;
-      ctrl_en       : out std_ulogic;
-      ctrl_mode     : out std_ulogic;
-      ctrl_intr_en  : out std_ulogic;
-      ctrl_trig_en  : out std_ulogic;
-      ctrl_prescale : out std_ulogic_vector(7 downto 0);
-      ctrl_restart  : out std_ulogic;
-      ctrl_irq_mode : out std_ulogic;
-      load_val      : out std_ulogic_vector(31 downto 0);
-      status_intr   : out std_ulogic
-    );
-  end component timer_regfile;
+  constant PARAMS_CHECKED : boolean := params_ok(DATA_W);
 
-  component timer_core is
-    generic (
-      DATA_W : positive
-    );
-    port (
-      clk           : in  std_ulogic;
-      rst_n         : in  std_ulogic;
-      ctrl_en       : in  std_ulogic;
-      ctrl_mode     : in  std_ulogic;
-      ctrl_intr_en  : in  std_ulogic;
-      ctrl_trig_en  : in  std_ulogic;
-      ctrl_prescale : in  std_ulogic_vector(7 downto 0);
-      ctrl_restart  : in  std_ulogic;
-      ctrl_irq_mode : in  std_ulogic;
-      load_val      : in  std_ulogic_vector(DATA_W - 1 downto 0);
-      status_intr   : in  std_ulogic;
-      hw_count_val  : out std_ulogic_vector(DATA_W - 1 downto 0);
-      hw_intr_set   : out std_ulogic;
-      hw_ovf_set    : out std_ulogic;
-      hw_active     : out std_ulogic;
-      irq           : out std_ulogic;
-      trigger_out   : out std_ulogic
-    );
-  end component timer_core;
+  constant ADDR_W : positive := 10;  -- regfile word address: the whole 4 KiB window
 
-  -- -------------------------------------------------------------------------
-  -- Internal wires between submodules
-  -- -------------------------------------------------------------------------
-  signal if_wr_en    : std_ulogic;
-  signal if_wr_addr  : std_ulogic_vector(ADDR_W - 1 downto 0);
-  signal if_wr_data  : std_ulogic_vector(DATA_W - 1 downto 0);
-  signal if_wr_strb  : std_ulogic_vector(DATA_W / 8 - 1 downto 0);
+  -- Regbus
+  signal if_wr_en      : std_ulogic;
+  signal if_wr_addr    : std_ulogic_vector(ADDR_W - 1 downto 0);
+  signal if_wr_data    : std_ulogic_vector(DATA_W - 1 downto 0);
+  signal if_wr_strb    : std_ulogic_vector(DATA_W / 8 - 1 downto 0);
+  signal if_rd_en      : std_ulogic;
+  signal if_rd_addr    : std_ulogic_vector(ADDR_W - 1 downto 0);
+  signal if_rd_data    : std_ulogic_vector(DATA_W - 1 downto 0);
+  signal if_wr_err     : std_ulogic;
+  signal if_rd_err     : std_ulogic;
 
-  signal if_rd_en    : std_ulogic;
-  signal if_rd_addr  : std_ulogic_vector(ADDR_W - 1 downto 0);
-  signal if_rd_data  : std_ulogic_vector(DATA_W - 1 downto 0);
-
-  signal ctrl_en        : std_ulogic;
-  signal ctrl_mode      : std_ulogic;
-  signal ctrl_intr_en   : std_ulogic;
-  signal ctrl_trig_en   : std_ulogic;
-  signal ctrl_prescale  : std_ulogic_vector(7 downto 0);
-  signal ctrl_restart   : std_ulogic;
-  signal ctrl_irq_mode  : std_ulogic;
-  signal load_val       : std_ulogic_vector(DATA_W - 1 downto 0);
-  signal status_intr    : std_ulogic;
-
-  signal hw_count_val   : std_ulogic_vector(DATA_W - 1 downto 0);
-  signal hw_intr_set    : std_ulogic;
-  signal hw_ovf_set     : std_ulogic;
-  signal hw_active      : std_ulogic;
+  -- Register file <-> core
+  signal ctrl_en       : std_ulogic;
+  signal ctrl_mode     : std_ulogic;
+  signal ctrl_prescale : std_ulogic_vector(7 downto 0);
+  signal ctrl_restart  : std_ulogic;
+  signal load_val      : std_ulogic_vector(DATA_W - 1 downto 0);
+  signal freeze        : std_ulogic;
+  signal soft_rst      : std_ulogic;
+  signal evt_en        : std_ulogic;
+  signal bus_act       : std_ulogic;
+  signal hw_count_val  : std_ulogic_vector(DATA_W - 1 downto 0);
+  signal hw_active     : std_ulogic;
+  signal ev_underflow  : std_ulogic;
 
 begin
 
-  -- Bus interface submodule
-  u_ahb_if : claude_ahb_if
+  -- Bus bridge (error-capable, IP_SPEC_if_err.md)
+  u_ahb_if : entity work.claude_ahb_if_err
     generic map (
       DATA_W => DATA_W,
       ADDR_W => ADDR_W
@@ -178,59 +118,67 @@ begin
       wr_strb => if_wr_strb,
       rd_en   => if_rd_en,
       rd_addr => if_rd_addr,
-      rd_data => if_rd_data
+      rd_data => if_rd_data,
+      wr_err  => if_wr_err,
+      rd_err  => if_rd_err
     );
 
-  -- Register file
-  u_regfile : timer_regfile
+  -- Register file (standard block inside)
+  u_regfile : entity work.timer_regfile
     port map (
-      clk          => HCLK,
-      rst_n        => HRESETn,
-      wr_en        => if_wr_en,
-      wr_addr      => if_wr_addr,
-      wr_data      => if_wr_data,
-      wr_strb      => if_wr_strb,
-      rd_en        => if_rd_en,
-      rd_addr      => if_rd_addr,
-      rd_data      => if_rd_data,
-      hw_count_val  => hw_count_val,
-      hw_intr_set   => hw_intr_set,
-      hw_ovf_set    => hw_ovf_set,
-      hw_active     => hw_active,
+      clk           => HCLK,
+      rst_n         => HRESETn,
+      wr_en         => if_wr_en,
+      wr_addr       => if_wr_addr,
+      wr_data       => if_wr_data,
+      wr_strb       => if_wr_strb,
+      rd_en         => if_rd_en,
+      rd_addr       => if_rd_addr,
+      rd_data       => if_rd_data,
+      wr_err        => if_wr_err,
+      rd_err        => if_rd_err,
       ctrl_en       => ctrl_en,
       ctrl_mode     => ctrl_mode,
-      ctrl_intr_en  => ctrl_intr_en,
-      ctrl_trig_en  => ctrl_trig_en,
       ctrl_prescale => ctrl_prescale,
       ctrl_restart  => ctrl_restart,
-      ctrl_irq_mode => ctrl_irq_mode,
       load_val      => load_val,
-      status_intr   => status_intr
+      freeze        => freeze,
+      soft_rst      => soft_rst,
+      evt_en        => evt_en,
+      bus_act       => bus_act,
+      hw_count_val  => hw_count_val,
+      hw_active     => hw_active,
+      ev_underflow  => ev_underflow,
+      irq_o         => irq_o,
+      dbg_freeze_i  => dbg_freeze_i,
+      test_mode_i   => test_mode_i
     );
 
   -- Core logic
-  u_core : timer_core
+  u_core : entity work.timer_core
     generic map (
       DATA_W => DATA_W
     )
     port map (
-      clk           => HCLK,
-      rst_n         => HRESETn,
-      ctrl_en       => ctrl_en,
-      ctrl_mode     => ctrl_mode,
-      ctrl_intr_en  => ctrl_intr_en,
-      ctrl_trig_en  => ctrl_trig_en,
-      ctrl_prescale => ctrl_prescale,
-      ctrl_restart  => ctrl_restart,
-      ctrl_irq_mode => ctrl_irq_mode,
-      load_val      => load_val,
-      status_intr   => status_intr,
-      hw_count_val  => hw_count_val,
-      hw_intr_set   => hw_intr_set,
-      hw_ovf_set    => hw_ovf_set,
-      hw_active     => hw_active,
-      irq           => irq,
-      trigger_out   => trigger_out
+      clk             => HCLK,
+      rst_n           => HRESETn,
+      ctrl_en         => ctrl_en,
+      ctrl_mode       => ctrl_mode,
+      ctrl_prescale   => ctrl_prescale,
+      ctrl_restart    => ctrl_restart,
+      load_val        => load_val,
+      freeze          => freeze,
+      soft_rst        => soft_rst,
+      evt_en          => evt_en,
+      bus_act         => bus_act,
+      hw_count_val    => hw_count_val,
+      hw_active       => hw_active,
+      ev_underflow    => ev_underflow,
+      evt_underflow_o => evt_underflow_o,
+      idle_o          => idle_o,
+      test_mode_i     => test_mode_i
     );
+
+  -- scan_en_i is used by the scan insertion flow, not by the RTL.
 
 end architecture rtl;

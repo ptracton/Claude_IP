@@ -3,20 +3,22 @@
 // Maintains a shadow register model of the Timer IP and checks every
 // completed APB transaction observed by the monitor.
 //
-// Register map (APB byte addresses):
-//   CTRL   @ 0x000 : EN[0], MODE[1], INTR_EN[2], TRIG_EN[3], PRESCALE[11:4]
-//   STATUS @ 0x004 : INTR[0] W1C, ACTIVE[1] RO
-//   LOAD   @ 0x008 : VALUE[31:0]
-//   COUNT  @ 0x00C : VALUE[31:0] RO
+// Register map (APB byte addresses; doc/spec.md, standard block IP_SPEC_sideband.md):
+//   CTRL       @ 0x000 : EN[0], MODE[1], PRESCALE[11:4]; RESTART[12], SNAPSHOT[14] pulses
+//   STATUS     @ 0x004 : ACTIVE[1] RO
+//   LOAD       @ 0x008 : VALUE[31:0]
+//   COUNT      @ 0x00C : VALUE[31:0] RO
+//   IRQ_STATUS @ 0xFD0 : UNDERFLOW[0] sticky, W1C
+//   IRQ_ENABLE @ 0xFD4 : UNDERFLOW[0]
 //
 // Checking policy per register:
-//   CTRL  : shadow updated on write (mask 0x00000FFF); read data compared
-//           against shadow using same mask.
-//   LOAD  : shadow updated on write (full 32-bit); read data compared against
-//           shadow (full 32-bit).
-//   STATUS: write (W1C) clears shadow INTR bit; read only logs — ACTIVE is RO
-//           hardware-driven so exact value is not predicted.
-//   COUNT : read only logs — this is a live hardware counter, not predicted.
+//   CTRL       : shadow updated on write (stored bits 0x00000FF3); read compared in full
+//                (the pulse bits and reserved bits read 0).
+//   LOAD       : shadow updated on write (full 32-bit); read compared in full.
+//   IRQ_ENABLE : shadow bit 0; read compared in full.
+//   IRQ_STATUS : W1C clears the shadow bit; hardware may set it at any time, so a read of
+//                1 with a shadow of 0 syncs the shadow; other bits must read 0.
+//   STATUS / COUNT / other addresses : logged only (hardware-driven, or not used here).
 //
 // NOTE: Requires a UVM-capable simulator (VCS, Questasim, or Riviera-PRO).
 //       Not compatible with Icarus Verilog or GHDL.
@@ -36,20 +38,22 @@ class timer_scoreboard extends uvm_scoreboard;
   // -------------------------------------------------------------------------
   // Shadow register model
   // Associative array keyed on 12-bit byte address.
-  // Only CTRL, STATUS, and LOAD are shadowed.
+  // CTRL, LOAD, IRQ_STATUS and IRQ_ENABLE are shadowed.
   // -------------------------------------------------------------------------
   logic [31:0] shadow [logic [11:0]];
 
   // Register address constants
-  localparam logic [11:0] ADDR_CTRL   = 12'h000;
-  localparam logic [11:0] ADDR_STATUS = 12'h004;
-  localparam logic [11:0] ADDR_LOAD   = 12'h008;
-  localparam logic [11:0] ADDR_COUNT  = 12'h00C;
+  localparam logic [11:0] ADDR_CTRL       = 12'h000;
+  localparam logic [11:0] ADDR_STATUS     = 12'h004;
+  localparam logic [11:0] ADDR_LOAD       = 12'h008;
+  localparam logic [11:0] ADDR_COUNT      = 12'h00C;
+  localparam logic [11:0] ADDR_IRQ_STATUS = 12'hFD0;
+  localparam logic [11:0] ADDR_IRQ_ENABLE = 12'hFD4;
 
   // Masks
-  localparam logic [31:0] MASK_CTRL   = 32'h00000FFF; // bits [11:0]
-  localparam logic [31:0] MASK_LOAD   = 32'hFFFFFFFF; // full 32-bit
-  localparam logic [31:0] MASK_STATUS_W1C = 32'h00000001; // INTR bit only
+  localparam logic [31:0] MASK_CTRL = 32'h00000FF3; // stored bits EN, MODE, PRESCALE
+  localparam logic [31:0] MASK_ALL  = 32'hFFFFFFFF;
+  localparam logic [31:0] MASK_IRQ  = 32'h00000001; // UNDERFLOW
 
   // Counters for end-of-sim reporting
   int unsigned pass_count;
@@ -72,10 +76,11 @@ class timer_scoreboard extends uvm_scoreboard;
     apb_export = new("apb_export", this);
 
     // Initialise shadow to reset values
-    shadow[ADDR_CTRL]   = 32'h0;
-    shadow[ADDR_STATUS] = 32'h0;
-    shadow[ADDR_LOAD]   = 32'h0;
-    // COUNT is not shadowed (hardware-driven)
+    shadow[ADDR_CTRL]       = 32'h0;
+    shadow[ADDR_LOAD]       = 32'h0;
+    shadow[ADDR_IRQ_STATUS] = 32'h0;
+    shadow[ADDR_IRQ_ENABLE] = 32'h0;
+    // STATUS and COUNT are not shadowed (hardware-driven)
   endfunction
 
   // -------------------------------------------------------------------------
@@ -94,41 +99,37 @@ class timer_scoreboard extends uvm_scoreboard;
   // -------------------------------------------------------------------------
   function void handle_write(timer_seq_item item);
     case (item.addr)
-      // CTRL — mask to defined bits [11:0]
       ADDR_CTRL: begin
         shadow[ADDR_CTRL] = item.data & MASK_CTRL;
         `uvm_info("SB",
-          $sformatf("WRITE CTRL shadow=0x%08X", shadow[ADDR_CTRL]),
-          UVM_MEDIUM)
+          $sformatf("WRITE CTRL shadow=0x%08X", shadow[ADDR_CTRL]), UVM_MEDIUM)
       end
 
-      // STATUS — W1C: writing a 1 to INTR[0] clears the shadow bit
-      ADDR_STATUS: begin
-        if (item.data & MASK_STATUS_W1C) begin
-          shadow[ADDR_STATUS] = shadow[ADDR_STATUS] & ~MASK_STATUS_W1C;
-        end
-        `uvm_info("SB",
-          $sformatf("WRITE STATUS (W1C) shadow=0x%08X", shadow[ADDR_STATUS]),
-          UVM_MEDIUM)
-      end
-
-      // LOAD — full 32-bit writable
       ADDR_LOAD: begin
-        shadow[ADDR_LOAD] = item.data & MASK_LOAD;
+        shadow[ADDR_LOAD] = item.data;
         `uvm_info("SB",
-          $sformatf("WRITE LOAD shadow=0x%08X", shadow[ADDR_LOAD]),
+          $sformatf("WRITE LOAD shadow=0x%08X", shadow[ADDR_LOAD]), UVM_MEDIUM)
+      end
+
+      ADDR_IRQ_ENABLE: begin
+        shadow[ADDR_IRQ_ENABLE] = item.data & MASK_IRQ;
+        `uvm_info("SB",
+          $sformatf("WRITE IRQ_ENABLE shadow=0x%08X", shadow[ADDR_IRQ_ENABLE]),
           UVM_MEDIUM)
       end
 
-      // COUNT — read-only; writes are ignored by hardware and shadow
-      ADDR_COUNT: begin
+      // IRQ_STATUS — W1C
+      ADDR_IRQ_STATUS: begin
+        shadow[ADDR_IRQ_STATUS] = shadow[ADDR_IRQ_STATUS] & ~(item.data & MASK_IRQ);
         `uvm_info("SB",
-          "WRITE COUNT — read-only register, shadow not updated", UVM_LOW)
+          $sformatf("WRITE IRQ_STATUS (W1C) shadow=0x%08X", shadow[ADDR_IRQ_STATUS]),
+          UVM_MEDIUM)
       end
 
       default: begin
-        `uvm_error("SB",
-          $sformatf("WRITE to unknown address 0x%03X", item.addr))
+        `uvm_info("SB",
+          $sformatf("WRITE addr=0x%03X data=0x%08X (not shadowed)", item.addr, item.data),
+          UVM_LOW)
       end
     endcase
   endfunction
@@ -137,62 +138,28 @@ class timer_scoreboard extends uvm_scoreboard;
   // handle_read — compare rdata against shadow where predictable
   // -------------------------------------------------------------------------
   function void handle_read(timer_seq_item item);
-    logic [31:0] expected;
-    logic [31:0] mask;
-
     case (item.addr)
-      // CTRL — compare masked bits
-      ADDR_CTRL: begin
-        expected = shadow[ADDR_CTRL] & MASK_CTRL;
-        mask     = MASK_CTRL;
-        compare("CTRL", item.addr, expected, item.rdata, mask);
-      end
+      ADDR_CTRL:       compare("CTRL", item.addr, shadow[ADDR_CTRL], item.rdata, MASK_ALL);
+      ADDR_LOAD:       compare("LOAD", item.addr, shadow[ADDR_LOAD], item.rdata, MASK_ALL);
+      ADDR_IRQ_ENABLE: compare("IRQ_ENABLE", item.addr, shadow[ADDR_IRQ_ENABLE],
+                               item.rdata, MASK_ALL);
 
-      // STATUS — only INTR[0] is predictable; ACTIVE[1] is hardware-driven.
-      // INTR can be set by hardware (hw_intr_set) at any time.  When we
-      // observe INTR=1 but the shadow says 0 it means hardware set it —
-      // update the shadow to 1 and PASS (this is expected behaviour).
-      // The only real failure is INTR=1 when the shadow says 0 after a
-      // confirmed W1C clear... but that case is indistinguishable from a
-      // fast re-fire in repeat mode, so we accept it via shadow update and
-      // only fail the static compare.
-      ADDR_STATUS: begin
-        // If hardware set INTR and shadow hasn't caught up, sync the shadow.
-        if ((item.rdata & MASK_STATUS_W1C) &&
-            !(shadow[ADDR_STATUS] & MASK_STATUS_W1C)) begin
-          shadow[ADDR_STATUS] = shadow[ADDR_STATUS] | MASK_STATUS_W1C;
-          `uvm_info("SB",
-            $sformatf("READ STATUS — hardware set INTR, shadow updated to 0x%08X",
-                      shadow[ADDR_STATUS]),
-            UVM_LOW)
+      // IRQ_STATUS — hardware sets UNDERFLOW at any time: a read of 1 with a shadow of 0
+      // is an underflow since the last W1C, so the shadow follows it. A read of 0 with a
+      // shadow of 1 is a failure (sticky bit lost).
+      ADDR_IRQ_STATUS: begin
+        if ((item.rdata & MASK_IRQ) && !(shadow[ADDR_IRQ_STATUS] & MASK_IRQ)) begin
+          shadow[ADDR_IRQ_STATUS] = shadow[ADDR_IRQ_STATUS] | MASK_IRQ;
+          `uvm_info("SB", "READ IRQ_STATUS — hardware set UNDERFLOW, shadow updated",
+                    UVM_LOW)
         end
-        expected = shadow[ADDR_STATUS] & MASK_STATUS_W1C;
-        mask     = MASK_STATUS_W1C;
-        compare("STATUS[INTR]", item.addr, expected, item.rdata, mask);
-        `uvm_info("SB",
-          $sformatf("READ STATUS rdata=0x%08X (ACTIVE bit not checked)",
-                    item.rdata),
-          UVM_LOW)
-      end
-
-      // LOAD — full 32-bit compare
-      ADDR_LOAD: begin
-        expected = shadow[ADDR_LOAD];
-        mask     = MASK_LOAD;
-        compare("LOAD", item.addr, expected, item.rdata, mask);
-      end
-
-      // COUNT — live hardware counter; log but do not compare
-      ADDR_COUNT: begin
-        `uvm_info("SB",
-          $sformatf("READ COUNT rdata=0x%08X (live counter, not predicted)",
-                    item.rdata),
-          UVM_LOW)
+        compare("IRQ_STATUS", item.addr, shadow[ADDR_IRQ_STATUS], item.rdata, MASK_ALL);
       end
 
       default: begin
-        `uvm_error("SB",
-          $sformatf("READ from unknown address 0x%03X", item.addr))
+        `uvm_info("SB",
+          $sformatf("READ addr=0x%03X rdata=0x%08X (not predicted)", item.addr, item.rdata),
+          UVM_LOW)
       end
     endcase
   endfunction

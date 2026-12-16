@@ -110,10 +110,12 @@ def rtl_files(timer_path: str) -> list:
         "design", "rtl", "verilog"
     )
     return [
+        os.path.join(common_rtl, "claude_std_regs_pkg.sv"),
+        os.path.join(common_rtl, "claude_std_regs.sv"),
         os.path.join(rtl, "timer_reg_pkg.sv"),
         os.path.join(rtl, "timer_regfile.sv"),
         os.path.join(rtl, "timer_core.sv"),
-        os.path.join(common_rtl, "claude_apb_if.sv"),  # MODULE  (not the UVM interface)
+        os.path.join(common_rtl, "claude_apb_if_err.sv"),  # MODULE (not the UVM interface)
         os.path.join(rtl, "timer_apb.sv"),
     ]
 

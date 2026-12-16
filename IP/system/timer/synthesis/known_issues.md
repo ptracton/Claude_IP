@@ -91,6 +91,12 @@ which is what exposed the SAED90 issues below.
 
 ### Accepted: SAED90 fails timing at 100 MHz (WNS -0.40 ns), and its post-syn gate-level simulation is unreliable as a direct result
 
+**Update 2026-12-16 (side-band retrofit, lane AG):** after the retrofit SAED90 still
+violates, now by WNS -0.080 ns, TNS -1.290 ns (worst path `u_core/prescale_cnt_q` to
+`u_core/count_q` in `timer_ahb`). Its gate-level simulation still fails on all four
+protocols, so PrimePower still skips it. SKY130 `ss_100C_1v60` now meets by only +0.020 ns.
+The text below describes the pre-retrofit run.
+
 After the retune above, SAED90 — previously right at the edge even under
 the old settings (WNS -0.01 ns) — now violates 100 MHz by **-0.40 ns**
 (TNS -25.54 ns, worst path through `timer_ahb`/`timer_wb`; `timer_apb`/

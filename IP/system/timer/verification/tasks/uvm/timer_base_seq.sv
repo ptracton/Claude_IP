@@ -3,13 +3,16 @@
 // Contains:
 //   timer_base_seq    : abstract base; provides helper tasks write_reg/read_reg
 //   timer_reg_rw_seq  : write CTRL and LOAD, read back and verify
-//   timer_irq_seq     : write LOAD/CTRL, poll STATUS until INTR=1, then W1C
+//   timer_irq_seq     : one-shot count with IRQ_ENABLE[0] = 1, poll IRQ_STATUS until
+//                       UNDERFLOW = 1, then W1C
 //
-// Register map (APB byte addresses):
-//   CTRL   @ 0x000
-//   STATUS @ 0x004
-//   LOAD   @ 0x008
-//   COUNT  @ 0x00C
+// Register map (APB byte addresses; doc/spec.md, standard block IP_SPEC_sideband.md):
+//   CTRL       @ 0x000   EN[0], MODE[1], PRESCALE[11:4], RESTART[12], SNAPSHOT[14]
+//   STATUS     @ 0x004   ACTIVE[1]
+//   LOAD       @ 0x008
+//   COUNT      @ 0x00C
+//   IRQ_STATUS @ 0xFD0   UNDERFLOW[0] sticky, W1C
+//   IRQ_ENABLE @ 0xFD4
 //
 // NOTE: Requires a UVM-capable simulator (VCS, Questasim, or Riviera-PRO).
 //       Not compatible with Icarus Verilog or GHDL.
@@ -26,6 +29,8 @@ class timer_base_seq extends uvm_sequence #(timer_seq_item);
   localparam logic [11:0] ADDR_STATUS = 12'h004;
   localparam logic [11:0] ADDR_LOAD   = 12'h008;
   localparam logic [11:0] ADDR_COUNT  = 12'h00C;
+  localparam logic [11:0] ADDR_IRQ_STATUS = 12'hFD0;
+  localparam logic [11:0] ADDR_IRQ_ENABLE = 12'hFD4;
 
   function new(string name = "timer_base_seq");
     super.new(name);
@@ -77,9 +82,9 @@ endclass : timer_base_seq
 // =============================================================================
 // timer_reg_rw_seq
 //
-// 1. Write CTRL = 0x5  (EN=1, MODE=0, INTR_EN=1, TRIG_EN=0, PRESCALE=0)
+// 1. Write CTRL = 0xA01  (EN=1, MODE=0, PRESCALE=0xA0)
 // 2. Write LOAD = 8
-// 3. Read  back CTRL — compare against expected 0x5
+// 3. Read  back CTRL — compare against expected 0xA01
 // 4. Read  back LOAD — compare against expected 8
 // =============================================================================
 class timer_reg_rw_seq extends timer_base_seq;
@@ -95,18 +100,18 @@ class timer_reg_rw_seq extends timer_base_seq;
 
     `uvm_info("SEQ", "--- timer_reg_rw_seq START ---", UVM_LOW)
 
-    // Write CTRL: EN[0]=1, INTR_EN[2]=1  =>  0x0000_0005
-    write_reg(ADDR_CTRL, 32'h0000_0005);
+    // Write CTRL: EN[0]=1, PRESCALE[11:4]=0xA0  =>  0x0000_0A01
+    write_reg(ADDR_CTRL, 32'h0000_0A01);
 
     // Write LOAD: VALUE = 8
     write_reg(ADDR_LOAD, 32'h0000_0008);
 
     // Read back CTRL
     read_reg(ADDR_CTRL, rdata);
-    if ((rdata & 32'h00000FFF) !== 32'h0000_0005) begin
+    if (rdata !== 32'h0000_0A01) begin
       `uvm_error("SEQ",
-        $sformatf("timer_reg_rw_seq: CTRL mismatch exp=0x00000005 got=0x%08X",
-                  rdata & 32'h00000FFF))
+        $sformatf("timer_reg_rw_seq: CTRL mismatch exp=0x00000A01 got=0x%08X",
+                  rdata))
     end else begin
       `uvm_info("SEQ", "CTRL read-back PASS", UVM_LOW)
     end
@@ -130,17 +135,18 @@ endclass : timer_reg_rw_seq
 // =============================================================================
 // timer_irq_seq
 //
-// 1. Write LOAD = 4  (short count so IRQ fires quickly)
-// 2. Write CTRL = 0x5  (EN=1, INTR_EN=1)
-// 3. Poll STATUS[INTR] (bit 0) for up to 200 read iterations
-// 4. If INTR seen: W1C — write STATUS = 0x1 to clear; verify cleared
-// 5. If timeout:   report uvm_error
+// 1. Write CTRL = 0 (stop the counter timer_reg_rw_seq left running)
+// 2. Write LOAD = 4, IRQ_ENABLE = 1, IRQ_STATUS = 1 (clear an earlier underflow)
+// 3. Write CTRL = 0x3  (EN=1, MODE=1 one-shot: a single underflow)
+// 4. Poll IRQ_STATUS[UNDERFLOW] (bit 0) for up to 200 read iterations
+// 5. If seen: W1C — write IRQ_STATUS = 0x1 to clear; verify cleared
+// 6. If timeout: report uvm_error
 // =============================================================================
 class timer_irq_seq extends timer_base_seq;
 
   `uvm_object_utils(timer_irq_seq)
 
-  // Maximum number of STATUS polls before declaring a timeout
+  // Maximum number of IRQ_STATUS polls before declaring a timeout
   int unsigned max_poll = 200;
 
   function new(string name = "timer_irq_seq");
@@ -154,22 +160,23 @@ class timer_irq_seq extends timer_base_seq;
 
     `uvm_info("SEQ", "--- timer_irq_seq START ---", UVM_LOW)
 
-    // Load a short count value so the interrupt fires quickly
+    write_reg(ADDR_CTRL, 32'h0000_0000);
     write_reg(ADDR_LOAD, 32'h0000_0004);
+    write_reg(ADDR_IRQ_ENABLE, 32'h0000_0001);
+    write_reg(ADDR_IRQ_STATUS, 32'h0000_0001);
 
-    // Enable timer and interrupt: EN[0]=1, INTR_EN[2]=1 => 0x5
-    write_reg(ADDR_CTRL, 32'h0000_0005);
+    // One-shot: EN[0]=1, MODE[1]=1 => 0x3 (one underflow, no re-fire after the W1C)
+    write_reg(ADDR_CTRL, 32'h0000_0003);
 
-    // Poll STATUS until INTR bit (bit 0) is set
     irq_seen   = 1'b0;
     poll_count = 0;
 
     while (poll_count < max_poll) begin
-      read_reg(ADDR_STATUS, rdata);
+      read_reg(ADDR_IRQ_STATUS, rdata);
       if (rdata[0]) begin
         irq_seen = 1'b1;
         `uvm_info("SEQ",
-          $sformatf("IRQ seen after %0d polls, STATUS=0x%08X",
+          $sformatf("IRQ seen after %0d polls, IRQ_STATUS=0x%08X",
                     poll_count + 1, rdata),
           UVM_LOW)
         break;
@@ -179,19 +186,18 @@ class timer_irq_seq extends timer_base_seq;
 
     if (!irq_seen) begin
       `uvm_error("SEQ",
-        $sformatf("timer_irq_seq: INTR not seen within %0d polls", max_poll))
+        $sformatf("timer_irq_seq: UNDERFLOW not seen within %0d polls", max_poll))
     end else begin
-      // W1C — write 1 to STATUS[INTR] to clear it
-      write_reg(ADDR_STATUS, 32'h0000_0001);
+      // W1C — write 1 to IRQ_STATUS[UNDERFLOW] to clear it
+      write_reg(ADDR_IRQ_STATUS, 32'h0000_0001);
 
-      // Verify INTR bit is now clear
-      read_reg(ADDR_STATUS, rdata);
+      read_reg(ADDR_IRQ_STATUS, rdata);
       if (rdata[0] !== 1'b0) begin
         `uvm_error("SEQ",
-          $sformatf("timer_irq_seq: W1C failed, STATUS=0x%08X still set",
+          $sformatf("timer_irq_seq: W1C failed, IRQ_STATUS=0x%08X still set",
                     rdata))
       end else begin
-        `uvm_info("SEQ", "W1C clear PASS — INTR bit cleared", UVM_LOW)
+        `uvm_info("SEQ", "W1C clear PASS — UNDERFLOW bit cleared", UVM_LOW)
       end
     end
 

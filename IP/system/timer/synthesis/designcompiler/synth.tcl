@@ -116,10 +116,12 @@ file mkdir $NET_DIR
 
 puts "Reading RTL sources..."
 
-analyze -format sverilog {claude_apb_if.sv claude_ahb_if.sv claude_axi4l_if.sv claude_wb_if.sv}
+analyze -format sverilog {claude_apb_if_err.sv claude_ahb_if_err.sv claude_axi4l_if_err.sv claude_wb_if_err.sv}
+analyze -format sverilog {claude_std_regs_pkg.sv claude_std_regs.sv}
 analyze -format sverilog {timer_reg_pkg.sv timer_regfile.sv timer_core.sv}
 
-analyze -format vhdl {claude_apb_if.vhd claude_ahb_if.vhd claude_axi4l_if.vhd claude_wb_if.vhd}
+analyze -format vhdl {claude_apb_if_err.vhd claude_ahb_if_err.vhd claude_axi4l_if_err.vhd claude_wb_if_err.vhd}
+analyze -format vhdl {claude_std_regs_pkg.vhd claude_std_regs.vhd}
 analyze -format vhdl {timer_reg_pkg.vhd timer_regfile.vhd timer_core.vhd}
 
 # =========================================================================

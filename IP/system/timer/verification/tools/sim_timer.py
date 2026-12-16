@@ -15,6 +15,7 @@ Usage examples:
     python3 sim_timer.py --sim ghdl     --proto all --lang vhdl
     python3 sim_timer.py --sim vcs      --proto all --lang all
     python3 sim_timer.py --sim xcelium  --proto all --lang all
+    python3 sim_timer.py --sim vcs      --proto all --lang vhdl_sv  (SV bench, VHDL top)
     python3 sim_timer.py --proto all --lang all   (runs icarus+ghdl on standard hosts;
                                                    vcs+xcelium on csun.edu)
 
@@ -251,7 +252,10 @@ XELAB = os.path.join(VIVADO_BIN, "xelab") if VIVADO_BIN else "xelab"
 XSIM  = os.path.join(VIVADO_BIN, "xsim")  if VIVADO_BIN else "xsim"
 
 SUPPORTED_PROTOS = ["ahb", "apb", "axi4l", "wb"]
-SUPPORTED_LANGS  = ["sv", "vhdl"]
+SUPPORTED_LANGS  = ["sv", "vhdl", "vhdl_sv"]
+# vhdl_sv: the SV testbench (and its directed tests, test_sideband included) against the
+# VHDL top, mixed-language; VCS and Xcelium only (side-band retrofit 2026-12-16).
+MIXED_SIMS = ("vcs", "xcelium")
 
 
 # ---------------------------------------------------------------------------
@@ -270,16 +274,19 @@ def sv_files(proto: str, timer_path: str) -> list:
     tb_dir  = os.path.join(timer_path, "verification", "testbench")
 
     # Protocol-specific RTL files
-    # The *_if adapters are common (claude_*_if); the top wrappers are IP-local.
+    # The *_if_err bridges are common (claude_*_if_err); the top wrappers are IP-local.
     common_rtl = os.path.join(common_path, "design", "rtl", "verilog")
     proto_rtl = {
-        "ahb":   [os.path.join(common_rtl, "claude_ahb_if.sv"),   os.path.join(rtl, "timer_ahb.sv")],
-        "apb":   [os.path.join(common_rtl, "claude_apb_if.sv"),   os.path.join(rtl, "timer_apb.sv")],
-        "axi4l": [os.path.join(common_rtl, "claude_axi4l_if.sv"), os.path.join(rtl, "timer_axi4l.sv")],
-        "wb":    [os.path.join(common_rtl, "claude_wb_if.sv"),     os.path.join(rtl, "timer_wb.sv")],
+        "ahb":   [os.path.join(common_rtl, "claude_ahb_if_err.sv"),   os.path.join(rtl, "timer_ahb.sv")],
+        "apb":   [os.path.join(common_rtl, "claude_apb_if_err.sv"),   os.path.join(rtl, "timer_apb.sv")],
+        "axi4l": [os.path.join(common_rtl, "claude_axi4l_if_err.sv"), os.path.join(rtl, "timer_axi4l.sv")],
+        "wb":    [os.path.join(common_rtl, "claude_wb_if_err.sv"),     os.path.join(rtl, "timer_wb.sv")],
     }
 
+    # Standard register block (IP_SPEC_sideband.md) before the timer package / regfile
     files = [
+        os.path.join(common_rtl, "claude_std_regs_pkg.sv"),
+        os.path.join(common_rtl, "claude_std_regs.sv"),
         os.path.join(rtl, "timer_reg_pkg.sv"),
         os.path.join(rtl, "timer_regfile.sv"),
         os.path.join(rtl, "timer_core.sv"),
@@ -303,13 +310,16 @@ def vhdl_files(proto: str, timer_path: str) -> list:
     )
     common_rtl = os.path.join(common_path, "design", "rtl", "vhdl")
     proto_rtl = {
-        "ahb":   [os.path.join(common_rtl, "claude_ahb_if.vhd"),   os.path.join(rtl, "timer_ahb.vhd")],
-        "apb":   [os.path.join(common_rtl, "claude_apb_if.vhd"),   os.path.join(rtl, "timer_apb.vhd")],
-        "axi4l": [os.path.join(common_rtl, "claude_axi4l_if.vhd"), os.path.join(rtl, "timer_axi4l.vhd")],
-        "wb":    [os.path.join(common_rtl, "claude_wb_if.vhd"),     os.path.join(rtl, "timer_wb.vhd")],
+        "ahb":   [os.path.join(common_rtl, "claude_ahb_if_err.vhd"),   os.path.join(rtl, "timer_ahb.vhd")],
+        "apb":   [os.path.join(common_rtl, "claude_apb_if_err.vhd"),   os.path.join(rtl, "timer_apb.vhd")],
+        "axi4l": [os.path.join(common_rtl, "claude_axi4l_if_err.vhd"), os.path.join(rtl, "timer_axi4l.vhd")],
+        "wb":    [os.path.join(common_rtl, "claude_wb_if_err.vhd"),     os.path.join(rtl, "timer_wb.vhd")],
     }
 
+    # Standard register block (IP_SPEC_sideband.md) before the timer package / regfile
     files = [
+        os.path.join(common_rtl, "claude_std_regs_pkg.vhd"),
+        os.path.join(common_rtl, "claude_std_regs.vhd"),
         os.path.join(rtl, "timer_reg_pkg.vhd"),
         os.path.join(rtl, "timer_regfile.vhd"),
         os.path.join(rtl, "timer_core.vhd"),
@@ -322,6 +332,17 @@ def vhdl_files(proto: str, timer_path: str) -> list:
     files.append(os.path.join(common_tests, "ip_test_pkg.vhd"))
     files.append(os.path.join(tb_dir, f"tb_timer_{proto}.vhd"))
     return files
+
+
+def vhdl_rtl_files(proto: str, timer_path: str) -> list:
+    """VHDL RTL of one protocol variant, analysis order (no testbench)."""
+    return [f for f in vhdl_files(proto, timer_path)
+            if os.path.basename(f) not in ("ip_test_pkg.vhd", f"tb_timer_{proto}.vhd")]
+
+
+def sv_tb_file(proto: str, timer_path: str) -> str:
+    """SV testbench of one protocol variant."""
+    return os.path.join(timer_path, "verification", "testbench", f"tb_timer_{proto}.sv")
 
 
 # ---------------------------------------------------------------------------
@@ -846,6 +867,32 @@ def run_vcs(proto: str, lang: str, timer_path: str, work_dir: str) -> bool:
             _write_result(results, "FAIL", full_log)
             return False
 
+    elif lang == "vhdl_sv":
+        # ── Mixed: vhdlan (VHDL RTL), vlogan (SV bench), vcs (elaborate) ──
+        incdirs = sv_include_dirs(timer_path)
+        steps = [
+            (["vhdlan", "-full64", "-vhdl08"] + vhdl_rtl_files(proto, timer_path), "vhdlan"),
+            (["vlogan", "-full64", "-sverilog", "-timescale=1ns/1ps",
+              "+incdir+" + "+".join(incdirs), sv_tb_file(proto, timer_path)], "vlogan"),
+            (["vcs", "-full64", "-timescale=1ns/1ps", "-debug_acc+all", tb_top, "-o", simv],
+             "vcs elaboration"),
+        ]
+        for cmd, label in steps:
+            print(f"  [vcs/{proto}_{lang}] {label} ...")
+            try:
+                cp = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    universal_newlines=True, timeout=180, cwd=work_dir)
+            except FileNotFoundError:
+                msg = f"ERROR: {cmd[0]} not found — is Synopsys VCS MX in PATH?"
+                print(f"  {msg}")
+                _write_result(results, "FAIL", full_log + "\n" + msg)
+                return False
+            full_log += cp.stdout + cp.stderr
+            if cp.returncode != 0:
+                print(f"  [vcs/{proto}_{lang}] {label} FAILED:\n{cp.stdout + cp.stderr}")
+                _write_result(results, "FAIL", full_log)
+                return False
+
     else:
         # ── VHDL: vhdlan (analyze) then vcs -e (elaborate) ───────────────
         src = vhdl_files(proto, timer_path)
@@ -1324,6 +1371,30 @@ def run_xcelium(proto: str, lang: str, timer_path: str, work_dir: str) -> bool:
         except OSError:
             full_log = out
 
+    elif lang == "vhdl_sv":
+        # ── Mixed: one xrun with the VHDL RTL (-v200x) and the SV bench ──
+        incdirs = sv_include_dirs(timer_path)
+        xrun_cmd = [
+            "xrun", "-64", "-access", "+rwc", "-timescale", "1ns/1ps",
+            "-log", log_path, "-work", "work",
+            "-v200x", "-inc_v200x_pkg",
+        ] + vhdl_rtl_files(proto, timer_path) + [
+            "-sv", "+incdir+" + "+".join(incdirs), sv_tb_file(proto, timer_path),
+            "-top", tb_top]
+        print(f"  [xcelium/{proto}_{lang}] Running xrun (VHDL RTL, SV bench) ...")
+        try:
+            out, rc = _run(xrun_cmd, "xrun")
+        except RuntimeError as exc:
+            msg = str(exc)
+            print(f"  {msg}")
+            _write_result(results, "FAIL", msg)
+            return False
+        try:
+            with open(log_path, errors="replace") as fh:
+                full_log = fh.read()
+        except OSError:
+            full_log = out
+
     else:
         # ── VHDL: xmvhdl → xmelab → xmsim ───────────────────────────────
         src = vhdl_files(proto, timer_path)
@@ -1505,6 +1576,8 @@ def main() -> None:
                 if sim == "icarus" and lang != "sv":
                     continue
                 if sim == "ghdl" and lang != "vhdl":
+                    continue
+                if lang == "vhdl_sv" and sim not in MIXED_SIMS:
                     continue
                 work_dir = os.path.join(work_base, sim, f"{proto}_{lang}")
 

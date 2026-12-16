@@ -1,10 +1,12 @@
-# synth_timer_ahb_vhdl.ys — Yosys synthesis for Timer IP (AHB, VHDL-2008).
+# synth_timer_ahb_vhdl.ys — Yosys synthesis for Timer IP (AHB-Lite, VHDL-2008).
 #
 # Requires the ghdl plugin: yosys -m ghdl synth_timer_ahb_vhdl.ys
 
 plugin -i ghdl
 ghdl --std=08 \
-    ../../../../common/design/rtl/vhdl/claude_ahb_if.vhd \
+    ../../../../common/design/rtl/vhdl/claude_std_regs_pkg.vhd \
+    ../../../../common/design/rtl/vhdl/claude_std_regs.vhd \
+    ../../../../common/design/rtl/vhdl/claude_ahb_if_err.vhd \
     ../../design/rtl/vhdl/timer_reg_pkg.vhd \
     ../../design/rtl/vhdl/timer_regfile.vhd \
     ../../design/rtl/vhdl/timer_core.vhd \

@@ -39,10 +39,12 @@ vmap work ${WORK}/work
 # ---------------------------------------------------------------------------
 vlog -sv -work work \
     +incdir+${TASKS}+${TESTS} \
+    ${COMMON}/design/rtl/verilog/claude_std_regs_pkg.sv \
+    ${COMMON}/design/rtl/verilog/claude_std_regs.sv \
     ${RTL}/timer_reg_pkg.sv \
     ${RTL}/timer_regfile.sv \
     ${RTL}/timer_core.sv \
-    ${RTL}/timer_ahb_if.sv \
+    ${COMMON}/design/rtl/verilog/claude_ahb_if_err.sv \
     ${RTL}/timer_ahb.sv \
     ${TB}/tb_timer_ahb.sv
 

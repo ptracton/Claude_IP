@@ -28,6 +28,7 @@ rm -rf \
     "$DC_DIR"/dc_saed14_run.log \
     "$DC_DIR"/dc_sky130_run.log \
     "$DC_DIR"/default.svf \
+    "$DC_DIR"/moduleparamid \
     "$DC_DIR"/report.txt
 
 # PrimeTime STA outputs (csun.edu only; see run_primetime_sta.py)

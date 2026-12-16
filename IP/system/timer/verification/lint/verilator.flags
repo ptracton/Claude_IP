@@ -19,15 +19,8 @@
 # Resolved at runtime via ${IP_COMMON_PATH}/rtl/verilog/
 # (lint_timer.py adds this dynamically)
 
-# RTL source files (order matters: packages before consumers)
-# design/rtl/verilog/timer_reg_pkg.sv
-# design/rtl/verilog/timer_regfile.sv
-# design/rtl/verilog/timer_core.sv
-# design/rtl/verilog/timer_apb_if.sv    (APB variant)
-# design/rtl/verilog/timer_apb.sv
-# design/rtl/verilog/timer_ahb_if.sv    (AHB variant)
-# design/rtl/verilog/timer_ahb.sv
-# design/rtl/verilog/timer_axi4l_if.sv  (AXI4-Lite variant)
-# design/rtl/verilog/timer_axi4l.sv
-# design/rtl/verilog/timer_wb_if.sv     (Wishbone variant)
-# design/rtl/verilog/timer_wb.sv
+# RTL source files (order matters: packages before consumers): the lists are
+# SV_COMMON_FILES / SV_VARIANTS in lint_timer.py
+#   common: claude_std_regs_pkg.sv, claude_std_regs.sv
+#   design/rtl/verilog/timer_reg_pkg.sv, timer_regfile.sv, timer_core.sv
+#   per variant: common claude_<proto>_if_err.sv + design/rtl/verilog/timer_<proto>.sv

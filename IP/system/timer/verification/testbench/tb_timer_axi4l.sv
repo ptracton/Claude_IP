@@ -45,15 +45,18 @@ module tb_timer_axi4l;
   // -------------------------------------------------------------------------
   // IP outputs
   // -------------------------------------------------------------------------
-  logic irq;
-  logic trigger_out;
+  logic irq_o;                   // interrupt (IRQ_STATUS & IRQ_ENABLE)
+  logic idle_o;                  // idle (clock may be gated)
+  logic evt_underflow_o;         // underflow event (EVT_EN[0])
+  logic dbg_freeze_i = 1'b0;     // debug freeze (test_sideband drives it)
+  logic test_mode_i  = 1'b0;     // DFT test mode (test_sideband drives it)
+  logic scan_en_i    = 1'b0;     // DFT scan enable (tied off)
 
   // -------------------------------------------------------------------------
   // DUT instantiation — timer_axi4l (explicit)
   // -------------------------------------------------------------------------
   timer_axi4l #(
     .DATA_W  (32),
-    .ADDR_W  (4),
     .RST_POL (0)
   ) u_dut (
     .ACLK       (clk),
@@ -75,8 +78,12 @@ module tb_timer_axi4l;
     .RREADY     (RREADY),
     .RDATA      (RDATA),
     .RRESP      (RRESP),
-    .irq        (irq),
-    .trigger_out(trigger_out)
+    .irq_o           (irq_o),
+    .dbg_freeze_i    (dbg_freeze_i),
+    .idle_o          (idle_o),
+    .evt_underflow_o (evt_underflow_o),
+    .test_mode_i     (test_mode_i),
+    .scan_en_i       (scan_en_i)
   );
 
   // -------------------------------------------------------------------------
@@ -89,6 +96,7 @@ module tb_timer_axi4l;
   `include "test_back2back.sv"
   `include "test_strobe.sv"
   `include "test_timer_ops.sv"
+  `include "test_sideband.sv"
 
   // -------------------------------------------------------------------------
   // Waveform dump
@@ -139,6 +147,7 @@ module tb_timer_axi4l;
     test_back2back;
     test_strobe;
     test_timer_ops;
+    test_sideband;
 
     $display("PASS tb_timer_axi4l: all tests passed");
     $finish;

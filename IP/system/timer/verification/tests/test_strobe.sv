@@ -4,11 +4,10 @@
 // Each byte is written independently and the result is checked against the
 // expected merge.
 //
-// CTRL register field map (bits [11:0] only; bits [31:12] always 0):
+// CTRL register stored fields (other bits read 0; RESTART[12] / SNAPSHOT[14] are
+// self-clearing commands):
 //   bit  0    : EN
 //   bit  1    : MODE
-//   bit  2    : INTR_EN
-//   bit  3    : TRIG_EN
 //   bits[11:4]: PRESCALE[7:0]
 //
 // Depends on: write_reg, read_reg (BFM), check_eq / test_start / test_done (timer_test_pkg.sv)
@@ -55,21 +54,21 @@ task automatic test_strobe;
     // -----------------------------------------------------------------------
     write_reg(12'h000, 32'h0000_0000, 4'hF);
 
-    write_reg(12'h000, 32'h0000_0005, 4'b0001);
+    write_reg(12'h000, 32'h0000_0003, 4'b0001);
     read_reg (12'h000, rdata);
-    check_eq(rdata, 32'h0000_0005, "CTRL byte0 (EN|INTR_EN)");
+    check_eq(rdata, 32'h0000_0003, "CTRL byte0 (EN|MODE)");
 
     write_reg(12'h000, 32'h0000_0A00, 4'b0010);
     read_reg (12'h000, rdata);
-    check_eq(rdata, 32'h0000_0A05, "CTRL byte1 (PRESCALE[7:4]=0xA)");
+    check_eq(rdata, 32'h0000_0A03, "CTRL byte1 (PRESCALE[7:4]=0xA)");
 
     write_reg(12'h000, 32'hFFFF_FFFF, 4'b0000);
     read_reg (12'h000, rdata);
-    check_eq(rdata, 32'h0000_0A05, "CTRL strobe=0 (no change)");
+    check_eq(rdata, 32'h0000_0A03, "CTRL strobe=0 (no change)");
 
     write_reg(12'h000, 32'hFFFF_FFFF, 4'b1100);
     read_reg (12'h000, rdata);
-    check_eq(rdata, 32'h0000_0A05, "CTRL bytes2/3 ignored");
+    check_eq(rdata, 32'h0000_0A03, "CTRL bytes2/3 ignored");
 
     write_reg(12'h000, 32'h0000_0000, 4'hF);
 

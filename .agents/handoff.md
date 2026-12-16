@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-15 (ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-16 (timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -107,6 +107,62 @@ bus_matrix; resources / status readers; run `--check` from regression_fifo.py (l
 4. VHDL `HAS_DMA = 2`: `IP/common/design/rtl/vhdl/claude_std_regs.vhd` 139 says "HAS_* generics
    must be 0 or 1"; rule 6 wants "<PARAM> = <v> out of range" (the SV version does).
 Logs: `IP/system/fifo/verification/work/ip_meta/ranges/warn_*.log`.)
+
+**timer.ip.yaml + timer retrofit (2026-12-15/16, uncommitted).** 2026-12-15 first `--check`:
+18 FAIL (no `claude_ip_version`; `timer.rdl` not SystemRDL - `reserved 17;` / `reserved 29;`;
+no parameter checks, SV tops elaborated DATA_W 31/33, ADDR_W 3/5). User 2026-12-16: "fix the
+timer RTL and RDL". Done:
+- 8 tops: rule-6 checks `DATA_W = 32`, `ADDR_W = 4` (SV generate `$error` + Quartus module +
+  Icarus `$fatal`; VHDL `params_ok` function asserts, evaluated in constant `PARAMS_CHECKED` so it
+  fires before the fixed-width `timer_regfile` port-size mismatch in VCS).
+- `timer.rdl` rewritten as standard SystemRDL, same map (checked against timer_reg_pkg.sv);
+  `claude_ip_type "timer"` (code 0x0001), `claude_ip_version "0.1.0"`; INTR/OVF now
+  `sw=rw; hwset; woclr` (was `sw=w`), SNAPSHOT/RESTART `singlepulse`.
+- `generate_timer.py` is stale (its built-in text differs from the committed reg_pkg / regfile /
+  timer_regs.h; it never read the .rdl): left untouched, README says do not run it.
+- ip_meta.py: non-compiling .rdl -> `register_map: null` + `FAIL: registers`; `--no-elab` writes
+  `static.log` (no longer overwrites the `results.log` record).
+- `--check`: PARAMS PASS 67/67, 0 WARN; selftest PASS. Lane AF (csun re-verification, lane Y
+  steps + ip_meta) started 2026-12-16 05:21.
+- Lane AF stopped 2026-12-16 during lint (the side-band retrofit below changes the RTL again).
+
+**timer side-band retrofit (2026-12-16, uncommitted).** User: "fix the side band port changes,
+there are no existing users yet". Decisions (AskUserQuestion, memory
+`project_timer_sideband_retrofit`): standard IRQ only (no `IRQ_MODE`, `INTR_EN`, `STATUS.INTR`,
+`STATUS.OVF`: `IRQ_STATUS[0]` UNDERFLOW sticky + `IRQ_OVF[0]`); `trigger_out` -> `evt_underflow_o`
++ `EVT_EN[0]` (no `TRIG_EN`); no `CTL_PORT`, tick input, clock gating or Q-channel. Also
+`dbg_freeze_i`, `idle_o`, `test_mode_i` / `scan_en_i`, standard block at 0xFC0
+(`claude_std_regs`), `claude_<proto>_if_err` bridges, 4 KiB window; `ADDR_W` removed. Done:
+- RTL (8 tops, `timer_regfile`, `timer_core`, SV + VHDL), `timer.rdl` (+ std block),
+  `generate_timer.py` (rewritten on `claude_rdl_gen`, `--check` PASS), reg_pkg / header / HTML.
+- Benches: SV tests rewritten + new `test_sideband.sv`; VHDL benches; `sim_timer.py` new
+  `--lang vhdl_sv` (VHDL RTL + SV bench, VCS/Xcelium; `--lang all` includes it). 2026-12-16
+  VCS + Xcelium sv / vhdl / vhdl_sv 24/24 PASS. SpyGlass SV 4/4 PASS.
+- Formal: shared immediate-assertion block checkers `verification/formal/timer_regfile_fv.sv`
+  (shadow model) + `timer_core_fv.sv`; VC Formal `vcf/` (regmap with std block, per-protocol
+  wrappers from the fifo's, no waivers); APB SV + VHDL 89/89 proven, 73/73 covers. SymbiYosys:
+  `formal_timer.py --tool sby` now generates the flat wrappers + bmc / cover .sby into
+  `verification/work/sby/` (old static wrappers, props, .sby, `run_formal.py`,
+  `synthesis/yosys/timer_regfile_synth.sv` deleted; `run_formal.sh` delegates) - NOT RUN (OSS
+  hold).
+- DC / Yosys / Vivado / Quartus / ModelSim / Vivado-sim / run_sims.sh file lists; wave scripts.
+- UVM (xsim): IRQ_STATUS / IRQ_ENABLE sequences + scoreboard; scratch VCS compile + run PASS
+  (not a record; xsim run open on a standard host).
+- `design/behavioral/timer_model.sv` rewritten; scratch lockstep vs RTL 400k random cycles, 0
+  mismatches (not a record).
+- Firmware API rewritten (std IRQ / EVT / STD_CTRL functions, `timer_check_id`); host gcc
+  -fsyntax-only clean; cross compilers gone from /tmp/pet43490/CrossCompilers (cross build open).
+- Docs: `doc/spec.md` rewritten, README (OSS / FPGA results marked as pre-retrofit history), vcf README,
+  IP_SPEC_sideband / IP_SPEC_event editorial notes, checklist retrofit line.
+- **Lane AG PASS** (`~/claude_ip_logs/laneAG.sh`, logs `timer_ag_*.log`), 2026-12-16 06:06-06:56:
+  regs up to date; VCS + Xcelium sv / vhdl / vhdl_sv all PASS; SpyGlass 4/4 PASS (2 waivers);
+  DC 4 PDKs PASS (SAED90/32/14/SKY130 970/784/871/828 cells, 198 FF); PT SAED90 -0.080 ns
+  (accepted, known), SKY130 ss only +0.020 ns; GLS and power exit 1 only on the known SAED90
+  FAIL (same as lane Y), all other PDKs PASS; VC Formal 8/8 PASS, 0 waived (apb 89/73, ahb
+  91/74, axi4l 97/75, wb 91/73); ip_meta PARAMS PASS 46/46. README, vcf README, waivers.md and
+  known_issues.md updated from these logs.
+- Open after AG: standard host (Icarus / GHDL / Verilator / Yosys / SBY / Vivado / Quartus / xsim
+  UVM / firmware cross build) or csun OSS once IT installs perl-FindBin + libatomic; tag.
 
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Items 1-5 done 2026-12-07, one sequential run each, system memory peak at most

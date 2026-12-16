@@ -24,7 +24,6 @@ architecture sim of tb_timer_axi4l is
   component timer_axi4l is
     generic (
       DATA_W  : positive := 32;
-      ADDR_W  : positive := 4;
       RST_POL : natural  := 0
     );
     port (
@@ -47,8 +46,12 @@ architecture sim of tb_timer_axi4l is
       RREADY  : in  std_ulogic;
       RDATA   : out std_ulogic_vector(31 downto 0);
       RRESP   : out std_ulogic_vector(1 downto 0);
-      irq         : out std_ulogic;
-      trigger_out : out std_ulogic
+      irq_o           : out std_ulogic;
+      dbg_freeze_i    : in  std_ulogic;
+      idle_o          : out std_ulogic;
+      evt_underflow_o : out std_ulogic;
+      test_mode_i     : in  std_ulogic;
+      scan_en_i       : in  std_ulogic
     );
   end component timer_axi4l;
 
@@ -74,8 +77,13 @@ architecture sim of tb_timer_axi4l is
   signal RREADY  : std_ulogic := '1';
   signal RDATA   : std_ulogic_vector(31 downto 0);
   signal RRESP   : std_ulogic_vector(1 downto 0);
-  signal irq         : std_ulogic;
-  signal trigger_out : std_ulogic;
+  signal irq_o           : std_ulogic;
+  signal idle_o          : std_ulogic;
+  signal evt_underflow_o : std_ulogic;
+  -- side-band inputs at their inactive values (IP_SPEC_sideband.md rule 1)
+  signal dbg_freeze_i    : std_ulogic := '0';
+  signal test_mode_i     : std_ulogic := '0';
+  signal scan_en_i       : std_ulogic := '0';
 
   signal sim_done : boolean := false;
 
@@ -84,7 +92,7 @@ begin
   clk <= not clk after CLK_PERIOD / 2;
 
   u_dut : timer_axi4l
-    generic map (DATA_W => 32, ADDR_W => 4, RST_POL => 0)
+    generic map (DATA_W => 32, RST_POL => 0)
     port map (
       ACLK        => clk,
       ARESETn     => rst_n,
@@ -105,8 +113,12 @@ begin
       RREADY      => RREADY,
       RDATA       => RDATA,
       RRESP       => RRESP,
-      irq         => irq,
-      trigger_out => trigger_out
+      irq_o           => irq_o,
+      dbg_freeze_i    => dbg_freeze_i,
+      idle_o          => idle_o,
+      evt_underflow_o => evt_underflow_o,
+      test_mode_i     => test_mode_i,
+      scan_en_i       => scan_en_i
     );
 
   p_timeout : process is
@@ -187,6 +199,24 @@ begin
     wait until rising_edge(clk); RREADY <= '0';
     check_eq(rdata_v, x"00000000", "COUNT reset");
 
+    -- Read STD_ID (0xFC0): type 0x0001, no options
+    wait until rising_edge(clk);
+    ARVALID <= '1'; ARADDR <= x"FC0"; RREADY <= '1';
+    wait until rising_edge(clk); ARVALID <= '0';
+    while RVALID = '0' loop wait until rising_edge(clk); end loop;
+    rdata_v := RDATA;
+    wait until rising_edge(clk); RREADY <= '0';
+    check_eq(rdata_v, x"00010000", "STD_ID");
+
+    -- Read STD_CTRL (0xFCC)
+    wait until rising_edge(clk);
+    ARVALID <= '1'; ARADDR <= x"FCC"; RREADY <= '1';
+    wait until rising_edge(clk); ARVALID <= '0';
+    while RVALID = '0' loop wait until rising_edge(clk); end loop;
+    rdata_v := RDATA;
+    wait until rising_edge(clk); RREADY <= '0';
+    check_eq(rdata_v, x"00000009", "STD_CTRL reset");
+
     test_done("test_reset");
 
     -- ---- Test: write/read CTRL ----
@@ -194,7 +224,7 @@ begin
 
     wait until rising_edge(clk);
     AWVALID <= '1'; AWADDR <= x"000";
-    WVALID  <= '1'; WDATA  <= x"00000005"; WSTRB <= x"F"; BREADY <= '1';
+    WVALID  <= '1'; WDATA  <= x"00000F02"; WSTRB <= x"F"; BREADY <= '1';
     wait until rising_edge(clk); AWVALID <= '0'; WVALID <= '0';
     while BVALID = '0' loop wait until rising_edge(clk); end loop;
     wait until rising_edge(clk); BREADY <= '0';
@@ -205,7 +235,7 @@ begin
     while RVALID = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := RDATA;
     wait until rising_edge(clk); RREADY <= '0';
-    check_eq(rdata_v, x"00000005", "CTRL write/read");
+    check_eq(rdata_v, x"00000F02", "CTRL write/read");
 
     -- Clear CTRL
     wait until rising_edge(clk);
@@ -270,6 +300,14 @@ begin
     -- ---- Test: timer repeat mode interrupt ----
     test_start("test_timer_ops");
 
+    -- Write IRQ_ENABLE=1 (0xFD4)
+    wait until rising_edge(clk);
+    AWVALID <= '1'; AWADDR <= x"FD4";
+    WVALID  <= '1'; WDATA  <= x"00000001"; WSTRB <= x"F"; BREADY <= '1';
+    wait until rising_edge(clk); AWVALID <= '0'; WVALID <= '0';
+    while BVALID = '0' loop wait until rising_edge(clk); end loop;
+    wait until rising_edge(clk); BREADY <= '0';
+
     -- Write LOAD=8
     wait until rising_edge(clk);
     AWVALID <= '1'; AWADDR <= x"008";
@@ -278,35 +316,43 @@ begin
     while BVALID = '0' loop wait until rising_edge(clk); end loop;
     wait until rising_edge(clk); BREADY <= '0';
 
-    -- Write CTRL: EN=1, INTR_EN=1
+    -- Write CTRL: EN=1 (repeat)
     wait until rising_edge(clk);
     AWVALID <= '1'; AWADDR <= x"000";
-    WVALID  <= '1'; WDATA  <= x"00000005"; WSTRB <= x"F"; BREADY <= '1';
+    WVALID  <= '1'; WDATA  <= x"00000001"; WSTRB <= x"F"; BREADY <= '1';
     wait until rising_edge(clk); AWVALID <= '0'; WVALID <= '0';
     while BVALID = '0' loop wait until rising_edge(clk); end loop;
     wait until rising_edge(clk); BREADY <= '0';
 
-    -- Wait for irq
+    -- Wait for irq_o
     timeout := 0;
-    while irq = '0' and timeout < 200 loop
+    while irq_o = '0' and timeout < 200 loop
       wait until rising_edge(clk);
       timeout := timeout + 1;
     end loop;
     if timeout >= 200 then
-      report "FAIL tb_timer_axi4l: timeout waiting for irq" severity failure;
+      report "FAIL tb_timer_axi4l: timeout waiting for irq_o" severity failure;
     end if;
 
-    -- Check STATUS.INTR and ACTIVE
+    -- Check IRQ_STATUS (0xFD0): UNDERFLOW
+    wait until rising_edge(clk);
+    ARVALID <= '1'; ARADDR <= x"FD0"; RREADY <= '1';
+    wait until rising_edge(clk); ARVALID <= '0';
+    while RVALID = '0' loop wait until rising_edge(clk); end loop;
+    rdata_v := RDATA;
+    wait until rising_edge(clk); RREADY <= '0';
+    check_eq(rdata_v and x"00000001", x"00000001", "IRQ_STATUS.UNDERFLOW set");
+
+    -- Check STATUS.ACTIVE
     wait until rising_edge(clk);
     ARVALID <= '1'; ARADDR <= x"004"; RREADY <= '1';
     wait until rising_edge(clk); ARVALID <= '0';
     while RVALID = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := RDATA;
     wait until rising_edge(clk); RREADY <= '0';
-    check_eq(rdata_v and x"00000001", x"00000001", "STATUS.INTR set");
     check_eq(rdata_v and x"00000002", x"00000002", "STATUS.ACTIVE set");
 
-    -- Disable timer FIRST so it cannot re-assert INTR before we clear it.
+    -- Disable timer FIRST so it cannot set the cause again before we clear it.
     wait until rising_edge(clk);
     AWVALID <= '1'; AWADDR <= x"000";
     WVALID  <= '1'; WDATA  <= x"00000000"; WSTRB <= x"F"; BREADY <= '1';
@@ -316,9 +362,9 @@ begin
     wait until rising_edge(clk);
     wait until rising_edge(clk);
 
-    -- W1C clear STATUS.INTR
+    -- W1C clear IRQ_STATUS.UNDERFLOW (W1C, 0xFD0)
     wait until rising_edge(clk);
-    AWVALID <= '1'; AWADDR <= x"004";
+    AWVALID <= '1'; AWADDR <= x"FD0";
     WVALID  <= '1'; WDATA  <= x"00000001"; WSTRB <= x"F"; BREADY <= '1';
     wait until rising_edge(clk); AWVALID <= '0'; WVALID <= '0';
     while BVALID = '0' loop wait until rising_edge(clk); end loop;
@@ -326,14 +372,14 @@ begin
     wait until rising_edge(clk);
     wait until rising_edge(clk);
 
-    -- Verify STATUS.INTR cleared
+    -- Verify IRQ_STATUS.UNDERFLOW cleared
     wait until rising_edge(clk);
-    ARVALID <= '1'; ARADDR <= x"004"; RREADY <= '1';
+    ARVALID <= '1'; ARADDR <= x"FD0"; RREADY <= '1';
     wait until rising_edge(clk); ARVALID <= '0';
     while RVALID = '0' loop wait until rising_edge(clk); end loop;
     rdata_v := RDATA;
     wait until rising_edge(clk); RREADY <= '0';
-    check_eq(rdata_v and x"00000001", x"00000000", "STATUS.INTR cleared");
+    check_eq(rdata_v and x"00000001", x"00000000", "IRQ_STATUS cleared");
 
     -- Disable timer
     wait until rising_edge(clk);

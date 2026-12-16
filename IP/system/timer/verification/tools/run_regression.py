@@ -154,6 +154,15 @@ def collect_results(timer_path: str) -> list:
             status = read_result_log(str(rlog))
             entries.append((f"formal/{proto_dir.name}", status))
 
+    # SymbiYosys results: work/sby/timer_<proto>_<task>/results.log  (one per job)
+    sby_work = work / "sby"
+    if sby_work.exists():
+        for job_dir in sorted(sby_work.iterdir()):
+            if not job_dir.is_dir():
+                continue
+            status = read_result_log(str(job_dir / "results.log"))
+            entries.append((f"formal/sby/{job_dir.name}", status))
+
     # VC Formal results: work/vcf/<top>_<lang>/results.log  (one per job)
     vcf_work = work / "vcf"
     if vcf_work.exists():
@@ -209,6 +218,12 @@ def main():
                  "--sim", "vcs", "--proto", "all", "--lang", "vhdl"],
             )
             run_step(
+                "VCS VHDL RTL + SV bench simulation (all protocols)",
+                [sys.executable,
+                 os.path.join(tools_dir, "sim_timer.py"),
+                 "--sim", "vcs", "--proto", "all", "--lang", "vhdl_sv"],
+            )
+            run_step(
                 "Xcelium SV simulation (all protocols)",
                 [sys.executable,
                  os.path.join(tools_dir, "sim_timer.py"),
@@ -219,6 +234,12 @@ def main():
                 [sys.executable,
                  os.path.join(tools_dir, "sim_timer.py"),
                  "--sim", "xcelium", "--proto", "all", "--lang", "vhdl"],
+            )
+            run_step(
+                "Xcelium VHDL RTL + SV bench simulation (all protocols)",
+                [sys.executable,
+                 os.path.join(tools_dir, "sim_timer.py"),
+                 "--sim", "xcelium", "--proto", "all", "--lang", "vhdl_sv"],
             )
         else:
             # On standard hosts
@@ -296,8 +317,8 @@ def main():
             run_step(
                 "SymbiYosys formal verification (all protocols)",
                 [sys.executable,
-                 os.path.join(tools_dir, "run_formal.py"),
-                 "--proto", "all"],
+                 os.path.join(tools_dir, "formal_timer.py"),
+                 "--tool", "sby"],
             )
 
     # ------------------------------------------------------------------ #

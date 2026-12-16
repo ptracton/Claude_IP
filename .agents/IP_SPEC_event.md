@@ -45,9 +45,8 @@ enables. A level signal is never used as an event, and an event is never used as
 - A vector is one independent event per bit (bit *k* = channel *k*); several bits may pulse
   in the same cycle.
 - Ports are plain signals in SV and VHDL, no interfaces or records (`Claude_IP.md`).
-- **Existing IP keeps its names.** The signed-off timer's `trigger_out` is an event in every
-  sense of this spec; the SoC generator connects it under the alias `evt_trigger` and its
-  RTL is not changed.
+- **Existing IP keeps its names** until its retrofit. The timer's former `trigger_out` became
+  `evt_underflow_o` with `EVT_EN[0]` in its side-band retrofit (2026-12-16).
 
 ---
 
@@ -57,7 +56,7 @@ enables. A level signal is never used as an event, and an event is never used as
    producer's clock per event. High on two consecutive cycles means two events.
 2. **Registered.** `evt_*_o` comes straight from a flop in the producer's clock domain, with
    no logic after it, so it is glitch-free and safe to feed a crossing cell. (The timer's
-   `trigger_out <= underflow & ctrl_trig_en` is the model.)
+   `evt_underflow_o <= underflow & evt_en` is the model.)
 3. **Gated by an enable register.** Each event output (or each vector) has an enable bit in
    the producer's register map (`EVT_EN.<name>`, reset 0). Disabled means the output stays 0;
    it does not queue events.
@@ -246,3 +245,4 @@ In its spec and README, for each event port:
 |---|---|---|
 | 1.0 | 2026-11-27 | approved |
 | 1.1 | 2026-11-27 | stopped / powered-off consumers and producers |
+| 1.1 (editorial) | 2026-12-16 | timer retrofitted (user 2026-12-16): `trigger_out` → `evt_underflow_o`; no rule changed |

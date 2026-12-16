@@ -39,7 +39,7 @@ verification/lint/lint_results.log
 verification/lint/spyglass/vcst_rtdb/
 verification/lint/spyglass/vcst_rtdb.bak/
 verification/lint/spyglass/*.prj.tcl
-verification/lint/spyglass/*.prj.tcl.bak
+verification/lint/spyglass/*.prj.tcl.bak*
 verification/lint/spyglass/vcst_command.log
 verification/lint/spyglass/vcst_session.log
 verification/lint/spyglass/vcst_session.log.bak
@@ -70,6 +70,7 @@ synthesis/designcompiler/*.syn
 synthesis/designcompiler/*.pvl
 synthesis/designcompiler/*.pvk
 synthesis/designcompiler/default.svf
+synthesis/designcompiler/moduleparamid
 synthesis/designcompiler/command.log
 synthesis/designcompiler/dc_*_run.log
 synthesis/primetime/reports/

@@ -21,8 +21,9 @@ add_wave /tb_timer_ahb/HREADY
 add_wave /tb_timer_ahb/HRESP
 
 add_wave_divider "IP Outputs"
-add_wave /tb_timer_ahb/irq
-add_wave /tb_timer_ahb/trigger_out
+add_wave /tb_timer_ahb/irq_o
+add_wave /tb_timer_ahb/evt_underflow_o
+add_wave /tb_timer_ahb/idle_o
 
 add_wave_divider "DUT: regfile ports"
 add_wave /tb_timer_ahb/u_dut/u_regfile/clk
@@ -34,22 +35,23 @@ add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/wr_strb
 add_wave /tb_timer_ahb/u_dut/u_regfile/rd_en
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/rd_addr
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/rd_data
-add_wave /tb_timer_ahb/u_dut/u_regfile/hw_intr_set
-add_wave /tb_timer_ahb/u_dut/u_regfile/hw_ovf_set
+add_wave /tb_timer_ahb/u_dut/u_regfile/ev_underflow
 add_wave /tb_timer_ahb/u_dut/u_regfile/hw_active
 add_wave /tb_timer_ahb/u_dut/u_regfile/ctrl_en
 add_wave /tb_timer_ahb/u_dut/u_regfile/ctrl_mode
-add_wave /tb_timer_ahb/u_dut/u_regfile/ctrl_intr_en
-add_wave /tb_timer_ahb/u_dut/u_regfile/ctrl_trig_en
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/ctrl_prescale
 add_wave /tb_timer_ahb/u_dut/u_regfile/ctrl_restart
-add_wave /tb_timer_ahb/u_dut/u_regfile/ctrl_irq_mode
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/load_val
-add_wave /tb_timer_ahb/u_dut/u_regfile/status_intr
+add_wave /tb_timer_ahb/u_dut/u_regfile/freeze
+add_wave /tb_timer_ahb/u_dut/u_regfile/soft_rst
+add_wave /tb_timer_ahb/u_dut/u_regfile/evt_en
+add_wave /tb_timer_ahb/u_dut/u_regfile/irq_o
+add_wave /tb_timer_ahb/u_dut/u_regfile/wr_err
+add_wave /tb_timer_ahb/u_dut/u_regfile/rd_err
 
 add_wave_divider "DUT: regfile storage"
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/ctrl_q
-add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/status_q
+add_wave /tb_timer_ahb/u_dut/u_regfile/active_q
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/load_q
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/count_q
 add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/capture_q
@@ -57,14 +59,12 @@ add_wave -radix hex /tb_timer_ahb/u_dut/u_regfile/capture_q
 add_wave_divider "DUT: core internals"
 add_wave /tb_timer_ahb/u_dut/u_core/ctrl_en
 add_wave /tb_timer_ahb/u_dut/u_core/ctrl_mode
-add_wave /tb_timer_ahb/u_dut/u_core/ctrl_irq_mode
 add_wave -radix hex /tb_timer_ahb/u_dut/u_core/ctrl_prescale
 add_wave -radix hex /tb_timer_ahb/u_dut/u_core/load_val
 add_wave -radix hex /tb_timer_ahb/u_dut/u_core/count_q
 add_wave -radix hex /tb_timer_ahb/u_dut/u_core/prescale_cnt_q
 add_wave /tb_timer_ahb/u_dut/u_core/tick
-add_wave /tb_timer_ahb/u_dut/u_core/hw_intr_set
-add_wave /tb_timer_ahb/u_dut/u_core/hw_ovf_set
+add_wave /tb_timer_ahb/u_dut/u_core/ev_underflow
 add_wave /tb_timer_ahb/u_dut/u_core/hw_active
 
 # Vivado sources this file in place of its own run step (xsim.simulate.custom_tcl):

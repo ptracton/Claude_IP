@@ -4,7 +4,7 @@
 Usage (source the IP's setup.sh first):
     python3 IP/common/tools/ip_meta.py IP/system/fifo                 # write the generated sections
     python3 IP/common/tools/ip_meta.py IP/system/fifo --check         # consistency check (PARAMS)
-    python3 IP/common/tools/ip_meta.py IP/system/fifo --check --no-elab   # static checks only
+    python3 IP/common/tools/ip_meta.py IP/system/fifo --check --no-elab   # static checks only (static.log)
     python3 IP/common/tools/ip_meta.py IP/system/fifo --selftest      # deliberate mismatches
 
 The file <ip>/<ip>.ip.yaml has a written part (above the line
@@ -386,7 +386,12 @@ class Ip:
         common_rdl = os.path.join(COMMON, "design", "systemrdl")
         sys.path.insert(0, os.path.join(common_rdl, "tools"))
         import claude_rdl_gen  # noqa: E402
-        return claude_rdl_gen.compile_map(rdl, tops[-1], common_rdl)
+        try:
+            return claude_rdl_gen.compile_map(rdl, tops[-1], common_rdl)
+        except SystemExit:
+            # not SystemRDL that systemrdl-compiler accepts (the compiler printed why):
+            # register_map is written as null and --check reports it
+            return False
 
 
 # ---------------------------------------------------------------------------
@@ -426,6 +431,9 @@ def generate(ip, regs=True):
         pass
     elif m is None:
         lines.append("register_map: []")
+    elif m is False:
+        lines.append("register_map: null   # %s does not compile with systemrdl-compiler"
+                     % _get(ip.meta, "registers.rdl"))
     else:
         lines.append("register_map:")
         for r in m.regs:
@@ -717,10 +725,15 @@ def _drop_regs(text):
 
 def check_generated(ip):
     if rdl_available() or not ip.rdl_path():
-        ok = ip.generated_text == generate(ip)
-        return [(ok, "%s: generated  sections up to date%s"
-                     % ("PASS" if ok else "FAIL",
-                        "" if ok else "  (run ip_meta.py %s)" % ip.dir))]
+        gen = generate(ip)
+        ok = ip.generated_text == gen
+        res = [(ok, "%s: generated  sections up to date%s"
+                    % ("PASS" if ok else "FAIL",
+                       "" if ok else "  (run ip_meta.py %s)" % ip.dir))]
+        if re.search(r"^register_map: null", gen, re.M):
+            res.append((False, "FAIL: registers  %s does not compile with systemrdl-compiler"
+                               % _get(ip.meta, "registers.rdl")))
+        return res
     ok = _drop_regs(ip.generated_text) == generate(ip, regs=False)
     return [(ok, "%s: generated  ports / resources / status up to date%s"
                  % ("PASS" if ok else "FAIL", "" if ok else "  (run ip_meta.py %s)" % ip.dir)),
@@ -830,8 +843,9 @@ def main():
     n_warn = sum(1 for _, line in res if line.startswith("WARN:"))
     head = "PARAMS: %s  %s (%s, %s)  %d pass (%d with warnings), %d fail, %d skipped" % (
         "PASS" if ok else "FAIL", ip.name, host, stamp, n_pass, n_warn, n_fail, n_skip)
+    # results.log is the record of a full --check; partial runs get their own log
     log = os.path.join(work, "selftest.log" if args.selftest and not args.check
-                       else "results.log")
+                       else "static.log" if args.no_elab else "results.log")
     with open(log, "w") as fh:
         fh.write(head + "\n" + "\n".join(line for _, line in res) + "\n")
     for _, line in res:

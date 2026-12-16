@@ -1,118 +1,73 @@
-// timer.rdl — SystemRDL 2.0 register definitions for the timer IP.
-// Single source of truth for all register addresses, fields, access types,
-// reset values, and field semantics.
+// timer.rdl — SystemRDL 2.0 register map of the timer IP (timer_<proto>).
+// Single source of truth for register addresses, fields, access types and reset values;
+// design/systemrdl/tools/generate_timer.py generates the packages, C header and HTML.
 //
-// Register map (byte-addressable, base 0x0, all registers 32-bit):
-//   0x00  CTRL    — Control register
-//   0x04  STATUS  — Status register
-//   0x08  LOAD    — Reload/initial count value
-//   0x0C  COUNT   — Current counter value (read-only, hw-updated)
-//   0x10  CAPTURE — Race-free counter snapshot (read-only, latched by CTRL.SNAPSHOT)
+// Register map (12-bit byte address, one 4 KiB window, 32-bit registers):
+//   0x000  CTRL     enable, mode, prescaler, RESTART / SNAPSHOT commands
+//   0x004  STATUS   ACTIVE
+//   0x008  LOAD     reload / initial count value
+//   0x00C  COUNT    current counter value (read-only, hw-updated)
+//   0x010  CAPTURE  race-free counter snapshot (read-only, latched by CTRL.SNAPSHOT)
+//   0xFC0  standard block (claude_std_regs.rdl, IP_SPEC_sideband.md): interrupt cause 0
+//          UNDERFLOW (sticky, IRQ_OVF on a repeat while pending), EVT_EN[0] enables
+//          evt_underflow_o
+// Unlisted bits are reserved: they read as zero and writes to them are ignored.
+// Side-band retrofit 2026-12-16 (user): STATUS.INTR / OVF, CTRL.INTR_EN / TRIG_EN /
+// IRQ_MODE are replaced by the standard block (IRQ_STATUS / IRQ_ENABLE / IRQ_OVF, EVT_EN).
+
+`include "claude_std_regs.rdl"
 
 addrmap timer_regs {
-    desc = "Timer IP register file";
-    default hw = r;
-    default sw = rw;
-    default reset = 32'h0;
+    desc = "Timer IP register file (timer_apb / _ahb / _axi4l / _wb)";
+    default regwidth = 32;
+
+    claude_ip_type    = "timer";
+    claude_ip_version = "0.1.0";
+    claude_irq_causes = "0:UNDERFLOW:sticky";
 
     // -----------------------------------------------------------------------
-    // CTRL — Control register  @ 0x00
+    // CTRL — Control register  @ 0x000   (bits [31:15], 13, [3:2] reserved)
     // -----------------------------------------------------------------------
     reg ctrl_reg {
         desc = "Timer control register";
 
-            // Bits [31:15] — reserved, read-as-zero
-        reserved 17;
+        // SNAPSHOT: write 1 to latch COUNT into CAPTURE; reads as 0, hardware clears it
+        // after one cycle.
+        field { sw = rw; hw = r; singlepulse;
+                desc = "Snapshot command: write 1 to latch COUNT into CAPTURE (self-clearing)"; }
+            SNAPSHOT[14:14] = 1'b0;
 
-        // Bit [14] — SNAPSHOT: latch COUNT into CAPTURE register (self-clearing command).
-        //   Write 1 to trigger an atomic snapshot of the running counter.
-        //   Reads as 0; hardware auto-clears after one cycle.
-        field {} SNAPSHOT[1] = 1'b0;
-        SNAPSHOT->desc = "Snapshot command: write 1 to latch COUNT into CAPTURE (self-clearing)";
-        SNAPSHOT->hw   = r;
-        SNAPSHOT->sw   = rw;
+        // RESTART: write 1 to reload COUNT from LOAD and reset the prescaler without
+        // toggling EN; reads as 0, hardware clears it after one cycle.
+        field { sw = rw; hw = r; singlepulse;
+                desc = "Force-reload command: write 1 to reload COUNT from LOAD (self-clearing)"; }
+            RESTART[12:12] = 1'b0;
 
-        // Bit [13] — IRQ_MODE: interrupt output mode.
-        //   0 = level: irq asserts while STATUS.INTR is set (cleared by W1C).
-        //   1 = pulse: irq is a one-cycle pulse per underflow event.
-        field {} IRQ_MODE[1] = 1'b0;
-        IRQ_MODE->desc = "IRQ output mode: 0=level (STATUS.INTR gated), 1=pulse (one cycle per underflow)";
-        IRQ_MODE->hw   = r;
-        IRQ_MODE->sw   = rw;
+        // PRESCALE: divide ratio = PRESCALE + 1; 0 = divide-by-1.
+        field { sw = rw; hw = r;
+                desc = "Clock prescale value (divide ratio = PRESCALE + 1)"; }
+            PRESCALE[11:4] = 8'h00;
 
-        // Bit [12] — RESTART: force-reload counter without toggling EN (self-clearing command).
-        //   Write 1 while timer is running to instantly reload COUNT from LOAD
-        //   and reset the prescaler.  Reads as 0; hardware auto-clears after one cycle.
-        field {} RESTART[1] = 1'b0;
-        RESTART->desc = "Force-reload command: write 1 to reload COUNT from LOAD (self-clearing)";
-        RESTART->hw   = r;
-        RESTART->sw   = rw;
+        // MODE: 0 = repeat / free-run (auto-reload on underflow), 1 = one-shot.
+        field { sw = rw; hw = r;
+                desc = "Operating mode: 0=repeat/free-run, 1=one-shot"; }
+            MODE[1:1] = 1'b0;
 
-        // Bits [11:4] — PRESCALE[7:0]: clock pre-scale ratio.
-        //   Divide ratio = PRESCALE + 1.  Reset value 0 means divide-by-1.
-        field {} PRESCALE[8] = 8'h00;
-        PRESCALE->desc = "Clock prescale value (divide ratio = PRESCALE + 1)";
-        PRESCALE->hw   = r;
-        PRESCALE->sw   = rw;
-
-        // Bit [3] — TRIG_EN: trigger output enable.
-        field {} TRIG_EN[1] = 1'b0;
-        TRIG_EN->desc = "External trigger output enable (asserted for one cycle at count=0)";
-        TRIG_EN->hw   = r;
-        TRIG_EN->sw   = rw;
-
-        // Bit [2] — INTR_EN: interrupt enable.
-        field {} INTR_EN[1] = 1'b0;
-        INTR_EN->desc = "Interrupt enable (gate for INTR status bit)";
-        INTR_EN->hw   = r;
-        INTR_EN->sw   = rw;
-
-        // Bit [1] — MODE: operating mode.
-        //   0 = repeat/free-run: auto-reload on underflow.
-        //   1 = one-shot: stop after first underflow.
-        field {} MODE[1] = 1'b0;
-        MODE->desc = "Operating mode: 0=repeat/free-run, 1=one-shot";
-        MODE->hw   = r;
-        MODE->sw   = rw;
-
-        // Bit [0] — EN: timer enable.
-        field {} EN[1] = 1'b0;
-        EN->desc = "Timer enable (1=running, 0=halted)";
-        EN->hw   = r;
-        EN->sw   = rw;
+        field { sw = rw; hw = r;
+                desc = "Timer enable (1=running, 0=halted)"; }
+            EN[0:0] = 1'b0;
     };
 
     // -----------------------------------------------------------------------
-    // STATUS — Status register  @ 0x04
+    // STATUS — Status register  @ 0x004   (bits [31:2], 0 reserved)
     // -----------------------------------------------------------------------
     reg status_reg {
         desc = "Timer status register";
 
-        // Bits [31:3] — reserved, read-as-zero
-        reserved 29;
-
-        // Bit [2] — OVF: overrun flag (W1C).
-        //   Set by hardware when an underflow occurs while INTR is already set
-        //   (timer fired again before the interrupt was cleared by software).
-        field {} OVF[1] = 1'b0;
-        OVF->desc  = "Overrun flag: set when underflow fires while INTR is already pending (W1C)";
-        OVF->hw    = w;
-        OVF->sw    = w;
-        OVF->woclr;
-
-        // Bit [1] — ACTIVE: timer is currently running (read-only, set by hw).
-        field {} ACTIVE[1] = 1'b0;
-        ACTIVE->desc = "Timer is running (reflects CTRL.EN and one-shot completion)";
-        ACTIVE->hw   = w;
-        ACTIVE->sw   = r;
-
-        // Bit [0] — INTR: interrupt pending.
-        //   W1C — write 1 to clear; hardware sets on underflow.
-        field {} INTR[1] = 1'b0;
-        INTR->desc  = "Interrupt pending (set by hw on underflow, cleared by writing 1)";
-        INTR->hw    = w;
-        INTR->sw    = w;
-        INTR->woclr;
+        // ACTIVE: timer is running (set by hardware).
+        field { sw = r; hw = w;
+                desc = "Timer is running (reflects CTRL.EN and one-shot completion)"; }
+            ACTIVE[1:1] = 1'b0;
     };
 
     // -----------------------------------------------------------------------
@@ -120,11 +75,9 @@ addrmap timer_regs {
     // -----------------------------------------------------------------------
     reg load_reg {
         desc = "Timer reload / initial count value register";
-
-        field {} VALUE[32] = 32'h0000_0000;
-        VALUE->desc = "32-bit reload value loaded into counter on start and on underflow (repeat mode)";
-        VALUE->hw   = r;
-        VALUE->sw   = rw;
+        field { sw = rw; hw = r;
+                desc = "32-bit reload value loaded into counter on start and on underflow (repeat mode)"; }
+            VALUE[31:0] = 32'h0000_0000;
     };
 
     // -----------------------------------------------------------------------
@@ -132,31 +85,32 @@ addrmap timer_regs {
     // -----------------------------------------------------------------------
     reg count_reg {
         desc = "Current counter value register (read-only; written by timer_core)";
-
-        field {} VALUE[32] = 32'h0000_0000;
-        VALUE->desc = "Current value of the 32-bit down-counter";
-        VALUE->hw   = w;
-        VALUE->sw   = r;
+        field { sw = r; hw = w;
+                desc = "Current value of the 32-bit down-counter"; }
+            VALUE[31:0] = 32'h0000_0000;
     };
 
-    // -----------------------------------------------------------------------
-    // Address map
-    // -----------------------------------------------------------------------
     // -----------------------------------------------------------------------
     // CAPTURE — Race-free counter snapshot  @ 0x10
     // -----------------------------------------------------------------------
     reg capture_reg {
         desc = "Race-free counter snapshot register (read-only; latched when CTRL.SNAPSHOT is written)";
-
-        field {} VALUE[32] = 32'h0000_0000;
-        VALUE->desc = "Latched snapshot of the 32-bit counter value at the time CTRL.SNAPSHOT was written";
-        VALUE->hw   = w;
-        VALUE->sw   = r;
+        field { sw = r; hw = w;
+                desc = "Latched snapshot of the 32-bit counter value at the time CTRL.SNAPSHOT was written"; }
+            VALUE[31:0] = 32'h0000_0000;
     };
 
+    // -----------------------------------------------------------------------
+    // Address map
+    // -----------------------------------------------------------------------
     ctrl_reg    CTRL    @ 0x00;
     status_reg  STATUS  @ 0x04;
     load_reg    LOAD    @ 0x08;
     count_reg   COUNT   @ 0x0C;
     capture_reg CAPTURE @ 0x10;
+
+    // -----------------------------------------------------------------------
+    // Standard block @ 0xFC0 (IP_SPEC_sideband.md)
+    // -----------------------------------------------------------------------
+    claude_std_regs STD @ 0xFC0;
 };

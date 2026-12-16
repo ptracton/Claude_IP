@@ -13,9 +13,10 @@ has the same way, so the SoC generator can wire interrupts, debug halt, clock ga
 requests and events without knowing anything about the IP. It also fixes a **standard
 register block** so one C header and one test template cover these features in every IP.
 
-Existing signed-off IP (timer, sram, bus_matrix) is not changed by this spec; it adopts
-it in its planned retrofit revision (checklist "Retrofit track"), and until then the SoC
-generator maps its existing ports (for example timer `irq`, `trigger_out`).
+Existing signed-off IP (sram, bus_matrix) is not changed by this spec; it adopts it in its
+planned retrofit revision (checklist "Retrofit track"), and until then the SoC generator maps
+its existing ports. The timer adopted it in its side-band retrofit (2026-12-16): `irq_o`,
+`evt_underflow_o`, the standard block, no legacy `irq` / `trigger_out`.
 
 ---
 
@@ -66,8 +67,8 @@ General rules:
 
 1. **Level, active high**, held until software clears the cause. This is what the PLIC
    gateway expects (D4). New IP has **no pulse-mode interrupts**: a one-cycle "it happened"
-   output is an event (`evt_*_o`), not an interrupt. (The timer's pulse `IRQ_MODE` stays as
-   legacy.)
+   output is an event (`evt_*_o`), not an interrupt. (The timer's former pulse `IRQ_MODE`
+   was removed in its side-band retrofit, 2026-12-16.)
 2. **Standard registers** (in the standard block below):
    - `IRQ_STATUS` (W1C): one sticky bit per cause, set by hardware, cleared by writing 1.
    - `IRQ_ENABLE` (RW, reset 0): one bit per cause.
@@ -86,7 +87,7 @@ General rules:
    different harts or PLIC priorities serve (for example one per DMA channel). Each output
    bit is the OR of its own group of causes, documented in the IP spec.
 8. Optional per-cause **overflow** bits (`IRQ_OVF`, W1C) are set when a cause fires again
-   while still pending, as in the timer's `OVF`.
+   while still pending, as in the timer's `IRQ_OVF[0]` (formerly `STATUS.OVF`).
 
 ---
 
@@ -525,3 +526,4 @@ them the same way everywhere.
 |---|---|---|
 | 1.0 | 2026-11-27 | approved |
 | 1.1 | 2026-11-27 | soft reset / halt / abort and STD_STAT; error-capable bridges and ERR_EN; tick inputs; IP boundary timing; parameter checking |
+| 1.1 (editorial) | 2026-12-16 | timer retrofitted (user 2026-12-16): the notes on the timer's legacy `irq`, `trigger_out`, `IRQ_MODE` and `OVF` updated; no rule changed |

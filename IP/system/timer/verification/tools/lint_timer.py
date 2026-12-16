@@ -142,33 +142,37 @@ GHDL_BIN      = os.path.join(os.environ.get("OSS_CAD_SUITE_PATH", "/opt/oss-cad-
 
 # Common RTL files (always included, in dependency order)
 SV_COMMON_FILES = [
+    "common:claude_std_regs_pkg.sv",
+    "common:claude_std_regs.sv",
     "design/rtl/verilog/timer_reg_pkg.sv",
     "design/rtl/verilog/timer_regfile.sv",
     "design/rtl/verilog/timer_core.sv",
 ]
 
 # (top_module_name, extra_sv_files) for each bus variant
-# claude_*_if files come from common/; paths are expanded at runtime via common_path.
+# claude_*_if_err and claude_std_regs files come from common/; paths are expanded at runtime via common_path.
 SV_VARIANTS: List[Tuple[str, List[str]]] = [
-    ("timer_apb",    ["common:claude_apb_if.sv",   "design/rtl/verilog/timer_apb.sv"]),
-    ("timer_ahb",    ["common:claude_ahb_if.sv",   "design/rtl/verilog/timer_ahb.sv"]),
-    ("timer_axi4l",  ["common:claude_axi4l_if.sv", "design/rtl/verilog/timer_axi4l.sv"]),
-    ("timer_wb",     ["common:claude_wb_if.sv",    "design/rtl/verilog/timer_wb.sv"]),
+    ("timer_apb",    ["common:claude_apb_if_err.sv",   "design/rtl/verilog/timer_apb.sv"]),
+    ("timer_ahb",    ["common:claude_ahb_if_err.sv",   "design/rtl/verilog/timer_ahb.sv"]),
+    ("timer_axi4l",  ["common:claude_axi4l_if_err.sv", "design/rtl/verilog/timer_axi4l.sv"]),
+    ("timer_wb",     ["common:claude_wb_if_err.sv",    "design/rtl/verilog/timer_wb.sv"]),
 ]
 
 # VHDL files in compilation order (packages before consumers)
-# claude_*_if files come from common/; paths are expanded at runtime via common_path.
+# claude_*_if_err and claude_std_regs files come from common/; paths are expanded at runtime via common_path.
 VHDL_FILES = [
+    "common:claude_std_regs_pkg.vhd",
+    "common:claude_std_regs.vhd",
     "design/rtl/vhdl/timer_reg_pkg.vhd",
     "design/rtl/vhdl/timer_regfile.vhd",
     "design/rtl/vhdl/timer_core.vhd",
-    "common:claude_apb_if.vhd",
+    "common:claude_apb_if_err.vhd",
     "design/rtl/vhdl/timer_apb.vhd",
-    "common:claude_ahb_if.vhd",
+    "common:claude_ahb_if_err.vhd",
     "design/rtl/vhdl/timer_ahb.vhd",
-    "common:claude_axi4l_if.vhd",
+    "common:claude_axi4l_if_err.vhd",
     "design/rtl/vhdl/timer_axi4l.vhd",
-    "common:claude_wb_if.vhd",
+    "common:claude_wb_if_err.vhd",
     "design/rtl/vhdl/timer_wb.vhd",
 ]
 

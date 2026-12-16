@@ -12,12 +12,12 @@
  *
  *   2. Repeating (free-run) timer with polling
  *      — Configure the timer to reload automatically after each terminal
- *        count, then poll STATUS.INTR to measure elapsed periods.
+ *        count, then poll IRQ_STATUS[UNDERFLOW] to measure elapsed periods.
  *
- *   3. Trigger output usage
- *      — Enable the hardware trigger output so that a GPIO or DMA request
- *        fires at each terminal count without CPU involvement, while the
- *        CPU continues other work.
+ *   3. Event output usage
+ *      — Enable evt_underflow_o (EVT_EN[0]) so that a GPIO or DMA request
+ *        fires at each underflow without CPU involvement, while the CPU
+ *        continues other work.
  *
  * Build
  * -----
@@ -61,7 +61,7 @@ static volatile int timer0_expired = 0;
 static void timer0_isr(void)
 {
     if (timer_irq_pending(TIMER0_BASE)) {
-        timer_irq_clear(TIMER0_BASE);   /* W1C: clear STATUS.INTR        */
+        timer_irq_clear(TIMER0_BASE);   /* W1C: clear IRQ_STATUS         */
         timer0_expired = 1;             /* signal application layer       */
     }
 }
@@ -75,7 +75,10 @@ static void timer0_isr(void)
  */
 static void example_oneshot_irq(void)
 {
-    /* Reset and configure: one-shot, prescale=99, load=9999 */
+    /* Check the peripheral, then configure: one-shot, prescale=99, load=9999 */
+    if (timer_check_id(TIMER0_BASE) != TIMER_OK) {
+        return;
+    }
     timer_init(TIMER0_BASE, 9999U, 99U, TIMER_CTRL_MODE_ONESHOT);
 
     /* Enable interrupt before starting so no edge is missed. */
@@ -107,7 +110,7 @@ static void example_oneshot_irq(void)
  * Example 2 — Repeating timer with polling
  *
  * The timer is configured in free-run (repeat) mode.  The application polls
- * STATUS.INTR to detect each period boundary, then clears the flag and
+ * IRQ_STATUS[UNDERFLOW] to detect each period boundary, then clears the flag and
  * increments a tick counter.
  * ---------------------------------------------------------------------------*/
 
@@ -115,7 +118,8 @@ static void example_oneshot_irq(void)
  * @brief Demonstrate a free-running tick timer polled from the main loop.
  *
  * Prescale = 0 → no division.  Load = 0xFFFFUL → 65 536-cycle period.
- * Interrupt output is not used; the status bit is polled instead.
+ * IRQ_ENABLE stays 0 (irq_o is not used); IRQ_STATUS records the underflows
+ * and is polled instead.
  */
 static void example_repeating_poll(void)
 {
@@ -141,45 +145,38 @@ static void example_repeating_poll(void)
 }
 
 /* ---------------------------------------------------------------------------
- * Example 3 — Trigger output usage
+ * Example 3 — Event output usage
  *
- * The trigger output is asserted by the hardware at each terminal count
- * without CPU involvement.  This example enables the trigger, runs the
- * timer for several periods, then disables both the trigger and the timer.
- * The CPU is free to perform other work while the trigger fires.
+ * evt_underflow_o pulses for one cycle at each underflow without CPU
+ * involvement (EVT_EN[0] = 1).  This example enables the event, runs the
+ * timer for several periods, then disables both the event and the timer.
  * ---------------------------------------------------------------------------*/
 
 /**
- * @brief Demonstrate hardware trigger output in free-run mode.
+ * @brief Demonstrate the event output in free-run mode.
  *
- * Each terminal count produces a one-cycle pulse on the trigger output.
- * A downstream DMA controller or GPIO toggle block can use this signal
+ * A downstream DMA controller or GPIO toggle block can use evt_underflow_o
  * without any CPU interaction.
  *
  * Prescale = 7 → f_eff = f_clk / 8.  Load = 0xFFFFFFFFUL → maximum period.
  */
-static void example_trigger_output(void)
+static void example_event_output(void)
 {
     uint32_t periods_observed = 0U;
 
     /* Configure: free-run, prescale=7, maximum countdown */
     timer_init(TIMER0_BASE, 0xFFFFFFFFUL, 7U, TIMER_CTRL_MODE_REPEAT);
 
-    /* Enable trigger output — hardware fires a pulse at each reload. */
-    timer_trigger_enable(TIMER0_BASE);
+    /* Enable the event output — hardware pulses at each underflow. */
+    timer_event_enable(TIMER0_BASE);
 
     timer_enable(TIMER0_BASE);
 
     /*
-     * CPU performs useful work here while the trigger output fires
-     * autonomously.  We observe 3 periods via STATUS.INTR polling, then exit.
-     *
-     * In production, INTR_EN would remain zero; the trigger output is
-     * the only notification mechanism used.  We enable INTR here only
-     * so the loop has a software-visible period boundary.
+     * The CPU performs useful work here while the event output fires
+     * autonomously.  IRQ_STATUS records every underflow whatever IRQ_ENABLE
+     * holds, so the loop polls it to see 3 periods, then exits.
      */
-    timer_irq_enable(TIMER0_BASE);
-
     while (periods_observed < 3U) {
         if (timer_irq_pending(TIMER0_BASE)) {
             timer_irq_clear(TIMER0_BASE);
@@ -188,8 +185,7 @@ static void example_trigger_output(void)
         /* ... other work ... */
     }
 
-    timer_irq_disable(TIMER0_BASE);
-    timer_trigger_disable(TIMER0_BASE);
+    timer_event_disable(TIMER0_BASE);
     timer_disable(TIMER0_BASE);
 }
 
@@ -207,7 +203,7 @@ int main(void)
 {
     example_oneshot_irq();
     example_repeating_poll();
-    example_trigger_output();
+    example_event_output();
 
     return 0;
 }
