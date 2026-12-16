@@ -14,8 +14,14 @@
 #                 /usr/lib64/libatomic.so.1; MAKEFLAGS drops -latomic from Verilator's
 #                 thread libraries (CFG_LDLIBS_THREADS, a Verilator make variable only).
 
+# Switch: CLAUDE_OSS_CSUN=1 enables the suite; anything else leaves csun.edu as before
+# 2026-12-14 (no Icarus / GHDL / Verilator / Yosys / SBY on PATH, so every runner keeps to the
+# Synopsys / Cadence tools; verify_comp-based runners pick tools by PATH). Default 0 while
+# open-source lanes are on hold until IT has installed perl-FindBin and libatomic (user,
+# 2026-12-15); change the default below to 1 when that is done.
+_oss_on="${CLAUDE_OSS_CSUN:-0}"
 _oss_dir="${CLAUDE_OSS_CAD_SUITE:-${HOME}/tools/oss-cad-suite}"
-if [ -d "${_oss_dir}/bin" ]; then
+if [ "${_oss_on}" = "1" ] && [ -d "${_oss_dir}/bin" ]; then
     export OSS_CAD_SUITE_PATH="${_oss_dir}"
     case ":${PATH}:" in
         *":${_oss_dir}/bin:"*) ;;
@@ -38,4 +44,4 @@ if [ -d "${_oss_dir}/bin" ]; then
 else
     unset OSS_CAD_SUITE_PATH
 fi
-unset _oss_dir
+unset _oss_dir _oss_on

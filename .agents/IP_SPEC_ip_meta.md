@@ -1,10 +1,11 @@
-# IP metadata (`<ip>.ip.yaml`) — approved 2026-11-27
+# IP metadata (`<ip>.ip.yaml`) — approved 2026-11-27, v1.1 2026-12-15
 
-Spec version: **1.0**. Location: `.agents/IP_SPEC_ip_meta.md` (all interface specs live in `.agents/`; the RTL
+Spec version: **1.1**. Location: `.agents/IP_SPEC_ip_meta.md` (all interface specs live in `.agents/`; the RTL
 headers of components built from it point here).
 
-Status: specification only, Phase 0.1 of `.agents/IP_PLAN.md` (§4 SoC assembly). Nothing
-here is implemented yet.
+Status: Phase 0.1 of `.agents/IP_PLAN.md` (§4 SoC assembly). Implemented 2026-12-15 by
+`IP/common/tools/ip_meta.py` (ports, register map, `--check`, `--selftest`); first user
+`IP/system/fifo/fifo.ip.yaml`. `resources`, `status` and `--ipxact` are not implemented yet.
 
 The SoC generator (`IP_SPEC_soc_yaml.md`) must know, for every IP, its parameters, ports,
 clock / reset / power domains, planes, registers, interrupts, events, streams, golden model
@@ -24,7 +25,14 @@ written, and checked against the RTL on every regression.
 3. **Consistency check** (`ip_meta.py --check`, run by the regression): the SV and VHDL tops
    have identical ports and parameters; every port belongs to exactly one declared plane or
    group; every parameter range matches the RTL's elaboration checks; every `spec_versions`
-   entry names an existing spec version.
+   entry names an existing spec version (a version in that spec's change log).
+   Ranges are checked by elaboration: each top is elaborated at every boundary value inside
+   the range (must elaborate) and just outside it (must be rejected). A rejection counts only
+   when the log carries the RTL's rule-6 message naming the parameter
+   (`IP_SPEC_sideband.md` rule 6); a value rejected by something else (an array bound, an
+   unnamed assertion) is reported as a warning: still refused, but the check did not fire
+   first. Each IP supplies its compile file lists in `verification/tools/ip_meta_hooks.py`
+   (`files(proto, lang, params)`).
 4. **IP-XACT** (IEEE 1685-2022) export is a later script (`ip_meta.py --ipxact`); the YAML is the
    source.
 
@@ -51,6 +59,8 @@ tops:                          # one per bus protocol
 parameters:                    # written: ranges and meaning; checked against the RTL
   - {name: TAPS,     type: int, default: 63, range: [1, 1024], doc: "number of taps"}
   - {name: S_W,      type: int, default: 16, range: [2, 32]}
+  - {name: DATA_W,   type: int, default: 32, values: [32, 64],  # v1.1: allowed values (not a range)
+     tops: {apb: {values: [32]}}}                              # v1.1: per-protocol override
   - {name: S_FRAC_W, type: int, default: 15}
   - {name: ROUND,    type: enum, default: FX_CONVERGENT, values: fx_round}
   - {name: CTL_PORT, type: int, default: 1, range: [0, 1]}
@@ -80,6 +90,9 @@ planes:
   dma: null
   dft: {ports: [test_mode_i, scan_en_i], waivers: [DFT0]}
 
+groups:                        # v1.1: IP-specific ports (pins, native ports) by group name;
+  native: [fir_pin_i]          # every port not in a plane must be in exactly one group
+
 registers: {rdl: design/systemrdl/fir.rdl}            # generated register list below
 math:
   model: verification/model/fir_model.py             # golden model module
@@ -90,7 +103,7 @@ firmware:
   headers: [firmware/include/fir.h, firmware/include/fir_regs.h]
 
 # ---- generated sections (ip_meta.py) ----
-ports:        []   # every top port: name, dir, width expression, plane / group
+ports:        {}   # per protocol top: [name, dir, width expression, plane / group]
 register_map: []   # name, offset, access, fields (with fx_fmt / flt_fmt)
 resources:    {}   # per PDK / FPGA: area, cells, LUT / FF / DSP / BRAM, fmax
 status:            # per step: result, date, host; signed_off: {host: csun.edu, date: ...}
@@ -117,3 +130,4 @@ status:            # per step: result, date, host; signed_off: {host: csun.edu, 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-27 | approved |
+| 1.1 | 2026-12-15 | from the first implementation (`ip_meta.py`, `fifo.ip.yaml`), user-approved: optional `parameters[].values` (allowed values that are not a range) and `parameters[].tops` (per-protocol override of `range` / `values`); `groups` for IP-specific ports; `ports` keyed by protocol top; spec versions taken from each spec's change log; range check by elaborating the boundary values, rule-6 message required, otherwise a warning; per-IP `ip_meta_hooks.py` file lists |

@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-14 (OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-15 (ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -76,6 +76,37 @@ Rules updated: lint.md, formal.md, synthesis.md, setup.md. Timer open-source set
 AE): Icarus 4/4, GHDL 4/4, Verilator + GHDL lint PASS, SymbiYosys 4/4, Yosys 4/4 (AHB +5 cells /
 +1 FF vs March) — first runs after the 2026-09-26 RTL fixes; README updated. Uncommitted. Timer
 standard-host half still owed: xsim UVM, Vivado, Quartus.)
+
+(2026-12-15, user decision: no open-source tool lanes on csun.edu until perl-FindBin and
+libatomic are installed on the host — `rpm -q perl-FindBin libatomic`, `perl -MFindBin -e 1`,
+`ls /usr/lib64/libatomic.so.1`. dcd159 had neither on 2026-12-15. bus_matrix open-source lane
+not started. Timer lane AE results marked provisional in the README (user): re-run timer's
+open-source set once the packages are installed, then drop the four "Provisional" notes.
+`IP/common/oss_cad_suite_csun.sh` now has a switch, `CLAUDE_OSS_CSUN` (default 0 = suite not
+added, csun.edu as before 2026-12-14, so IP/common / fifo regressions run no open-source tool);
+set the default to 1 once the packages are in.)
+
+(2026-12-15: `IP/common/tools/ip_meta.py` (IP_SPEC_ip_meta.md v1.0) and `IP/system/fifo/fifo.ip.yaml`
++ `verification/tools/ip_meta_hooks.py` (compile file lists), uncommitted. csun.edu `--check`
+(about 3 min, VCS): PARAMS PASS 235/235, 16 with warnings; `--selftest` 4/4 (port only in VHDL,
+unknown spec version, range wider than the RTL, reproducible). Ranges are checked by elaborating
+the boundary values; a rejection counts only with a rule-6 message naming the parameter, else WARN
+(user 2026-12-15). `systemrdl-compiler` 1.33.0 installed with `pip --user` on csun (user); it
+reproduces fifo's committed register outputs. IP_SPEC_ip_meta.md is now v1.1 (user-approved 2026-12-15):
+`parameters[].values`, `parameters[].tops` (per-protocol override), `groups`, `ports` keyed by
+protocol, the range-check rule and `ip_meta_hooks.py`. Next: ip.yaml for timer / sram /
+bus_matrix; resources / status readers; run `--check` from regression_fifo.py (lint item 10).
+
+**RTL follow-up (logged 2026-12-15, user): rule-6 checks that do not fire first.** ip_meta
+`--check` WARNs on every fifo top (signed-off RTL; fixing needs fifo + IP/common re-verification):
+1. SV `DEPTH = 0`: VCS stops on `CW - 1` as an array bound (`fifo_core.sv` 166,
+   `claude_fifo_sync.sv` 195) before the depth `$error`; guard the derived width.
+2. VHDL `DATA_W = 31`: `fifo_regfile.vhd` 331 `wr_strb(3 downto 0)` is out of bounds before the
+   top's `assert DATA_W = 32`.
+3. VHDL `DEPTH = 65536`: `fifo_core.vhd` 176 index 16 of (15 downto 0) before the depth assert.
+4. VHDL `HAS_DMA = 2`: `IP/common/design/rtl/vhdl/claude_std_regs.vhd` 139 says "HAS_* generics
+   must be 0 or 1"; rule 6 wants "<PARAM> = <v> out of range" (the SV version does).
+Logs: `IP/system/fifo/verification/work/ip_meta/ranges/warn_*.log`.)
 
 ## Standard host: re-run queue (queued 2026-12-05 on csun.edu)
 (Items 1-5 done 2026-12-07, one sequential run each, system memory peak at most

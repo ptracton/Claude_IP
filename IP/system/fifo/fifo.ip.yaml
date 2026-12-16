@@ -1,0 +1,340 @@
+# fifo.ip.yaml - machine-readable metadata of the FIFO register IP (.agents/IP_SPEC_ip_meta.md v1.1).
+# The part above the "generated sections" line is written by hand; the rest is written by
+#   python3 IP/common/tools/ip_meta.py IP/system/fifo
+# and checked (lint.md item 10, PARAMS) by
+#   python3 IP/common/tools/ip_meta.py IP/system/fifo --check
+meta_version: 1
+name: fifo
+category: system
+version: 0.1.0                 # = claude_ip_version in design/systemrdl/fifo.rdl (STD_VERSION)
+description: "FIFO register IP: single-clock FIFO with a CPU register interface (queues, TX / RX FIFOs)"
+spec_versions:
+  fifo: "1.3"                  # bus versions, D-F1 ... D-F11
+  sideband: "1.1"
+  if_err: "1.0.1"
+  ecc: "1.0"
+languages: [sv, vhdl]
+tops:
+  apb:   {sv: fifo_sync_apb,   vhdl: fifo_sync_apb}
+  ahb:   {sv: fifo_sync_ahb,   vhdl: fifo_sync_ahb}
+  axi4l: {sv: fifo_sync_axi4l, vhdl: fifo_sync_axi4l}
+  wb:    {sv: fifo_sync_wb,    vhdl: fifo_sync_wb}
+
+parameters:
+  - {name: DATA_W,    type: int, default: 32, values: [32, 64], tops: {apb: {values: [32]}}, doc: "bus width = entry width (D-F9; APB4 32 only)"}
+  - {name: DEPTH,     type: int, default: 16, range: [1, 65535], doc: "entries, any value; with FWFT prefetch >= 2 + RL (D-F11)"}
+  - {name: BUS_SIDE,  type: int, default: 0, range: [0, 2], doc: "0 bus pushes and pops, 1 bus pushes (native pops), 2 bus pops (native pushes)"}
+  - {name: FWFT,      type: int, default: 0, range: [0, 1], doc: "native read port with BUS_SIDE 1: first-word fall-through"}
+  - {name: MEM_STYLE, type: int, default: 0, range: [0, 2], doc: "0 flops, 1 inferred RAM, 2 sram macro (IP/system/sram)"}
+  - {name: TECH,      type: int, default: 0, range: [0, 6], doc: "MEM_STYLE 2: sram_pkg::TECH_* (0 generic)"}
+  - {name: ECC_EN,    type: int, default: 0, range: [0, 1], doc: "1 = SECDED per entry (IP_SPEC_ecc.md)"}
+  - {name: HAS_DMA,   type: int, default: 0, range: [0, 1], doc: "1 = DMA request / acknowledge"}
+  - {name: RST_POL,   type: int, default: 0, doc: "0 = active-low; the polarity is that of the bus's own reset pin"}
+
+clocks:
+  - {name: bus, domain: bus, gateable: true, branches: []}   # PCLK / HCLK / ACLK / CLK_I
+resets:
+  - {name: bus, domain: bus}                                # PRESETn / HRESETn / ARESETn / RST_I
+ticks: []
+power:
+  pwr_gate: false
+  domains: []
+  clamps: {}
+
+planes:
+  control: {protocols: [apb, ahb, axi4l, wb], window: 4096, std_block: 0xFC0, err_bridges: true}
+  memory_master: null
+  streams: []
+  bus_mode: null
+  ctl_port: null
+  events: null
+  irq: {width: 1, causes: from_rdl}
+  dma: {channels: [tx, rx], param: HAS_DMA}
+  dft: {ports: [test_mode_i, scan_en_i], waivers: []}
+
+groups:                        # IP-specific ports (sideband rule 4: after the bus ports)
+  native: [fifo_wr_en, fifo_wr_data, fifo_full, fifo_rd_en, fifo_rd_data, fifo_empty, fifo_ecc_uncorr]
+
+registers: {rdl: design/systemrdl/fifo.rdl}
+math: null
+firmware:
+  headers: [firmware/include/fifo.h, firmware/include/fifo_regs.h]
+
+# ---- generated sections (ip_meta.py) ----
+# Do not edit below this line: IP/common/tools/ip_meta.py rewrites it.
+ports:
+  apb:
+    - {name: PCLK, dir: input, width: '1', plane: control}
+    - {name: PRESETn, dir: input, width: '1', plane: control}
+    - {name: PSEL, dir: input, width: '1', plane: control}
+    - {name: PENABLE, dir: input, width: '1', plane: control}
+    - {name: PADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: PWRITE, dir: input, width: '1', plane: control}
+    - {name: PWDATA, dir: input, width: '[DATA_W-1:0]', plane: control}
+    - {name: PSTRB, dir: input, width: '[DATA_W/8-1:0]', plane: control}
+    - {name: PRDATA, dir: output, width: '[DATA_W-1:0]', plane: control}
+    - {name: PREADY, dir: output, width: '1', plane: control}
+    - {name: PSLVERR, dir: output, width: '1', plane: control}
+    - {name: fifo_wr_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_wr_data, dir: input, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_full, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_data, dir: output, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_empty, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_ecc_uncorr, dir: output, width: '1', plane: 'group:native'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: dma_tx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_tx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: dma_rx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_rx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  ahb:
+    - {name: HCLK, dir: input, width: '1', plane: control}
+    - {name: HRESETn, dir: input, width: '1', plane: control}
+    - {name: HSEL, dir: input, width: '1', plane: control}
+    - {name: HADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: HTRANS, dir: input, width: '[1:0]', plane: control}
+    - {name: HWRITE, dir: input, width: '1', plane: control}
+    - {name: HWDATA, dir: input, width: '[DATA_W-1:0]', plane: control}
+    - {name: HWSTRB, dir: input, width: '[DATA_W/8-1:0]', plane: control}
+    - {name: HRDATA, dir: output, width: '[DATA_W-1:0]', plane: control}
+    - {name: HREADY, dir: output, width: '1', plane: control}
+    - {name: HRESP, dir: output, width: '1', plane: control}
+    - {name: fifo_wr_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_wr_data, dir: input, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_full, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_data, dir: output, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_empty, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_ecc_uncorr, dir: output, width: '1', plane: 'group:native'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: dma_tx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_tx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: dma_rx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_rx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  axi4l:
+    - {name: ACLK, dir: input, width: '1', plane: control}
+    - {name: ARESETn, dir: input, width: '1', plane: control}
+    - {name: AWVALID, dir: input, width: '1', plane: control}
+    - {name: AWREADY, dir: output, width: '1', plane: control}
+    - {name: AWADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: WVALID, dir: input, width: '1', plane: control}
+    - {name: WREADY, dir: output, width: '1', plane: control}
+    - {name: WDATA, dir: input, width: '[DATA_W-1:0]', plane: control}
+    - {name: WSTRB, dir: input, width: '[DATA_W/8-1:0]', plane: control}
+    - {name: BVALID, dir: output, width: '1', plane: control}
+    - {name: BREADY, dir: input, width: '1', plane: control}
+    - {name: BRESP, dir: output, width: '[1:0]', plane: control}
+    - {name: ARVALID, dir: input, width: '1', plane: control}
+    - {name: ARREADY, dir: output, width: '1', plane: control}
+    - {name: ARADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: RVALID, dir: output, width: '1', plane: control}
+    - {name: RREADY, dir: input, width: '1', plane: control}
+    - {name: RDATA, dir: output, width: '[DATA_W-1:0]', plane: control}
+    - {name: RRESP, dir: output, width: '[1:0]', plane: control}
+    - {name: fifo_wr_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_wr_data, dir: input, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_full, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_data, dir: output, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_empty, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_ecc_uncorr, dir: output, width: '1', plane: 'group:native'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: dma_tx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_tx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: dma_rx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_rx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  wb:
+    - {name: CLK_I, dir: input, width: '1', plane: control}
+    - {name: RST_I, dir: input, width: '1', plane: control}
+    - {name: CYC_I, dir: input, width: '1', plane: control}
+    - {name: STB_I, dir: input, width: '1', plane: control}
+    - {name: WE_I, dir: input, width: '1', plane: control}
+    - {name: ADR_I, dir: input, width: '[11:0]', plane: control}
+    - {name: DAT_I, dir: input, width: '[DATA_W-1:0]', plane: control}
+    - {name: SEL_I, dir: input, width: '[DATA_W/8-1:0]', plane: control}
+    - {name: DAT_O, dir: output, width: '[DATA_W-1:0]', plane: control}
+    - {name: ACK_O, dir: output, width: '1', plane: control}
+    - {name: ERR_O, dir: output, width: '1', plane: control}
+    - {name: fifo_wr_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_wr_data, dir: input, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_full, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_en, dir: input, width: '1', plane: 'group:native'}
+    - {name: fifo_rd_data, dir: output, width: '[DATA_W-1:0]', plane: 'group:native'}
+    - {name: fifo_empty, dir: output, width: '1', plane: 'group:native'}
+    - {name: fifo_ecc_uncorr, dir: output, width: '1', plane: 'group:native'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: dma_tx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_tx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: dma_rx_req_o, dir: output, width: '1', plane: dma}
+    - {name: dma_rx_ack_i, dir: input, width: '1', plane: dma}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+register_map:
+  - name: DATA
+    offset: 0x000
+    reset: 0x00000000
+    fields:
+      - {name: VALUE, bits: '31:0', access: RW, reset: 0}
+  - name: STATUS
+    offset: 0x004
+    reset: 0x00000005
+    fields:
+      - {name: EMPTY, bits: '0', access: RO, reset: 1}
+      - {name: FULL, bits: '1', access: RO, reset: 0}
+      - {name: ALMOST_EMPTY, bits: '2', access: RO, reset: 1}
+      - {name: ALMOST_FULL, bits: '3', access: RO, reset: 0}
+      - {name: OVERFLOW, bits: '8', access: W1C, reset: 0}
+      - {name: UNDERFLOW, bits: '9', access: W1C, reset: 0}
+      - {name: ECC_CORR, bits: '10', access: W1C, reset: 0}
+      - {name: ECC_UNCORR, bits: '11', access: W1C, reset: 0}
+  - name: LEVEL
+    offset: 0x008
+    reset: 0x00000000
+    fields:
+      - {name: LEVEL, bits: '15:0', access: RO, reset: 0}
+  - name: CTRL
+    offset: 0x00C
+    reset: 0x00000000
+    fields:
+      - {name: CLEAR, bits: '0', access: W1P, reset: 0}
+      - {name: ECC_INJ1, bits: '4', access: W1P, reset: 0}
+      - {name: ECC_INJ2, bits: '5', access: W1P, reset: 0}
+  - name: THRESH
+    offset: 0x010
+    reset: 0x00100000
+    fields:
+      - {name: AE_THRESH, bits: '15:0', access: RW, reset: 0}
+      - {name: AF_THRESH, bits: '31:16', access: RW, reset: 16}
+  - name: PEEK
+    offset: 0x014
+    reset: 0x00000000
+    fields:
+      - {name: VALUE, bits: '31:0', access: RO, reset: 0}
+  - name: CONFIG
+    offset: 0x018
+    reset: 0x00000010
+    fields:
+      - {name: DEPTH, bits: '15:0', access: RO, reset: 16}
+      - {name: BUS_SIDE, bits: '17:16', access: RO, reset: 0}
+      - {name: FWFT, bits: '18', access: RO, reset: 0}
+      - {name: MEM_STYLE, bits: '20:19', access: RO, reset: 0}
+      - {name: ECC_EN, bits: '21', access: RO, reset: 0}
+  - name: ECC_CNT
+    offset: 0x01C
+    reset: 0x00000000
+    fields:
+      - {name: CORR, bits: '15:0', access: W1C, reset: 0}
+      - {name: UNCORR, bits: '31:16', access: W1C, reset: 0}
+  - name: STD_ID
+    offset: 0xFC0
+    reset: 0x00000000
+    fields:
+      - {name: OPTIONS, bits: '15:0', access: RO, reset: 0}
+      - {name: TYPE, bits: '31:16', access: RO, reset: 0}
+  - name: STD_VERSION
+    offset: 0xFC4
+    reset: 0x00000000
+    fields:
+      - {name: PATCH, bits: '7:0', access: RO, reset: 0}
+      - {name: MINOR, bits: '15:8', access: RO, reset: 0}
+      - {name: MAJOR, bits: '23:16', access: RO, reset: 0}
+  - name: STD_PARAMS
+    offset: 0xFC8
+    reset: 0x00000000
+    fields:
+      - {name: HAS_DMA, bits: '0', access: RO, reset: 0}
+      - {name: CTL_PORT, bits: '1', access: RO, reset: 0}
+      - {name: HAS_BD, bits: '2', access: RO, reset: 0}
+      - {name: BUS_PORT, bits: '3', access: RO, reset: 0}
+      - {name: CLK_GATE_EN, bits: '4', access: RO, reset: 0}
+      - {name: PWR_GATE, bits: '5', access: RO, reset: 0}
+      - {name: RET_REGS, bits: '6', access: RO, reset: 0}
+      - {name: IRQ_W, bits: '15:8', access: RO, reset: 0}
+      - {name: EVT_OUT, bits: '23:16', access: RO, reset: 0}
+      - {name: EVT_IN, bits: '31:24', access: RO, reset: 0}
+  - name: STD_CTRL
+    offset: 0xFCC
+    reset: 0x00000009
+    fields:
+      - {name: DBG_FREEZE_EN, bits: '0', access: RW, reset: 1}
+      - {name: FREEZE_ACTION, bits: '2:1', access: RW, reset: 0}
+      - {name: ERR_EN, bits: '3', access: RW, reset: 1}
+      - {name: SOFT_RST, bits: '8', access: W1P, reset: 0}
+      - {name: HALT_REQ, bits: '9', access: RW, reset: 0}
+      - {name: ABORT, bits: '10', access: W1P, reset: 0}
+  - name: IRQ_STATUS
+    offset: 0xFD0
+    reset: 0x00000000
+    fields:
+      - {name: CAUSE, bits: '31:0', access: W1C, reset: 0}
+  - name: IRQ_ENABLE
+    offset: 0xFD4
+    reset: 0x00000000
+    fields:
+      - {name: ENABLE, bits: '31:0', access: RW, reset: 0}
+  - name: IRQ_SET
+    offset: 0xFD8
+    reset: 0x00000000
+    fields:
+      - {name: SET, bits: '31:0', access: WO, reset: 0}
+  - name: IRQ_OVF
+    offset: 0xFDC
+    reset: 0x00000000
+    fields:
+      - {name: OVF, bits: '31:0', access: W1C, reset: 0}
+  - name: EVT_EN
+    offset: 0xFE0
+    reset: 0x00000000
+    fields:
+      - {name: EN, bits: '31:0', access: RW, reset: 0}
+  - name: EVT_MISS
+    offset: 0xFE4
+    reset: 0x00000000
+    fields:
+      - {name: MISS, bits: '31:0', access: W1C, reset: 0}
+  - name: DMA_CTRL
+    offset: 0xFE8
+    reset: 0x00000000
+    fields:
+      - {name: TX_EN, bits: '0', access: RW, reset: 0}
+      - {name: RX_EN, bits: '1', access: RW, reset: 0}
+      - {name: BURST, bits: '3:2', access: RW, reset: 0}
+      - {name: TX_WM, bits: '15:4', access: RW, reset: 0}
+      - {name: RX_WM, bits: '27:16', access: RW, reset: 0}
+  - name: DMA_STAT
+    offset: 0xFEC
+    reset: 0x00000000
+    fields:
+      - {name: TX_ACK_ERR, bits: '0', access: W1C, reset: 0}
+      - {name: RX_ACK_ERR, bits: '1', access: W1C, reset: 0}
+      - {name: LEVEL, bits: '31:16', access: RO, reset: 0}
+  - name: OWNER
+    offset: 0xFF0
+    reset: 0x00000000
+    fields:
+      - {name: OWNER, bits: '31:0', access: RW, reset: 0}
+  - name: STD_STAT
+    offset: 0xFF4
+    reset: 0x00000000
+    fields:
+      - {name: HALTED, bits: '0', access: RO, reset: 0}
+      - {name: SOFT_RST_BUSY, bits: '1', access: RO, reset: 0}
+      - {name: FRAME_ERR, bits: '2', access: W1C, reset: 0}
+      - {name: REG_ERR, bits: '3', access: W1C, reset: 0}
+resources: {}   # per PDK / FPGA: later phase (synthesis readers per IP)
+status:         # per step: later phase (regression readers per IP)
+  steps: {}

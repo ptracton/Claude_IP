@@ -159,7 +159,9 @@ Xcelium on `*.csun.edu` hosts (see [setup.sh](setup.sh) for host detection).
 
 Icarus/GHDL results generated 2026-03-19 on a standard host; re-run 2026-12-14 on
 csun.edu with OSS CAD Suite (Icarus 13.0 devel, GHDL 6.0.0-dev): 8/8 PASS, the first
-Icarus/GHDL run after the 2026-09-26 RTL fixes (lane AE). VCS/Xcelium results
+Icarus/GHDL run after the 2026-09-26 RTL fixes (lane AE). **Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
+ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
+VCS/Xcelium results
 generated 2026-10-03 on a `*.csun.edu` host — re-verified after the VC
 Formal-driven RTL fixes on 2026-09-26 (VHDL `timer_core` RESTART gated by
 EN; `timer_regfile` RESTART/SNAPSHOT pulse stretch; common `claude_ahb_if`
@@ -326,6 +328,8 @@ Results generated: 2026-03-19. See `verification/formal/` for `.sby` scripts and
 
 Re-run 2026-12-14 on csun.edu with OSS CAD Suite (SBY v0.60, `formal_timer.py --tool
 sby`): 4/4 PASS, the first SymbiYosys run after the 2026-09-26 RTL fixes (lane AE).
+**Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
+ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
 
 **Properties verified (all variants):**
 - P1: `irq == ctrl_intr_en & (ctrl_irq_mode ? hw_intr_set : status_intr)` (IRQ mode-aware gate: level when `IRQ_MODE=0`, one-cycle pulse when `IRQ_MODE=1`)
@@ -370,7 +374,8 @@ See `verification/work/xsim/uvm/results.log` for full simulator output.
 Results generated: 2026-03-18. No waivers required — all RTL sources are clean.
 Re-run 2026-12-14 on csun.edu with OSS CAD Suite (`lint_timer.py --lang all --sv-tool
 verilator`): Verilator 4/4 and GHDL 11/11 files PASS, 0 warnings — re-verified against
-the 2026-09-26 RTL fixes (lane AE).
+the 2026-09-26 RTL fixes (lane AE). **Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
+ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
 
 **On csun.edu** (SpyGlass by default; `--sv-tool verilator` runs the standard-host SV lint
 with the per-user OSS CAD Suite, and VHDL lint uses its GHDL — see
@@ -479,6 +484,8 @@ Results generated 2026-12-14 on csun.edu with OSS CAD Suite (Yosys 0.60+36, `syn
 lane AE): the first run after the 2026-09-26 RTL fixes. Against 2026-03-19: APB +1, AHB-Lite
 +5 cells and +1 flip-flop (the `claude_ahb_if` read wait state), Wishbone +1, AXI4-Lite unchanged.
 Flip-flop count = `$_SDFFE_*` + `$_SDFF_*` cells.
+**Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
+ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
 See `synthesis/yosys/work/synthesis_report.log` for full cell breakdown.
 
 Run: `python3 synthesis/yosys/run_synth.py`

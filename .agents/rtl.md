@@ -323,7 +323,10 @@ For every IP using `claude_fx_*` or `claude_flt_*` (all of `IP/DSP/`, PID, the N
 - **Bridges:** new IP instantiates `claude_<proto>_if_err` and drives `wr_err` / `rd_err` from
   the generated regfile; signed-off IP keeps `claude_<proto>_if`.
 - **Metadata:** write the hand-written parts of `<ip>.ip.yaml` (`IP_SPEC_ip_meta.md`) and run
-  `ip_meta.py` to generate the rest.
+  `ip_meta.py` to generate the rest. The range check elaborates each top at the range boundaries
+  with the file lists from `verification/tools/ip_meta_hooks.py` (`files(proto, lang, params)`;
+  example: `IP/system/fifo`). Put each parameter check where it fires before any derived width
+  can go out of bounds, or `--check` reports a WARN.
 
 ### 4g. Synthesizable functions that every tool accepts (found 2026-11-27)
 
