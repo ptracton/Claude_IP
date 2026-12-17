@@ -88,7 +88,8 @@
     .S_WSTRB(X``_S_WSTRB), .S_BVALID(X``_S_BVALID), .S_BREADY(X``_S_BREADY), \
     .S_BRESP(X``_S_BRESP), .S_ARVALID(X``_S_ARVALID), .S_ARREADY(X``_S_ARREADY), \
     .S_ARADDR(X``_S_ARADDR), .S_RVALID(X``_S_RVALID), .S_RREADY(X``_S_RREADY), \
-    .S_RDATA(X``_S_RDATA), .S_RRESP(X``_S_RRESP));
+    .S_RDATA(X``_S_RDATA), .S_RRESP(X``_S_RRESP), \
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));
 
 `define MST(U, X, I, WD, CLK) \
   sram_tb_axi4l_master #(.DW(WD)) U ( \

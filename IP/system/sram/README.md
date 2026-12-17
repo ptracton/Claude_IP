@@ -1164,6 +1164,14 @@ before. SKY130 then showed the same mechanism on three BIST nets (pin-capacitanc
 about 4.5 %; 26.72 fF against a 26.56 fF limit at ss), fixed by a DC-only 5 % derate of every
 SKY130 library pin's `max_capacitance`; SKY130 re-synthesized, STA / gate-level / power
 re-run (power unchanged).
+**DFT check (2026-12-17, lane AL):** `synth.tcl` sets `set_case_analysis 0` on
+`test_mode_i` / `scan_en_i` in the written SDC and runs a pre-scan `dft_drc` (`test_mode_i`
+Constant 1; shared `IP/common/synthesis/designcompiler/claude_dft.tcl`, judged by
+`dft_drc_check.py`): 96/96 netlists PASS, every flop scan-ready. The violations it accepts
+are TEST-451 on the SRAM macro leaves (cells under `u_macro` in SV, `u_macro_<i>[_<j>]` in
+VHDL) and, on the `dp` netlists, TEST-332 floating sub-module input pins. Each
+`report_<pdk>.txt` has a DFT section; timing per PDK as before (SAED90 2/24, accepted), cell
+counts within a few %. STA, gate-level and power re-run the same day: unchanged.
 
 | Flow | Runner | Result |
 |---|---|---|

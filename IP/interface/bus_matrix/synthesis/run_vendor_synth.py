@@ -92,6 +92,7 @@ _IP_COMMON_PATH = os.environ.get("IP_COMMON_PATH") or str(
 )
 sys.path.insert(0, str(Path(_IP_COMMON_PATH) / "synthesis" / "designcompiler"))
 import build_sky130_libs  # noqa: E402
+from dft_drc_check import judge_dft_drc  # noqa: E402  (shared, 2026-12-17)
 
 SKY130_PDK = build_sky130_libs.SKY130_PDK
 
@@ -317,6 +318,9 @@ _SLACK_RE  = re.compile(r"slack \((MET|VIOLATED)[^)]*\)\s+([-\d.]+)")
 def parse_dc_variant(rpt_dir: Path, variant: str) -> dict:
     """Cells, flip-flops, area and worst slack of one variant's DC reports."""
     data = {"cells": "?", "ffs": "?", "area": "?", "wns": "?", "met": "?"}
+    # Pre-scan dft_drc (claude_dft.tcl, synthesis.md "DFT"; 2026-12-17)
+    dft_failed, data["dft"] = judge_dft_drc(str(rpt_dir / f"{variant}_dft_drc.rpt"))
+    data["dft_ok"] = not dft_failed
     area_rpt = rpt_dir / f"{variant}_area.rpt"
     if area_rpt.exists():
         text = area_rpt.read_text()
@@ -335,8 +339,8 @@ def parse_dc_variant(rpt_dir: Path, variant: str) -> dict:
     return data
 
 
-def write_dc_report(synth_dir: Path, pdk_target: str) -> bool:
-    """Write report_<pdk>.txt (one row per variant). Returns True if all met."""
+def write_dc_report(synth_dir: Path, pdk_target: str) -> tuple:
+    """Write report_<pdk>.txt (one row per variant). Returns (all timing met, all dft_drc pass)."""
     cfg = PDK_CONFIGS[pdk_target]
     rpt_dir = synth_dir / "designcompiler" / "reports" / pdk_target
     rpt_path = synth_dir / "designcompiler" / f"report_{pdk_target}.txt"
@@ -347,6 +351,7 @@ def write_dc_report(synth_dir: Path, pdk_target: str) -> bool:
             variant = f"bus_matrix_{proto}{LANG_SUFFIX[lang]}"
             rows.append((variant, parse_dc_variant(rpt_dir, variant)))
     all_met = all(r["met"] == "MET" for _, r in rows)
+    all_dft = all(r["dft_ok"] for _, r in rows)
     lines = [
         "=" * 78,
         "Design Compiler Synthesis Report — bus_matrix IP",
@@ -357,7 +362,8 @@ def write_dc_report(synth_dir: Path, pdk_target: str) -> bool:
         f"Run date      : {now}",
         "=" * 78,
         "",
-        f"STATUS: {'PASS' if all_met else 'TIMING VIOLATED'} — synthesis completed.",
+        f"STATUS: {'PASS' if all_met and all_dft else 'TIMING VIOLATED' if all_dft else 'DFT DRC FAILED'}"
+        " — synthesis completed.",
         "",
         f"{'Variant':<24} {'Cells':>7} {'FFs':>5} {'Area':>12} {'WNS (ns)':>9}  Timing",
         "-" * 78,
@@ -365,6 +371,8 @@ def write_dc_report(synth_dir: Path, pdk_target: str) -> bool:
     for variant, r in rows:
         lines.append(f"{variant:<24} {r['cells']:>7} {r['ffs']:>5} {r['area']:>12} "
                      f"{r['wns']:>9}  {r['met']}")
+    lines += ["", "DFT (pre-scan dft_drc, test_mode_i Constant 1, no scan inserted; synthesis.md \"DFT\"):"]
+    lines += [f"{variant:<24} {'PASS' if r['dft_ok'] else 'FAIL'}  {r['dft']}" for variant, r in rows]
     lines += [
         "",
         "Area is in the library's units (um^2 for SAED32/14 and SKY130).",
@@ -380,7 +388,7 @@ def write_dc_report(synth_dir: Path, pdk_target: str) -> bool:
     ]
     rpt_path.write_text("\n".join(lines) + "\n")
     print(f"  Report  : {rpt_path}")
-    return all_met
+    return all_met, all_dft
 
 
 # ---------------------------------------------------------------------------
@@ -627,8 +635,10 @@ def main() -> None:
         print(f"=== Design Compiler — {PDK_CONFIGS[pdk]['label']} ===")
         ok = run_design_compiler(synth_dir, pdk)
         if ok:
-            met = write_dc_report(synth_dir, pdk)
+            met, dft_ok = write_dc_report(synth_dir, pdk)
             print(f"  Timing  : {'MET' if met else 'VIOLATED (see report)'}")
+            print(f"  DFT DRC : {'PASS' if dft_ok else 'FAIL (see report)'}")
+            ok = ok and dft_ok   # timing is judged by STA (SAED90 accepted); dft_drc gates here
         results[f"dc_{pdk}"] = ok
         print()
 

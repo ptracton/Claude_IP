@@ -1,0 +1,193 @@
+# bus_matrix.ip.yaml - machine-readable metadata of the bus_matrix IP (.agents/IP_SPEC_ip_meta.md v1.1).
+# The part above the "generated sections" line is written by hand; the rest is written by
+#   python3 IP/common/tools/ip_meta.py IP/interface/bus_matrix
+# and checked (lint.md item 10, PARAMS) by
+#   python3 IP/common/tools/ip_meta.py IP/interface/bus_matrix --check
+# Side-band retrofit 2026-12-17 (user): idle_o and the DFT ports only; no registers, irq_o,
+# dbg_freeze_i or events (doc/spec.md "Side-band"). The bus ports are the crossbar's master
+# (M_*) and slave (S_*) ports, flat-packed, so they are groups, not a control plane.
+meta_version: 1
+name: bus_matrix
+category: interface
+version: 1.1.0                 # doc/spec.md change log (2026-12-17 side-band retrofit)
+description: "Parameterized crossbar: 1-16 masters to 1-32 slaves, base + mask decode, per-slave round-robin / fixed-priority arbitration"
+spec_versions:
+  sideband: "1.1"
+languages: [sv, vhdl]
+tops:
+  apb:   {sv: bus_matrix_apb,   vhdl: bus_matrix_apb}
+  ahb:   {sv: bus_matrix_ahb,   vhdl: bus_matrix_ahb}
+  axi4l: {sv: bus_matrix_axi4l, vhdl: bus_matrix_axi4l}
+  wb:    {sv: bus_matrix_wb,    vhdl: bus_matrix_wb}
+
+parameters:
+  - {name: NUM_MASTERS, type: int, default: 2, range: [1, 16], doc: "active masters (bus_matrix_pkg::BM_NUM_MASTERS)"}
+  - {name: NUM_SLAVES,  type: int, default: 4, range: [1, 32], doc: "active slaves (bus_matrix_pkg::BM_NUM_SLAVES)"}
+  - {name: DATA_W,      type: int, default: 32, range: [8, 1024], doc: "data bus width, a multiple of 8 (checked in each top)"}
+  - {name: ADDR_W,      type: int, default: 32, values: [32], doc: "address width (the map is 32-bit)"}
+  - {name: ARB_MODE,    type: int, default: 1, range: [0, 1], doc: "0 = fixed priority, 1 = round robin (bus_matrix_pkg::BM_ARB_MODE)"}
+  - {name: M_PRIORITY,  type: vector, default: bus_matrix_pkg, doc: "4 bits per master, lower = higher priority (SV NUM_MASTERS*4 bits, VHDL 16*4)"}
+  - {name: S_BASE,      type: vector, default: bus_matrix_pkg, doc: "slave j base address at [j*32+:32] (SV NUM_SLAVES*32 bits, VHDL 32*32)"}
+  - {name: S_MASK,      type: vector, default: bus_matrix_pkg, doc: "slave j address mask at [j*32+:32]"}
+
+clocks:
+  - {name: clk, domain: bus, gateable: true, branches: []}   # idle_o
+resets:
+  - {name: rst_n, domain: bus}
+ticks: []
+power:
+  pwr_gate: false
+  domains: []
+  clamps: {}
+
+planes:
+  control: null                # no registers
+  memory_master: null
+  streams: []
+  bus_mode: null
+  ctl_port: null
+  events: null
+  irq: null
+  dma: null
+  dft: {ports: [test_mode_i, scan_en_i], waivers: [DFT0]}
+
+groups:
+  clock_reset: [clk, rst_n]
+  master_ports: [
+    M_PSEL, M_PENABLE, M_PADDR, M_PWRITE, M_PWDATA, M_PSTRB, M_PRDATA, M_PREADY, M_PSLVERR,
+    M_HSEL, M_HADDR, M_HTRANS, M_HWRITE, M_HSIZE, M_HWDATA, M_HWSTRB, M_HREADY, M_HRDATA,
+    M_HRESP, M_AWVALID, M_AWREADY, M_AWADDR, M_WVALID, M_WREADY, M_WDATA, M_WSTRB, M_BVALID,
+    M_BREADY, M_BRESP, M_ARVALID, M_ARREADY, M_ARADDR, M_RVALID, M_RREADY, M_RDATA, M_RRESP,
+    M_CYC, M_STB, M_WE, M_ADR, M_DAT_I, M_SEL, M_DAT_O, M_ACK, M_ERR]
+  slave_ports: [
+    S_PSEL, S_PENABLE, S_PADDR, S_PWRITE, S_PWDATA, S_PSTRB, S_PRDATA, S_PREADY, S_PSLVERR,
+    S_HSEL, S_HADDR, S_HTRANS, S_HWRITE, S_HSIZE, S_HWDATA, S_HWSTRB, S_HREADY, S_HRDATA,
+    S_HRESP, S_AWVALID, S_AWREADY, S_AWADDR, S_WVALID, S_WREADY, S_WDATA, S_WSTRB, S_BVALID,
+    S_BREADY, S_BRESP, S_ARVALID, S_ARREADY, S_ARADDR, S_RVALID, S_RREADY, S_RDATA, S_RRESP,
+    S_CYC, S_STB, S_WE, S_ADR, S_DAT_O, S_SEL, S_DAT_I, S_ACK, S_ERR]
+
+registers: null
+math: null
+firmware: null
+
+# ---- generated sections (ip_meta.py) ----
+# Do not edit below this line: IP/common/tools/ip_meta.py rewrites it.
+ports:
+  apb:
+    - {name: clk, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: rst_n, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: M_PSEL, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_PENABLE, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_PADDR, dir: input, width: '[NUM_MASTERS*ADDR_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_PWRITE, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_PWDATA, dir: input, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_PSTRB, dir: input, width: '[NUM_MASTERS*DATA_W/8-1:0]', plane: 'group:master_ports'}
+    - {name: M_PRDATA, dir: output, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_PREADY, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_PSLVERR, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: S_PSEL, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PENABLE, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PADDR, dir: output, width: '[NUM_SLAVES*ADDR_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PWRITE, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PWDATA, dir: output, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PSTRB, dir: output, width: '[NUM_SLAVES*DATA_W/8-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PRDATA, dir: input, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PREADY, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_PSLVERR, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  ahb:
+    - {name: clk, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: rst_n, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: M_HSEL, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_HADDR, dir: input, width: '[NUM_MASTERS*ADDR_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_HTRANS, dir: input, width: '[NUM_MASTERS*2-1:0]', plane: 'group:master_ports'}
+    - {name: M_HWRITE, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_HSIZE, dir: input, width: '[NUM_MASTERS*3-1:0]', plane: 'group:master_ports'}
+    - {name: M_HWDATA, dir: input, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_HWSTRB, dir: input, width: '[NUM_MASTERS*DATA_W/8-1:0]', plane: 'group:master_ports'}
+    - {name: M_HREADY, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_HRDATA, dir: output, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_HRESP, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: S_HSEL, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HADDR, dir: output, width: '[NUM_SLAVES*ADDR_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HTRANS, dir: output, width: '[NUM_SLAVES*2-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HWRITE, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HSIZE, dir: output, width: '[NUM_SLAVES*3-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HWDATA, dir: output, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HWSTRB, dir: output, width: '[NUM_SLAVES*DATA_W/8-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HREADY, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HRDATA, dir: input, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_HRESP, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  axi4l:
+    - {name: clk, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: rst_n, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: M_AWVALID, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_AWREADY, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_AWADDR, dir: input, width: '[NUM_MASTERS*ADDR_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_WVALID, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_WREADY, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_WDATA, dir: input, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_WSTRB, dir: input, width: '[NUM_MASTERS*DATA_W/8-1:0]', plane: 'group:master_ports'}
+    - {name: M_BVALID, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_BREADY, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_BRESP, dir: output, width: '[NUM_MASTERS*2-1:0]', plane: 'group:master_ports'}
+    - {name: M_ARVALID, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_ARREADY, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_ARADDR, dir: input, width: '[NUM_MASTERS*ADDR_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_RVALID, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_RREADY, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_RDATA, dir: output, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_RRESP, dir: output, width: '[NUM_MASTERS*2-1:0]', plane: 'group:master_ports'}
+    - {name: S_AWVALID, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_AWREADY, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_AWADDR, dir: output, width: '[NUM_SLAVES*ADDR_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_WVALID, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_WREADY, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_WDATA, dir: output, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_WSTRB, dir: output, width: '[NUM_SLAVES*DATA_W/8-1:0]', plane: 'group:slave_ports'}
+    - {name: S_BVALID, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_BREADY, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_BRESP, dir: input, width: '[NUM_SLAVES*2-1:0]', plane: 'group:slave_ports'}
+    - {name: S_ARVALID, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_ARREADY, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_ARADDR, dir: output, width: '[NUM_SLAVES*ADDR_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_RVALID, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_RREADY, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_RDATA, dir: input, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_RRESP, dir: input, width: '[NUM_SLAVES*2-1:0]', plane: 'group:slave_ports'}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  wb:
+    - {name: clk, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: rst_n, dir: input, width: '1', plane: 'group:clock_reset'}
+    - {name: M_CYC, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_STB, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_WE, dir: input, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_ADR, dir: input, width: '[NUM_MASTERS*ADDR_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_DAT_I, dir: input, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_SEL, dir: input, width: '[NUM_MASTERS*DATA_W/8-1:0]', plane: 'group:master_ports'}
+    - {name: M_DAT_O, dir: output, width: '[NUM_MASTERS*DATA_W-1:0]', plane: 'group:master_ports'}
+    - {name: M_ACK, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: M_ERR, dir: output, width: '[NUM_MASTERS-1:0]', plane: 'group:master_ports'}
+    - {name: S_CYC, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_STB, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_WE, dir: output, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_ADR, dir: output, width: '[NUM_SLAVES*ADDR_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_DAT_O, dir: output, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_SEL, dir: output, width: '[NUM_SLAVES*DATA_W/8-1:0]', plane: 'group:slave_ports'}
+    - {name: S_DAT_I, dir: input, width: '[NUM_SLAVES*DATA_W-1:0]', plane: 'group:slave_ports'}
+    - {name: S_ACK, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: S_ERR, dir: input, width: '[NUM_SLAVES-1:0]', plane: 'group:slave_ports'}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+register_map: []
+resources: {}   # per PDK / FPGA: later phase (synthesis readers per IP)
+status:         # per step: later phase (regression readers per IP)
+  steps: {}

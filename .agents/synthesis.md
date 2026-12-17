@@ -129,6 +129,16 @@ Key requirements:
     DRC violations** (no uncontrollable clocks or resets, no latches outside clock gates).
     A violation that a rule allows (for example a memory macro's black box, rule 5) is
     listed in `synthesis/known_issues.md`.
+  - **Shared implementation (2026-12-17, user request; timer, sram, bus_matrix):**
+    `IP/common/synthesis/designcompiler/claude_dft.tcl` (`claude_dft_case` before
+    `write_sdc`, `claude_dft_drc <clock ports> <report>` after compile; source it with
+    `source [file join [file dirname [file normalize [info script]]] ../../../../common/synthesis/designcompiler/claude_dft.tcl]`)
+    and `dft_drc_check.py` (`judge_dft_drc(report, macro_cell_re)`, used by each IP's
+    `run_vendor_synth.py`; the DC report gets a DFT section and fails on a violation). Not
+    counted, each only when every flop is scan-ready and every listed cell / pin qualifies:
+    clock-gate latches held open (TEST-505), SRAM macros (TEST-451, `macro_cell_re`) and
+    floating sub-module input pins (TEST-332: `-no_autoungroup` boundary optimization leaves
+    hierarchy input pins with neither driver nor load).
   - **Do not insert scan at IP level.** The IP netlists stay non-scan so gate-level
     simulation and power match the functional design. Scan insertion, compression, ATPG
     (TestMAX) and pattern simulation run on the SoC (`.agents/IP_PLAN.md` §3.9).

@@ -2,7 +2,7 @@
 PrimeTime STA Report — bus_matrix IP
 Target        : SAED90 (90nm) — saed90nm_max — single corner shipped by this EDK
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-12-13
+Run date      : 2026-12-17
 ========================================================================
 
 STATUS: PASS — STA completed for all 8 variants (4 SV + 4 VHDL), no design-rule violators.
@@ -11,19 +11,19 @@ STATUS: PASS — STA completed for all 8 variants (4 SV + 4 VHDL), no design-rul
 ------------------------------------------------------------------------
 Timing Summary (across all variants, 100 MHz / 10 ns target)
 ------------------------------------------------------------------------
-  Worst-case WNS : -0.810 ns
-  Total TNS      : -313.700 ns
+  Worst-case WNS : -0.570 ns
+  Total TNS      : -182.910 ns
   Timing         : VIOLATED
 
   Variant                   Setup WNS   Hold WNS  DRV viol.
-  bus_matrix_ahb               -0.810      0.930          0
-  bus_matrix_ahb_vhdl          -0.360      1.040          0
-  bus_matrix_apb               -0.340      1.270          0
-  bus_matrix_apb_vhdl          -0.540      1.160          0
-  bus_matrix_axi4l             -0.560      0.960          0
-  bus_matrix_axi4l_vhdl         0.000      0.960          0
-  bus_matrix_wb                 0.000      1.310          0
-  bus_matrix_wb_vhdl           -0.460      1.270          0
+  bus_matrix_ahb               -0.060      0.830          0
+  bus_matrix_ahb_vhdl          -0.040      0.830          0
+  bus_matrix_apb                0.020      0.820          0
+  bus_matrix_apb_vhdl          -0.480      0.830          0
+  bus_matrix_axi4l             -0.010      0.820          0
+  bus_matrix_axi4l_vhdl        -0.550      0.830          0
+  bus_matrix_wb                 0.010      0.830          0
+  bus_matrix_wb_vhdl           -0.570      0.830          0
 
   DRV viol. = design-rule violators in <variant>_constraint.rpt (report_constraint
   -all_violators: max_transition, max_capacitance, max_fanout; -1 = report missing).

@@ -12,6 +12,11 @@
 //                master with the same word address, data and strobes
 //   a_slv_region_wr / a_slv_region_rd  slave j only completes transfers
 //                inside its own region (so decode errors never reach a slave)
+//   idle_o (side-band retrofit 2026-12-17):
+//     a_idle_safe   idle_o = 1 only with no slave PSEL and no master PREADY
+//     a_idle_comes  two quiet cycles (M_PSEL low on every master) outside test mode give idle_o = 1
+//     a_idle_test   test_mode_i = 1 gives idle_o = 0 on the next cycle
+//     c_idle_again  idle_o returns to 1 after master activity
 // The observers report word addresses: ADDR_W = 30 keeps HADDR[31:2].
 
 module bus_matrix_apb_fv #(
@@ -41,7 +46,9 @@ module bus_matrix_apb_fv #(
   input  logic [NUM_SLAVES*4-1:0] S_PSTRB,
   input  logic [NUM_SLAVES*32-1:0] S_PRDATA,
   input  logic [NUM_SLAVES-1:0] S_PREADY,
-  input  logic [NUM_SLAVES-1:0] S_PSLVERR
+  input  logic [NUM_SLAVES-1:0] S_PSLVERR,
+  input  logic idle_o,
+  input  logic test_mode_i
 );
 
   localparam int unsigned DW = 32;
@@ -152,5 +159,16 @@ module bus_matrix_apb_fv #(
     a_slv_region_wr: assert property (s_wr_vld[gj] |-> in_region(gj, s_wr_addr[gj]));
     a_slv_region_rd: assert property (s_rd_vld[gj] |-> in_region(gj, s_rd_addr[gj]));
   end
+
+  // -------------------------------------------------------------------------
+  // idle_o
+  // -------------------------------------------------------------------------
+  logic m_quiet; // master side quiet this cycle
+  assign m_quiet = (M_PSEL == '0);
+
+  a_idle_safe:  assert property (idle_o |-> (S_PSEL == '0) && (M_PREADY == '0));
+  a_idle_comes: assert property ((m_quiet && !test_mode_i) ##1 (m_quiet && !test_mode_i) |=> idle_o);
+  a_idle_test:  assert property (test_mode_i |=> !idle_o);
+  c_idle_again: cover property (!m_quiet ##[1:$] idle_o);
 
 endmodule : bus_matrix_apb_fv

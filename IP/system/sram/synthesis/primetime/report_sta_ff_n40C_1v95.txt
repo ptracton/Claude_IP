@@ -16,11 +16,11 @@ Configuration base: WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE
   ----------------------------------------------------------------------------------------------------
   sram_apb                  Small        -     +1.332      0.000     0    +0.289     0.000     0     0     0  MET
   sram_ahb                  Small        -     +1.332      0.000     0    +0.273     0.000     0     0     0  MET
-  sram_axi4l                Small        -     +4.167      0.000     0    +0.273     0.000     0     0     0  MET
+  sram_axi4l                Small        -     +4.168      0.000     0    +0.273     0.000     0     0     0  MET
   sram_wb                   Small        -     +1.332      0.000     0    +0.273     0.000     0     0     0  MET
   sram_apb_vhdl             Small        -     +1.332      0.000     0    +0.272     0.000     0     0     0  MET
   sram_ahb_vhdl             Small        -     +1.332      0.000     0    +0.272     0.000     0     0     0  MET
-  sram_axi4l_vhdl           Small        -     +4.167      0.000     0    +0.272     0.000     0     0     0  MET
+  sram_axi4l_vhdl           Small        -     +4.168      0.000     0    +0.272     0.000     0     0     0  MET
   sram_wb_vhdl              Small        -     +1.332      0.000     0    +0.272     0.000     0     0     0  MET
 
 Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
@@ -38,13 +38,13 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
 Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
-  sram_apb_dp               Small        -     +2.988      0.000     0    +0.279     0.000     0     0     6  MET
-  sram_ahb_dp               Small        -     +3.446      0.000     0    +0.279     0.000     0     0     2  MET
+  sram_apb_dp               Small        -     +2.988      0.000     0    +0.283     0.000     0     0     8  MET
+  sram_ahb_dp               Small        -     +3.446      0.000     0    +0.283     0.000     0     0     0  MET
   sram_axi4l_dp             Small        -     +3.446      0.000     0    +0.283     0.000     0     0     0  MET
   sram_wb_dp                Small        -     +3.483      0.000     0    +0.284     0.000     0     0     0  MET
   sram_apb_dp_vhdl          Small        -     +3.330      0.000     0    +0.279     0.000     0     0     0  MET
-  sram_ahb_dp_vhdl          Small        -     +3.407      0.000     0    +0.279     0.000     0     0     0  MET
-  sram_axi4l_dp_vhdl        Small        -     +3.526      0.000     0    +0.279     0.000     0     0     4  MET
+  sram_ahb_dp_vhdl          Small        -     +3.526      0.000     0    +0.279     0.000     0     0     0  MET
+  sram_axi4l_dp_vhdl        Small        -     +3.531      0.000     0    +0.279     0.000     0     0     4  MET
   sram_wb_dp_vhdl           Small        -     +3.526      0.000     0    +0.280     0.000     0     0     0  MET
 
 WNS / TNS in ns; NVP = violating endpoints. DC WNS = Design Compiler's worst slack for the

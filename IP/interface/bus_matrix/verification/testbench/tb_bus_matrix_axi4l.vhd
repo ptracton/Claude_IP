@@ -4,7 +4,8 @@
 --   Masters: u_m0, u_m1 — bus_matrix_tb_axi4l_master (one transfer per command)
 --   Slaves:  gen_slv(j) — shared claude_axi4l_if bridge + bus_matrix_tb_mem
 -- The test sequence mirrors the SV testbench (verification/tests/test_*.sv):
--- test_reset, test_route, test_strobe, test_decode_err, test_contention, test_arb.
+-- test_reset, test_route, test_strobe, test_decode_err, test_contention, test_arb,
+-- test_sideband.
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -95,6 +96,12 @@ architecture sim of tb_bus_matrix_axi4l is
 
   signal sim_done : boolean := false;
 
+  -- Side-band / DFT (test_sideband)
+  signal idle_o     : std_ulogic;         -- DUT idle_o
+  signal test_mode  : std_ulogic := '0';  -- DUT test_mode_i
+  signal busy_cnt   : natural := 0;       -- clocks with idle_o = 0
+  signal idle_viol  : natural := 0;       -- clocks with idle_o = 1 and a slave port requested
+
   -- Byte address of offset off inside slave j's region
   function slv_addr (j : natural; off : std_ulogic_vector(11 downto 0)) return word_t is
   begin
@@ -125,6 +132,18 @@ begin
 
   clk <= not clk after CLK_PERIOD / 2;
   rst <= not rst_n;
+
+  p_idle_mon : process (clk) is
+  begin
+    if rising_edge(clk) then
+      if idle_o = '0' then
+        busy_cnt <= busy_cnt + 1;
+      end if;
+      if rst_n = '1' and idle_o = '1' and (S_AWVALID or S_WVALID or S_ARVALID) /= (S_AWVALID'range => '0') then
+        idle_viol <= idle_viol + 1;
+      end if;
+    end if;
+  end process p_idle_mon;
 
   u_dut : entity work.bus_matrix_axi4l(rtl)
     port map (
@@ -163,7 +182,10 @@ begin
       S_RVALID  => S_RVALID,
       S_RREADY  => S_RREADY,
       S_RDATA   => S_RDATA,
-      S_RRESP   => S_RRESP
+      S_RRESP   => S_RRESP,
+      idle_o      => idle_o,
+      test_mode_i => test_mode,
+      scan_en_i   => '0'
     );
 
   gen_mst : for gi in 0 to N_MST - 1 generate
@@ -286,6 +308,7 @@ begin
     variable err1     : std_ulogic;
     variable first_w  : std_ulogic_vector(11 downto 0);
     variable second_w : std_ulogic_vector(11 downto 0);
+    variable b0       : natural;  -- busy_cnt before a transfer (test_sideband)
 
     -- Start a transfer on master m (returns at once)
     procedure issue (m : natural; we : std_ulogic; addr : word_t; wdata : word_t;
@@ -315,6 +338,27 @@ begin
       issue(m, we, addr, wdata, strb);
       complete(m, rd, e);
     end procedure xfer;
+
+    -- Wait up to 4 clocks for idle_o = 1 and check it (test_sideband)
+    procedure expect_idle (what : string) is
+    begin
+      for n in 1 to 4 loop
+        exit when idle_o = '1';
+        wait until rising_edge(clk);
+      end loop;
+      wait for 1 ns;
+      check_eq(flag(idle_o), flag('1'), what & ": idle_o back to 1");
+    end procedure expect_idle;
+
+    -- Check that idle_o was 0 on some clock since busy_cnt was b0
+    procedure expect_busy (b0 : natural; what : string) is
+    begin
+      if busy_cnt /= b0 then
+        check_eq(flag('1'), flag('1'), what & ": idle_o dropped");
+      else
+        check_eq(flag('0'), flag('1'), what & ": idle_o dropped");
+      end if;
+    end procedure expect_busy;
   begin
     rst_n <= '0';
     for i in 0 to 7 loop
@@ -471,6 +515,53 @@ begin
                "run " & integer'image(run) & ": other second");
     end loop;
     test_done("test_arb");
+
+    -- -----------------------------------------------------------------------
+    -- test_sideband: idle_o and test_mode_i (mirrors tests/test_sideband.sv)
+    -- -----------------------------------------------------------------------
+    test_start("test_sideband");
+    wait until rising_edge(clk);
+    wait until rising_edge(clk);
+    wait for 1 ns;
+    check_eq(flag(idle_o), flag('1'), "S1 idle_o with no traffic");
+    for j in 0 to N_SLV - 1 loop
+      b0 := busy_cnt;
+      xfer(0, '1', slv_addr(j, x"800"), x"51000000" or word(j), x"F", rdata, err);
+      expect_busy(b0, "S2 M0 write S" & integer'image(j));
+      expect_idle("S2 M0 write S" & integer'image(j));
+      b0 := busy_cnt;
+      xfer(1, '0', slv_addr(j, x"800"), ZERO, x"F", rdata, err);
+      check_eq(rdata, x"51000000" or word(j), "S2 M1 read S" & integer'image(j));
+      expect_busy(b0, "S2 M1 read S" & integer'image(j));
+      expect_idle("S2 M1 read S" & integer'image(j));
+    end loop;
+    b0 := busy_cnt;
+    xfer(0, '0', x"10000000", ZERO, x"F", rdata, err);
+    expect_busy(b0, "S3 decode error");
+    expect_idle("S3 decode error");
+    b0 := busy_cnt;
+    issue(0, '1', slv_addr(1, x"810"), x"54000000", x"F");
+    issue(1, '1', slv_addr(1, x"814"), x"54000001", x"F");
+    complete(0, rdata, err);
+    complete(1, rdata1, err1);
+    expect_busy(b0, "S4 same slave");
+    expect_idle("S4 same slave");
+    issue(0, '0', slv_addr(1, x"814"), ZERO, x"F");
+    issue(1, '0', slv_addr(2, x"800"), ZERO, x"F");
+    complete(0, rdata, err);
+    complete(1, rdata1, err1);
+    check_eq(rdata, x"54000001", "S4 M0 reads M1's word");
+    check_eq(rdata1, x"51000002", "S4 M1 reads S2");
+    expect_idle("S4 different slaves");
+    test_mode <= '1';
+    wait until rising_edge(clk);
+    wait until rising_edge(clk);
+    wait for 1 ns;
+    check_eq(flag(idle_o), ZERO, "S5 test_mode_i forces idle_o to 0");
+    test_mode <= '0';
+    expect_idle("S5 after test mode");
+    check_eq(word(idle_viol), ZERO, "S6 clocks with idle_o = 1 and a slave requested");
+    test_done("test_sideband");
 
     sim_done <= true;
     report "PASS tb_bus_matrix_axi4l: all tests passed" severity note;

@@ -101,6 +101,9 @@ set_app_var search_path [list \
     "./../../../../common/design/rtl/vhdl" \
 ]
 
+# Shared DFT steps (claude_dft_case / claude_dft_drc; synthesis.md "DFT", added 2026-12-17)
+source [file join [file dirname [file normalize [info script]]] ../../../../common/synthesis/designcompiler/claude_dft.tcl]
+
 suppress_message "WARNI*"
 suppress_message "INFOI*"
 
@@ -158,6 +161,10 @@ proc synth_variant { variant clk_port reset_port rpt_dir net_dir suffix } {
     set_ideal_network [get_ports $clk_port]
     set_ideal_network [get_ports $reset_port]
 
+    # Functional-mode constraints: test_mode_i / scan_en_i held at 0 (synthesis.md "DFT"),
+    # so the SDC below gives PrimeTime functional STA.
+    claude_dft_case
+
     # Written before compile so it reflects the constraints as specified
     # (create_clock/set_clock_transition/set_clock_latency), for PrimeTime
     # STA to re-apply against this same netlist (see synthesis/primetime/).
@@ -176,6 +183,9 @@ proc synth_variant { variant clk_port reset_port rpt_dir net_dir suffix } {
     puts "\n--- Report Timing ---"
     redirect -file ${rpt_dir}/${variant}${suffix}_timing.rpt { report_timing -max_paths 10 }
     report_timing -max_paths 10
+
+    # Pre-scan scan-readiness check (no scan inserted); judged by the runner
+    claude_dft_drc [list $clk_port] ${rpt_dir}/${variant}${suffix}_dft_drc.rpt
 
     write -format verilog -hier -o "${net_dir}/${variant}${suffix}.v"
     puts "Wrote netlist: ${net_dir}/${variant}${suffix}.v"

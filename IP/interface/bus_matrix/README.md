@@ -1,5 +1,20 @@
 # bus_matrix
 
+> **2026-12-17: side-band retrofit (user decisions 2026-12-17).** Every top gained
+> `idle_o` (registered: no transaction in flight anywhere in the matrix; 0 in test mode)
+> and the DFT ports `test_mode_i` / `scan_en_i`, and checks its parameter ranges at
+> elaboration. No registers, `irq_o`, `dbg_freeze_i` or events: there is nothing to
+> interrupt on or freeze (`doc/spec.md` "Side-band"). New directed test `test_sideband`,
+> UVM `idle_o` checker, formal `a_idle_safe` / `a_idle_comes` / `a_idle_test`. Benches
+> that instantiate the matrix (sram, `mst_if` system test) tie the new ports off.
+> csun.edu re-verification 2026-12-17 (lane AL): regression 123/123, VC Formal 10/10
+> jobs (the three idle assertions proven on every top), DC + dft_drc 32/32 variants,
+> PrimeTime, gate-level simulation and PrimePower all PASS; the tables below are updated.
+> Standard-host results (Icarus, GHDL, Verilator, SymbiYosys, Yosys / Vivado / Quartus,
+> xsim UVM) predate the retrofit and still need a re-run. `bus_matrix.ip.yaml` (v1.1.0)
+> passes `ip_meta.py --check`: 163 pass, 8 with warnings (an SV `NUM_MASTERS` /
+> `NUM_SLAVES` of 0 is rejected by a VCS port-width error before the range check runs).
+
 ## Overview
 
 A parameterized crossbar interconnect. It connects `NUM_MASTERS` bus masters to
@@ -108,13 +123,14 @@ out as a word-aligned full-word transfer with those strobes. DATA_W may be any m
 
 Every signal is flat-packed: master `i` at `[i*W+:W]` of `M_<sig>`, and slave
 `j` at `[j*W+:W]` of `S_<sig>`. All variants use `clk` and a synchronous
-active-low `rst_n`. Per-protocol behaviour is described in
+active-low `rst_n`. After the bus ports every top has `idle_o` (out) and the DFT
+ports `test_mode_i` / `scan_en_i` (in, tie to 0); see `doc/spec.md` "Side-band". Per-protocol behaviour is described in
 [doc/spec.md](doc/spec.md).
 
 ## Simulation Results
 
-Directed simulation in SystemVerilog and VHDL-2008. Each run executes six
-protocol-neutral tests (`verification/tests/`), 82 checks in total:
+Directed simulation in SystemVerilog and VHDL-2008. Each run executes seven
+protocol-neutral tests (`verification/tests/`), 113 checks in total (82 before the 2026-12-17 `test_sideband`):
 
 | Test | Checks |
 |------|--------|
@@ -124,6 +140,7 @@ protocol-neutral tests (`verification/tests/`), 82 checks in total:
 | `test_decode_err` | Unmapped and gap addresses return errors and never reach a slave; good traffic still works afterwards |
 | `test_contention` | Both masters hammer the same slave and other slaves in parallel |
 | `test_arb` | Simultaneous requests are granted in round-robin order |
+| `test_sideband` | *[2026-12-17]* `idle_o` with no traffic, after every master / slave pair, after a decode error and after contention; `test_mode_i` forces it low; never high while a slave port is requested (whole run) |
 
 Master side: the shared, handshake-correct BFMs in
 `IP/common/verification/tasks/`. Slave side: the shared `claude_<proto>_if`
@@ -142,7 +159,9 @@ bridge plus a 4 KB memory per slave (`bus_matrix_tb_mem`).
 
 Results generated 2026-10-10 on a `*.csun.edu` host (AHB-Lite re-run
 2026-11-07 with HSIZE). Re-run 2026-11-14 after the 2026-11-13 RTL edits and
-2026-12-13 (csun.edu re-verification, 16/16 runs PASS).
+2026-12-13 (csun.edu re-verification, 16/16 runs PASS) and 2026-12-17 after the
+side-band retrofit (all 16 runs PASS; SV runs report 113 checks, `test_sideband` 31 in
+both languages). The per-simulator tables above still show the 82-check counts of 2026-10-10.
 
 Standard host (`salvage`), 2026-11-13 (OSS CAD Suite 2025-12-13, ModelSim
 Intel FPGA Edition 2021.1, Vivado 2023.2):
@@ -231,14 +250,14 @@ python3 verification/tools/formal_bus_matrix.py --tool vcf
 |-----------|----------|-------------------|----------------|--------|--------|
 | arbiter harness (FP + RR, 4 masters) | SV   | 17/17 | 14/14 | 0  | PASS |
 | arbiter harness (FP + RR, 4 masters) | VHDL | 17/17 | 14/14 | 0  | PASS |
-| `bus_matrix_apb`   | SV   | 88/88 | 56/60 | 4  | PASS |
-| `bus_matrix_apb`   | VHDL | 88/88 | 56/60 | 4  | PASS |
-| `bus_matrix_ahb`   | SV   | 88/96 | 70/78 | 16 | PASS |
-| `bus_matrix_ahb`   | VHDL | 88/96 | 70/78 | 16 | PASS |
-| `bus_matrix_axi4l` | SV   | 96/96 | 60/72 | 12 | PASS |
-| `bus_matrix_axi4l` | VHDL | 96/96 | 60/72 | 12 | PASS |
-| `bus_matrix_wb`    | SV   | 72/72 | 56/60 | 4  | PASS |
-| `bus_matrix_wb`    | VHDL | 72/72 | 56/60 | 4  | PASS |
+| `bus_matrix_apb`   | SV   | 91/91 | 57/61 | 4  | PASS |
+| `bus_matrix_apb`   | VHDL | 91/91 | 57/61 | 4  | PASS |
+| `bus_matrix_ahb`   | SV   | 91/99 | 71/79 | 16 | PASS |
+| `bus_matrix_ahb`   | VHDL | 91/99 | 71/79 | 16 | PASS |
+| `bus_matrix_axi4l` | SV   | 99/99 | 61/73 | 12 | PASS |
+| `bus_matrix_axi4l` | VHDL | 99/99 | 61/73 | 12 | PASS |
+| `bus_matrix_wb`    | SV   | 75/75 | 57/61 | 4  | PASS |
+| `bus_matrix_wb`    | VHDL | 75/75 | 57/61 | 4  | PASS |
 
 On AHB the 8 assertions that are not "proven" are vacuous and waived
 (`g_m_addr_hold.*` and `a_hsize_hold`): the initiator never presents an
@@ -261,7 +280,9 @@ Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-10-10; AHB jobs re-run
 2026-11-07 with HSIZE; all ten jobs re-run 2026-11-15 on the current RTL
 (after the 2026-11-13 edits and the `bus_matrix_ahb_ini` HADDR lint fix),
 same counts, about 90 minutes in total; re-run 2026-12-13, same counts, 127 minutes
-(AXI4-Lite SV 39 min, VHDL 69 min).
+(AXI4-Lite SV 39 min, VHDL 69 min). Re-run 2026-12-17 after the side-band retrofit:
++3 assertions (`a_idle_safe`, `a_idle_comes`, `a_idle_test`, all proven) and +1 cover
+(`c_idle_again`) per bus top; the same 8 AHB assertions stay bounded.
 
 ### SymbiYosys (standard hosts) — SV
 
@@ -475,10 +496,10 @@ All 4 SV + 4 VHDL variants are synthesized per PDK.
 
 | PDK | APB cells | AHB cells | AXI4-Lite cells | WB cells | Flip-flops (APB/AHB/AXI/WB) | Worst WNS | Result |
 |-----|-----------|-----------|-----------------|----------|-----------------------------|-----------|--------|
-| SAED90 (90nm)  | 1017 | 1348 | 1964 | 990 | 18 / 96 / 316 / 14 | -0.81 ns | VIOLATED (accepted, 2026-11-28) |
-| SAED32 (32nm)  | 763  | 1056 | 1881 | 733 | 18 / 96 / 316 / 14 | +3.39 ns | MET |
-| SAED14 (14nm)  | 937  | 1207 | 1710 | 898 | 18 / 96 / 316 / 14 | +1.38 ns | MET |
-| SKY130 (130nm) | 849  | 1120 | 1666 | 819 | 18 / 96 / 316 / 14 | +1.95 ns | MET |
+| SAED90 (90nm)  | 1073 | 1347 | 2052 | 1000 | 19 / 97 / 317 / 15 | -0.57 ns | VIOLATED (accepted, 2026-11-28) |
+| SAED32 (32nm)  | 768  | 1129 | 1890 | 739  | 19 / 97 / 317 / 15 | +3.39 ns | MET |
+| SAED14 (14nm)  | 971  | 1213 | 1725 | 902  | 19 / 97 / 317 / 15 | +1.29 ns | MET |
+| SKY130 (130nm) | 855  | 1132 | 1676 | 825  | 19 / 97 / 317 / 15 | +1.95 ns | MET |
 
 The cell counts are for the SV variants; the VHDL twins are within about 17 %.
 Results generated 2026-10-10; the AHB variants were re-synthesized on 2026-11-07
@@ -488,6 +509,11 @@ all variants re-synthesized on 2026-11-14 after the 2026-11-13 RTL edits and the
 VHDL -0.20 ns (both inside the accepted -0.56 ns); AHB VHDL grew to about the
 SV size after the VHDL `lane_mask`/`be_size` rewrite. Other variants are unchanged.
 Re-run 2026-12-13: reports identical apart from the run date.
+**2026-12-17 (side-band retrofit):** every variant re-synthesized; one more flop
+(`idle_q`) per variant, cells within about 7 %, SAED90 worst slack -0.81 -> -0.57 ns.
+Since 2026-12-17 every variant also runs a pre-scan `dft_drc` (`test_mode_i` Constant 1,
+`IP/common/synthesis/designcompiler/claude_dft.tcl`, judged by `dft_drc_check.py`):
+32/32 PASS, every flop scan-ready, 0 violations. Each report_<pdk>.txt has a DFT section.
 **2026-11-28 (user-approved SAED32 design-rule fix):** every PDK re-synthesized with
 `set_ideal_network -no_propagate` on clock and reset, and SAED32 with a DC-only
 `set_max_capacitance 5.0` (after `write_sdc`); SAED32 cells +6–8 %, its PrimeTime
@@ -517,19 +543,20 @@ variants per target.
 
 | Target | Corner | Worst setup WNS | Worst hold WNS | Setup TNS | DRV violators | Result |
 |--------|--------|-----------------|----------------|-----------|---------------|--------|
-| SAED90 (90nm) | `saed90nm_max` | -0.810 ns | +0.930 ns | -313.70 ns | 0 | VIOLATED (accepted) |
-| SAED32 (32nm) | SS 0.95 V 125 °C | +3.390 ns | +0.220 ns | 0 | 0 | MET |
-| SAED14 (14nm) | SS 0.72 V 125 °C | +1.380 ns | +0.130 ns | 0 | 0 (min_capacitance not a design rule) | MET |
+| SAED90 (90nm) | `saed90nm_max` | -0.570 ns | +0.820 ns | -182.91 ns | 0 | VIOLATED (accepted) |
+| SAED32 (32nm) | SS 0.95 V 125 °C | +3.390 ns | +0.240 ns | 0 | 0 | MET |
+| SAED14 (14nm) | SS 0.72 V 125 °C | +1.290 ns | +0.130 ns | 0 | 0 (min_capacitance not a design rule) | MET |
 | SKY130 `ss_100C_1v60` | 1.60 V, 100 °C | +1.950 ns | +0.850 ns | 0 | 0 | MET |
 | SKY130 `tt_025C_1v80` | 1.80 V, 25 °C  | +2.930 ns | +0.440 ns | 0 | 0 | MET |
-| SKY130 `ff_n40C_1v95` | 1.95 V, -40 °C | +3.330 ns | +0.290 ns | 0 | 0 | MET |
+| SKY130 `ff_n40C_1v95` | 1.95 V, -40 °C | +3.330 ns | +0.300 ns | 0 | 0 | MET |
 
 Results generated 2026-10-10; all targets re-run 2026-11-07 after the AHB
 HSIZE change and again 2026-11-14 (AHB SV/VHDL and SAED90 TNS moved), and on
 2026-11-28 after the SAED32 design-rule fix. Since 2026-11-28 a target PASSes only with no
 design-rule violator (max_transition / max_capacitance / max_fanout, counted by
 `IP/common/synthesis/designcompiler/drv_check.py`); before, PASS only meant PrimeTime ran.
-Re-run 2026-12-13: reports identical apart from the run date.
+Re-run 2026-12-13: reports identical apart from the run date. Re-run 2026-12-17 on the
+retrofit netlists (table updated; 6/6 targets, 0 design-rule violators).
 Tool: PrimeTime Y-2026.03-SP1.
 - SAED14's 280 min_capacitance violators (new 2026-11-07, `bus_matrix_ahb_vhdl`
   only) are core cells that drive the slave-side output ports directly
@@ -562,7 +589,7 @@ Verilog whichever RTL language was synthesized.
 | SKY130 (130nm) | PASS | PASS | PASS | PASS |
 
 Results generated 2026-10-10; AHB re-run on all four PDKs 2026-11-07 (PASS); all re-run
-2026-11-28 on the re-synthesized netlists (20/20 PASS); re-run 2026-12-13 (20/20 PASS).
+2026-11-28 on the re-synthesized netlists (20/20 PASS); re-run 2026-12-13 (20/20 PASS); re-run 2026-12-17 on the retrofit netlists (PASS).
 - SAED90 cell models: since 2026-11-28 the shared corrected copies
   (`IP/common/verification/tools/pdk_cell_models.py`). The vendor `saed90nm.v` gives
   DFFSSRX* reset priority where the liberty gives set priority; the re-synthesized
@@ -589,24 +616,25 @@ Total power in mW at 100 MHz (typical corners):
 
 | PDK (corner) | APB | AHB | AXI4-Lite | Wishbone |
 |--------------|-----|-----|-----------|----------|
-| SAED90 (typ)              | 0.063 | 0.118 | 0.204 | 0.063 |
-| SAED32 (tt 1.05 V 25 °C)  | 0.152 | 0.341 | 0.897 | 0.143 |
-| SAED14 (tt 0.8 V 25 °C)   | 0.028 | 0.051 | 0.085 | 0.026 |
-| SKY130 (tt 1.8 V 25 °C)   | 0.125 | 0.465 | 1.340 | 0.104 |
+| SAED90 (typ)              | 0.064 | 0.115 | 0.203 | 0.066 |
+| SAED32 (tt 1.05 V 25 °C)  | 0.156 | 0.366 | 0.901 | 0.145 |
+| SAED14 (tt 0.8 V 25 °C)   | 0.027 | 0.053 | 0.085 | 0.026 |
+| SKY130 (tt 1.8 V 25 °C)   | 0.129 | 0.469 | 1.343 | 0.109 |
 
 APB breakdown (mW):
 
 | PDK | Internal | Switching | Leakage |
 |-----|----------|-----------|---------|
-| SAED90 | 0.017 | 0.011 | 0.035 |
-| SAED32 | 0.027 | 0.003 | 0.123 |
-| SAED14 | 0.004 | 0.024 | 0.00005 |
-| SKY130 | 0.092 | 0.032 | 0.000002 |
+| SAED90 | 0.018 | 0.011 | 0.035 |
+| SAED32 | 0.028 | 0.002 | 0.126 |
+| SAED14 | 0.004 | 0.023 | 0.00005 |
+| SKY130 | 0.097 | 0.032 | 0.000002 |
 
 Results generated 2026-10-10; AHB re-run 2026-11-07 after the HSIZE change
 (+8-14 %, from the 8 extra flops); all re-run 2026-11-28 on the re-synthesized netlists
 (SAED32 +3-16 %: the cells upsized for the 5 fF capacitance limit leak more; the other
-PDKs within 5 %); re-run 2026-12-13, all 16 totals unchanged. Tool: PrimePower Y-2026.03-SP1.
+PDKs within 5 %); re-run 2026-12-13, all 16 totals unchanged; re-run 2026-12-17 on the retrofit netlists
+(totals within about 7 %, table updated). Tool: PrimePower Y-2026.03-SP1.
 
 How to read these numbers:
 - **Power follows flip-flop count.** AXI4-Lite has 316 flops, because its
@@ -642,6 +670,8 @@ xsim, and SymbiYosys. In both cases it re-runs lint (`lint_bus_matrix.py`) and
 collects the result. Output: `verification/work/regression_results.log`.
 Synthesis is not part of the regression; run it with the commands under
 Synthesis Results.
+
+csun.edu, 2026-12-17 (side-band retrofit, lane AL): **123/123 PASS**.
 
 csun.edu, 2026-12-13: **108/108 PASS** (98 from `--skip-formal` with VC Formal
 collected afterwards; lint is in the 98).

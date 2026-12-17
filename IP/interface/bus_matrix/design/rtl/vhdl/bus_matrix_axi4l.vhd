@@ -9,6 +9,10 @@
 -- port, and the protocol-agnostic bus_matrix_core between them. Ports are
 -- flat-packed: master i / slave j occupy (i*W+W-1 downto i*W) / (j*W+W-1
 -- downto j*W). Mirrors bus_matrix_axi4l.sv.
+--
+-- Side-band (.agents/IP_SPEC_sideband.md, retrofit 2026-12-17): idle_o and the DFT
+-- ports only. No irq_o, dbg_freeze_i, events or register port: the matrix has no
+-- registers, interrupts, counters or timeouts (doc/spec.md "Side-band").
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -64,11 +68,44 @@ entity bus_matrix_axi4l is
     S_RVALID  : in  std_ulogic_vector(NUM_SLAVES - 1 downto 0);               -- slave j RVALID
     S_RREADY  : out std_ulogic_vector(NUM_SLAVES - 1 downto 0);               -- slave j RREADY
     S_RDATA   : in  std_ulogic_vector(NUM_SLAVES * DATA_W - 1 downto 0);      -- slave j RDATA
-    S_RRESP   : in  std_ulogic_vector(NUM_SLAVES * 2 - 1 downto 0)            -- slave j RRESP
+    S_RRESP   : in  std_ulogic_vector(NUM_SLAVES * 2 - 1 downto 0);           -- slave j RRESP
+
+    -- Side-band (IP_SPEC_sideband.md)
+    idle_o    : out std_ulogic;                                               -- no clock edges needed (registered)
+
+    -- DFT
+    test_mode_i : in  std_ulogic;                                             -- scan test mode (0 in functional use)
+    scan_en_i : in  std_ulogic                                                -- scan shift enable (0 in functional use)
   );
 end entity bus_matrix_axi4l;
 
 architecture rtl of bus_matrix_axi4l is
+
+  -- -------------------------------------------------------------------------
+  -- Parameter checks (rtl.md 4f, IP_SPEC_sideband.md rule 6; doc/spec.md ranges).
+  -- NUM_MASTERS / NUM_SLAVES are positive, so only their upper bound is checked.
+  -- -------------------------------------------------------------------------
+  function params_ok (nm, ns, dw, aw, am : natural) return boolean is
+  begin
+    assert nm <= 16
+      report "bus_matrix_axi4l: NUM_MASTERS = " & integer'image(nm) & " out of range [1, 16]"
+      severity failure;
+    assert ns <= 32
+      report "bus_matrix_axi4l: NUM_SLAVES = " & integer'image(ns) & " out of range [1, 32]"
+      severity failure;
+    assert dw >= 8 and dw <= 1024 and dw mod 8 = 0
+      report "bus_matrix_axi4l: DATA_W = " & integer'image(dw) & " out of range [8, 1024], multiple of 8"
+      severity failure;
+    assert aw = 32
+      report "bus_matrix_axi4l: ADDR_W = " & integer'image(aw) & " out of range {32}"
+      severity failure;
+    assert am <= 1
+      report "bus_matrix_axi4l: ARB_MODE = " & integer'image(am) & " out of range [0, 1]"
+      severity failure;
+    return nm <= 16 and ns <= 32 and dw >= 8 and dw <= 1024 and dw mod 8 = 0 and aw = 32 and am <= 1;
+  end function params_ok;
+
+  constant PARAMS_CHECKED : boolean := params_ok(NUM_MASTERS, NUM_SLAVES, DATA_W, ADDR_W, ARB_MODE);
 
   constant STRB_W : positive := DATA_W / 8;
 
@@ -80,6 +117,7 @@ architecture rtl of bus_matrix_axi4l is
   signal mst_be    : std_ulogic_vector(NUM_MASTERS * STRB_W - 1 downto 0);
   signal mst_done  : std_ulogic_vector(NUM_MASTERS - 1 downto 0);
   signal mst_rdata : std_ulogic_vector(NUM_MASTERS * DATA_W - 1 downto 0);
+  signal mst_active : std_ulogic_vector(NUM_MASTERS - 1 downto 0);  -- target adapter i busy (idle_o)
   signal mst_err   : std_ulogic_vector(NUM_MASTERS - 1 downto 0);
   signal slv_req   : std_ulogic_vector(NUM_SLAVES - 1 downto 0);
   signal slv_addr  : std_ulogic_vector(NUM_SLAVES * ADDR_W - 1 downto 0);
@@ -128,7 +166,8 @@ begin
         core_be    => mst_be(gi * STRB_W + STRB_W - 1 downto gi * STRB_W),
         core_done  => mst_done(gi),
         core_rdata => mst_rdata(gi * DATA_W + DATA_W - 1 downto gi * DATA_W),
-        core_err   => mst_err(gi)
+        core_err   => mst_err(gi),
+        active     => mst_active(gi)
       );
   end generate gen_mst;
 
@@ -204,7 +243,12 @@ begin
       slv_be    => slv_be,
       slv_done  => slv_done,
       slv_rdata => slv_rdata,
-      slv_err   => slv_err
+      slv_err   => slv_err,
+      mst_active  => mst_active,
+      idle_o      => idle_o,
+      test_mode_i => test_mode_i
     );
+
+  -- scan_en_i is used by the scan insertion flow, not by the RTL.
 
 end architecture rtl;

@@ -48,7 +48,10 @@ module bus_matrix_ahb_tgt #(
   output logic [DATA_W/8-1:0]   core_be,    // byte enables
   input  logic                  core_done,  // one-cycle completion
   input  logic [DATA_W-1:0]     core_rdata, // read data (valid with done)
-  input  logic                  core_err    // error (valid with done)
+  input  logic                  core_err,   // error (valid with done)
+
+  // Side-band
+  output logic                  active      // a data phase is open or an address phase presented (idle_o)
 );
 
   localparam int unsigned StrbW = DATA_W / 8;
@@ -137,5 +140,6 @@ module bus_matrix_ahb_tgt #(
   assign core_wdata = HWDATA;
   assign core_be    = we_q ? (mask_q & HWSTRB) : mask_q;
   assign HRDATA     = core_rdata;
+  assign active     = (state_q != TgtIdle) | aphase;
 
 endmodule : bus_matrix_ahb_tgt

@@ -66,7 +66,8 @@ module tb_sys_axi4l;
     .S_WREADY(S_WREADY), .S_WDATA(S_WDATA), .S_WSTRB(S_WSTRB), .S_BVALID(S_BVALID),
     .S_BREADY(S_BREADY), .S_BRESP(S_BRESP), .S_ARVALID(S_ARVALID), .S_ARREADY(S_ARREADY),
     .S_ARADDR(S_ARADDR), .S_RVALID(S_RVALID), .S_RREADY(S_RREADY), .S_RDATA(S_RDATA),
-    .S_RRESP(S_RRESP));
+    .S_RRESP(S_RRESP),
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));  // side-band / DFT (2026-12-17)
 
   for (genvar j = 0; j < 4; j++) begin : g_s
     claude_axi4l_mem_if u_slv (

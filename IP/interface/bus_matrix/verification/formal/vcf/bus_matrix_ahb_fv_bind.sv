@@ -39,7 +39,9 @@ module bus_matrix_ahb_fv_bind;
     .S_HWSTRB (S_HWSTRB),
     .S_HRDATA (S_HRDATA),
     .S_HREADY (S_HREADY),
-    .S_HRESP  (S_HRESP)
+    .S_HRESP  (S_HRESP),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode_i)
   );
 
 `include "bus_matrix_block_binds.svh"

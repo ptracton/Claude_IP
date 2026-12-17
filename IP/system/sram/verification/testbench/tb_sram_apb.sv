@@ -74,7 +74,8 @@
     .M_PRDATA(X``_M_PRDATA), .M_PREADY(X``_M_PREADY), .M_PSLVERR(X``_M_PSLVERR), \
     .S_PSEL(X``_S_PSEL), .S_PENABLE(X``_S_PENABLE), .S_PADDR(X``_S_PADDR), \
     .S_PWRITE(X``_S_PWRITE), .S_PWDATA(X``_S_PWDATA), .S_PSTRB(X``_S_PSTRB), \
-    .S_PRDATA(X``_S_PRDATA), .S_PREADY(X``_S_PREADY), .S_PSLVERR(X``_S_PSLVERR));
+    .S_PRDATA(X``_S_PRDATA), .S_PREADY(X``_S_PREADY), .S_PSLVERR(X``_S_PSLVERR), \
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));
 
 `define MST(U, X, I, WD, CLK) \
   sram_tb_apb_master #(.DW(WD)) U ( \

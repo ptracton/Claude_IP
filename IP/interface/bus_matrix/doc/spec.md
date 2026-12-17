@@ -35,6 +35,8 @@ and VHDL-2008, with the same behavior in both.
 - **Synchronous active-low reset** (`rst_n`) and a single clock (`clk`) on
   every variant
 - **Dual-language delivery**: SystemVerilog and VHDL-2008
+- **Side-band (retrofit 2026-12-17):** `idle_o` and the DFT ports `test_mode_i` /
+  `scan_en_i` (section "Side-band"); parameter ranges checked at elaboration
 
 ## Default configuration (`bus_matrix_pkg`)
 
@@ -107,7 +109,7 @@ The same handshake is used by every protocol variant.
 |------|---------|-------|-------------|
 | `NUM_MASTERS` | 2 | 1–16 | Active masters |
 | `NUM_SLAVES`  | 4 | 1–32 | Active slaves |
-| `DATA_W`      | 32 | 32 | Data bus width |
+| `DATA_W`      | 32 | 8–1024, multiple of 8 | Data bus width (the sram system bench uses 8–64) |
 | `ADDR_W`      | 32 | 32 | Address width (the map is 32-bit) |
 | `ARB_MODE`    | 1 | 0–1 | 0 = fixed priority, 1 = round robin |
 | `M_PRIORITY`  | M0=0, M1=1 | 4 bits per master | Master `i` at `[i*4+:4]`, lower = higher priority |
@@ -148,6 +150,44 @@ Every port signal is flat-packed: `M_<sig>` is `NUM_MASTERS × width`, and
   core's done split by err. Back-to-back transfers are supported (STB held
   high after a termination).
 
+## Side-band (retrofit 2026-12-17)
+
+`.agents/IP_SPEC_sideband.md` v1.1, adopted as far as it applies (user decision
+2026-12-17). Port order on every top: bus ports, `idle_o`, then the DFT ports.
+
+| Port | Dir | Meaning |
+|------|-----|---------|
+| `idle_o` | out | Registered. 1 when the matrix needs no clock edges: no target adapter active, no request, no slave granted and no decode-error response in the previous cycle. 0 while `test_mode_i` = 1 |
+| `test_mode_i` | in | DFT: forces `idle_o` to 0. Tie to 0 in functional use |
+| `scan_en_i` | in | DFT: used by scan insertion only, not read by the RTL. Tie to 0 |
+
+A target adapter is active while its master presents or holds a transfer:
+APB `PSEL`; AHB an address phase (`HSEL & HTRANS[1]`) or an open data phase
+(including the second ERROR cycle); AXI4-Lite any `AWVALID` / `WVALID` /
+`ARVALID`, an accepted request not yet routed or completed, or a held `B` / `R`
+response; Wishbone `CYC`. The initiator adapters run only while their slave is
+granted, and the register stage covers their last clean-up edge.
+
+`idle_o` follows IP_SPEC_sideband.md "Idle": it can still be 1 in the first cycle
+a master presents a transfer, so the power manager ungates the clock before any
+bus access reaches the matrix (rule 3). Gating never loses state.
+
+Not present, documented exceptions (the matrix has no registers, interrupt
+causes, counters or timeouts):
+- no `irq_o`, `dbg_freeze_i`, events, DMA, Q-channel or tick inputs;
+- no register port and no standard register block, so no `STD_CTRL` soft reset /
+  halt / abort and no register access errors (a decode error is the protocol's
+  error response, as before).
+
+DFT rules (`Claude_IP.md`): the matrix has no clock or reset logic, memories,
+self-timed logic or secrets, so rules 1, 2, 4, 5 and 7 have nothing to act on;
+it has no latches or loops (rule 3) and no synchronizers (rule 6).
+
+Parameter ranges are checked at elaboration in every top (rule 6:
+`NUM_MASTERS`, `NUM_SLAVES`, `DATA_W`, `ADDR_W`, `ARB_MODE`); in VHDL
+`NUM_MASTERS` and `NUM_SLAVES` are `positive`, so only their upper bound is
+checked.
+
 ## Timing
 
 - **Arbitration:** the grant is registered. It is set on the clock edge after a
@@ -179,3 +219,13 @@ Every port signal is flat-packed: `M_<sig>` is `NUM_MASTERS × width`, and
 - **Per-master priorities apply only in fixed-priority mode**. In that mode a
   continuously requesting high-priority master can starve the others.
 - **Gate-level results cover only the default configuration** (`bus_matrix_pkg`).
+- **No interrupt, debug freeze, events or registers** (side-band exceptions,
+  section "Side-band").
+- **`idle_o` is conservative on Wishbone:** a master that holds `CYC` between
+  transfers keeps the matrix out of idle.
+
+## Change log
+
+| Date | Change |
+|------|--------|
+| 2026-12-17 | Side-band retrofit (user): `idle_o`, `test_mode_i`, `scan_en_i`; parameter range checks; `DATA_W` range written as 8–1024, multiple of 8 (it was used that way already). Target adapters gained an `active` output, the core an `idle_o` register |

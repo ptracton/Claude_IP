@@ -13,6 +13,9 @@
 --     pulses slv_done(j) (with slv_rdata(j), slv_err(j)) when it completes.
 --   Decode error: a request that matches no slave never reaches an arbiter;
 --     the core answers it itself with mst_done + mst_err one cycle later.
+--   idle_o (IP_SPEC_sideband.md, retrofit 2026-12-17): registered; 1 the cycle
+--     after a cycle with no target adapter active (mst_active), no request, no
+--     grant and no decode-error response; 0 in test mode.
 -- Mirrors bus_matrix_core.sv.
 
 library ieee;
@@ -51,7 +54,12 @@ entity bus_matrix_core is
     slv_be    : out std_ulogic_vector(NUM_SLAVES * DATA_W / 8 - 1 downto 0);
     slv_done  : in  std_ulogic_vector(NUM_SLAVES - 1 downto 0);
     slv_rdata : in  std_ulogic_vector(NUM_SLAVES * DATA_W - 1 downto 0);
-    slv_err   : in  std_ulogic_vector(NUM_SLAVES - 1 downto 0)
+    slv_err   : in  std_ulogic_vector(NUM_SLAVES - 1 downto 0);
+
+    -- Side-band
+    mst_active  : in  std_ulogic_vector(NUM_MASTERS - 1 downto 0);  -- target adapter i has work
+    idle_o      : out std_ulogic;  -- no clock edges needed (registered)
+    test_mode_i : in  std_ulogic   -- DFT: forces idle_o to 0
   );
 end entity bus_matrix_core;
 
@@ -72,6 +80,8 @@ architecture rtl of bus_matrix_core is
   -- gnt(j*NM + i) = slave j is granted to master i
   signal gnt      : std_ulogic_vector(NUM_SLAVES * NM - 1 downto 0);
   signal derr_q   : std_ulogic_vector(NUM_MASTERS - 1 downto 0);
+  signal quiet    : std_ulogic;  -- nothing in the matrix in progress this cycle
+  signal idle_q   : std_ulogic;  -- idle_o
 
 begin
 
@@ -191,5 +201,28 @@ begin
     mst_err(gi)  <= '1' when derr_q(gi) = '1' or (owns and slv_err) /= (owns'range => '0') else '0';
     mst_rdata(gi * DATA_W + DATA_W - 1 downto gi * DATA_W) <= rdata_acc(NUM_SLAVES);
   end generate gen_resp;
+
+  -- -------------------------------------------------------------------------
+  -- idle_o: no master activity, no grant (so no initiator adapter running) and
+  -- no decode-error response. Registered, so the initiator adapters' cleanup
+  -- edge after a slave-side done is covered.
+  -- -------------------------------------------------------------------------
+  quiet <= '1' when mst_active = (mst_active'range => '0') and
+                    mst_req = (mst_req'range => '0') and
+                    gnt = (gnt'range => '0') and
+                    derr_q = (derr_q'range => '0') else '0';
+
+  p_idle : process (clk) is
+  begin
+    if rising_edge(clk) then
+      if rst_n = '0' then
+        idle_q <= '0';
+      else
+        idle_q <= quiet and not test_mode_i;
+      end if;
+    end if;
+  end process p_idle;
+
+  idle_o <= idle_q;
 
 end architecture rtl;

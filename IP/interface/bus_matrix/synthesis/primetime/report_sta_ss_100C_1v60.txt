@@ -2,7 +2,7 @@
 PrimeTime STA Report — bus_matrix IP
 Target        : SKY130 (130nm, SkyWater open-source PDK) — ss_100C_1v60 (worst-case)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-12-13
+Run date      : 2026-12-17
 ========================================================================
 
 STATUS: PASS — STA completed for all 8 variants (4 SV + 4 VHDL), no design-rule violators.
@@ -16,14 +16,14 @@ Timing Summary (across all variants, 100 MHz / 10 ns target)
   Timing         : MET
 
   Variant                   Setup WNS   Hold WNS  DRV viol.
-  bus_matrix_ahb                1.950      0.860          0
-  bus_matrix_ahb_vhdl           1.950      0.860          0
-  bus_matrix_apb                2.860      0.860          0
-  bus_matrix_apb_vhdl           2.830      0.860          0
-  bus_matrix_axi4l              3.190      0.850          0
+  bus_matrix_ahb                1.950      0.930          0
+  bus_matrix_ahb_vhdl           1.950      0.950          0
+  bus_matrix_apb                2.840      0.930          0
+  bus_matrix_apb_vhdl           2.830      0.950          0
+  bus_matrix_axi4l              3.170      0.850          0
   bus_matrix_axi4l_vhdl         3.160      0.850          0
-  bus_matrix_wb                 2.860      0.860          0
-  bus_matrix_wb_vhdl            2.830      0.860          0
+  bus_matrix_wb                 2.840      0.930          0
+  bus_matrix_wb_vhdl            2.830      0.950          0
 
   DRV viol. = design-rule violators in <variant>_constraint.rpt (report_constraint
   -all_violators: max_transition, max_capacitance, max_fanout; -1 = report missing).

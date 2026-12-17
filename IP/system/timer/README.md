@@ -550,6 +550,14 @@ Results generated: 2026-12-16 (lane AG), on the retrofitted RTL (`timer_apb`, th
 the report counts). Before the retrofit: 838/675/655/737 cells, 191 flops (2026-10-03,
 re-run 2026-12-13). The retrofit adds the standard register block (`claude_std_regs`), the
 error-response bridges and the side-band logic.
+**DFT check (2026-12-17, lane AL):** `synth.tcl` now sets `set_case_analysis 0` on
+`test_mode_i` / `scan_en_i` in the written SDC and runs a pre-scan `dft_drc` (`test_mode_i`
+Constant 1; shared `IP/common/synthesis/designcompiler/claude_dft.tcl`, judged by
+`dft_drc_check.py`): 32/32 variants PASS, every flop scan-ready; the only violations are
+TEST-332 floating input pins on sub-module boundaries (`-no_autoungroup`, no loads), which
+the judge accepts. Each `report_<pdk>.txt` has a DFT section; area and timing unchanged.
+PrimeTime, gate-level simulation and PrimePower re-run the same day: unchanged (SAED90 GLS
+still the accepted known failure).
 Tool: Design Compiler (`dc_shell`)
 Y-2026.03-SP1. SKY130's synthesis target was retuned from the typical to
 the worst-case corner to close its STA violation (see PrimeTime STA

@@ -55,7 +55,8 @@ module tb_sys_wb;
     .M_CYC(M_CYC), .M_STB(M_STB), .M_WE(M_WE), .M_ADR(M_ADR), .M_DAT_I(M_DAT_W),
     .M_SEL(M_SEL), .M_DAT_O(M_DAT_R), .M_ACK(M_ACK), .M_ERR(M_ERR),
     .S_CYC(S_CYC), .S_STB(S_STB), .S_WE(S_WE), .S_ADR(S_ADR), .S_DAT_O(S_DAT_W),
-    .S_SEL(S_SEL), .S_DAT_I(S_DAT_R), .S_ACK(S_ACK), .S_ERR(S_ERR));
+    .S_SEL(S_SEL), .S_DAT_I(S_DAT_R), .S_ACK(S_ACK), .S_ERR(S_ERR),
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));  // side-band / DFT (2026-12-17)
 
   for (genvar j = 0; j < 4; j++) begin : g_s
     claude_wb_mem_if u_slv (

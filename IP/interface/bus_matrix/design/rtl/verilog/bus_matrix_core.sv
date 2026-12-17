@@ -13,6 +13,10 @@
 //     pulses slv_done[j] (with slv_rdata[j], slv_err[j]) when it completes.
 //   Decode error: a request that matches no slave never reaches an arbiter;
 //     the core answers it itself with mst_done + mst_err one cycle later.
+//   idle_o (IP_SPEC_sideband.md, retrofit 2026-12-17): registered; 1 the cycle
+//     after a cycle with no target adapter active (mst_active), no request, no
+//     grant and no decode-error response, so nothing in the matrix changes
+//     until a master starts a transfer; 0 in test mode.
 
 module bus_matrix_core #(
   parameter int unsigned NUM_MASTERS = 2,                    // 1-16 active masters
@@ -45,7 +49,12 @@ module bus_matrix_core #(
   output logic [NUM_SLAVES*DATA_W/8-1:0]  slv_be,    // byte enables
   input  logic [NUM_SLAVES-1:0]           slv_done,  // one-cycle completion
   input  logic [NUM_SLAVES*DATA_W-1:0]    slv_rdata, // read data (valid with slv_done)
-  input  logic [NUM_SLAVES-1:0]           slv_err    // error (valid with slv_done)
+  input  logic [NUM_SLAVES-1:0]           slv_err,   // error (valid with slv_done)
+
+  // Side-band
+  input  logic [NUM_MASTERS-1:0]          mst_active, // target adapter i has work (or a request presented)
+  output logic                            idle_o,     // no clock edges needed (registered)
+  input  logic                            test_mode_i // DFT: forces idle_o to 0
 );
 
   localparam int unsigned STRB_W = DATA_W / 8;
@@ -172,5 +181,32 @@ module bus_matrix_core #(
       assign mst_rdata[gi*DATA_W+:DATA_W] = rdata_acc[NUM_SLAVES];
     end
   endgenerate
+
+  // -------------------------------------------------------------------------
+  // idle_o: no master activity, no grant (so no initiator adapter running) and
+  // no decode-error response. Registered, so the initiator adapters' cleanup
+  // edge after a slave-side done is covered.
+  // -------------------------------------------------------------------------
+  logic [NUM_SLAVES-1:0] slv_busy; // slave j granted
+  logic                  quiet;    // nothing in the matrix in progress this cycle
+  logic                  idle_q;   // idle_o
+
+  generate
+    for (gj = 0; gj < NUM_SLAVES; gj++) begin : gen_busy
+      assign slv_busy[gj] = |gnt[gj];
+    end
+  endgenerate
+
+  assign quiet = ~(|mst_active) & ~(|mst_req) & ~(|slv_busy) & ~(|derr_q);
+
+  always_ff @(posedge clk) begin : p_idle
+    if (!rst_n) begin
+      idle_q <= 1'b0;
+    end else begin
+      idle_q <= quiet & ~test_mode_i;
+    end
+  end
+
+  assign idle_o = idle_q;
 
 endmodule : bus_matrix_core

@@ -2,7 +2,7 @@ PASS
 
 # sram Regression Report
 
-**Generated:** 2026-12-17 07:37 on csun.edu (collect only: no step was run), 0 min
+**Generated:** 2026-12-17 10:59 on csun.edu (collect only: no step was run), 0 min
 
 **Overall Result:** PASS — 2844/2844 entries pass
 
@@ -10,7 +10,7 @@ PASS
 
 | Step | Entries | Pass | Result | Source (timestamp) |
 |---|---|---|---|---|
-| sim | 1040 | 1040 | PASS | `verification/work/results.log` (2026-12-17 05:50) |
+| sim | 1040 | 1040 | PASS | `verification/work/results.log` (2026-12-17 10:59) |
 | uvm | 1440 | 1440 | PASS | `verification/work/uvm/results.log` (2026-12-17 06:46) |
 | mutants | 9 | 9 | PASS | `verification/work/uvm/mutants/results.log` (2026-12-17 06:47) |
 | formal | 26 | 26 | PASS | `verification/formal/vcf/results.log` (2026-12-17 00:23) |
@@ -20,7 +20,7 @@ PASS
 
 ## Coverage
 
-- Directed code coverage: weakest module of any run sram_array (vhdl) 92.35 (vcs/axi4l_vhdl_sky130; target 90) — 2026-12-17 05:49
+- Directed code coverage: weakest module of any run sram_array (vhdl) 92.35 (vcs/axi4l_vhdl_sky130; target 90) — 2026-12-17 10:58
 - UVM code coverage: weakest module of any build sram_axi4l (vhdl) 90.05 (vcs/axi4l_vhdl_generic_base; target 90) — 2026-12-17 06:45
 - UVM functional coverage merged per config: base 100.00, full 100.00, dp 100.00 (target 100) — 2026-12-17 06:46
 

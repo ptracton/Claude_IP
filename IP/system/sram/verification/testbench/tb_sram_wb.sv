@@ -74,7 +74,8 @@
     .M_ERR(X``_M_ERR), \
     .S_CYC(X``_S_CYC), .S_STB(X``_S_STB), .S_WE(X``_S_WE), .S_ADR(X``_S_ADR), \
     .S_DAT_O(X``_S_DAT_O), .S_SEL(X``_S_SEL), .S_DAT_I(X``_S_DAT_I), .S_ACK(X``_S_ACK), \
-    .S_ERR(X``_S_ERR));
+    .S_ERR(X``_S_ERR), \
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));
 
 `define MST(U, X, I, WD, CLK) \
   sram_tb_wb_master #(.DW(WD)) U ( \

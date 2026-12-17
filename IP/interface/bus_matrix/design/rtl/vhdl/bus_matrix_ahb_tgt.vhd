@@ -52,7 +52,10 @@ entity bus_matrix_ahb_tgt is
     core_be     : out std_ulogic_vector(DATA_W / 8 - 1 downto 0); -- byte enables
     core_done   : in  std_ulogic;                                 -- one-cycle completion
     core_rdata  : in  std_ulogic_vector(DATA_W - 1 downto 0);     -- read data (valid with done)
-    core_err    : in  std_ulogic                                  -- error (valid with done)
+    core_err    : in  std_ulogic;                                 -- error (valid with done)
+
+    -- Side-band
+    active      : out std_ulogic                                  -- a data phase is open or an address phase presented (idle_o)
   );
 end entity bus_matrix_ahb_tgt;
 
@@ -172,5 +175,6 @@ begin
   core_be    <= (mask_q and HWSTRB) when we_q = '1' else mask_q;
   HRDATA     <= core_rdata;
   HREADY     <= hready_i;
+  active     <= '1' when state_q /= TGT_IDLE or aphase = '1' else '0';
 
 end architecture rtl;

@@ -1,6 +1,6 @@
-# IP metadata (`<ip>.ip.yaml`) — approved 2026-11-27, v1.1 2026-12-15
+# IP metadata (`<ip>.ip.yaml`) — approved 2026-11-27, v1.1 2026-12-15, v1.2 2026-12-17
 
-Spec version: **1.1**. Location: `.agents/IP_SPEC_ip_meta.md` (all interface specs live in `.agents/`; the RTL
+Spec version: **1.2**. Location: `.agents/IP_SPEC_ip_meta.md` (all interface specs live in `.agents/`; the RTL
 headers of components built from it point here).
 
 Status: Phase 0.1 of `.agents/IP_PLAN.md` (§4 SoC assembly). Implemented 2026-12-15 by
@@ -64,6 +64,9 @@ parameters:                    # written: ranges and meaning; checked against th
   - {name: S_FRAC_W, type: int, default: 15}
   - {name: ROUND,    type: enum, default: FX_CONVERGENT, values: fx_round}
   - {name: CTL_PORT, type: int, default: 1, range: [0, 1]}
+  - {name: S_BASE,   type: vector, default: fir_pkg}   # v1.2: vector parameter (SV packed range,
+                                                      # VHDL fixed-width vector): default not compared,
+                                                      # no range check
 
 clocks:
   - {name: clk, domain: bus, gateable: true, branches: [mac, coef]}   # claude_clk_gate branches
@@ -131,3 +134,4 @@ status:            # per step: result, date, host; signed_off: {host: csun.edu, 
 |---|---|---|
 | 1.0 | 2026-11-27 | approved |
 | 1.1 | 2026-12-15 | from the first implementation (`ip_meta.py`, `fifo.ip.yaml`), user-approved: optional `parameters[].values` (allowed values that are not a range) and `parameters[].tops` (per-protocol override of `range` / `values`); `groups` for IP-specific ports; `ports` keyed by protocol top; spec versions taken from each spec's change log; range check by elaborating the boundary values, rule-6 message required, otherwise a warning; per-IP `ip_meta_hooks.py` file lists |
+| 1.2 | 2026-12-17 | from `bus_matrix.ip.yaml`, user-approved ("extend ip_meta"): `type: vector` parameters (packed-range SV parameters such as `logic [N*4-1:0] M_PRIORITY`; default not compared, no range check); a default that names a constant of the IP's own package (`pkg::NAME` in SV, `NAME` from `use work.<pkg>.all` in VHDL) is resolved from `*_pkg.sv` / `*_pkg.vhd` and compared; `planes.control: null` with groups for an IP without registers (interconnect ports) |

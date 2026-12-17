@@ -55,7 +55,8 @@ module tb_sys_apb;
     .M_PSLVERR(M_PSLVERR),
     .S_PSEL(S_PSEL), .S_PENABLE(S_PENABLE), .S_PADDR(S_PADDR), .S_PWRITE(S_PWRITE),
     .S_PWDATA(S_PWDATA), .S_PSTRB(S_PSTRB), .S_PRDATA(S_PRDATA), .S_PREADY(S_PREADY),
-    .S_PSLVERR(S_PSLVERR));
+    .S_PSLVERR(S_PSLVERR),
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));  // side-band / DFT (2026-12-17)
 
   for (genvar j = 0; j < 4; j++) begin : g_s
     claude_apb_mem_if u_slv (

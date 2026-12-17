@@ -48,6 +48,17 @@ module tb_bus_matrix_apb;
   wire [NS-1:0]         S_PREADY;
   wire [NS-1:0]         S_PSLVERR;
 
+  // Side-band / DFT (test_sideband.sv)
+  wire  idle_o;          // DUT idle_o
+  logic test_mode = 1'b0; // DUT test_mode_i
+  logic idle_seen_busy;  // set on every clock with idle_o = 0
+  int   idle_viol = 0;   // clocks with idle_o = 1 and a slave port requested
+
+  always @(posedge clk) begin
+    if (!idle_o) idle_seen_busy <= 1'b1;
+    if (rst_n && idle_o && (|S_PSEL)) idle_viol <= idle_viol + 1;
+  end
+
   bus_matrix_apb u_dut (
     .clk       (clk),
     .rst_n     (rst_n),
@@ -68,7 +79,10 @@ module tb_bus_matrix_apb;
     .S_PSTRB   (S_PSTRB),
     .S_PRDATA  (S_PRDATA),
     .S_PREADY  (S_PREADY),
-    .S_PSLVERR (S_PSLVERR)
+    .S_PSLVERR (S_PSLVERR),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode),
+    .scan_en_i   (1'b0)
   );
 
   // -------------------------------------------------------------------------
@@ -161,6 +175,7 @@ module tb_bus_matrix_apb;
   `include "test_decode_err.sv"
   `include "test_contention.sv"
   `include "test_arb.sv"
+  `include "test_sideband.sv"
 
   // -------------------------------------------------------------------------
   // Waveform dump
@@ -205,6 +220,7 @@ module tb_bus_matrix_apb;
     test_decode_err;
     test_contention;
     test_arb;
+    test_sideband;
 
     $display("PASS tb_bus_matrix_apb: all tests passed");
     $finish;

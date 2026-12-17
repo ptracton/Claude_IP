@@ -148,6 +148,9 @@ set_app_var search_path [list \
     "$COMMON_PATH/design/rtl/vhdl" \
 ]
 
+# Shared DFT steps (claude_dft_case / claude_dft_drc; synthesis.md "DFT", added 2026-12-17)
+source [file join [file dirname [file normalize [info script]]] ../../../../common/synthesis/designcompiler/claude_dft.tcl]
+
 suppress_message "WARNI*"
 suppress_message "INFOI*"
 
@@ -342,6 +345,8 @@ proc synth_variant { lang proto } {
     # Written before compile so it reflects the constraints as specified,
     # for PrimeTime STA to re-apply against this same netlist (see
     # synthesis/primetime/) and for PrimePower to take the clocks from.
+    # Functional-mode constraints: test_mode_i / scan_en_i held at 0 (synthesis.md "DFT")
+    claude_dft_case
     write_sdc "${NET_DIR}/${name}.sdc"
     puts "Wrote SDC: ${NET_DIR}/${name}.sdc"
 
@@ -426,6 +431,10 @@ proc synth_variant { lang proto } {
     redirect -append ${RPT_DIR}/${name}_constraint.rpt { check_timing }
     report_area
     report_timing -max_paths 1
+
+    # Pre-scan scan-readiness check (no scan inserted); judged by run_vendor_synth.py.
+    # The SRAM macros have no test model (TEST-451 black boxes, DFT rule 5: MBIST, bypass).
+    claude_dft_drc $clk_ports ${RPT_DIR}/${name}_dft_drc.rpt
 
     write -format verilog -hier -o "${NET_DIR}/${name}.v"
     puts "Wrote netlist: ${NET_DIR}/${name}.v"

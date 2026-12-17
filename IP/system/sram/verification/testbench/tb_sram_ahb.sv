@@ -78,7 +78,8 @@
     .S_HSEL(X``_S_HSEL), .S_HADDR(X``_S_HADDR), .S_HTRANS(X``_S_HTRANS), \
     .S_HWRITE(X``_S_HWRITE), .S_HSIZE(X``_S_HSIZE), .S_HWDATA(X``_S_HWDATA), \
     .S_HWSTRB(X``_S_HWSTRB), .S_HREADY(X``_S_HREADY), .S_HRDATA(X``_S_HRDATA), \
-    .S_HRESP(X``_S_HRESP));
+    .S_HRESP(X``_S_HRESP), \
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));
 
 `define MST(U, X, I, WD, CLK) \
   sram_tb_ahb_master #(.DW(WD)) U ( \

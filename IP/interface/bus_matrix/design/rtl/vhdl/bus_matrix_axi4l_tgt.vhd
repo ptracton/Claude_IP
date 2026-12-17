@@ -51,7 +51,10 @@ entity bus_matrix_axi4l_tgt is
     core_be    : out std_ulogic_vector(DATA_W / 8 - 1 downto 0);  -- byte enables
     core_done  : in  std_ulogic;                                  -- one-cycle completion
     core_rdata : in  std_ulogic_vector(DATA_W - 1 downto 0);      -- read data (valid with done)
-    core_err   : in  std_ulogic                                   -- error (valid with done)
+    core_err   : in  std_ulogic;                                  -- error (valid with done)
+
+    -- Side-band
+    active     : out std_ulogic                                   -- a channel is presented, a request held or a response pending (idle_o)
   );
 end entity bus_matrix_axi4l_tgt;
 
@@ -221,5 +224,8 @@ begin
   RVALID  <= rvalid_q;
   RDATA   <= rdata_q;
   RRESP   <= rresp_q;
+
+  active  <= '1' when (AWVALID or WVALID or ARVALID or aw_got_q or w_got_q or ar_got_q or
+                       bvalid_q or rvalid_q) = '1' or cur_q /= CUR_NONE else '0';
 
 end architecture rtl;

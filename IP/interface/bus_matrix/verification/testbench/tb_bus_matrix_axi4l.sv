@@ -64,6 +64,17 @@ module tb_bus_matrix_axi4l;
   wire [NS*DW-1:0]      S_RDATA;
   wire [NS*2-1:0]       S_RRESP;
 
+  // Side-band / DFT (test_sideband.sv)
+  wire  idle_o;          // DUT idle_o
+  logic test_mode = 1'b0; // DUT test_mode_i
+  logic idle_seen_busy;  // set on every clock with idle_o = 0
+  int   idle_viol = 0;   // clocks with idle_o = 1 and a slave port requested
+
+  always @(posedge clk) begin
+    if (!idle_o) idle_seen_busy <= 1'b1;
+    if (rst_n && idle_o && (|{S_AWVALID, S_WVALID, S_ARVALID})) idle_viol <= idle_viol + 1;
+  end
+
   bus_matrix_axi4l u_dut (
     .clk       (clk),
     .rst_n     (rst_n),
@@ -100,7 +111,10 @@ module tb_bus_matrix_axi4l;
     .S_RVALID  (S_RVALID),
     .S_RREADY  (S_RREADY),
     .S_RDATA   (S_RDATA),
-    .S_RRESP   (S_RRESP)
+    .S_RRESP   (S_RRESP),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode),
+    .scan_en_i   (1'b0)
   );
 
   // -------------------------------------------------------------------------
@@ -217,6 +231,7 @@ module tb_bus_matrix_axi4l;
   `include "test_decode_err.sv"
   `include "test_contention.sv"
   `include "test_arb.sv"
+  `include "test_sideband.sv"
 
   // -------------------------------------------------------------------------
   // Waveform dump
@@ -261,6 +276,7 @@ module tb_bus_matrix_axi4l;
     test_decode_err;
     test_contention;
     test_arb;
+    test_sideband;
 
     $display("PASS tb_bus_matrix_axi4l: all tests passed");
     $finish;

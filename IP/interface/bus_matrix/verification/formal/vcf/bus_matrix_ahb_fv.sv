@@ -21,6 +21,11 @@
 //                in progress at some master with the same word address
 //   a_slv_region_wr / a_slv_region_rd  slave j only completes transfers
 //                inside its own region (so decode errors never reach a slave)
+//   idle_o (side-band retrofit 2026-12-17):
+//     a_idle_safe   idle_o = 1 only with no slave address phase and every master HREADY high, HRESP low
+//     a_idle_comes  two quiet cycles (no master address phase, every master HREADY high and HRESP low) outside test mode give idle_o = 1
+//     a_idle_test   test_mode_i = 1 gives idle_o = 0 on the next cycle
+//     c_idle_again  idle_o returns to 1 after master activity
 // The observers report word addresses: ADDR_W = 30 keeps HADDR[31:2].
 
 module bus_matrix_ahb_fv #(
@@ -52,7 +57,9 @@ module bus_matrix_ahb_fv #(
   input  logic [NUM_SLAVES*4-1:0] S_HWSTRB,
   input  logic [NUM_SLAVES*32-1:0] S_HRDATA,
   input  logic [NUM_SLAVES-1:0] S_HREADY,
-  input  logic [NUM_SLAVES-1:0] S_HRESP
+  input  logic [NUM_SLAVES-1:0] S_HRESP,
+  input  logic idle_o,
+  input  logic test_mode_i
 );
 
   localparam int unsigned DW = 32;
@@ -248,5 +255,23 @@ module bus_matrix_ahb_fv #(
     a_slv_region_wr: assert property (s_wr_vld[gj] |-> in_region(gj, s_wr_addr[gj]));
     a_slv_region_rd: assert property (s_rd_vld[gj] |-> in_region(gj, s_rd_addr[gj]));
   end
+
+  // -------------------------------------------------------------------------
+  // idle_o
+  // -------------------------------------------------------------------------
+  logic ahb_quiet; // no address phase, every master HREADY and not HRESP
+  always_comb begin
+    ahb_quiet = 1'b1;
+    for (int i = 0; i < NUM_MASTERS; i++) begin
+      if ((M_HSEL[i] && M_HTRANS[i*2+1]) || !M_HREADY[i] || M_HRESP[i]) ahb_quiet = 1'b0;
+    end
+  end
+  logic m_quiet; // master side quiet this cycle
+  assign m_quiet = ahb_quiet;
+
+  a_idle_safe:  assert property (idle_o |-> (S_HSEL == '0) && (M_HREADY == '1) && (M_HRESP == '0));
+  a_idle_comes: assert property ((m_quiet && !test_mode_i) ##1 (m_quiet && !test_mode_i) |=> idle_o);
+  a_idle_test:  assert property (test_mode_i |=> !idle_o);
+  c_idle_again: cover property (!m_quiet ##[1:$] idle_o);
 
 endmodule : bus_matrix_ahb_fv

@@ -10,6 +10,10 @@
 // bus_matrix_wb_ini per slave port, and the protocol-agnostic
 // bus_matrix_core between them. Ports are flat-packed: master i / slave j
 // occupy slice [i*W+:W] / [j*W+:W].
+//
+// Side-band (.agents/IP_SPEC_sideband.md, retrofit 2026-12-17): idle_o and the DFT
+// ports only. No irq_o, dbg_freeze_i, events or register port: the matrix has no
+// registers, interrupts, counters or timeouts (doc/spec.md "Side-band").
 
 module bus_matrix_wb #(
   // Defaults from bus_matrix_pkg (package-qualified rather than imported in
@@ -46,8 +50,65 @@ module bus_matrix_wb #(
   output logic [NUM_SLAVES*DATA_W/8-1:0]    S_SEL,          // slave j SEL
   input  logic [NUM_SLAVES*DATA_W-1:0]      S_DAT_I,        // slave j DAT_I
   input  logic [NUM_SLAVES-1:0]             S_ACK,          // slave j ACK
-  input  logic [NUM_SLAVES-1:0]             S_ERR           // slave j ERR
+  input  logic [NUM_SLAVES-1:0]             S_ERR,          // slave j ERR
+
+  // Side-band (IP_SPEC_sideband.md)
+  output logic                              idle_o,         // no clock edges needed (registered)
+
+  // DFT
+  input  logic                              test_mode_i,    // scan test mode (0 in functional use)
+  input  logic                              scan_en_i       // scan shift enable (0 in functional use)
 );
+
+  // -------------------------------------------------------------------------
+  // Parameter checks (rtl.md 4f, IP_SPEC_sideband.md rule 6; doc/spec.md ranges)
+  // -------------------------------------------------------------------------
+  generate
+    if (NUM_MASTERS < 1 || NUM_MASTERS > 16) begin : g_chk_num_masters
+`ifdef ALTERA_RESERVED_QIS
+      claude_param_out_of_range u_num_masters ();
+`else
+      $error("bus_matrix_wb: NUM_MASTERS = %0d out of range [1, 16]", NUM_MASTERS);
+`endif
+    end
+    if (NUM_SLAVES < 1 || NUM_SLAVES > 32) begin : g_chk_num_slaves
+`ifdef ALTERA_RESERVED_QIS
+      claude_param_out_of_range u_num_slaves ();
+`else
+      $error("bus_matrix_wb: NUM_SLAVES = %0d out of range [1, 32]", NUM_SLAVES);
+`endif
+    end
+    if (DATA_W < 8 || DATA_W > 1024 || DATA_W % 8 != 0) begin : g_chk_data_w
+`ifdef ALTERA_RESERVED_QIS
+      claude_param_out_of_range u_data_w ();
+`else
+      $error("bus_matrix_wb: DATA_W = %0d out of range [8, 1024], multiple of 8", DATA_W);
+`endif
+    end
+    if (ADDR_W != 32) begin : g_chk_addr_w
+`ifdef ALTERA_RESERVED_QIS
+      claude_param_out_of_range u_addr_w ();
+`else
+      $error("bus_matrix_wb: ADDR_W = %0d out of range {32}", ADDR_W);
+`endif
+    end
+    if (ARB_MODE > 1) begin : g_chk_arb_mode
+`ifdef ALTERA_RESERVED_QIS
+      claude_param_out_of_range u_arb_mode ();
+`else
+      $error("bus_matrix_wb: ARB_MODE = %0d out of range [0, 1]", ARB_MODE);
+`endif
+    end
+  endgenerate
+`ifdef __ICARUS__
+  initial begin : p_chk_icarus
+    if (NUM_MASTERS < 1 || NUM_MASTERS > 16) $fatal(1, "bus_matrix_wb: NUM_MASTERS = %0d out of range", NUM_MASTERS);
+    if (NUM_SLAVES < 1 || NUM_SLAVES > 32)   $fatal(1, "bus_matrix_wb: NUM_SLAVES = %0d out of range", NUM_SLAVES);
+    if (DATA_W < 8 || DATA_W > 1024 || DATA_W % 8 != 0) $fatal(1, "bus_matrix_wb: DATA_W = %0d out of range", DATA_W);
+    if (ADDR_W != 32)                        $fatal(1, "bus_matrix_wb: ADDR_W = %0d out of range", ADDR_W);
+    if (ARB_MODE > 1)                        $fatal(1, "bus_matrix_wb: ARB_MODE = %0d out of range", ARB_MODE);
+  end
+`endif
 
   localparam int unsigned STRB_W = DATA_W / 8;
 
@@ -59,6 +120,7 @@ module bus_matrix_wb #(
   logic [NUM_MASTERS*STRB_W-1:0]  mst_be;
   logic [NUM_MASTERS-1:0]         mst_done;
   logic [NUM_MASTERS*DATA_W-1:0]  mst_rdata;
+  logic [NUM_MASTERS-1:0]         mst_active; // target adapter i busy (idle_o)
   logic [NUM_MASTERS-1:0]         mst_err;
 
   logic [NUM_SLAVES-1:0]          slv_req;
@@ -96,7 +158,8 @@ module bus_matrix_wb #(
         .core_be    (mst_be[gi*STRB_W+:STRB_W]),
         .core_done  (mst_done[gi]),
         .core_rdata (mst_rdata[gi*DATA_W+:DATA_W]),
-        .core_err   (mst_err[gi])
+        .core_err   (mst_err[gi]),
+        .active     (mst_active[gi])
       );
     end
   endgenerate
@@ -161,7 +224,15 @@ module bus_matrix_wb #(
     .slv_be    (slv_be),
     .slv_done  (slv_done),
     .slv_rdata (slv_rdata),
-    .slv_err   (slv_err)
+    .slv_err   (slv_err),
+    .mst_active  (mst_active),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode_i)
   );
+
+  //spyglass disable_block W528
+  logic unused_dft;  // scan_en_i: used by the scan insertion flow, not by the RTL
+  assign unused_dft = scan_en_i;
+  //spyglass enable_block W528
 
 endmodule : bus_matrix_wb

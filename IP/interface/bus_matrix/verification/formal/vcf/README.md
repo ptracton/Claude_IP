@@ -105,6 +105,13 @@ and VHDL builds get identical checks.
   is dropped after that.
 - A free slave with a pending request grants on the next cycle.
 
+**Side-band** (2026-12-17, every bus top, in `bus_matrix_<proto>_fv.sv`):
+- `a_idle_safe`: `idle_o` is 1 only with no slave-side transfer and no master response
+  in progress (e.g. APB: no `S_PSEL`, no `M_PREADY`).
+- `a_idle_comes`: two quiet cycles outside test mode make `idle_o` 1.
+- `a_idle_test`: `test_mode_i` forces `idle_o` to 0 on the next cycle.
+- Cover `c_idle_again`: `idle_o` returns after traffic.
+
 **Coverage.** Covers show:
 - every master reaching every slave;
 - decode errors;
@@ -113,7 +120,7 @@ and VHDL builds get identical checks.
 - arbiter waits and back-to-back grants;
 - the bus scenarios of the shared checkers, except the ones waived below.
 
-## Results (2026-10-10; AHB re-run 2026-11-07; all re-run 2026-11-15)
+## Results (2026-10-10; AHB re-run 2026-11-07; all re-run 2026-11-15, 2026-12-13 and 2026-12-17)
 
 All ten jobs pass, SV and VHDL: every assertion is proven, and every cover is
 covered or waived. See the top-level README for the per-job table.

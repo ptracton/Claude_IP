@@ -37,7 +37,9 @@ module bus_matrix_apb_fv_bind;
     .S_PSTRB   (S_PSTRB),
     .S_PRDATA  (S_PRDATA),
     .S_PREADY  (S_PREADY),
-    .S_PSLVERR (S_PSLVERR)
+    .S_PSLVERR (S_PSLVERR),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode_i)
   );
 
 `include "bus_matrix_block_binds.svh"

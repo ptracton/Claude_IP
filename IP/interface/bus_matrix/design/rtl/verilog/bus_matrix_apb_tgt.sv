@@ -32,7 +32,10 @@ module bus_matrix_apb_tgt #(
   output logic [DATA_W/8-1:0]   core_be,    // byte enables
   input  logic                  core_done,  // one-cycle completion
   input  logic [DATA_W-1:0]     core_rdata, // read data (valid with done)
-  input  logic                  core_err    // error (valid with done)
+  input  logic                  core_err,   // error (valid with done)
+
+  // Side-band
+  output logic                  active      // a transfer is presented (SETUP or ACCESS) (idle_o)
 );
 
   assign core_req   = PSEL & PENABLE;
@@ -44,5 +47,7 @@ module bus_matrix_apb_tgt #(
   assign PREADY  = core_done;
   assign PSLVERR = core_done & core_err;
   assign PRDATA  = core_rdata;
+
+  assign active = PSEL;
 
 endmodule : bus_matrix_apb_tgt

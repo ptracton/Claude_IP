@@ -53,7 +53,9 @@ module bus_matrix_axi4l_fv_bind;
     .S_RVALID  (S_RVALID),
     .S_RREADY  (S_RREADY),
     .S_RDATA   (S_RDATA),
-    .S_RRESP   (S_RRESP)
+    .S_RRESP   (S_RRESP),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode_i)
   );
 
 `include "bus_matrix_block_binds.svh"

@@ -93,6 +93,7 @@ _IP_COMMON_PATH = os.environ.get("IP_COMMON_PATH") or str(
 sys.path.insert(0, str(Path(_IP_COMMON_PATH) / "synthesis" / "designcompiler"))
 import build_sky130_libs  # noqa: E402
 import build_saed32_sram_libs  # noqa: E402
+from dft_drc_check import judge_dft_drc  # noqa: E402  (shared, 2026-12-17)
 
 PDK_CONFIGS = {
     "saed90": {"label": "SAED90 (90nm)", "env_var": "SAED90_PDK", "path": SAED90_PDK,
@@ -115,6 +116,9 @@ CFG_TEXT = {
 }
 # SRAM macro instance lines in a netlist ("SRAM8x1024_1rw u_prim ( ...")
 MACRO_RE = re.compile(r"^(SRAM\w+|sky130_sram_\w+)\s+\S+\s*\(")
+# SRAM macro instances in a dft_drc report: every leaf sits under sram_macro_<pdk> u_macro
+# (SV) or u_macro_<i>[_<j>] (VHDL generate labels)
+DFT_MACRO_CELL_RE = r"\bu_macro(_\d+)*/"
 DC_TIMEOUT = 4 * 3600
 # Per-variant reports written by synth.tcl (<variant>_<kind>.rpt)
 DC_REPORTS = ("area", "timing", "qor", "ref", "constraint")
@@ -227,7 +231,7 @@ _SLACK_RE = re.compile(r"slack \((MET|VIOLATED)[^)]*\)\s+([-\d.]+)")
 def parse_dc_variant(rpt_dir: Path, variant: str) -> dict:
     """Cells, FFs, area, macro count/area and worst slack of one netlist."""
     d = {"cells": "?", "ffs": "?", "area": "?", "marea": "?", "macros": "?", "wns": "?",
-         "met": "MISSING"}
+         "met": "MISSING", "dft": "?", "dft_ok": False}
     area = rpt_dir / f"{variant}_area.rpt"
     if area.exists():
         text = area.read_text()
@@ -241,6 +245,11 @@ def parse_dc_variant(rpt_dir: Path, variant: str) -> dict:
         # SRAM macro instances in the written netlist (exact, whole hierarchy)
         d["macros"] = str(sum(1 for line in netlist.read_text().splitlines()
                               if MACRO_RE.match(line.strip())))
+    # Pre-scan dft_drc (claude_dft.tcl, synthesis.md "DFT"; 2026-12-17): zero violations
+    # outside the SRAM macros (TEST-451) and floating sub-module pins (TEST-332)
+    dft_failed, d["dft"] = judge_dft_drc(str(rpt_dir / f"{variant}_dft_drc.rpt"),
+                                         DFT_MACRO_CELL_RE)
+    d["dft_ok"] = not dft_failed
     timing = rpt_dir / f"{variant}_timing.rpt"
     if timing.exists():
         slacks = [(m.group(1), float(m.group(2))) for m in _SLACK_RE.finditer(timing.read_text())]
@@ -268,7 +277,8 @@ def write_dc_report(synth_dir: Path, pdk: str) -> bool:
             for proto in PROTOS:
                 v = variant_name(proto, c, lang)
                 rows.append((c, v, parse_dc_variant(rpt_dir, v)))
-    ok_row = lambda r: r["met"] == "MET" and r["macros"] not in ("?", "0")  # noqa: E731
+    ok_row = lambda r: (r["met"] == "MET" and r["macros"] not in ("?", "0")  # noqa: E731
+                        and r["dft_ok"])
     all_ok = all(ok_row(r) for _, _, r in rows)
     lines = [
         "=" * 96,
@@ -284,7 +294,8 @@ def write_dc_report(synth_dir: Path, pdk: str) -> bool:
         "=" * 96,
         "",
         f"STATUS: {'PASS' if all_ok else 'FAIL'} — "
-        f"{sum(ok_row(r) for _, _, r in rows)}/{len(rows)} netlists meet timing with SRAM macros.",
+        f"{sum(ok_row(r) for _, _, r in rows)}/{len(rows)} netlists meet timing with SRAM macros "
+        f"and pass dft_drc.",
     ]
     if not all_ok and pdk in DC_KNOWN_FAILURES:
         lines.append(f"        Accepted known failure: {DC_KNOWN_FAILURES[pdk]}")
@@ -301,7 +312,10 @@ def write_dc_report(synth_dir: Path, pdk: str) -> bool:
                 lines.append(f"  {v:<24} {r['cells']:>7} {r['ffs']:>6} {r['macros']:>6} "
                              f"{r['marea']:>12} {r['area']:>12} {r['wns']:>9}  {r['met']}")
         lines.append("")
+    lines += ["DFT (pre-scan dft_drc, test_mode_i Constant 1, no scan inserted; synthesis.md \"DFT\"):"]
+    lines += [f"  {v:<24} {'PASS' if r['dft_ok'] else 'FAIL'}  {r['dft']}" for _, v, r in rows]
     lines += [
+        "",
         "Area is in the library's units (um^2 for SAED32/14 and SKY130). Total area includes the macros.",
         "Macros = SRAM macro instances counted in the netlist; 0 would mean the array was not mapped to macros.",
         "WNS is the worst slack among the 10 paths in each <netlist>_timing.rpt.",

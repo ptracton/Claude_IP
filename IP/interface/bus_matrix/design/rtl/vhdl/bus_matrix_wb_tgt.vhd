@@ -37,7 +37,10 @@ entity bus_matrix_wb_tgt is
     core_be    : out std_ulogic_vector(DATA_W / 8 - 1 downto 0); -- byte enables
     core_done  : in  std_ulogic;                                 -- one-cycle completion
     core_rdata : in  std_ulogic_vector(DATA_W - 1 downto 0);     -- read data (valid with done)
-    core_err   : in  std_ulogic                                  -- error (valid with done)
+    core_err   : in  std_ulogic;                                 -- error (valid with done)
+
+    -- Side-band
+    active     : out std_ulogic                                  -- the master holds a bus cycle (idle_o)
   );
 end entity bus_matrix_wb_tgt;
 
@@ -53,5 +56,6 @@ begin
   ACK   <= core_done and not core_err;
   ERR   <= core_done and core_err;
   DAT_R <= core_rdata;
+  active <= CYC;
 
 end architecture rtl;

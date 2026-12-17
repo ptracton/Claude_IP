@@ -2,7 +2,7 @@
 PrimeTime STA Report — timer IP
 Target        : SAED32 (32nm) — SS 0.95V 125°C (worst-case) — single corner shipped by this EDK
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-12-16
+Run date      : 2026-12-17
 ========================================================================
 
 STATUS: PASS — STA completed successfully for all 8 variants (4 SV + 4 VHDL).

@@ -4,21 +4,31 @@ Target PDK    : SAED14 (14nm)
 Configuration : 2 masters, 4 slaves, round robin (bus_matrix_pkg defaults)
 Constraints   : 100 MHz clk; 3.0 ns input and output delay on every port
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-12-14
+Run date      : 2026-12-17
 ==============================================================================
 
 STATUS: PASS — synthesis completed.
 
 Variant                    Cells   FFs         Area  WNS (ns)  Timing
 ------------------------------------------------------------------------------
-bus_matrix_apb               937    18   262.315194     +3.14  MET
-bus_matrix_ahb              1207    96   400.177196     +1.58  MET
-bus_matrix_axi4l            1710   316   740.503203     +1.93  MET
-bus_matrix_wb                898    14   249.261594     +2.23  MET
-bus_matrix_apb_vhdl          941    18   263.869194     +2.16  MET
-bus_matrix_ahb_vhdl         1210    96   401.065196     +1.38  MET
-bus_matrix_axi4l_vhdl       1725   316   743.566803     +3.56  MET
-bus_matrix_wb_vhdl           908    14   251.570394     +2.56  MET
+bus_matrix_apb               971    19   267.287995     +1.55  MET
+bus_matrix_ahb              1213    97   403.729196     +2.64  MET
+bus_matrix_axi4l            1725   317   745.831203     +1.58  MET
+bus_matrix_wb                902    15   251.392794     +3.11  MET
+bus_matrix_apb_vhdl          945    19   266.044794     +2.50  MET
+bus_matrix_ahb_vhdl         1220    97   405.283196     +1.29  MET
+bus_matrix_axi4l_vhdl       1737   317   748.051203     +1.87  MET
+bus_matrix_wb_vhdl           908    15   252.724794     +2.28  MET
+
+DFT (pre-scan dft_drc, test_mode_i Constant 1, no scan inserted; synthesis.md "DFT"):
+bus_matrix_apb           PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 19/19 scan-ready
+bus_matrix_ahb           PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 97/97 scan-ready
+bus_matrix_axi4l         PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 317/317 scan-ready
+bus_matrix_wb            PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 15/15 scan-ready
+bus_matrix_apb_vhdl      PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 19/19 scan-ready
+bus_matrix_ahb_vhdl      PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 97/97 scan-ready
+bus_matrix_axi4l_vhdl    PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 317/317 scan-ready
+bus_matrix_wb_vhdl       PASS  dft_drc 0 violations outside 32 floating sub-module input pins, TEST-332, 15/15 scan-ready
 
 Area is in the library's units (um^2 for SAED32/14 and SKY130).
 WNS is the worst slack among the 10 paths in each <variant>_timing.rpt.

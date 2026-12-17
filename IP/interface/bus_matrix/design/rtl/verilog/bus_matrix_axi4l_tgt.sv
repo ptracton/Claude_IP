@@ -45,7 +45,10 @@ module bus_matrix_axi4l_tgt #(
   output logic [DATA_W/8-1:0]   core_be,    // byte enables
   input  logic                  core_done,  // one-cycle completion
   input  logic [DATA_W-1:0]     core_rdata, // read data (valid with done)
-  input  logic                  core_err    // error (valid with done)
+  input  logic                  core_err,   // error (valid with done)
+
+  // Side-band
+  output logic                  active      // a channel is presented, a request held or a response pending (idle_o)
 );
 
   localparam logic [1:0] RESP_OKAY   = 2'b00;
@@ -183,5 +186,8 @@ module bus_matrix_axi4l_tgt #(
   assign RVALID = rvalid_q;
   assign RDATA  = rdata_q;
   assign RRESP  = rresp_q;
+
+  assign active = AWVALID | WVALID | ARVALID | aw_got_q | w_got_q | ar_got_q |
+                  bvalid_q | rvalid_q | (cur_q != CurNone);
 
 endmodule : bus_matrix_axi4l_tgt

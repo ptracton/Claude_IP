@@ -99,6 +99,7 @@ _IP_COMMON_PATH = os.environ.get("IP_COMMON_PATH") or str(
 )
 sys.path.insert(0, str(Path(_IP_COMMON_PATH) / "synthesis" / "designcompiler"))
 import build_sky130_libs  # noqa: E402
+from dft_drc_check import judge_dft_drc  # noqa: E402  (shared, 2026-12-17)
 
 SKY130_PDK = build_sky130_libs.SKY130_PDK
 
@@ -562,7 +563,22 @@ def parse_dc_area(log_path: Path) -> dict:
     return data
 
 
-def write_dc_report(synth_dir: Path, pdk_target: str, util: dict) -> None:
+TIMER_VARIANTS = [f"timer_{p}{s}" for s in ("", "_vhdl") for p in ("apb", "ahb", "axi4l", "wb")]
+
+
+def check_dft(synth_dir: Path, pdk_target: str) -> list:
+    """[(variant, failed, note)] from synth.tcl's <variant>_dft_drc.rpt (claude_dft.tcl).
+    Gate (synthesis.md "DFT"): zero dft_drc violations, every flop scan-ready."""
+    rpt_dir = synth_dir / "designcompiler" / "reports" / pdk_target
+    out = []
+    for v in TIMER_VARIANTS:
+        failed, note = judge_dft_drc(str(rpt_dir / f"{v}_dft_drc.rpt"))
+        out.append((v, failed, note))
+        print(f"  DFT {v:<20}: {'FAIL' if failed else 'PASS'}  {note}")
+    return out
+
+
+def write_dc_report(synth_dir: Path, pdk_target: str, util: dict, dft: list = ()) -> None:
     cfg = PDK_CONFIGS[pdk_target]
     rpt_path = synth_dir / "designcompiler" / f"report_{pdk_target}.txt"
     now = datetime.now().strftime("%Y-%m-%d")
@@ -574,13 +590,17 @@ def write_dc_report(synth_dir: Path, pdk_target: str, util: dict) -> None:
         f"Run date      : {now}",
         "=" * 72,
         "",
-        "STATUS: PASS — synthesis completed successfully.",
+        "STATUS: " + ("FAIL — dft_drc violations." if any(f for _, f, _ in dft)
+                      else "PASS — synthesis completed successfully."),
         "",
         "-" * 72,
         "Synthesis Results",
         "-" * 72,
         f"  Total cells  : {util['cells']}",
         f"  Flip-flops   : {util['ffs']}",
+        "",
+        "DFT (pre-scan dft_drc, test_mode_i Constant 1; synthesis.md \"DFT\"):",
+    ] + [f"  {v:<20} {'FAIL' if f else 'PASS'}  {n}" for v, f, n in dft] + [
         "",
         "Per-variant area and timing reports:",
         f"  synthesis/designcompiler/reports/{pdk_target}/",
@@ -666,41 +686,49 @@ def main() -> None:
     if run_dc90:
         print(f"=== Design Compiler — SAED90 (90nm) ===")
         ok = run_design_compiler(synth_dir, "saed90")
-        results["dc_saed90"] = ok
         if ok:
+            dft = check_dft(synth_dir, "saed90")
+            ok = not any(f for _, f, _ in dft)
             util = parse_dc_area(synth_dir / "designcompiler" / "dc_saed90_run.log")
-            write_dc_report(synth_dir, "saed90", util)
+            write_dc_report(synth_dir, "saed90", util, dft)
             print(f"  Cells={util['cells']}  FFs={util['ffs']}")
+        results["dc_saed90"] = ok
         print()
 
     if run_dc32:
         print(f"=== Design Compiler — SAED32 (32nm) ===")
         ok = run_design_compiler(synth_dir, "saed32")
-        results["dc_saed32"] = ok
         if ok:
+            dft = check_dft(synth_dir, "saed32")
+            ok = not any(f for _, f, _ in dft)
             util = parse_dc_area(synth_dir / "designcompiler" / "dc_saed32_run.log")
-            write_dc_report(synth_dir, "saed32", util)
+            write_dc_report(synth_dir, "saed32", util, dft)
             print(f"  Cells={util['cells']}  FFs={util['ffs']}")
+        results["dc_saed32"] = ok
         print()
 
     if run_dc14:
         print(f"=== Design Compiler — SAED14 (14nm) ===")
         ok = run_design_compiler(synth_dir, "saed14")
-        results["dc_saed14"] = ok
         if ok:
+            dft = check_dft(synth_dir, "saed14")
+            ok = not any(f for _, f, _ in dft)
             util = parse_dc_area(synth_dir / "designcompiler" / "dc_saed14_run.log")
-            write_dc_report(synth_dir, "saed14", util)
+            write_dc_report(synth_dir, "saed14", util, dft)
             print(f"  Cells={util['cells']}  FFs={util['ffs']}")
+        results["dc_saed14"] = ok
         print()
 
     if run_dcsky130:
         print(f"=== Design Compiler — SKY130 (130nm) ===")
         ok = run_design_compiler(synth_dir, "sky130")
-        results["dc_sky130"] = ok
         if ok:
+            dft = check_dft(synth_dir, "sky130")
+            ok = not any(f for _, f, _ in dft)
             util = parse_dc_area(synth_dir / "designcompiler" / "dc_sky130_run.log")
-            write_dc_report(synth_dir, "sky130", util)
+            write_dc_report(synth_dir, "sky130", util, dft)
             print(f"  Cells={util['cells']}  FFs={util['ffs']}")
+        results["dc_sky130"] = ok
         print()
 
     # --- Vivado ---

@@ -1,4 +1,32 @@
-# Handoff — updated 2026-12-17 (sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+
+## bus_matrix side-band retrofit (2026-12-17, uncommitted; csun lane AL PASS)
+User decisions 2026-12-17: omit irq_o / dbg_freeze_i, real `idle_o`, no events, no registers,
+write `bus_matrix.ip.yaml`. Done: `idle_o` (core register; `active` output on each target
+adapter), `test_mode_i` / `scan_en_i`, rule-6 parameter checks (`DATA_W` 8-1024, multiple of 8:
+the sram bench uses 8-64), `test_sideband`, UVM `p_idle_chk`, formal `a_idle_*`, SpyGlass W528
+pragma (DFT0), spec "Side-band" + change log, README note. The sram (`tb_sram_*`) and mst_if
+(`tb_sys_*`) benches tie the new ports off. Lane AK (`~/claude_ip_logs/laneAK.sh`): bus_matrix
+regression, DC / STA / GLS / power, formal, collect; sram directed sims + collect; mst_if `--sys`.
+Then (user: "extend ip_meta and add the test-mode synthesis steps"): `ip_meta.py` v1.2
+(`type: vector`, packed-range SV parameters, package-constant defaults; `IP_SPEC_ip_meta.md` v1.2;
+`bus_matrix.ip.yaml` static check PASS, `ip_meta_hooks.py`); shared DC DFT steps
+`IP/common/synthesis/designcompiler/claude_dft.tcl` + `dft_drc_check.py` in timer, sram and
+bus_matrix (`set_case_analysis 0` on the test ports in the SDC, pre-scan `dft_drc` gated in each
+`run_vendor_synth.py`; synthesis.md). Lane AK stopped in its DC step; lane AL
+(`~/claude_ip_logs/laneAL.sh`, 08:25) re-runs bus_matrix (formal in the background, regression,
+DC / STA / GLS / power, ip_meta ranges), timer and sram DC / STA / GLS / power, sram sims + collect,
+mst_if `--sys`. **Lane AL result (11:05):** bus_matrix regression 123/123, formal 10/10 jobs
+(+3 idle asserts proven, +1 cover per bus top), DC / dft_drc 32/32, STA, GLS, power PASS;
+`ip_meta --check` 163 pass, 8 WARN (SV NUM_MASTERS / NUM_SLAVES = 0 hit a VCS port-width error
+before the range check; inherent to `[N-1:0]` ports); timer DC / dft_drc 32/32, STA PASS, GLS /
+power exit 1 = SAED90 known only (as lanes Y, AG); sram DC failed dft_drc on every VHDL variant:
+VHDL generate labels name the macro `u_macro_<i>[_<j>]`, so `DFT_MACRO_CELL_RE` became
+`\bu_macro(_\d+)*/` and `run_vendor_synth.py --dc --report` re-judged: 96/96 DFT PASS, SAED90
+2/24 timing (accepted, as HEAD); sram STA exit 1 = SAED90 known; GLS, power, sims PASS,
+regression 2844/2844; mst_if `--sys` 203/203. READMEs (bus_matrix results tables, timer / sram
+DFT notes, vcf README) updated. Open: user commit; standard-host OSS / FPGA / xsim UVM re-run
+(the bus_matrix per-simulator tables still show the 82-check counts); tag; `sram.ip.yaml`.
 
 ## sram side-band retrofit (2026-12-16 / 17, uncommitted)
 Design and user decisions: `IP/system/sram/doc/spec.md` "Side-band retrofit"; results:

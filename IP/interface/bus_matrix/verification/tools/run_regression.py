@@ -50,7 +50,7 @@ ON_CSUN = _hostname_fqdn().endswith(".csun.edu")
 PROTOS = ["ahb", "apb", "axi4l", "wb"]
 LANGS = ["sv", "vhdl"]
 KNOWN_TESTS = ["test_reset", "test_route", "test_strobe", "test_decode_err",
-               "test_contention", "test_arb"]
+               "test_contention", "test_arb", "test_sideband"]
 
 UVM_TESTS = ["bus_matrix_base_test", "bus_matrix_rw_test", "bus_matrix_contention_test",
              "bus_matrix_map_test", "bus_matrix_decerr_test"]

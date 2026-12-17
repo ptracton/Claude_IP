@@ -37,7 +37,9 @@ module bus_matrix_wb_fv_bind;
     .S_SEL   (S_SEL),
     .S_DAT_I (S_DAT_I),
     .S_ACK   (S_ACK),
-    .S_ERR   (S_ERR)
+    .S_ERR   (S_ERR),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode_i)
   );
 
 `include "bus_matrix_block_binds.svh"

@@ -113,6 +113,8 @@ module tb_bus_matrix_uvm;
   assign m1_if.RRESP    = M_RRESP[1*2+:2];
 
   // ---- DUT -----------------------------------------------------------------
+  wire idle_o; // DUT idle_o (checked below)
+
   bus_matrix_axi4l u_dut (
     .clk       (clk),
     .rst_n     (rst_n),
@@ -149,8 +151,31 @@ module tb_bus_matrix_uvm;
     .S_RVALID  (S_RVALID),
     .S_RREADY  (S_RREADY),
     .S_RDATA   (S_RDATA),
-    .S_RRESP   (S_RRESP)
+    .S_RRESP   (S_RRESP),
+    .idle_o      (idle_o),
+    .test_mode_i (1'b0),
+    .scan_en_i   (1'b0)
   );
+
+  // ---- idle_o check (side-band retrofit 2026-12-17) -------------------------
+  // idle_o may be 1 in the cycle a master first presents a request (it is
+  // registered), but never while a slave port is requested or a master's
+  // B / R response is held.
+  int idle_cycles = 0; // clocks with idle_o = 1 (reported at the end)
+
+  always @(posedge clk) begin : p_idle_chk
+    if (rst_n && idle_o) begin
+      idle_cycles <= idle_cycles + 1;
+      if (|{S_AWVALID, S_WVALID, S_ARVALID, M_BVALID, M_RVALID}) begin
+        `uvm_error("IDLE", $sformatf("idle_o = 1 with S_AWVALID %b S_WVALID %b S_ARVALID %b M_BVALID %b M_RVALID %b",
+                                     S_AWVALID, S_WVALID, S_ARVALID, M_BVALID, M_RVALID))
+      end
+    end
+  end
+
+  final begin
+    $display("tb_bus_matrix_uvm: idle_o high on %0d clocks", idle_cycles);
+  end
 
   // -------------------------------------------------------------------------
   // Slaves: shared bus bridge + memory

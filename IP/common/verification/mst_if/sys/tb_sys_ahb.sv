@@ -59,7 +59,8 @@ module tb_sys_ahb;
     .M_HRDATA(M_HRDATA), .M_HRESP(M_HRESP),
     .S_HSEL(S_HSEL), .S_HADDR(S_HADDR), .S_HTRANS(S_HTRANS), .S_HWRITE(S_HWRITE),
     .S_HSIZE(S_HSIZE), .S_HWDATA(S_HWDATA), .S_HWSTRB(S_HWSTRB), .S_HREADY(S_HREADY),
-    .S_HRDATA(S_HRDATA), .S_HRESP(S_HRESP));
+    .S_HRDATA(S_HRDATA), .S_HRESP(S_HRESP),
+    .idle_o(), .test_mode_i(1'b0), .scan_en_i(1'b0));  // side-band / DFT (2026-12-17)
 
   // Each bus_matrix slave port is point to point: the slave's bus HREADY is its own HREADYOUT.
   for (genvar j = 0; j < 4; j++) begin : g_s

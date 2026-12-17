@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ip_meta.py - <ip>.ip.yaml generation and consistency check (.agents/IP_SPEC_ip_meta.md v1.1).
+"""ip_meta.py - <ip>.ip.yaml generation and consistency check (.agents/IP_SPEC_ip_meta.md v1.2).
 
 Usage (source the IP's setup.sh first):
     python3 IP/common/tools/ip_meta.py IP/system/fifo                 # write the generated sections
@@ -40,6 +40,11 @@ Written-part keys added in spec v1.1 (all optional):
   parameters[].tops        per-protocol override, e.g. {apb: {values: [32]}}
   groups                   {name: [port, ...]} for IP-specific ports (pins, native ports)
   planes.dma.ports / planes.irq.port are derived from IP_SPEC_sideband.md names
+Added in spec v1.2 (2026-12-17, bus_matrix):
+  parameters[].type: vector  a vector parameter (SV packed range, VHDL fixed-width vector);
+                             its default is not compared and it has no range check
+  package defaults           a parameter default naming an IP package constant
+                             (pkg::NAME in SV, NAME in VHDL) is resolved from *_pkg.sv / *_pkg.vhd
 """
 
 import argparse
@@ -141,7 +146,8 @@ def parse_sv_top(path, module):
         p0 = text.index("(", i)
         p1 = _balanced(text, p0)
         for item in _split_top(text[p0 + 1:p1]):
-            pm = re.match(r"(?:parameter\s+)?(?:[\w:]+\s+)*?(\w+)\s*=\s*(.+)$", item, re.S)
+            pm = re.match(r"(?:parameter\s+)?(?:(?:[\w:]+|\[[^\]]*\])\s*)*?(\w+)\s*=\s*(.+)$", item,
+                          re.S)  # v1.2: packed ranges (logic [N*4-1:0] P = ...)
             if not pm:
                 raise ValueError("cannot parse parameter '%s' in %s" % (item, path))
             params.append((pm.group(1), norm_expr(pm.group(2))))
@@ -218,6 +224,11 @@ def eval_expr(expr, env):
         return int(eval(e, {"__builtins__": {}}, dict(env, clog2=_clog2)))  # noqa: S307
     except Exception:
         return None
+
+
+def _unscope(expr):
+    """pkg::NAME -> NAME (package constants are looked up by name, spec v1.2)."""
+    return re.sub(r"\b\w+::", "", expr)
 
 
 def width_bits(w, env):
@@ -336,12 +347,34 @@ class Ip:
             out["vhdl"] = parse_vhdl_entity(self.vhdl_file(t["vhdl"]), t["vhdl"])
         return out
 
+    # --- package constants (spec v1.2) -----------------------------------------
+    def pkg_consts(self, lang):
+        """{NAME: int} of the integer constants in the IP's own packages (*_pkg.sv /
+        *_pkg.vhd), so a parameter default such as bus_matrix_pkg::BM_NUM_MASTERS (SV) or
+        BM_NUM_MASTERS (VHDL, use work.<pkg>.all) can be compared with ip.yaml."""
+        d = self.sv_dir if lang == "sv" else self.vhdl_dir
+        ext = "_pkg.sv" if lang == "sv" else "_pkg.vhd"
+        rx = (r"\blocalparam\s+(?:[\w:]+\s+|\[[^\]]*\]\s*)*?(\w+)\s*=\s*([^;]+);" if lang == "sv"
+              else r"\bconstant\s+(\w+)\s*:\s*[^:;]+:=\s*([^;]+);")
+        env = {}
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if not f.endswith(ext):
+                continue
+            text = open(os.path.join(d, f)).read()
+            text = _strip_sv_comments(text) if lang == "sv" else _strip_vhdl_comments(text)
+            for name, expr in re.findall(rx, text, re.I):
+                v = eval_expr(_unscope(norm_expr(expr)), env)
+                if v is not None:
+                    env[name] = v
+        return env
+
     # --- parameters -----------------------------------------------------------
     def params(self):
         return self.meta.get("parameters") or []
 
     def defaults(self):
-        return {p["name"]: p["default"] for p in self.params()}
+        """Integer defaults only: a type: vector parameter (v1.2) has no checked default."""
+        return {p["name"]: p["default"] for p in self.params() if p.get("type") != "vector"}
 
     def allowed(self, p, proto):
         """('range', lo, hi) / ('values', [..]) / None for parameter p on this top."""
@@ -649,7 +682,9 @@ def check_static(ip, mutate=None):
         res.append((ok, "%s: spec %s %s%s" % ("PASS" if ok else "FAIL", name, ver,
                                               "" if ok else "  (%s)" % why)))
     want = [p["name"] for p in meta.get("parameters") or []]
-    defaults = {p["name"]: p["default"] for p in meta.get("parameters") or []}
+    defaults = {p["name"]: p["default"] for p in meta.get("parameters") or []
+                if p.get("type") != "vector"}            # v1.2: vector defaults not checked
+    consts = {lang: ip.pkg_consts(lang) for lang in ("sv", "vhdl")}
     for proto in meta.get("tops") or {}:
         par = ip.parsed(proto)
         if mutate is not None:
@@ -660,7 +695,7 @@ def check_static(ip, mutate=None):
             miss = [n for n in want if n not in names]
             extra = [n for n in names if n not in want]
             bad_def = [n for n, e in params if n in defaults
-                       and eval_expr(e, {}) != defaults[n]]
+                       and eval_expr(_unscope(e), consts[lang]) != defaults[n]]
             ok = not (miss or extra or bad_def)
             det = "; ".join(x for x in ("missing " + ",".join(miss) if miss else "",
                                         "not in ip.yaml " + ",".join(extra) if extra else "",
@@ -768,6 +803,21 @@ def selftest(ip, hooks, tool_want, work):
                                                sideband="9.9"))
         return obj
     expect_fail("unknown spec version", check_static(ip, bad_spec))
+
+    # v1.2: a default from a package constant must still be compared (and caught when wrong)
+    sv_par = ip.parsed(proto).get("sv", ([], []))[0]
+    pkg_p = next((n for n, e in sv_par if "::" in e
+                  and any(q["name"] == n and q.get("type") != "vector" for q in ip.params())), None)
+    if pkg_p is None:
+        res.append((None, "SKIPPED: selftest package default  (no parameter default from a package)"))
+    else:
+        def bad_default(kind, obj):
+            if kind == "meta":
+                obj = dict(obj, parameters=[dict(q, default=q["default"] + 1)
+                                            if q["name"] == pkg_p else q
+                                            for q in obj.get("parameters") or []])
+            return obj
+        expect_fail("package default differs (%s)" % pkg_p, check_static(ip, bad_default))
 
     ranged = next(((p, ip.allowed(p, proto)) for p in ip.params()
                    if ip.allowed(p, proto) and ip.allowed(p, proto)[0] == "range"), None)
