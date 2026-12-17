@@ -102,7 +102,21 @@ proc sta_variant { variant wlm } {
         remove_design -all
         return 0
     }
-    read_sdc $sdc
+    # set_driving_cell in DC's .sdc names the library DC compiled against (SKY130:
+    # the ss corner); other corners load another library, so the name is dropped
+    # and PrimeTime finds the cell in the library it has loaded (2026-12-16).
+    set fh [open $sdc r]
+    set txt [read $fh]
+    close $fh
+    # continuation lines joined first; no non-greedy quantifier (in Tcl the first
+    # quantifier sets the whole match's preference)
+    regsub -all {\\\n} $txt { } txt
+    regsub -all {(set_driving_cell[^\n]*)-library\s+\S+} $txt {\1} txt
+    set sdc_pt "[file rootname [file tail $sdc]]_pt.sdc"
+    set fh [open $sdc_pt w]
+    puts -nonewline $fh $txt
+    close $fh
+    read_sdc $sdc_pt
     if { $wlm ne "-" } {
         set_wire_load_mode top
         set_wire_load_model -name $wlm

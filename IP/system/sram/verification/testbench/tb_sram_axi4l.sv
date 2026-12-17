@@ -123,6 +123,33 @@
   assign X``_S_RREADY = X``_M_RREADY;   assign X``_M_RDATA = X``_S_RDATA; \
   assign X``_M_RRESP = X``_S_RRESP;
 
+// Register port (side-band retrofit 2026-12-16): one 32-bit master per SRAM instance N,
+// wired straight to the instance's R_* pins (flat vectors indexed by N).
+`define RWIRES \
+  wire [NSB-1:0]    r_awvalid; wire [NSB-1:0]   r_awready; wire [NSB*12-1:0] r_awaddr; \
+  wire [NSB-1:0]    r_wvalid;  wire [NSB-1:0]   r_wready;  wire [NSB*32-1:0] r_wdata; \
+  wire [NSB*4-1:0]  r_wstrb;   wire [NSB-1:0]   r_bvalid;  wire [NSB-1:0]    r_bready; \
+  wire [NSB*2-1:0]  r_bresp;   wire [NSB-1:0]   r_arvalid; wire [NSB-1:0]    r_arready; \
+  wire [NSB*12-1:0] r_araddr;  wire [NSB-1:0]   r_rvalid;  wire [NSB-1:0]    r_rready; \
+  wire [NSB*32-1:0] r_rdata;   wire [NSB*2-1:0] r_rresp;
+
+`define RMST(N, CLK) \
+  sram_tb_axi4l_master #(.DW(32), .AW(12)) u_rm ( \
+    .ACLK(CLK), .AWVALID(r_awvalid[(N)]), .AWREADY(r_awready[(N)]), .AWADDR(r_awaddr[(N)*12+:12]), \
+    .WVALID(r_wvalid[(N)]), .WREADY(r_wready[(N)]), .WDATA(r_wdata[(N)*32+:32]), \
+    .WSTRB(r_wstrb[(N)*4+:4]), .BVALID(r_bvalid[(N)]), .BREADY(r_bready[(N)]), \
+    .BRESP(r_bresp[(N)*2+:2]), .ARVALID(r_arvalid[(N)]), .ARREADY(r_arready[(N)]), \
+    .ARADDR(r_araddr[(N)*12+:12]), .RVALID(r_rvalid[(N)]), .RREADY(r_rready[(N)]), \
+    .RDATA(r_rdata[(N)*32+:32]), .RRESP(r_rresp[(N)*2+:2]));
+
+`define RSLV(N) \
+  .R_AWVALID(r_awvalid[(N)]), .R_AWREADY(r_awready[(N)]), .R_AWADDR(r_awaddr[(N)*12+:12]), \
+  .R_WVALID(r_wvalid[(N)]), .R_WREADY(r_wready[(N)]), .R_WDATA(r_wdata[(N)*32+:32]), \
+  .R_WSTRB(r_wstrb[(N)*4+:4]), .R_BVALID(r_bvalid[(N)]), .R_BREADY(r_bready[(N)]), \
+  .R_BRESP(r_bresp[(N)*2+:2]), .R_ARVALID(r_arvalid[(N)]), .R_ARREADY(r_arready[(N)]), \
+  .R_ARADDR(r_araddr[(N)*12+:12]), .R_RVALID(r_rvalid[(N)]), .R_RREADY(r_rready[(N)]), \
+  .R_RDATA(r_rdata[(N)*32+:32]), .R_RRESP(r_rresp[(N)*2+:2])
+
 module tb_sram_axi4l;
 
 `ifdef SRAM_POSTSYN

@@ -62,6 +62,7 @@ bind sram_core sram_core_fv #(
   .clr_done_o    (clr_done_o),
   .ecc_inj_i     (ecc_inj_i),
   .bist_start_i  (bist_start_i),
+  .test_mode_i   (test_mode_i),
   .bist_done_o   (bist_done_o),
   .clr_busy      (clr_busy),
   .bist_busy     (bist_busy),

@@ -13,6 +13,27 @@
 // are undefined, so every instance is cleared after each reset (which also
 // checks a clear right after a reset) before the ports are exercised.
 
+// Start a clear on every instance whose bit is set in `which`, all at once: one CTRL.CLR
+// write per register port, in parallel (side-band retrofit 2026-12-16; this was one
+// clr_req_i pulse per instance). Returns when every write has completed.
+// The writes run in their own process (fork ... join), so the `wait fork` waits for them
+// only, not for the caller's other children (the stalled reads R1 leaves behind).
+task automatic clear_many(input logic [NSB-1:0] which);
+  fork
+    begin
+      for (int sbi = 0; sbi < NSB; sbi++) begin
+        automatic int k = sbi;
+        if (which[k]) begin
+          fork
+            reg_wr(k, 12'h000, 32'h1);
+          join_none
+        end
+      end
+      wait fork;
+    end
+  join
+endtask
+
 task automatic all_alive(input string what);
   for (int sbi = 0; sbi < NSB; sbi++) begin
     for (int d = 0; d < slv[a_slave[sbi]].npd; d++) begin
@@ -22,11 +43,9 @@ task automatic all_alive(input string what);
   end
   // An interrupted engine leaves undefined contents: clear every instance
   // (the reference model and the shadow then agree with the array again).
-  for (int sbi = 0; sbi < NSB; sbi++) clr_req[sbi] <= 1'b1;
-  cyc_a(1);
-  cyc_b(1);
-  for (int sbi = 0; sbi < NSB; sbi++) clr_req[sbi] <= 1'b0;
-  cyc_a(2);
+  clear_many('1);
+  cyc_a(3);
+  cyc_b(3);
   for (int sbi = 0; sbi < NSB; sbi++) begin
     wait_idle(sbi);
     sh_fill(sbi, 0, st_bytes(sbi), 8'h00);
@@ -63,12 +82,11 @@ task automatic test_reset_busy();
   test_start("test_reset_busy");
   // ---- R1
   start_bists();
-  for (int sbi = 0; sbi < NSB; sbi++) begin
-    if (!slv[a_slave[sbi]].bist) clr_req[sbi] <= 1'b1;
+  begin
+    logic [NSB-1:0] nb_mask;
+    for (int sbi = 0; sbi < NSB; sbi++) nb_mask[sbi] = !slv[a_slave[sbi]].bist;
+    clear_many(nb_mask);
   end
-  cyc_a(1);
-  cyc_b(1);
-  for (int sbi = 0; sbi < NSB; sbi++) clr_req[sbi] <= 1'b0;
   cyc_a(3);
   // The reads are not waited for. Until 2026-11-25 they were spawned by a
   // loop inside a fork, which made them grandchildren of this task, so the

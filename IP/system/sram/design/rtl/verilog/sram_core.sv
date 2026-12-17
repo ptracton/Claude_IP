@@ -47,6 +47,16 @@
 // Power domains: NPD = NUM_BANKS when BANK_PG, else 1 (the whole array).
 // pwr_mode_req_i / pwr_mode_ack_o carry 2 bits per domain (domain d in bits
 // [2d+1:2d]). While BIST runs every domain is held in RUN.
+//
+// Side-band retrofit 2026-12-16 (doc/spec.md): the control and status pins are
+// driven by sram_regfile in every top; bus_err_o (was err_irq_o) no longer includes
+// corrected ECC errors; ecc_armed_o shows the armed injection (port A); quiet_o is
+// high when no request is waiting, no access or response is in flight on either
+// port, and no clear, BIST, wake-up, sleep entry or read-modify-write is pending
+// (sram_regfile turns it into idle_o). With COMMON_CLK = 0, port B counts through
+// the CDC's quiet view (B holds no domain), a few cycles late; a port-B request still
+// waiting on clk_b is not seen. test_mode_i (DFT rule 5) selects the array's bypass
+// registers (sram_array); BIST is run with test_mode_i = 0.
 
 module sram_core #(
   parameter int unsigned TECH             = sram_pkg::TECH_GENERIC, // technology
@@ -113,18 +123,23 @@ module sram_core #(
   input  logic                     clr_req_i,        // clear the array (pulse)
   output logic                     clr_done_o,       // clear pass finished (pulse)
   output logic                     busy_o,           // clear/BIST/wake/RMW in progress
-  output logic                     err_irq_o,        // bus error or ECC event (pulse)
+  output logic                     bus_err_o,        // error response, A or B (pulse)
+  output logic                     quiet_o,          // nothing in flight or pending (idle_o)
 
   // ECC (ECC_EN)
   input  logic [1:0]               ecc_inj_i,        // arm 1-bit [0] / 2-bit [1] error
   output logic                     ecc_corr_o,       // corrected error (pulse)
   output logic                     ecc_uncorr_o,     // uncorrectable error (pulse)
+  output logic [1:0]               ecc_armed_o,      // injection armed, not yet used
 
   // BIST (BIST_EN)
   input  logic                     bist_start_i,     // start March C- (pulse)
   output logic                     bist_done_o,      // test finished (pulse)
   output logic                     bist_fail_o,      // a word failed
-  output logic [$clog2(DEPTH)-1:0] bist_fail_addr_o  // first failing word
+  output logic [$clog2(DEPTH)-1:0] bist_fail_addr_o, // first failing word
+
+  // DFT
+  input  logic                     test_mode_i       // scan test mode: array bypass
 );
 
   localparam int unsigned IdxW    = $clog2(DEPTH);
@@ -181,6 +196,8 @@ module sram_core #(
   logic [NPD-1:0]  port_wake, clr_wake;
   logic [NPD-1:0]  dom_ls, dom_ds, dom_sd;
   logic            port_idle, port_busy;
+  logic            quiet_port;  // no access in flight on A or B (quiet_o / idle_o)
+  logic            b_idle_a;    // port B idle, clk view (sram_cdc)
 
   // Per-port signals (A = mem_*, B = mem_b_*)
   logic [NPD-1:0]  a_wake, b_wake, a_dom_busy, b_dom_busy;
@@ -259,7 +276,8 @@ module sram_core #(
     .ecc_inj_i    (ecc_inj_i),
     .ecc_corr_o   (a_ecc_corr),
     .ecc_uncorr_o (a_ecc_uncorr),
-    .err_irq_o    (a_irq),
+    .ecc_armed_o  (ecc_armed_o),
+    .bus_err_o    (a_irq),
     .busy_o       (a_busy)
   );
 
@@ -310,6 +328,7 @@ module sram_core #(
         .a_quiet_o   (b_quiet),
         .a_wake_o    (b_wake_a),
         .a_busy_o    (b_busy_a),
+        .a_idle_o    (b_idle_a),
         .a_corr_o    (b_corr_a),
         .a_uncorr_o  (b_uncorr_a),
         .a_irq_o     (b_irq_a),
@@ -318,6 +337,7 @@ module sram_core #(
         .b_dom_busy_i(b_dom_busy),
         .b_wake_i    (b_wake),
         .b_busy_i    (b_busy),
+        .b_idle_i    (b_idle),
         .b_corr_i    (b_ecc_corr),
         .b_uncorr_i  (b_ecc_uncorr),
         .b_irq_i     (b_irq)
@@ -334,6 +354,7 @@ module sram_core #(
       //spyglass disable_block W528
       assign b_quiet     = '1;
       assign b_wake_a    = b_wake;
+      assign b_idle_a    = b_idle;
       //spyglass enable_block W528
       assign b_busy_a    = b_busy;
       assign b_corr_a    = b_ecc_corr;
@@ -386,7 +407,10 @@ module sram_core #(
       .ecc_inj_i    (2'b00),
       .ecc_corr_o   (b_ecc_corr),
       .ecc_uncorr_o (b_ecc_uncorr),
-      .err_irq_o    (b_irq),
+      //spyglass disable_block W287b
+      .ecc_armed_o  (),
+      //spyglass enable_block W287b
+      .bus_err_o    (b_irq),
       .busy_o       (b_busy)
     );
   //spyglass disable_block W528
@@ -395,6 +419,7 @@ module sram_core #(
     assign b_dom_err      = '0;
     assign b_quiet        = '1;
     assign b_wake_a       = '0;
+    assign b_idle_a       = 1'b1;
     assign b_busy_a       = 1'b0;
     assign b_corr_a       = 1'b0;
     assign b_uncorr_a     = 1'b0;
@@ -433,16 +458,18 @@ module sram_core #(
     assign dom_busy  = a_dom_busy | ~b_quiet;
     //spyglass disable_block Ac_conv02
     assign port_idle = a_idle && (&b_quiet);
+    assign quiet_port = a_idle && b_idle_a;
     //spyglass enable_block Ac_conv02
   end else begin : g_b_sync_view
     assign port_wake = a_wake | b_wake;
     assign dom_busy  = a_dom_busy | b_dom_busy;
     assign port_idle = a_idle && b_idle;
+    assign quiet_port = port_idle;
   end
   assign port_busy    = a_busy || b_busy_a;
   assign ecc_corr_o   = a_ecc_corr || b_corr_a;
   assign ecc_uncorr_o = a_ecc_uncorr || b_uncorr_a;
-  assign err_irq_o    = a_irq || b_irq_a;
+  assign bus_err_o    = a_irq || b_irq_a;  // a_irq / b_irq: error responses
 
   // -------------------------------------------------------------------------
   // Power domains
@@ -624,12 +651,21 @@ module sram_core #(
     .b_wdata_i  (b_wdata),
     .b_lane_we_i(b_lane_we),
     //spyglass disable_block W528
-    .b_rdata_o  (b_rdata)
+    .b_rdata_o  (b_rdata),
     //spyglass enable_block W528
+    .test_mode_i(test_mode_i)
   );
 
   //spyglass disable_block Ac_conv01
   assign busy_o = clr_pending || bist_busy || (|dom_pwr_busy) || port_busy;
+  //spyglass enable_block Ac_conv01
+
+  // Nothing waiting, in flight or pending (idle_o in sram_regfile). Port B's request
+  // counts only on a common clock; with separate clocks quiet_port carries B's view
+  // (sram_cdc's idle crossing: B keeps its permission while the domain is in RUN).
+  //spyglass disable_block Ac_conv01
+  assign quiet_o = !busy_o && !bist_pending && quiet_port && !mem_req_i &&
+                   !(DUAL_PORT && !Async && mem_b_req_i);
   //spyglass enable_block Ac_conv01
 
 endmodule : sram_core

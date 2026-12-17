@@ -8,7 +8,9 @@
 -- SECDED decode per codeword (WIDTH / CW codewords, one write lane each;
 -- a partial write inside a codeword is a read-modify-write that writes back
 -- only the strobed codewords), and error injection (codeword 0) on the next
--- write. Status pulses are registered.
+-- write (ecc_armed_o shows what is armed). Status pulses are registered;
+-- bus_err_o is an error response only (side-band retrofit 2026-12-16: corrected
+-- errors are no longer included, they are ecc_corr_o).
 -- s2 stage (READ_LATENCY 2, and every ECC read-modify-write): the word read
 -- is registered at the array output (rd_q) and decoded in s2; a
 -- read-modify-write merges, encodes and writes back in s2.
@@ -78,7 +80,8 @@ entity sram_port is
     ecc_inj_i     : in  std_ulogic_vector(1 downto 0); -- arm 1-bit (0) / 2-bit (1) error
     ecc_corr_o    : out std_ulogic;                    -- corrected error (registered pulse)
     ecc_uncorr_o  : out std_ulogic;                    -- uncorrectable error (registered pulse)
-    err_irq_o     : out std_ulogic;                    -- bus error or ECC event (registered pulse)
+    bus_err_o     : out std_ulogic;                    -- error response (registered pulse)
+    ecc_armed_o   : out std_ulogic_vector(1 downto 0); -- injection armed, not yet used
     busy_o        : out std_ulogic                     -- read-modify-write in progress
   );
 end entity sram_port;
@@ -163,7 +166,7 @@ architecture rtl of sram_port is
 
   signal ecc_corr_q   : std_ulogic;
   signal ecc_uncorr_q : std_ulogic;
-  signal err_irq_q    : std_ulogic;
+  signal bus_err_q    : std_ulogic;
 
 begin
 
@@ -440,24 +443,24 @@ begin
       if rst_n = '0' then
         ecc_corr_q   <= '0';
         ecc_uncorr_q <= '0';
-        err_irq_q    <= '0';
+        bus_err_q    <= '0';
       else
         if ECC_EN /= 0 then
           ecc_corr_q   <= checked and dec_single;
           ecc_uncorr_q <= checked and dec_double;
-          err_irq_q    <= (x_valid and rsp_err) or (checked and dec_single);
         else
           ecc_corr_q   <= '0';
           ecc_uncorr_q <= '0';
-          err_irq_q    <= x_valid and rsp_err;
         end if;
+        bus_err_q <= x_valid and rsp_err;
       end if;
     end if;
   end process p_status;
 
   ecc_corr_o   <= ecc_corr_q;
   ecc_uncorr_o <= ecc_uncorr_q;
-  err_irq_o    <= err_irq_q;
+  bus_err_o    <= bus_err_q;
+  ecc_armed_o  <= inj_q;
   mem_rvalid_o <= x_valid;
   mem_err_o    <= rsp_err;
   mem_rdata_o  <= rsp_data;

@@ -40,9 +40,9 @@ MUTANTS = {
                  "arr_lane_we_o = NLANES'(mem_be_i) | NLANES'(1);",
                  "base", "random", "byte lane 0 written on every write"),
     "irq_wr_err": ("sram_port.sv",
-                   "err_irq_q    <= (x_valid && rsp_err) ||",
-                   "err_irq_q    <= (x_valid && rsp_err && !x_we) ||",
-                   "base", "smoke", "no err_irq for a failed write"),
+                   "bus_err_q    <= x_valid && rsp_err;",
+                   "bus_err_q    <= x_valid && rsp_err && !x_we;",
+                   "base", "smoke", "no evt_bus_err (err_irq) for a failed write"),
     "ds_ok": ("sram_core.sv",
               "assign dom_err[d]      = PWR_GATE && "
               "(pwr_mode_req_i[2*d +: 2] == sram_pkg::PWR_DS ||",

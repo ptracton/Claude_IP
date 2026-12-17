@@ -130,6 +130,9 @@ class sram_bus_driver extends uvm_driver #(sram_bus_item);
     vif.idle_all();
     @(posedge vif.rst_n);
     @(posedge vif.clk);
+    // Hold traffic until the side-band agent's register sweep is done: it pulses
+    // test_mode_i, which turns array reads into bypass-register reads
+    uvm_event_pool::get_global("sram_sb_ready").wait_on();
     case (cfg.proto)
       "apb":   run_apb();
       "ahb":   run_ahb();

@@ -1,5 +1,33 @@
 # sram
 
+> **2026-12-16: side-band retrofit (user decisions 2026-12-16; version 1.0.0).** Every top
+> has a register port (`R_*`: a second slave of the same protocol, 4 KiB, standard block
+> at 0xFC0; `sram_regfile`, `design/systemrdl/sram.rdl`). The pins `clr_req_i`,
+> `clr_done_o`, `busy_o`, `err_irq_o`, `ecc_inj_i`, `ecc_corr_o`, `ecc_uncorr_o` are
+> replaced by `CTRL` / `STATUS` registers, five sticky interrupt causes on `irq_o` and four
+> events (`evt_bus_err_o`, `evt_ecc_corr_o`, `evt_ecc_uncorr_o`, `evt_clr_done_o`); new
+> `dbg_freeze_i` (no effect), `idle_o`, `test_mode_i` / `scan_en_i` (DFT bypass register on
+> each port's read data). Power-mode and BIST pins stay. Design: `doc/spec.md`
+> "Side-band retrofit". The firmware is now a register-port driver. Results in the
+> sections below that predate 2026-12-16 are for the old ports.
+>
+> **csun.edu re-verification of the retrofit (lanes AI + AJ, 2026-12-16 / 17): PASS.**
+> Regression **2844/2844** (`verification/regression/report.md`): simulation 1040, UVM 1440,
+> mutants 9/9, formal 26/26 and SpyGlass (lane AI), firmware 165, coverage 163/163. Code
+> coverage, weakest module: directed `sram_array` (VHDL) 92.35, UVM `sram_axi4l` (VHDL) 90.05,
+> SV `sram_clr` 90.19 (target 90); UVM functional 100 per config. `claude_std_regs` and
+> `claude_*_if_err` are reported, not gated (user 2026-12-16; covered by their own IP).
+> Constant register-port bits are toggle-waived (`verification/coverage_waivers.txt`, metric
+> `tgl`, user 2026-12-17; see Code coverage). Design Compiler and PrimeTime: PASS except the
+> accepted SAED90 timing (STA 2/24, `synthesis/known_issues.md`); gate level 24/24 + 8 SAED90
+> known; power 48/48 + 4 SAED90 skipped. Lane AI's failures, fixed in lane AJ: coverage
+> (test_sideband S12 and the UVM side-band sweep now drive `R_*ADDR[1:0]`, `irq_o`,
+> `dbg_freeze_i`, `test_mode_i` and the CTRL strobe / absent-feature cases on every instance;
+> the UVM bus drivers wait for the side-band sweep, whose test-mode pulse would otherwise
+> corrupt concurrent reads) and power (`set_driving_cell -library` stripped from the power SDC).
+> `sram.ip.yaml` waits for `ip_meta.py` support of two tops per protocol and the `R_` port
+> (user decision).
+
 > **2026-12-01: ECC cells replaced (user request).** `sram_port` now instantiates the shared
 > `claude_ecc_enc` / `claude_ecc_dec` (`IP/common`, `.agents/IP_SPEC_ecc.md`) instead of the
 > sram's own `sram_ecc_enc` / `sram_ecc_dec`. The codeword is bit-identical (checked in every
@@ -224,27 +252,44 @@ Every response, writes included, comes `READ_LATENCY` cycles after the grant.
 
 The bus adapter timing is described in `.agents/IP_SPEC_mem_bus.md`.
 
+### Register port (all top-levels; side-band retrofit 2026-12-16)
+
+A second bus slave of the top's protocol, pins prefixed `R_` (`R_PSEL ... R_PSLVERR`,
+`R_HSEL ... R_HRESP`, `R_AWVALID ... R_RRESP`, `R_CYC_I ... R_ERR_O`), 12-bit byte address,
+32-bit data, on the data port's clock and reset (port A's in the `_dp` tops); bridge
+`claude_<proto>_if_err` (error responses for register access errors).
+
+| Offset | Register | Fields |
+|---|---|---|
+| 0x000 | `CTRL` | `[0] CLR`, `[1] BIST_START`, `[4] ECC_INJ1`, `[5] ECC_INJ2`: write-1 pulses, read 0 |
+| 0x004 | `STATUS` | `[0] BUSY`, `[1] BIST_FAIL`, `[3:2] ECC_ARMED` |
+| 0x008 | `PWR_ACK` | mode in effect, 2 bits per domain |
+| 0x00C | `BIST_FAIL_ADDR` | first failing word |
+| 0xFC0 | standard block | `STD_ID` 0x0002_0000, `STD_VERSION` 1.0.0, `STD_PARAMS` 0x0004_0100, `STD_CTRL`, `IRQ_STATUS` / `IRQ_ENABLE` / `IRQ_SET` (causes 0 BUS_ERR, 1 ECC_CORR, 2 ECC_UNCORR, 3 CLR_DONE, 4 BIST_DONE, all sticky), `EVT_EN[3:0]`, `STD_STAT` |
+
+Full layout: `doc/sram_regs.html`, `firmware/include/sram_regs.h`; behaviour (soft reset,
+`idle_o`, timing): `doc/spec.md` "Side-band retrofit".
+
 ### Side-band ports (all top-levels)
 
 | Port | Dir | Width | Description |
 |---|---|---|---|
 | `pwr_mode_req_i` | in | 2 x NPD | requested power mode per domain (0 RUN, 1 LS, 2 DS, 3 SD); NPD = NUM_BANKS with BANK_PG, else 1 |
 | `pwr_mode_ack_o` | out | 2 x NPD | mode in effect per domain (changes when a transition completes) |
-| `clr_req_i` | in | 1 | clear the array (pulse) |
-| `clr_done_o` | out | 1 | clear pass finished (pulse) |
-| `busy_o` | out | 1 | clear, BIST, power transition or read-modify-write in progress |
-| `err_irq_o` | out | 1 | bus error or ECC event (registered pulse) |
-| `ecc_inj_i` | in | 2 | ECC: arm a 1-bit [0] / 2-bit [1] error on the next port-A write |
-| `ecc_corr_o` | out | 1 | ECC: corrected error (registered pulse) |
-| `ecc_uncorr_o` | out | 1 | ECC: uncorrectable error (registered pulse) |
-| `bist_start_i` | in | 1 | BIST: start March C- (pulse) |
+| `bist_start_i` | in | 1 | BIST: start March C- (pulse; ORed with `CTRL.BIST_START`) |
 | `bist_done_o` | out | 1 | BIST: finished (pulse) |
 | `bist_fail_o` | out | 1 | BIST: a word failed (valid from `bist_done_o` until the next start) |
 | `bist_fail_addr_o` | out | log2(DEPTH) | BIST: first failing word |
+| `irq_o` | out | 1 | `|(IRQ_STATUS & IRQ_ENABLE)`, registered |
+| `dbg_freeze_i` | in | 1 | debug freeze: no effect in the sram |
+| `idle_o` | out | 1 | nothing in flight or pending for three cycles, power requests acknowledged; 0 in test mode |
+| `evt_bus_err_o`, `evt_ecc_corr_o`, `evt_ecc_uncorr_o`, `evt_clr_done_o` | out | 1 each | one-cycle events (the old pulses, one cycle later), enabled by `EVT_EN[3:0]` |
+| `test_mode_i` | in | 1 | DFT: each port's read data from its bypass register; soft reset gated; `idle_o` = 0 |
+| `scan_en_i` | in | 1 | DFT: unused |
 
 Inputs of disabled options must be tied to 0. Their outputs stay 0. All
 side-band ports are synchronous to port A's clock; with `COMMON_CLK = 0`,
-port B's events reach `ecc_*_o` / `err_irq_o` through pulse synchronizers.
+port B's events reach the events and interrupt causes through pulse synchronizers.
 
 ### `sram_core`
 
@@ -383,6 +428,7 @@ VHDL storage).
 | test_bist | March C- pass, reads stall, stuck-at fault found with its address, sleeping domains woken | 10 |
 | test_dp | width packing both ways, both ports busy at once, same-word races, port B under the side-band (through the CDC), clear, ECC read-modify-write from port B | 10 |
 | test_reset_busy | reset during BIST, clears, stalled reads and power transitions, then full recovery | 4 |
+| test_sideband | *[retrofit 2026-12-16; S12 2026-12-17]* register port and side band: identity / reset values on every instance, access errors (ERR_EN 1 and 0, REG_ERR), the five interrupt causes with `irq_o`, IRQ_ENABLE / IRQ_SET, BIST result registers and the `bist_start_i` pin, PWR_ACK, EVT_EN gating, soft reset (status only, contents / modes kept, gated in test mode), `idle_o`, `dbg_freeze_i` without effect, the DFT bypass register; S12 on every instance: CTRL with no byte strobes, absent-feature commands, IRQ_ENABLE / EVT_EN all-ones read-back, `irq_o` set / clear, ERR_EN = 0 accesses, SOFT_RST, `test_mode_i` forcing `idle_o` low | 16 |
 
 ### Results (VCS / Xcelium, thousands of comparisons per run)
 
@@ -628,6 +674,21 @@ three differences forced by VCS's VHDL support:
   by default. That is why `sram_array` has the lowest VHDL toggle (85%).
 
 **Target met:** the weakest VHDL module of any run scores 92.99.
+
+**Side-band retrofit (2026-12-17).** Coverage waivers live in
+`verification/coverage_waivers.txt` (format in its header): metric `cond` and, since the
+retrofit, `tgl` (user 2026-12-17: tests first, toggle waivers only for bits that are constant
+in that configuration, each with a reason). A `tgl` line names a module (glob), a signal with an
+optional bit range, and an optional parameter condition (`if BIST_EN == 0 && DEPTH <= 1024`)
+that must hold for every parameter set urg merged into the section; parameters of a parent
+instance apply to its children. Waived bits leave the toggle denominator and the module score
+is recomputed; every applied waiver and every unused line is listed in
+`verification/work/coverage/waived.txt` (UVM: `verification/work/uvm/coverage/waived.txt`;
+urg prints no parameters for a single-instance module there, so `uvm_sram.py` passes each
+config's values, `CFG_PARAMS`). Waived: register read data bits that are always 0
+(reserved fields, `BIST_FAIL_ADDR` above `clog2(DEPTH)`, absent BIST / bank power), byte
+address bits [1:0] of the register port (word registers), `ecc_armed` without ECC and the
+standard block's unused halt input. Lanes AI + AJ results: directed weakest 92.35, UVM 90.05.
 
 | Run | Score | Line | Cond | Toggle | FSM | Branch | Weakest module |
 |---|---|---|---|---|---|---|---|
@@ -985,23 +1046,21 @@ waivers (W7). All are listed in `waivers.md` ("Standard host"). A planted unused
 
 ## Firmware
 
-C99, bare-metal, no OS, no dynamic allocation, no global state. There is no
-register driver, because the IP has no registers (D2). The firmware has two
-parts:
+C99, bare-metal, no OS, no dynamic allocation, no global state. *[Side-band retrofit
+2026-12-16]* The firmware has two parts:
 
 - **Memory tests** (`firmware/src/sram_memtest.c`) run directly on the memory
   through a base address and a size.
-- **Side-band helpers** (`firmware/src/sram_sideband.c`) handle power modes,
-  clear, BIST and ECC error injection. They only do the sequencing: the
-  integrator wires the side-band pins to something software can reach (GPIO,
-  a system-control register) and passes the pin access as a table of callbacks
-  (`sram_hooks_t`). No address map is assumed.
-  `firmware/examples/sram_example.c` shows one possible wiring (a single
-  system-control register) and a power-on self test.
+- **Register-port driver** (`firmware/src/sram_sideband.c`): power modes, clear, BIST,
+  ECC error injection, interrupts and events through the register port
+  (`firmware/include/sram_regs.h`, generated from `sram.rdl`). `pwr_mode_req_i` is still a
+  pin: the integrator passes one hook that drives it (`sram_pwr_req_fn`); its acknowledge
+  is read from `PWR_ACK`. `firmware/examples/sram_example.c` shows a power-on self test.
 
-Memory accesses go through `SRAM_RD8/16/32` and `SRAM_WR8/16/32` in
-`firmware/src/sram_access.h`. These are volatile pointers by default; define
-them before the include to port the tests. Nothing from IP/common is needed.
+Memory accesses go through `SRAM_RD8/16/32` and `SRAM_WR8/16/32`, register accesses
+through `SRAM_REG_RD` / `SRAM_REG_WR`, all in `firmware/src/sram_access.h`. These are
+volatile pointers by default; define them before the include to port the code. Nothing
+from IP/common is needed.
 
 ### Build Targets
 
@@ -1070,27 +1129,28 @@ must be outside the tested range.
 | `sram_test_byte_lanes(base, size, fail)` | first and last word | byte / halfword write merge and read lanes (needs `BYTE_EN = 1`, or `PARTIAL_WR_ERR = 0`) |
 | `sram_test_all(base, size, tests, fail)` | | the `SRAM_TEST_*` selection in that order (March C- with backgrounds 0 and 0x55555555); stops at the first failure |
 
-**Side band.** `sram_init(&dev, &hooks, num_domains, timeout)` binds an instance.
-`set_pwr_req`, `get_pwr_ack` and `get_status` are required. `pulse_clr`, `pulse_bist`,
-`get_bist_fail_addr` and `pulse_ecc_inj` may be NULL when the option is not built; a
-helper that needs a missing hook returns `SRAM_ERR_NOHOOK`. Each wait polls at most
-`timeout` times.
+**Register port** *[retrofit 2026-12-16]*. `sram_init(&dev, regs, set_pwr_req, ctx,
+num_domains, timeout)` binds an instance and checks `STD_ID` (`SRAM_ERR_ID` if it is not an
+sram). `set_pwr_req` may be NULL; the power-mode setters then return `SRAM_ERR_NOHOOK`.
+Each wait polls at most `timeout` times.
 
 | Function | Sequence |
 |---|---|
-| `sram_pwr_set_mode(dev, domain, mode)` | drive the request, wait until `pwr_mode_ack_o` shows it. A move between two sleep modes passes through RUN in hardware. Leaving SHUTDOWN also waits for the zeroing pass. |
+| `sram_pwr_set_mode(dev, domain, mode)` | drive the request (hook), wait until `PWR_ACK` shows it. A move between two sleep modes passes through RUN in hardware. Leaving SHUTDOWN also waits for the zeroing pass. |
 | `sram_pwr_set_mode_all(dev, mode)` | request every domain first, then wait for each, so the transitions run in parallel |
-| `sram_pwr_get_mode(dev, domain)` | mode in effect |
+| `sram_pwr_get_mode(dev, domain)` | mode in effect (`PWR_ACK`) |
 | `sram_pwr_domain_range(dev, size, domain, &off, &len)` | byte range of one bank with `BANK_PG` (equal slices, domain 0 lowest), e.g. to test only the banks that are awake |
-| `sram_wait_idle(dev)` | wait for `busy_o` low |
-| `sram_clear(dev)` | refused (`SRAM_ERR_STATE`) unless every domain is in RUN or LIGHT_SLEEP, because the engine skips the others; then pulse `clr_req_i` and wait for `busy_o` low |
-| `sram_bist_run(dev, &fail_word)` | pulse `bist_start_i`, wait for `busy_o` low, then read `bist_fail_o` / `bist_fail_addr_o`. Destroys the contents. |
-| `sram_ecc_inject(dev, bits)` | pulse `ecc_inj_i` (1 = one stored bit, corrected; 2 = two bits, uncorrectable) on the next port-A write |
+| `sram_wait_idle(dev)` | wait for `STATUS.BUSY` low |
+| `sram_clear(dev)` | refused (`SRAM_ERR_STATE`) unless every domain is in RUN or LIGHT_SLEEP, because the engine skips the others; then clear `CLR_DONE`, write `CTRL.CLR`, wait for `CLR_DONE`, clear it |
+| `sram_bist_run(dev, &fail_word)` | the same with `CTRL.BIST_START` / `BIST_DONE`, then `STATUS.BIST_FAIL` / `BIST_FAIL_ADDR`. Destroys the contents. Times out without `BIST_EN`. |
+| `sram_ecc_inject(dev, bits)` | `CTRL.ECC_INJ1` / `ECC_INJ2` (1 = one stored bit, corrected; 2 = two bits, uncorrectable) on the next port-A write |
+| `sram_irq_enable` / `sram_irq_status` / `sram_irq_clear` | `IRQ_ENABLE`, `IRQ_STATUS`, W1C |
+| `sram_evt_enable(dev, mask)` | `EVT_EN[3:0]` |
 
 Rules the hardware imposes. A bus access to a domain in DEEP_SLEEP or SHUTDOWN
 is a bus error, so do not test such a domain. LIGHT_SLEEP wakes on an access.
-A `pulse_*` hook must return only after the pulse has reached the IP, so that
-the next `get_status` sees `busy_o`.
+`sram_clear` and `sram_bist_run` consume the `CLR_DONE` / `BIST_DONE` causes: an interrupt
+handler that also clears them must not run during these calls.
 
 ## Synthesis Results
 

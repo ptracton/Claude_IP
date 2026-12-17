@@ -56,4 +56,8 @@ uint32_t tm_accesses(void);
 uint32_t sram_test_rd(uintptr_t addr, uint32_t n);
 void     sram_test_wr(uintptr_t addr, uint32_t n, uint32_t v);
 
+/** Register-port model (test_sram.c): 32-bit register access at byte address a. */
+uint32_t sram_test_reg_rd(uintptr_t a);
+void     sram_test_reg_wr(uintptr_t a, uint32_t v);
+
 #endif /* SRAM_TEST_MEM_H */

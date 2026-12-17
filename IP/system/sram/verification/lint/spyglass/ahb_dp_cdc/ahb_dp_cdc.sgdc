@@ -6,3 +6,7 @@ clock -name A_HCLK -domain dom_a -period 10
 clock -name B_HCLK -domain dom_b -period 13.7
 reset -name A_HRESETn -value 0 -sync
 reset -name B_HRESETn -value 0 -sync
+# DFT pins: static in functional mode, set before the test starts
+# (side-band retrofit 2026-12-16, lint/waivers.md)
+quasi_static -name test_mode_i
+quasi_static -name scan_en_i

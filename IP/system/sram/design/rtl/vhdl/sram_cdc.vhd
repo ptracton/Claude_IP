@@ -7,7 +7,7 @@
 -- when it equals hold(d) (B -> A: permission seen, or an access in flight);
 -- quiet(d) = not allow(d) and not hold(d) lets the core sleep the domain or
 -- start an engine. Also crossed: domain error (A -> B), wake requests, RMW
--- busy and the ECC / IRQ pulses (B -> A). Every signal is registered in its
+-- busy, port B idle (idle_o only) and the ECC / IRQ pulses (B -> A). Every signal is registered in its
 -- source domain before claude_sync / claude_pulse_sync (IP/common).
 
 library ieee;
@@ -29,6 +29,7 @@ entity sram_cdc is
     a_quiet_o    : out std_ulogic_vector(NPD - 1 downto 0); -- B is out of the domain
     a_wake_o     : out std_ulogic_vector(NPD - 1 downto 0); -- a B request waits for it
     a_busy_o     : out std_ulogic;                          -- B read-modify-write busy
+    a_idle_o     : out std_ulogic;                          -- B has nothing in flight
     a_corr_o     : out std_ulogic;                          -- B ECC corrected (pulse)
     a_uncorr_o   : out std_ulogic;                          -- B ECC uncorrectable (pulse)
     a_irq_o      : out std_ulogic;                          -- B error IRQ (pulse)
@@ -39,6 +40,7 @@ entity sram_cdc is
     b_dom_busy_i : in  std_ulogic_vector(NPD - 1 downto 0); -- B access in flight
     b_wake_i     : in  std_ulogic_vector(NPD - 1 downto 0); -- B request waits
     b_busy_i     : in  std_ulogic;                          -- B read-modify-write busy
+    b_idle_i     : in  std_ulogic;                          -- B port idle
     b_corr_i     : in  std_ulogic;                          -- ECC corrected (pulse)
     b_uncorr_i   : in  std_ulogic;                          -- ECC uncorrectable (pulse)
     b_irq_i      : in  std_ulogic                           -- error IRQ (pulse)
@@ -57,8 +59,9 @@ architecture rtl of sram_cdc is
   signal b_hold_q  : std_ulogic_vector(NPD - 1 downto 0);  -- registered at the source
   signal b_wake_q  : std_ulogic_vector(NPD - 1 downto 0);
   signal b_busy_q  : std_ulogic;
-  signal to_a_d    : std_ulogic_vector(2 * NPD downto 0);
-  signal to_a_q    : std_ulogic_vector(2 * NPD downto 0);
+  signal b_idle_q  : std_ulogic;
+  signal to_a_d    : std_ulogic_vector(2 * NPD + 1 downto 0);
+  signal to_a_q    : std_ulogic_vector(2 * NPD + 1 downto 0);
 
 begin
 
@@ -112,19 +115,26 @@ begin
         b_hold_q <= (others => '0');
         b_wake_q <= (others => '0');
         b_busy_q <= '0';
+        b_idle_q <= '0';
       else
         b_hold_q <= b_allow or b_dom_busy_i;
         b_wake_q <= b_wake_i;
         b_busy_q <= b_busy_i;
+        if b_idle_i = '1' and b_wake_i = (b_wake_i'range => '0') and
+           b_dom_busy_i = (b_dom_busy_i'range => '0') then
+          b_idle_q <= '1';
+        else
+          b_idle_q <= '0';
+        end if;
       end if;
     end if;
   end process p_b_src;
 
-  to_a_d <= b_busy_q & b_wake_q & b_hold_q;
+  to_a_d <= b_idle_q & b_busy_q & b_wake_q & b_hold_q;
 
   u_sync_to_a : entity work.claude_sync(rtl)
     generic map (
-      WIDTH => 2 * NPD + 1
+      WIDTH => 2 * NPD + 2
     )
     port map (
       clk   => clk_a,
@@ -136,6 +146,7 @@ begin
   a_hold   <= to_a_q(NPD - 1 downto 0);
   a_wake_o <= to_a_q(2 * NPD - 1 downto NPD);
   a_busy_o <= to_a_q(2 * NPD);
+  a_idle_o <= to_a_q(2 * NPD + 1);
 
   u_corr : entity work.claude_pulse_sync(rtl)
     port map (

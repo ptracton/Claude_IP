@@ -349,14 +349,14 @@ def run_design_compiler(synth_dir: Path, pdks: list, cfgs: list, jobs: int,
 
 # Compile order (dependencies first), as synth.tcl / sim_sram.py / lint_sram.py
 SRAM_UNITS = [
-    "sram_pkg",
+    "sram_pkg", "sram_reg_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
     "sram_macro_dp_saed14", "sram_macro_dp_sky130", "sram_macro_dp_xilinx",
     "sram_macro_dp_altera",
     "sram_macro", "sram_macro_dp", "sram_array", "sram_pwr_ctrl", "sram_clr", "sram_bist",
-    "sram_port", "sram_cdc", "sram_core",
+    "sram_port", "sram_cdc", "sram_core", "sram_regfile",
 ]
 CLK_PORT = {"apb": "PCLK", "ahb": "HCLK", "axi4l": "ACLK", "wb": "CLK_I"}
 OPTS = {"ECC_EN": 1, "BANK_PG": 1, "NUM_BANKS": 2, "BIST_EN": 1, "READ_LATENCY": 2}
@@ -372,7 +372,9 @@ def rtl_files(lang: str, proto: str, top: str) -> list:
     rtl = get_ip_path() / "design" / "rtl" / sub
     files = [crtl / f"claude_sync.{ext}", crtl / f"claude_pulse_sync.{ext}",
              crtl / f"claude_ecc_pkg.{ext}", crtl / f"claude_ecc_enc.{ext}",
-             crtl / f"claude_ecc_dec.{ext}", crtl / f"claude_{proto}_mem_if.{ext}"]
+             crtl / f"claude_ecc_dec.{ext}", crtl / f"claude_{proto}_mem_if.{ext}",
+             crtl / f"claude_std_regs_pkg.{ext}", crtl / f"claude_std_regs.{ext}",
+             crtl / f"claude_{proto}_if_err.{ext}"]
     files += [rtl / f"{u}.{ext}" for u in SRAM_UNITS]
     files.append(rtl / f"{top}.{ext}")
     return [str(f) for f in files]

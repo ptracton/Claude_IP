@@ -38,6 +38,12 @@
 //
 // ECC error injection: ecc_inj_i[0] / [1] arm a 1-bit / 2-bit flip (stored
 // bits 0, or 0 and 1: codeword 0) applied to the next write from this port.
+// ecc_armed_o shows what is armed (STATUS.ECC_ARMED).
+//
+// bus_err_o: a registered pulse for each error response (address, partial write,
+// read-only port, uncorrectable read). Side-band retrofit 2026-12-16: it no longer
+// includes corrected errors (they are ecc_corr_o), so the regfile keeps the two
+// interrupt causes apart.
 //
 // READ_ONLY: every write is answered with a bus error (port B of a SKY130
 // dual-port array, whose second macro port cannot write).
@@ -102,7 +108,8 @@ module sram_port #(
   input  logic [1:0]                 ecc_inj_i,    // arm 1-bit [0] / 2-bit [1] error
   output logic                       ecc_corr_o,   // corrected error (registered pulse)
   output logic                       ecc_uncorr_o, // uncorrectable error (registered pulse)
-  output logic                       err_irq_o,    // bus error or ECC event (registered pulse)
+  output logic                       bus_err_o,    // error response (registered pulse)
+  output logic [1:0]                 ecc_armed_o,  // injection armed, not yet used
   output logic                       busy_o        // read-modify-write in progress
 );
 
@@ -405,23 +412,24 @@ module sram_port #(
   // Status pulses are registered (one cycle after the response cycle): the
   // read data behind them comes from the array (or rd_q) through the
   // decoder, so a combinational pulse could glitch at the IP boundary.
-  logic ecc_corr_q, ecc_uncorr_q, err_irq_q;
+  logic ecc_corr_q, ecc_uncorr_q, bus_err_q;
 
   always_ff @(posedge clk) begin : p_status
     if (!rst_n) begin
       ecc_corr_q   <= 1'b0;
       ecc_uncorr_q <= 1'b0;
-      err_irq_q    <= 1'b0;
+      bus_err_q    <= 1'b0;
     end else begin
       ecc_corr_q   <= ECC_EN && checked && dec_single;
       ecc_uncorr_q <= ECC_EN && checked && dec_double;
-      err_irq_q    <= (x_valid && rsp_err) || (ECC_EN && checked && dec_single);
+      bus_err_q    <= x_valid && rsp_err;
     end
   end
 
   assign ecc_corr_o   = ecc_corr_q;
   assign ecc_uncorr_o = ecc_uncorr_q;
-  assign err_irq_o    = err_irq_q;
+  assign bus_err_o    = bus_err_q;
+  assign ecc_armed_o  = inj_q;
 
   assign mem_rvalid_o = x_valid;
   assign mem_err_o    = rsp_err;

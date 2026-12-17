@@ -99,6 +99,24 @@
   assign X``_M_DAT_O = X``_S_DAT_I;   assign X``_M_ACK = X``_S_ACK; \
   assign X``_M_ERR = X``_S_ERR;
 
+// Register port (side-band retrofit 2026-12-16): one 32-bit master per SRAM instance N,
+// wired straight to the instance's R_* pins (flat vectors indexed by N).
+`define RWIRES \
+  wire [NSB-1:0]    r_cyc;   wire [NSB-1:0]    r_stb;   wire [NSB-1:0]    r_we; \
+  wire [NSB*12-1:0] r_adr;   wire [NSB*32-1:0] r_dat_w; wire [NSB*4-1:0]  r_sel; \
+  wire [NSB*32-1:0] r_dat_r; wire [NSB-1:0]    r_ack;   wire [NSB-1:0]    r_err;
+
+`define RMST(N, CLK) \
+  sram_tb_wb_master #(.DW(32), .AW(12)) u_rm ( \
+    .CLK_I(CLK), .CYC_O(r_cyc[(N)]), .STB_O(r_stb[(N)]), .WE_O(r_we[(N)]), \
+    .ADR_O(r_adr[(N)*12+:12]), .DAT_O(r_dat_w[(N)*32+:32]), .SEL_O(r_sel[(N)*4+:4]), \
+    .DAT_I(r_dat_r[(N)*32+:32]), .ACK_I(r_ack[(N)]), .ERR_I(r_err[(N)]));
+
+`define RSLV(N) \
+  .R_CYC_I(r_cyc[(N)]), .R_STB_I(r_stb[(N)]), .R_WE_I(r_we[(N)]), .R_ADR_I(r_adr[(N)*12+:12]), \
+  .R_DAT_I(r_dat_w[(N)*32+:32]), .R_SEL_I(r_sel[(N)*4+:4]), .R_DAT_O(r_dat_r[(N)*32+:32]), \
+  .R_ACK_O(r_ack[(N)]), .R_ERR_O(r_err[(N)])
+
 module tb_sram_wb;
 
 `ifdef SRAM_POSTSYN

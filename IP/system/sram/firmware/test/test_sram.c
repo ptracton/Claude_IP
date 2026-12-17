@@ -283,29 +283,34 @@ static void test_all_select(void)
 }
 
 /* =========================================================================
- * Side band: fake IP
+ * Register port: fake IP (side-band retrofit 2026-12-16)
  * ========================================================================= */
 
 #define FAKE_DOMAINS 4u
+#define FAKE_REGS    ((uintptr_t)0x40001000u)
 
 typedef struct {
     uint32_t req[FAKE_DOMAINS];
     uint32_t ack[FAKE_DOMAINS];
-    uint32_t cnt[FAKE_DOMAINS];   /* hook calls until ack follows req */
-    uint32_t clr_cnt;             /* hook calls until the clear ends   */
+    uint32_t cnt[FAKE_DOMAINS];   /* accesses until ack follows req       */
+    uint32_t clr_cnt;             /* accesses until the clear ends        */
     uint32_t bist_cnt;
     int      bist_fail;
     uint32_t bist_fail_addr;
-    int      stuck;               /* acks / busy never settle          */
-    uint32_t delay;               /* transition / engine length        */
-    unsigned n_clr, n_bist, n_inj, n_req, n_ack_before_last_req;
+    int      stuck;               /* acks / busy / done never settle      */
+    uint32_t delay;               /* transition / engine length           */
+    uint32_t id;                  /* STD_ID                               */
+    uint32_t irq_status, irq_en, evt_en;
+    unsigned n_clr, n_bist, n_inj, n_req, n_ctrl;
     uint32_t inj_bits;
-    unsigned calls;
+    unsigned calls;               /* hook calls + register accesses       */
+    int      bad;                 /* access to an offset the driver must not use */
 } fake_t;
 
 static fake_t g_fake;
+static int    g_reg_bad;          /* any bad register access in any section */
 
-/* advance the fake IP by one step (one hook call) */
+/* advance the fake IP by one step (one hook call or register access) */
 static void fake_tick(fake_t *f)
 {
     uint32_t d;
@@ -324,10 +329,14 @@ static void fake_tick(fake_t *f)
         }
     }
     if (f->clr_cnt != 0u) {
-        f->clr_cnt--;
+        if (--f->clr_cnt == 0u) {
+            f->irq_status |= 1u << SRAM_IRQ_CLR_DONE;
+        }
     }
     if (f->bist_cnt != 0u) {
-        f->bist_cnt--;
+        if (--f->bist_cnt == 0u) {
+            f->irq_status |= 1u << SRAM_IRQ_BIST_DONE;
+        }
     }
 }
 
@@ -339,110 +348,123 @@ static void fake_set_req(void *ctx, uint32_t d, uint32_t m)
     f->req[d] = m;
     f->cnt[d] = f->delay;
     f->n_req++;
-    f->n_ack_before_last_req = 0u;
 }
 
-static uint32_t fake_get_ack(void *ctx, uint32_t d)
+uint32_t sram_test_reg_rd(uintptr_t a)
 {
-    fake_t *f = (fake_t *)ctx;
+    fake_t  *f = &g_fake;
+    uint32_t off = (uint32_t)(a - FAKE_REGS);
+    uint32_t v = 0u, d;
 
     fake_tick(f);
-    f->n_ack_before_last_req++;
-    return f->ack[d];
-}
-
-static void fake_pulse_clr(void *ctx)
-{
-    fake_t *f = (fake_t *)ctx;
-
-    fake_tick(f);
-    f->n_clr++;
-    f->clr_cnt = f->delay + 1u;
-}
-
-static void fake_pulse_bist(void *ctx)
-{
-    fake_t *f = (fake_t *)ctx;
-
-    fake_tick(f);
-    f->n_bist++;
-    f->bist_cnt = f->delay + 1u;
-}
-
-static uint32_t fake_get_status(void *ctx)
-{
-    fake_t *f = (fake_t *)ctx;
-    uint32_t s = 0u;
-
-    fake_tick(f);
-    if (f->stuck || (f->clr_cnt != 0u) || (f->bist_cnt != 0u)) {
-        s |= SRAM_STATUS_BUSY;
+    switch (off) {
+    case SRAM_CTRL_OFFSET:
+        break;
+    case SRAM_STATUS_OFFSET:
+        if (f->stuck || (f->clr_cnt != 0u) || (f->bist_cnt != 0u)) {
+            v |= SRAM_STATUS_BUSY_MASK;
+        }
+        if (f->bist_fail && (f->n_bist != 0u) && (f->bist_cnt == 0u)) {
+            v |= SRAM_STATUS_BIST_FAIL_MASK;
+        }
+        break;
+    case SRAM_PWR_ACK_OFFSET:
+        for (d = 0u; d < FAKE_DOMAINS; d++) {
+            v |= (f->ack[d] & 3u) << (2u * d);
+        }
+        break;
+    case SRAM_BIST_FAIL_ADDR_OFFSET:
+        v = f->bist_fail_addr;
+        break;
+    case SRAM_STD_ID_OFFSET:
+        v = f->id;
+        break;
+    case SRAM_IRQ_STATUS_OFFSET:
+        v = f->irq_status;
+        break;
+    case SRAM_IRQ_ENABLE_OFFSET:
+        v = f->irq_en;
+        break;
+    case SRAM_EVT_EN_OFFSET:
+        v = f->evt_en;
+        break;
+    default:
+        f->bad = 1;
+        g_reg_bad = 1;
+        break;
     }
-    if (f->bist_fail && (f->n_bist != 0u) && (f->bist_cnt == 0u)) {
-        s |= SRAM_STATUS_BIST_FAIL;
+    return v;
+}
+
+void sram_test_reg_wr(uintptr_t a, uint32_t v)
+{
+    fake_t  *f = &g_fake;
+    uint32_t off = (uint32_t)(a - FAKE_REGS);
+
+    fake_tick(f);
+    switch (off) {
+    case SRAM_CTRL_OFFSET:
+        f->n_ctrl++;
+        if ((v & SRAM_CTRL_CLR_MASK) != 0u) {
+            f->n_clr++;
+            f->clr_cnt = f->delay + 1u;
+        }
+        if ((v & SRAM_CTRL_BIST_START_MASK) != 0u) {
+            f->n_bist++;
+            f->bist_cnt = f->delay + 1u;
+        }
+        if ((v & (SRAM_CTRL_ECC_INJ1_MASK | SRAM_CTRL_ECC_INJ2_MASK)) != 0u) {
+            f->n_inj++;
+            f->inj_bits = (v >> SRAM_CTRL_ECC_INJ1_LSB) & 3u;
+        }
+        break;
+    case SRAM_IRQ_STATUS_OFFSET:
+        f->irq_status &= ~v;
+        break;
+    case SRAM_IRQ_ENABLE_OFFSET:
+        f->irq_en = v;
+        break;
+    case SRAM_EVT_EN_OFFSET:
+        f->evt_en = v;
+        break;
+    default:
+        f->bad = 1;
+        g_reg_bad = 1;
+        break;
     }
-    return s;
 }
-
-static uint32_t fake_get_bist_fail_addr(void *ctx)
-{
-    fake_t *f = (fake_t *)ctx;
-
-    fake_tick(f);
-    return f->bist_fail_addr;
-}
-
-static void fake_pulse_ecc_inj(void *ctx, uint32_t bits)
-{
-    fake_t *f = (fake_t *)ctx;
-
-    fake_tick(f);
-    f->n_inj++;
-    f->inj_bits = bits;
-}
-
-static sram_hooks_t g_hooks;
 
 static void fake_reset(uint32_t delay)
 {
     memset(&g_fake, 0, sizeof(g_fake));
     g_fake.delay = delay;
-    g_hooks.ctx                = &g_fake;
-    g_hooks.set_pwr_req        = fake_set_req;
-    g_hooks.get_pwr_ack        = fake_get_ack;
-    g_hooks.pulse_clr          = fake_pulse_clr;
-    g_hooks.pulse_bist         = fake_pulse_bist;
-    g_hooks.get_status         = fake_get_status;
-    g_hooks.get_bist_fail_addr = fake_get_bist_fail_addr;
-    g_hooks.pulse_ecc_inj      = fake_pulse_ecc_inj;
+    g_fake.id    = (uint32_t)SRAM_TYPE_CODE << 16;
+}
+
+static int fake_init(sram_dev_t *dev, uint32_t domains, uint32_t timeout)
+{
+    return sram_init(dev, FAKE_REGS, fake_set_req, &g_fake, domains, timeout);
 }
 
 static void test_sideband(void)
 {
     sram_dev_t dev;
-    sram_hooks_t h;
     uint32_t m, off, len, word;
     int ok;
 
     /* init */
     fake_reset(3u);
-    h = g_hooks;
-    check((sram_init(0, &h, 1u, 10u) == SRAM_ERR_ARG) &&
-          (sram_init(&dev, 0, 1u, 10u) == SRAM_ERR_ARG) &&
-          (sram_init(&dev, &h, 0u, 10u) == SRAM_ERR_ARG) &&
-          (sram_init(&dev, &h, 1u, 0u) == SRAM_ERR_ARG),
-          "sb/init_args", "NULL / zero argument not rejected");
-    h.set_pwr_req = 0;
-    ok = (sram_init(&dev, &h, 1u, 10u) == SRAM_ERR_ARG);
-    h = g_hooks; h.get_pwr_ack = 0;
-    ok = ok && (sram_init(&dev, &h, 1u, 10u) == SRAM_ERR_ARG);
-    h = g_hooks; h.get_status = 0;
-    ok = ok && (sram_init(&dev, &h, 1u, 10u) == SRAM_ERR_ARG);
-    check(ok, "sb/init_required_hooks", "missing required hook not rejected");
-    check(sram_init(&dev, &g_hooks, FAKE_DOMAINS, 100u) == SRAM_OK,
-          "sb/init_ok", "valid init failed");
+    check((sram_init(0, FAKE_REGS, fake_set_req, &g_fake, 1u, 10u) == SRAM_ERR_ARG) &&
+          (fake_init(&dev, 0u, 10u) == SRAM_ERR_ARG) &&
+          (fake_init(&dev, 17u, 10u) == SRAM_ERR_ARG) &&
+          (fake_init(&dev, 1u, 0u) == SRAM_ERR_ARG),
+          "sb/init_args", "NULL / zero / out-of-range argument not rejected");
+    g_fake.id = 0x00010000u;   /* a timer */
+    check(fake_init(&dev, 1u, 10u) == SRAM_ERR_ID, "sb/init_id", "wrong STD_ID not reported");
+    g_fake.id = ((uint32_t)SRAM_TYPE_CODE << 16) | 0x5u;   /* options do not matter */
+    check(fake_init(&dev, FAKE_DOMAINS, 100u) == SRAM_OK, "sb/init_ok", "valid init failed");
 
-    /* every mode, every domain, reached and reported */
+    /* every mode, every domain, reached and reported (PWR_ACK) */
     ok = 1;
     for (m = SRAM_PWR_LS; m <= SRAM_PWR_SD + 1u; m++) {
         uint32_t mode = m % 4u;   /* LS DS SD RUN */
@@ -460,10 +482,16 @@ static void test_sideband(void)
           (sram_pwr_get_mode(&dev, FAKE_DOMAINS) == SRAM_ERR_ARG) &&
           (sram_pwr_set_mode_all(&dev, 7u) == SRAM_ERR_ARG),
           "sb/set_mode_args", "bad domain / mode not rejected");
+    (void)sram_init(&dev, FAKE_REGS, 0, 0, FAKE_DOMAINS, 100u);
+    check((sram_pwr_set_mode(&dev, 0u, SRAM_PWR_LS) == SRAM_ERR_NOHOOK) &&
+          (sram_pwr_set_mode_all(&dev, SRAM_PWR_LS) == SRAM_ERR_NOHOOK) &&
+          (sram_pwr_get_mode(&dev, 0u) == (int)SRAM_PWR_RUN),
+          "sb/set_mode_nohook", "NULL power hook not reported");
 
     /* set_mode_all: every request issued before the first wait */
     fake_reset(5u);
-    (void)sram_init(&dev, &g_hooks, FAKE_DOMAINS, 100u);
+    (void)fake_init(&dev, FAKE_DOMAINS, 100u);
+    g_fake.calls = 0u;
     ok = (sram_pwr_set_mode_all(&dev, SRAM_PWR_DS) == SRAM_OK) &&
          (g_fake.n_req == FAKE_DOMAINS);
     for (m = 0u; m < FAKE_DOMAINS; m++) {
@@ -475,7 +503,7 @@ static void test_sideband(void)
 
     /* timeout: bounded number of polls */
     fake_reset(1u);
-    (void)sram_init(&dev, &g_hooks, 1u, 25u);
+    (void)fake_init(&dev, 1u, 25u);
     g_fake.stuck = 1;
     g_fake.calls = 0u;
     check((sram_pwr_set_mode(&dev, 0u, SRAM_PWR_LS) == SRAM_ERR_TIMEOUT) &&
@@ -484,10 +512,12 @@ static void test_sideband(void)
     g_fake.calls = 0u;
     check((sram_wait_idle(&dev) == SRAM_ERR_TIMEOUT) && (g_fake.calls == 25u),
           "sb/wait_idle_timeout", "no timeout, or wrong poll count");
+    g_fake.stuck = 0;
+    check(sram_wait_idle(&dev) == SRAM_OK, "sb/wait_idle", "idle IP not seen idle");
 
     /* domain ranges */
     fake_reset(0u);
-    (void)sram_init(&dev, &g_hooks, 2u, 10u);
+    (void)fake_init(&dev, 2u, 10u);
     ok = (sram_pwr_domain_range(&dev, 4096u, 1u, &off, &len) == SRAM_OK) &&
          (off == 2048u) && (len == 2048u) &&
          (sram_pwr_domain_range(&dev, 4096u, 0u, &off, &len) == SRAM_OK) &&
@@ -499,58 +529,75 @@ static void test_sideband(void)
           (sram_pwr_domain_range(&dev, 4096u, 0u, 0, &len) == SRAM_ERR_ARG),
           "sb/domain_range_args", "bad range arguments not rejected");
 
-    /* clear */
+    /* clear: CTRL.CLR, waits for CLR_DONE and clears it */
     fake_reset(4u);
-    (void)sram_init(&dev, &g_hooks, 2u, 100u);
+    (void)fake_init(&dev, 2u, 100u);
     (void)sram_pwr_set_mode(&dev, 1u, SRAM_PWR_LS);
-    check((sram_clear(&dev) == SRAM_OK) && (g_fake.n_clr == 1u) && (g_fake.clr_cnt == 0u),
+    check((sram_clear(&dev) == SRAM_OK) && (g_fake.n_clr == 1u) && (g_fake.clr_cnt == 0u) &&
+          ((g_fake.irq_status & (1u << SRAM_IRQ_CLR_DONE)) == 0u),
           "sb/clear_run_ls", "clear with RUN/LS domains did not run to the end");
+    g_fake.irq_status = 1u << SRAM_IRQ_CLR_DONE;   /* stale cause from an earlier pass */
+    check((sram_clear(&dev) == SRAM_OK) && (g_fake.n_clr == 2u) && (g_fake.clr_cnt == 0u),
+          "sb/clear_stale_done", "a stale CLR_DONE ended the wait early");
     (void)sram_pwr_set_mode(&dev, 1u, SRAM_PWR_DS);
-    check((sram_clear(&dev) == SRAM_ERR_STATE) && (g_fake.n_clr == 1u),
+    check((sram_clear(&dev) == SRAM_ERR_STATE) && (g_fake.n_clr == 2u),
           "sb/clear_refused_ds", "clear must be refused with a domain in DS");
     (void)sram_pwr_set_mode(&dev, 1u, SRAM_PWR_SD);
     check(sram_clear(&dev) == SRAM_ERR_STATE,
           "sb/clear_refused_sd", "clear must be refused with a domain in SD");
-    h = g_hooks; h.pulse_clr = 0;
-    (void)sram_init(&dev, &h, 1u, 100u);
-    check(sram_clear(&dev) == SRAM_ERR_NOHOOK, "sb/clear_nohook", "NULL hook not reported");
     fake_reset(200u);
-    (void)sram_init(&dev, &g_hooks, 1u, 50u);
+    (void)fake_init(&dev, 1u, 50u);
     check(sram_clear(&dev) == SRAM_ERR_TIMEOUT, "sb/clear_timeout",
           "clear longer than the timeout not reported");
 
-    /* BIST */
+    /* BIST: CTRL.BIST_START, BIST_DONE, STATUS.BIST_FAIL, BIST_FAIL_ADDR */
     fake_reset(6u);
-    (void)sram_init(&dev, &g_hooks, 1u, 100u);
+    (void)fake_init(&dev, 1u, 100u);
     word = 0xFFFFu;
     check((sram_bist_run(&dev, &word) == SRAM_OK) && (g_fake.n_bist == 1u) &&
-          (g_fake.bist_cnt == 0u) && (word == 0xFFFFu),
+          (g_fake.bist_cnt == 0u) && (word == 0xFFFFu) &&
+          ((g_fake.irq_status & (1u << SRAM_IRQ_BIST_DONE)) == 0u),
           "sb/bist_pass", "passing BIST not reported as SRAM_OK");
+    g_fake.irq_status = 1u << SRAM_IRQ_BIST_DONE;   /* stale */
+    check((sram_bist_run(&dev, &word) == SRAM_OK) && (g_fake.n_bist == 2u) &&
+          (g_fake.bist_cnt == 0u),
+          "sb/bist_stale_done", "a stale BIST_DONE ended the wait early");
     g_fake.bist_fail = 1;
     g_fake.bist_fail_addr = 123u;
     check((sram_bist_run(&dev, &word) == SRAM_ERR_FAIL) && (word == 123u),
           "sb/bist_fail", "failing BIST or its word not reported");
     check(sram_bist_run(&dev, 0) == SRAM_ERR_FAIL, "sb/bist_fail_null",
           "NULL fail_word not accepted");
-    h = g_hooks; h.pulse_bist = 0;
-    (void)sram_init(&dev, &h, 1u, 100u);
-    check(sram_bist_run(&dev, &word) == SRAM_ERR_NOHOOK, "sb/bist_nohook",
-          "NULL hook not reported");
+    fake_reset(200u);
+    (void)fake_init(&dev, 1u, 50u);
+    check(sram_bist_run(&dev, &word) == SRAM_ERR_TIMEOUT, "sb/bist_timeout",
+          "BIST longer than the timeout not reported");
 
     /* ECC injection */
     fake_reset(0u);
-    (void)sram_init(&dev, &g_hooks, 1u, 10u);
+    (void)fake_init(&dev, 1u, 10u);
     ok = (sram_ecc_inject(&dev, 1u) == SRAM_OK) && (g_fake.inj_bits == 1u) &&
          (sram_ecc_inject(&dev, 2u) == SRAM_OK) && (g_fake.inj_bits == 2u) &&
-         (g_fake.n_inj == 2u);
-    check(ok, "sb/ecc_inject", "pulse not issued with the right bits");
+         (g_fake.n_inj == 2u) && (g_fake.n_clr == 0u) && (g_fake.n_bist == 0u);
+    check(ok, "sb/ecc_inject", "CTRL not written with the right bits");
     check((sram_ecc_inject(&dev, 0u) == SRAM_ERR_ARG) &&
-          (sram_ecc_inject(&dev, 3u) == SRAM_ERR_ARG) && (g_fake.n_inj == 2u),
+          (sram_ecc_inject(&dev, 3u) == SRAM_ERR_ARG) && (g_fake.n_ctrl == 2u),
           "sb/ecc_inject_args", "bits 0 / 3 not rejected");
-    h = g_hooks; h.pulse_ecc_inj = 0;
-    (void)sram_init(&dev, &h, 1u, 10u);
-    check(sram_ecc_inject(&dev, 1u) == SRAM_ERR_NOHOOK, "sb/ecc_nohook",
-          "NULL hook not reported");
+
+    /* interrupts and events */
+    fake_reset(0u);
+    (void)fake_init(&dev, 1u, 10u);
+    ok = (sram_irq_enable(&dev, 0x1Fu) == SRAM_OK) && (g_fake.irq_en == 0x1Fu) &&
+         (sram_irq_enable(&dev, 0x20u) == SRAM_ERR_ARG) && (g_fake.irq_en == 0x1Fu);
+    check(ok, "sb/irq_enable", "IRQ_ENABLE not written, or bad mask accepted");
+    g_fake.irq_status = 0x15u;
+    ok = (sram_irq_status(&dev) == 0x15) && (sram_irq_clear(&dev, 0x05u) == SRAM_OK) &&
+         (g_fake.irq_status == 0x10u) && (sram_irq_clear(&dev, 0x40u) == SRAM_ERR_ARG) &&
+         (g_fake.irq_status == 0x10u);
+    check(ok, "sb/irq_status_clear", "IRQ_STATUS not read / W1C, or bad mask accepted");
+    ok = (sram_evt_enable(&dev, 0xFu) == SRAM_OK) && (g_fake.evt_en == 0xFu) &&
+         (sram_evt_enable(&dev, 0x10u) == SRAM_ERR_ARG) && (g_fake.evt_en == 0xFu);
+    check(ok, "sb/evt_enable", "EVT_EN not written, or bad mask accepted");
 
     /* NULL device everywhere */
     check((sram_pwr_set_mode(0, 0u, 0u) == SRAM_ERR_ARG) &&
@@ -559,8 +606,12 @@ static void test_sideband(void)
           (sram_pwr_domain_range(0, 4u, 0u, &off, &len) == SRAM_ERR_ARG) &&
           (sram_wait_idle(0) == SRAM_ERR_ARG) && (sram_clear(0) == SRAM_ERR_ARG) &&
           (sram_bist_run(0, &word) == SRAM_ERR_ARG) &&
-          (sram_ecc_inject(0, 1u) == SRAM_ERR_ARG),
+          (sram_ecc_inject(0, 1u) == SRAM_ERR_ARG) &&
+          (sram_irq_enable(0, 0u) == SRAM_ERR_ARG) && (sram_irq_status(0) == SRAM_ERR_ARG) &&
+          (sram_irq_clear(0, 0u) == SRAM_ERR_ARG) && (sram_evt_enable(0, 0u) == SRAM_ERR_ARG),
           "sb/null_dev", "NULL device not rejected");
+
+    check(!g_reg_bad, "sb/offsets", "the driver used a register offset it must not use");
 }
 
 int main(void)

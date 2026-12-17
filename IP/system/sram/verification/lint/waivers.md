@@ -102,6 +102,13 @@ skew between bits only delays a decision by a cycle. The handshake is proven by 
 |---|---|---|---|
 | `sram_core.sv` | 434 | Ac_conv02 | `port_idle = a_idle && (&b_quiet)` |
 | `sram_core.sv` | 631 | Ac_conv01 | `busy_o` (status output, OR of busy terms) |
+| `sram_core.sv` | 461 | Ac_conv02 | `quiet_port = a_idle && b_idle_a` (idle_o view; B's idle crossing, 2026-12-16) |
+| `sram_regfile.sv` | 334 | Ac_conv01 / Ac_conv02 | `quiet` (idle_o): port B's synchronized idle, busy and ECC / IRQ pulses; idle_o needs three quiet cycles in a row, so a one-cycle skew is harmless |
+
+**DFT pins (side-band retrofit, 2026-12-16).** `test_mode_i` and `scan_en_i` are declared
+`quasi_static` in the generated SGDC (`lint_sram.py`): they are set before a test starts and do
+not change in functional mode, so their fan-out into both clock domains is not a crossing
+(without it: Ac_unsync01 / Ac_unsync02 and Clock_sync05a on every flop they reach).
 | `sram_pwr_ctrl.sv` | 81 | Ac_conv02 | `idle_i` (port quiet) with the wake request in the RUN state |
 | `sram_port.sv` | 72 | Ac_conv02 | port B `wake_o` from the synchronized awake / err bits |
 | `sram_ahb_dp.sv` | 62 | Ar_syncrst_setupcheck01 | at `B_HRESETn` deassertion `claude_ahb_mem_if.dp_mask_q` has a constant D of 1: with an 8-bit port B there is one lane, so the lane mask is always 1; the reset value 0 is overwritten by the first address phase |

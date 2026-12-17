@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 # ---------------------------------------------------------------------------
-# sram firmware: memory tests + side-band helpers (no register driver; D2).
+# sram firmware: memory tests + register-port driver (side-band retrofit 2026-12-16).
 # Toolchain must be set before project() via -DCMAKE_TOOLCHAIN_FILE.
 # Supported toolchain files (in ${IP_COMMON_PATH}/firmware/cmake/):
 #   arm-cortex-m33.cmake

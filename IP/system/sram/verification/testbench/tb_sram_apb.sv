@@ -98,6 +98,24 @@
   assign X``_M_PRDATA = X``_S_PRDATA; assign X``_M_PREADY = X``_S_PREADY; \
   assign X``_M_PSLVERR = X``_S_PSLVERR;
 
+// Register port (side-band retrofit 2026-12-16): one 32-bit master per SRAM instance N,
+// wired straight to the instance's R_* pins (flat vectors indexed by N).
+`define RWIRES \
+  wire [NSB-1:0]    r_psel;   wire [NSB-1:0]    r_penable; wire [NSB*12-1:0] r_paddr; \
+  wire [NSB-1:0]    r_pwrite; wire [NSB*32-1:0] r_pwdata;  wire [NSB*4-1:0]  r_pstrb; \
+  wire [NSB*32-1:0] r_prdata; wire [NSB-1:0]    r_pready;  wire [NSB-1:0]    r_pslverr;
+
+`define RMST(N, CLK) \
+  sram_tb_apb_master #(.DW(32), .AW(12)) u_rm ( \
+    .PCLK(CLK), .PSEL(r_psel[(N)]), .PENABLE(r_penable[(N)]), .PADDR(r_paddr[(N)*12+:12]), \
+    .PWRITE(r_pwrite[(N)]), .PWDATA(r_pwdata[(N)*32+:32]), .PSTRB(r_pstrb[(N)*4+:4]), \
+    .PREADY(r_pready[(N)]), .PRDATA(r_prdata[(N)*32+:32]), .PSLVERR(r_pslverr[(N)]));
+
+`define RSLV(N) \
+  .R_PSEL(r_psel[(N)]), .R_PENABLE(r_penable[(N)]), .R_PADDR(r_paddr[(N)*12+:12]), \
+  .R_PWRITE(r_pwrite[(N)]), .R_PWDATA(r_pwdata[(N)*32+:32]), .R_PSTRB(r_pstrb[(N)*4+:4]), \
+  .R_PRDATA(r_prdata[(N)*32+:32]), .R_PREADY(r_pready[(N)]), .R_PSLVERR(r_pslverr[(N)])
+
 module tb_sram_apb;
 
 `ifdef SRAM_POSTSYN

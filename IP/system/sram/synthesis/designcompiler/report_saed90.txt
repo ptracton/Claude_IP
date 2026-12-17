@@ -7,7 +7,7 @@ Constraints   : 100 MHz bus clock(s); 3.0 ns input and output delay on every por
                 compiled with a 0.2 ns setup margin (clock uncertainty, not in the .sdc):
                 WNS below includes it; synthesis/primetime/report_sta_*.txt has the real slack
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-12-05
+Run date      : 2026-12-17
 ================================================================================================
 
 STATUS: FAIL — 2/24 netlists meet timing with SRAM macros.
@@ -16,38 +16,38 @@ STATUS: FAIL — 2/24 netlists meet timing with SRAM macros.
 Configuration base: WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
-  sram_apb                     330     30      4 580567.500000 583373.771996     -0.40  VIOLATED
-  sram_ahb                     445     66      4 580567.500000 584980.120777     -0.40  VIOLATED
-  sram_axi4l                   749    168      4 580567.500000 589462.783134     +0.01  MET
-  sram_wb                      335     30      4 580567.500000 583396.812001     -0.40  VIOLATED
-  sram_apb_vhdl                326     30      4 580567.500000 583359.026397     -0.40  VIOLATED
-  sram_ahb_vhdl                445     66      4 580567.500000 584966.296780     -0.40  VIOLATED
-  sram_axi4l_vhdl              748    168      4 580567.500000 589433.291937     +0.08  MET
-  sram_wb_vhdl                 329     30      4 580567.500000 583357.183199     -0.40  VIOLATED
+  sram_apb                     772    105      4 580567.500000 587921.867997     -0.84  VIOLATED
+  sram_ahb                     917    156      4 580567.500000 590037.861566     -0.68  VIOLATED
+  sram_axi4l                  1226    289      4 580567.500000 595498.341502     +0.02  MET
+  sram_wb                      773    108      4 580567.500000 587989.144795     -0.71  VIOLATED
+  sram_apb_vhdl                745    105      4 580567.500000 587713.586398     -0.71  VIOLATED
+  sram_ahb_vhdl                894    156      4 580567.500000 589862.757567     -0.68  VIOLATED
+  sram_axi4l_vhdl             1228    289      4 580567.500000 595486.360703     +0.01  MET
+  sram_wb_vhdl                 751    108      4 580567.500000 587859.199194     -0.71  VIOLATED
 
 Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
-  sram_apb_opts               1585    214     10 813625.312500 831102.534909     -1.69  VIOLATED
-  sram_ahb_opts               1712    250     10 813625.312500 832636.077288     -1.36  VIOLATED
-  sram_axi4l_opts             1937    352     10 813625.312500 836752.864435     -2.05  VIOLATED
-  sram_wb_opts                1597    214     10 813625.312500 831134.790903     -1.49  VIOLATED
-  sram_apb_opts_vhdl          1617    214     10 813625.312500 831244.461305     -1.46  VIOLATED
-  sram_ahb_opts_vhdl          1707    250     10 813625.312500 832690.451689     -1.36  VIOLATED
-  sram_axi4l_opts_vhdl        1976    352     10 813625.312500 837041.325227     -1.62  VIOLATED
-  sram_wb_opts_vhdl           1596    214     10 813625.312500 831269.344503     -1.34  VIOLATED
+  sram_apb_opts               2033    320     10 813625.312500 836363.949254     -1.64  VIOLATED
+  sram_ahb_opts               2176    371     10 813625.312500 838491.002034     -1.51  VIOLATED
+  sram_axi4l_opts             2490    508     10 813625.312500 844110.918761     -2.12  VIOLATED
+  sram_wb_opts                2043    323     10 813625.312500 836544.582859     -1.83  VIOLATED
+  sram_apb_opts_vhdl          2054    320     10 813625.312500 836551.955665     -1.42  VIOLATED
+  sram_ahb_opts_vhdl          2183    371     10 813625.312500 838544.454834     -1.67  VIOLATED
+  sram_axi4l_opts_vhdl        2546    508     10 813625.312500 844281.414763     -1.98  VIOLATED
+  sram_wb_opts_vhdl           2121    323     10 813625.312500 837109.523662     -1.51  VIOLATED
 
 Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
-  sram_apb_dp                 2494    228     64 2032957.250000 2059523.291860     -1.90  VIOLATED
-  sram_ahb_dp                 2645    299     64 2032957.250000 2062270.581417     -1.78  VIOLATED
-  sram_axi4l_dp               3723    457     64 2032957.250000 2074227.419792    -41.09  VIOLATED
-  sram_wb_dp                  2584    228     64 2032957.250000 2059889.167068     -1.60  VIOLATED
-  sram_apb_dp_vhdl            2646    228     64 2032957.250000 2060326.005466     -1.48  VIOLATED
-  sram_ahb_dp_vhdl            2790    299     64 2032957.250000 2063035.509438     -1.40  VIOLATED
-  sram_axi4l_dp_vhdl          3645    457     64 2032957.250000 2074116.827773    -37.86  VIOLATED
-  sram_wb_dp_vhdl             2588    228     64 2032957.250000 2059913.128663     -1.29  VIOLATED
+  sram_apb_dp                 3259    363     64 2032957.250000 2066751.400630     -2.05  VIOLATED
+  sram_ahb_dp                 3909    449     64 2032957.250000 2074793.282207    -40.32  VIOLATED
+  sram_axi4l_dp               4623    642     64 2032957.250000 2083313.474140    -46.20  VIOLATED
+  sram_wb_dp                  3369    366     64 2032957.250000 2067567.016641     -1.53  VIOLATED
+  sram_apb_dp_vhdl            3267    363     64 2032957.250000 2066764.303041     -2.16  VIOLATED
+  sram_ahb_dp_vhdl            4155    449     64 2032957.250000 2077015.259788    -32.47  VIOLATED
+  sram_axi4l_dp_vhdl          5002    642     64 2032957.250000 2087696.603721    -29.77  VIOLATED
+  sram_wb_dp_vhdl             3285    366     64 2032957.250000 2067014.978235     -1.81  VIOLATED
 
 Area is in the library's units (um^2 for SAED32/14 and SKY130). Total area includes the macros.
 Macros = SRAM macro instances counted in the netlist; 0 would mean the array was not mapped to macros.

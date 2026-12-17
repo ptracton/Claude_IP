@@ -10,6 +10,8 @@
 //   SLV(P, X, J, DW)             bus pins (prefix P: none, A_ or B_) on slave port J of X
 //   CLKRST(P, CLK, RSTN)         clock / reset pins (RSTN active low)
 //   LINK(X)                      wire X's master port 0 straight to its slave port 0
+//   RWIRES / RMST(N, CLK) / RSLV(N)  register port of SRAM instance N: wires, its 32-bit
+//                                master BFM (u_rm in g_reg[N]) and the R_* pin connections
 // The system it builds is described in the header of tb_sram_<proto>.sv.
 
   import sram_tb_pkg::*;
@@ -98,13 +100,24 @@
   // -------------------------------------------------------------------------
   logic [7:0]  pwr_req    [NSB];
   logic [7:0]  pwr_ack    [NSB];
-  logic        clr_req    [NSB];
+  // Side-band retrofit 2026-12-16: the clear / ECC / status pins are registers now.
+  // The bench keeps one signal per old pin so the tests read the same way:
+  //   clr_done, ecc_corr, ecc_uncorr  the evt_*_o outputs (EVT_EN = 0xF after reset,
+  //                                   one cycle later than the old pulses)
+  //   err_irq                         evt_bus_err_o | evt_ecc_corr_o (the old err_irq_o)
+  //   busy                            the core's busy (STATUS.BUSY source), by hierarchy
+  // clr_req / ecc_inj commands are register writes (sram_tb_helpers.sv: sb_clear,
+  // inject); bist_start stays a pin.
   logic        clr_done   [NSB];
   logic        busy       [NSB];
   logic        err_irq    [NSB];
-  logic [1:0]  ecc_inj    [NSB];
+  logic        bus_err    [NSB];
   logic        ecc_corr   [NSB];
   logic        ecc_uncorr [NSB];
+  logic        irq        [NSB];
+  logic        idle       [NSB];
+  logic        dbg_freeze [NSB];
+  logic        test_mode  [NSB];
   logic        bist_start [NSB];
   logic        bist_done  [NSB];
   logic        bist_fail  [NSB];
@@ -113,19 +126,36 @@
   initial begin
     for (int i = 0; i < NSB; i++) begin
       pwr_req[i]    = '0;
-      clr_req[i]    = 1'b0;
-      ecc_inj[i]    = 2'b00;
       bist_start[i] = 1'b0;
+      dbg_freeze[i] = 1'b0;
+      test_mode[i]  = 1'b0;
     end
   end
 
   // Side-band ports of one instance (N = SB index, NPD = power domains).
 `define SB(N, NPD, AW) \
+  `RSLV(N), \
   .pwr_mode_req_i(pwr_req[N][2*NPD-1:0]), .pwr_mode_ack_o(pwr_ack[N][2*NPD-1:0]), \
-  .clr_req_i(clr_req[N]), .clr_done_o(clr_done[N]), .busy_o(busy[N]), .err_irq_o(err_irq[N]), \
-  .ecc_inj_i(ecc_inj[N]), .ecc_corr_o(ecc_corr[N]), .ecc_uncorr_o(ecc_uncorr[N]), \
   .bist_start_i(bist_start[N]), .bist_done_o(bist_done[N]), .bist_fail_o(bist_fail[N]), \
-  .bist_fail_addr_o(bist_fail_addr[N][AW-1:0])
+  .bist_fail_addr_o(bist_fail_addr[N][AW-1:0]), \
+  .irq_o(irq[N]), .dbg_freeze_i(dbg_freeze[N]), .idle_o(idle[N]), \
+  .evt_bus_err_o(bus_err[N]), .evt_ecc_corr_o(ecc_corr[N]), \
+  .evt_ecc_uncorr_o(ecc_uncorr[N]), .evt_clr_done_o(clr_done[N]), \
+  .test_mode_i(test_mode[N]), .scan_en_i(1'b0)
+
+  for (genvar gi = 0; gi < NSB; gi++) begin : g_err_irq
+    assign err_irq[gi] = bus_err[gi] | ecc_corr[gi];
+  end
+
+  // Register ports: one 32-bit master per instance (s8 and dp3 run on clk_b)
+  `RWIRES
+  for (genvar gr = 0; gr < NSB; gr++) begin : g_reg
+    if (gr == SB_S8 || gr == SB_DP3) begin : g_clk
+      `RMST(gr, clk_b)
+    end else begin : g_clk
+      `RMST(gr, clk_a)
+    end
+  end
 
   // -------------------------------------------------------------------------
   // SRAM instances
@@ -190,6 +220,22 @@
       `CLKRST(, clk_a, rst_a_n), `SLV(, d, 0, 32), `SB(SB_S32P + gp, 1, 8));
   end
 
+  // busy: the core's busy, the source of STATUS.BUSY (the old busy_o)
+  assign busy[SB_S32]  = u_s32.core_busy;
+  assign busy[SB_S32E] = u_s32e.core_busy;
+  assign busy[SB_DP0]  = u_dp0.core_busy;
+  assign busy[SB_S8]   = u_s8.core_busy;
+  assign busy[SB_S16]  = u_s16.core_busy;
+  assign busy[SB_S16W] = u_s16w.core_busy;
+  assign busy[SB_DP1]  = u_dp1.core_busy;
+  assign busy[SB_S24]  = u_s24.core_busy;
+  assign busy[SB_S24B] = u_s24b.core_busy;
+  assign busy[SB_S64]  = u_s64.core_busy;
+  assign busy[SB_S32P] = g_direct[0].u_s.core_busy;
+  assign busy[SB_S32Q] = g_direct[1].u_s.core_busy;
+  assign busy[SB_DP2]  = u_dp2.core_busy;
+  assign busy[SB_DP3]  = u_dp3.core_busy;
+
   // -------------------------------------------------------------------------
   // Reference models (one per SRAM, on the memory bus inside the top-level)
   // -------------------------------------------------------------------------
@@ -197,8 +243,8 @@
   .mem_req(U.mem_req), .mem_gnt(U.mem_gnt), .mem_we(U.mem_we), .mem_addr(U.mem_addr), \
   .mem_be(U.mem_be), .mem_wdata(U.mem_wdata), .mem_rvalid(U.mem_rvalid), \
   .mem_rdata(U.mem_rdata), .mem_err(U.mem_err), \
-  .pwr_mode_req(U.pwr_mode_req_i), .pwr_mode_ack(U.pwr_mode_ack_o), .clr_req(U.clr_req_i), \
-  .clr_done(U.clr_done_o), .bist_done(U.bist_done_o), .ecc_inj(U.ecc_inj_i), \
+  .pwr_mode_req(U.pwr_mode_req_i), .pwr_mode_ack(U.pwr_mode_ack_o), .clr_req(U.clr_req), \
+  .clr_done(U.ev_clr_done), .bist_done(U.bist_done_o), .ecc_inj(U.ecc_inj), \
   .mismatch_o(), .mismatch_b_o(), .n_checked(n_chk[I]), .n_mismatch(n_mis[I])
 
 `define MODEL_DP(U, I, CLKB, RSTB) \
@@ -209,8 +255,8 @@
   .mem_b_req(U.b_mem_req), .mem_b_gnt(U.b_mem_gnt), .mem_b_we(U.b_mem_we), \
   .mem_b_addr(U.b_mem_addr), .mem_b_be(U.b_mem_be), .mem_b_wdata(U.b_mem_wdata), \
   .mem_b_rvalid(U.b_mem_rvalid), .mem_b_rdata(U.b_mem_rdata), .mem_b_err(U.b_mem_err), \
-  .pwr_mode_req(U.pwr_mode_req_i), .pwr_mode_ack(U.pwr_mode_ack_o), .clr_req(U.clr_req_i), \
-  .clr_done(U.clr_done_o), .bist_done(U.bist_done_o), .ecc_inj(U.ecc_inj_i), \
+  .pwr_mode_req(U.pwr_mode_req_i), .pwr_mode_ack(U.pwr_mode_ack_o), .clr_req(U.clr_req), \
+  .clr_done(U.ev_clr_done), .bist_done(U.bist_done_o), .ecc_inj(U.ecc_inj), \
   .mismatch_o(), .mismatch_b_o(), .n_checked(n_chk[I]), .n_mismatch(n_mis[I])
 
   int unsigned n_chk [NSB];
@@ -428,6 +474,7 @@
   `include "test_bist.sv"
   `include "test_dp.sv"
   `include "test_reset_busy.sv"
+  `include "test_sideband.sv"
 
 `ifdef VCS
   initial if ($test$plusargs("waves")) $vcdpluson(0, `TB_NAME);
@@ -458,6 +505,7 @@
     if (only == "all" || only == "bist")       test_bist();
     if (only == "all" || only == "dp")         test_dp();
     if (only == "all" || only == "resetbusy")  test_reset_busy();
+    if (only == "all" || only == "sideband")   test_sideband();
     finish_all();
   end
 

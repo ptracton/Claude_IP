@@ -97,6 +97,7 @@ module sram_core_fv #(
   input  logic [1:0]             ecc_inj_i,
   input  logic                   bist_start_i,
   input  logic                   bist_done_o,
+  input  logic                   test_mode_i,   // DFT (side-band retrofit 2026-12-16)
   // Internal signals of sram_core
   input  logic                   clr_busy,
   input  logic                   bist_busy,
@@ -202,6 +203,11 @@ module sram_core_fv #(
   end
 
   am_no_inject:  assume property (ecc_inj_i == 2'b00);
+  // Functional mode only: in test mode the array read data is the DFT bypass register.
+  // Held on every edge of both clocks and in reset: with separate clocks a
+  // clk-only assumption leaves it free at clk_b edges (port B's bypass read).
+  am_no_test_mode:   assume property (@(posedge clk) disable iff (1'b0) !test_mode_i);
+  am_no_test_mode_b: assume property (@(posedge clk_b) disable iff (1'b0) !test_mode_i);
   if (!BIST_EN) begin : g_no_bist_env
     am_no_bist: assume property (!bist_start_i);
   end

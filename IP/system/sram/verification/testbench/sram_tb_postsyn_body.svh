@@ -20,16 +20,21 @@
 //
 // Checking: every read is compared with a byte-level shadow memory in the
 // bench (one per SRAM; the dual port's two ports share it, little-endian
-// packing), and the side-band pulses are counted. Sequence, per SRAM:
+// packing), and the side-band pulses are counted. Side-band retrofit (2026-12-16): the
+// old clr_req_i / ecc_inj_i / busy_o pins are registers (CTRL, STATUS) on each netlist's
+// register port (one 32-bit master per netlist on clk_a); EVT_EN = 0xF after reset makes
+// evt_*_o the pulses counted. Sequence, per SRAM:
 //   access    full words at the corners and at random, sub-word writes (ECC:
 //             read-modify-write), 16-beat back-to-back writes and reads,
 //             out-of-range read and write -> bus error
-//   ecc       (opts, dp) 1-bit injection -> corrected data + ecc_corr_o;
-//             2-bit injection -> bus error + ecc_uncorr_o
+//   regs      register port: STD_ID / VERSION / PARAMS, IRQ_STATUS / irq_o (CLR_DONE
+//             of the post-reset clear on the ECC netlists), idle_o when quiet
+//   ecc       (opts, dp) CTRL.ECC_INJ1 -> corrected data + evt_ecc_corr_o;
+//             CTRL.ECC_INJ2 -> bus error + evt_ecc_uncorr_o
 //   power     per domain: LS (access wakes it), DS (access -> error,
 //             contents kept), SD (cleared on wake; the other domain kept)
-//   clear     clr_req_i -> clr_done_o, array reads zero
-//   bist      (opts, dp) March C- passes, array reads zero
+//   clear     CTRL.CLR -> evt_clr_done_o, array reads zero
+//   bist      (opts: CTRL.BIST_START, dp: bist_start_i) March C- passes, array reads zero
 //   dp        port B reads of port-A words and port-A reads of port-B
 //             writes (SKY130: port B is read-only, its writes get an error),
 //             port B range error, both ports at once on different words
@@ -88,13 +93,13 @@
   // -------------------------------------------------------------------------
   logic [3:0]  pwr_req    [NI];
   logic [3:0]  pwr_ack    [NI];
-  logic        clr_req    [NI];
-  logic        clr_done   [NI];
-  logic        busy       [NI];
-  logic        err_irq    [NI];
-  logic [1:0]  ecc_inj    [NI];
+  logic        clr_done   [NI];   // evt_clr_done_o
+  logic        err_irq    [NI];   // evt_bus_err_o | evt_ecc_corr_o (the old err_irq_o)
+  logic        bus_err    [NI];
   logic        ecc_corr   [NI];
   logic        ecc_uncorr [NI];
+  logic        irq        [NI];
+  logic        idle       [NI];
   logic        bist_start [NI];
   logic        bist_done  [NI];
   logic        bist_fail  [NI];
@@ -103,18 +108,30 @@
   initial begin
     for (int i = 0; i < NI; i++) begin
       pwr_req[i]    = '0;
-      clr_req[i]    = 1'b0;
-      ecc_inj[i]    = 2'b00;
       bist_start[i] = 1'b0;
     end
   end
 
+  for (genvar gi = 0; gi < NI; gi++) begin : g_err_irq
+    assign err_irq[gi] = bus_err[gi] | ecc_corr[gi];
+  end
+
 `define PSB(N, NPD) \
+  `RSLV(N), \
   .pwr_mode_req_i(pwr_req[N][2*NPD-1:0]), .pwr_mode_ack_o(pwr_ack[N][2*NPD-1:0]), \
-  .clr_req_i(clr_req[N]), .clr_done_o(clr_done[N]), .busy_o(busy[N]), .err_irq_o(err_irq[N]), \
-  .ecc_inj_i(ecc_inj[N]), .ecc_corr_o(ecc_corr[N]), .ecc_uncorr_o(ecc_uncorr[N]), \
   .bist_start_i(bist_start[N]), .bist_done_o(bist_done[N]), .bist_fail_o(bist_fail[N]), \
-  .bist_fail_addr_o(bist_fail_addr[N])
+  .bist_fail_addr_o(bist_fail_addr[N]), \
+  .irq_o(irq[N]), .dbg_freeze_i(1'b0), .idle_o(idle[N]), \
+  .evt_bus_err_o(bus_err[N]), .evt_ecc_corr_o(ecc_corr[N]), \
+  .evt_ecc_uncorr_o(ecc_uncorr[N]), .evt_clr_done_o(clr_done[N]), \
+  .test_mode_i(1'b0), .scan_en_i(1'b0)
+
+  // Register ports: one 32-bit master per netlist, on clk_a (port A's clock)
+  localparam int unsigned NSB = NI;   // RWIRES / RMST / RSLV width
+  `RWIRES
+  for (genvar gr = 0; gr < NI; gr++) begin : g_reg
+    `RMST(gr, clk_a)
+  end
 
   // -------------------------------------------------------------------------
   // Netlists
@@ -259,9 +276,11 @@
 
   task automatic wait_idle(input int i);
     int unsigned c;
+    logic [31:0] st;
     c = 0;
-    while (busy[i] !== 1'b0) begin
-      cyc(1);
+    reg_rd(i, 12'h004, st);
+    while (st[0] !== 1'b0) begin   // STATUS.BUSY
+      reg_rd(i, 12'h004, st);
       if (++c > 400000) begin
         fail($sformatf("%s stays busy", iname(i)));
         return;
@@ -282,12 +301,43 @@
     end
   endtask
 
-  // One-cycle side-band pulses (clk_a)
+  // Register port of netlist i (byte address, 32-bit word)
+  task automatic reg_xfer(input int i, input logic we, input logic [11:0] a,
+                          input logic [31:0] wd, output logic [31:0] rd, output logic er);
+    case (i)
+      0:       g_reg[0].u_rm.single(we, a, 3'd2, wd, 4'hF, rd, er);
+      1:       g_reg[1].u_rm.single(we, a, 3'd2, wd, 4'hF, rd, er);
+      default: g_reg[2].u_rm.single(we, a, 3'd2, wd, 4'hF, rd, er);
+    endcase
+  endtask
+
+  task automatic reg_wr(input int i, input logic [11:0] a, input logic [31:0] wd);
+    logic [31:0] rd;
+    logic        er;
+    reg_xfer(i, 1'b1, a, wd, rd, er);
+    chk(er === 1'b0, $sformatf("register write 0x%03h: err %b", a, er));
+  endtask
+
+  task automatic reg_rd(input int i, input logic [11:0] a, output logic [31:0] rd);
+    logic er;
+    reg_xfer(i, 1'b0, a, '0, rd, er);
+    chk(er === 1'b0, $sformatf("register read 0x%03h: err %b", a, er));
+  endtask
+
+  task automatic reg_chk(input int i, input logic [11:0] a, input logic [31:0] exp);
+    logic [31:0] rd;
+    reg_rd(i, a, rd);
+    chk(rd === exp, $sformatf("register 0x%03h = 0x%08h, expected 0x%08h", a, rd, exp));
+  endtask
+
+  // CTRL command (the old clr_req_i / ecc_inj_i pulses), in effect when this returns
+  task automatic reg_cmd(input int i, input logic [31:0] bits);
+    reg_wr(i, 12'h000, bits);
+    cyc(2);
+  endtask
+
   task automatic pulse_clr(input int i);
-    @(posedge clk_a);
-    `TB_DRV; clr_req[i] <= 1'b1;
-    @(posedge clk_a);
-    `TB_DRV; clr_req[i] <= 1'b0;
+    reg_cmd(i, 32'h1);   // CTRL.CLR
   endtask
 
   task automatic pulse_bist(input int i);
@@ -333,14 +383,14 @@
     w = 16 * $urandom_range(WORDS / 16 - 1);   // 64-byte aligned: no AHB 1 KB crossing
     burst16(i, 1'b1, w);
     burst16(i, 1'b0, w);
-    // out of range: no write, bus error, err_irq_o
+    // out of range: no write, bus error, evt_bus_err_o
     irq0 = n_irq[i];
     xf(i, 1'b0, 32'(WORDS) << 2, 3'd2, '0, 4'h0, rd, er);
     chk(er === 1'b1, $sformatf("read past the end: err %b, expected 1", er));
     xf(i, 1'b1, (32'(WORDS) << 2) + 4, 3'd2, 32'hDEAD_BEEF, 4'hF, rd, er);
     chk(er === 1'b1, $sformatf("write past the end: err %b, expected 1", er));
     cyc(4);
-    chk(n_irq[i] >= irq0 + 2, $sformatf("err_irq_o pulses %0d, expected 2", n_irq[i] - irq0));
+    chk(n_irq[i] >= irq0 + 2, $sformatf("evt_bus_err_o pulses %0d, expected 2", n_irq[i] - irq0));
     rd_chk(i, 0);
   endtask
 
@@ -381,6 +431,31 @@
     end
   endtask
 
+  // Register port: identity, the post-reset CLR_DONE cause and irq_o, idle_o
+  task automatic t_regs(input int i);
+    int unsigned c;
+    cur = {iname(i), " regs"};
+    reg_chk(i, 12'hFC0, 32'h0002_0000);                     // STD_ID
+    reg_chk(i, 12'hFC4, 32'h0001_0000);                     // STD_VERSION
+    reg_chk(i, 12'hFC8, 32'h0004_0100);                     // STD_PARAMS
+    reg_chk(i, 12'hFE0, 32'h0000_000F);                     // EVT_EN (set after reset)
+    reg_chk(i, 12'hFD0, (i == I_BASE) ? 32'h0 : 32'h8);     // CLR_DONE: ECC reset pass
+    reg_wr(i, 12'hFD4, 32'h1F);                             // IRQ_ENABLE
+    cyc(3);
+    chk(irq[i] === (i != I_BASE), $sformatf("irq_o %b", irq[i]));
+    reg_wr(i, 12'hFD0, 32'h1F);                             // W1C
+    cyc(3);
+    chk(irq[i] === 1'b0, $sformatf("irq_o %b after W1C", irq[i]));
+    reg_wr(i, 12'hFD4, 32'h0);
+    c = 0;
+    while (idle[i] !== 1'b1 && c < 20) begin
+      cyc(1);
+      c++;
+    end
+    chk(idle[i] === 1'b1, $sformatf("idle_o not high when quiet (pwr_req %h ack %h)",
+                                    pwr_req[i], pwr_ack[i]));
+  endtask
+
   task automatic t_ecc(input int i);
     int          w;
     logic [31:0] d, rd;
@@ -390,8 +465,7 @@
     w = $urandom_range(WORDS - 1);
     // 1-bit error: corrected, ecc_corr_o
     c0 = n_corr[i];
-    @(posedge clk_a); `TB_DRV; ecc_inj[i] <= 2'b01;
-    @(posedge clk_a); `TB_DRV; ecc_inj[i] <= 2'b00;
+    reg_cmd(i, 32'h10);   // CTRL.ECC_INJ1
     d = $urandom;
     wr(i, w, d);
     rd_chk(i, w);
@@ -399,8 +473,7 @@
     chk(n_corr[i] > c0, "1-bit injected error: no ecc_corr_o pulse");
     // 2-bit error: bus error, ecc_uncorr_o
     u0 = n_uncorr[i];
-    @(posedge clk_a); `TB_DRV; ecc_inj[i] <= 2'b10;
-    @(posedge clk_a); `TB_DRV; ecc_inj[i] <= 2'b00;
+    reg_cmd(i, 32'h20);   // CTRL.ECC_INJ2
     wr(i, w, $urandom);
     xf(i, 1'b0, 32'(w) << 2, 3'd2, '0, 4'h0, rd, er);
     chk(er === 1'b1, $sformatf("2-bit injected error: read err %b, expected 1", er));
@@ -470,7 +543,8 @@
     cur = {iname(i), " bist"};
     wr(i, 5, $urandom);
     c0 = n_bist_done[i];
-    pulse_bist(i);
+    if (i == I_OPTS) reg_cmd(i, 32'h2);   // CTRL.BIST_START
+    else             pulse_bist(i);       // bist_start_i pin
     wait_cnt(n_bist_done[i], c0, "bist_done_o");
     wait_idle(i);
     cyc(4);
@@ -609,8 +683,10 @@
     for (int i = 0; i < NI; i++) wait_idle(i);
     sh_zero(I_OPTS, 0, WORDS - 1);
     sh_zero(I_DP, 0, WORDS - 1);
+    for (int i = 0; i < NI; i++) reg_wr(i, 12'hFE0, 32'hF);   // EVT_EN: every event
     saif_start();
     $display("[postsyn] %s: base / opts / dp netlists, TECH %0d", `TB_STR, TECH);
+    for (int i = 0; i < NI; i++) t_regs(i);
     for (int i = 0; i < NI; i++) t_access(i);
     t_ecc(I_OPTS);
     t_ecc(I_DP);

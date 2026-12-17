@@ -206,10 +206,7 @@ task automatic test_dp();
     sb = slv[b].sb;
     wr(slv[b].peer, 5, rnd(slv[b].peer));
     wr(slv[b].peer, 6, rnd(slv[b].peer));
-    sb_cyc(sb, 1);
-    `TB_DRV; clr_req[sb] <= 1'b1;
-    sb_cyc(sb, 1);
-    `TB_DRV; clr_req[sb] <= 1'b0;
+    sb_clear(sb);   // CTRL.CLR (was the clr_req_i pulse)
     if (n == 0) begin
       // Port B on its own clock: a read issued with the request may be
       // granted before the CDC takes B's permission away, so it returns the
@@ -224,10 +221,7 @@ task automatic test_dp();
           $sformatf("dp0.B read with the clear request: old word or zero (%h)", r0));
       sh_fill(sb, 0, st_bytes(sb), 8'h00);
       wr(slv[b].peer, 6, rnd(slv[b].peer));
-      sb_cyc(sb, 1);
-      `TB_DRV; clr_req[sb] <= 1'b1;
-      sb_cyc(sb, 1);
-      `TB_DRV; clr_req[sb] <= 1'b0;
+      sb_clear(sb);   // CTRL.CLR (was the clr_req_i pulse)
       cyc_b(8);
     end
     sh_fill(sb, 0, st_bytes(sb), 8'h00);

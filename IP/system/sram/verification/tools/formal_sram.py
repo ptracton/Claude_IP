@@ -52,16 +52,17 @@ PROTOCOLS = ["apb", "ahb", "axi4l", "wb"]
 
 # Compile order (dependencies first), as in sim_sram.py
 SRAM_RTL = [
-    "sram_pkg",
+    "sram_pkg", "sram_reg_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
     "sram_macro_dp_saed14", "sram_macro_dp_sky130", "sram_macro_dp_xilinx",
     "sram_macro_dp_altera",
     "sram_macro", "sram_macro_dp", "sram_array", "sram_pwr_ctrl", "sram_clr", "sram_bist",
-    "sram_port", "sram_cdc", "sram_core",
+    "sram_port", "sram_cdc", "sram_core", "sram_regfile",
 ]
-COMMON_RTL = ["claude_sync", "claude_pulse_sync", "claude_ecc_pkg", "claude_ecc_enc", "claude_ecc_dec"]
+COMMON_RTL = ["claude_sync", "claude_pulse_sync", "claude_ecc_pkg", "claude_ecc_enc", "claude_ecc_dec",
+              "claude_std_regs_pkg", "claude_std_regs"]
 
 VCF_DIR = "verification/formal/vcf"
 WAIVERS = f"{VCF_DIR}/sram_fv_waivers.txt"
@@ -253,9 +254,14 @@ def build_job(cv, ip_path, name, lang, max_time):
         else:
             proto = top.replace("sram_", "")
             mem_if = os.path.join(common, "design", "rtl", rdir, f"claude_{proto}_mem_if.{ext}")
-            rtl = rtl[:len(COMMON_RTL)] + [mem_if] + rtl[len(COMMON_RTL):]
+            if_err = os.path.join(common, "design", "rtl", rdir, f"claude_{proto}_if_err.{ext}")
+            rtl = rtl[:len(COMMON_RTL)] + [mem_if, if_err] + rtl[len(COMMON_RTL):]
             rtl.append(ip(f"design/rtl/{rdir}/{top}.{ext}"))
-            sva += [cv.common_checker_files(proto)[0],
+            # claude_<proto>_fv + claude_reg_fv; the register port (side-band
+            # retrofit): sram_regmap_fv and sram_<proto>_reg_fv on the R_ pins
+            sva += cv.common_checker_files(proto) + [
+                    os.path.join(vcf, "sram_regmap_fv.sv"),
+                    os.path.join(vcf, f"sram_{proto}_reg_fv.sv"),
                     os.path.join(vcf, "sram_bus_fv.sv"),
                     os.path.join(vcf, f"sram_{proto}_fv_bind.sv")]
             bind = f"sram_{proto}_fv_bind"

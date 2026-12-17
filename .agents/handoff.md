@@ -1,4 +1,20 @@
-# Handoff — updated 2026-12-16 (timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-17 (sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+
+## sram side-band retrofit (2026-12-16 / 17, uncommitted)
+Design and user decisions: `IP/system/sram/doc/spec.md` "Side-band retrofit"; results:
+`IP/system/sram/README.md` (top note, Code coverage). csun.edu lanes (`~/claude_ip_logs/laneA{H,I,J}.sh`):
+AH failed (`idle_o` with COMMON_CLK = 0, formal test-mode assumption, SpyGlass DFT pins, DC
+netlist rename regex, fold wires); AI after those fixes: everything PASS except coverage
+(3/163) and power (SDC); AJ (regression without formal / lint, then power) PASS: **2844/2844**
+with AI's formal 26/26 and SpyGlass (`regression_sram.py --collect` 2026-12-17 07:37). DC / PT /
+gate level from AI (no RTL change since): accepted SAED90 only. New tooling: `tgl` coverage
+waivers with parameter conditions (`sim_sram.py` `_apply_tgl_waivers`, `uvm_sram.py` CFG_PARAMS),
+power SDC cleanup, `uvm_event` "sram_sb_ready" between the UVM side-band sweep and the bus
+drivers. Thin margins: UVM `sram_axi4l` (VHDL) 90.05, `sram_clr` 90.19. `generate_sram.py
+--check` needs `/usr/bin/python3` (systemrdl only installed for 3.9). Open: user commit;
+`sram.ip.yaml` (needs ip_meta support for two tops per protocol and the `R_` port, user
+decision); standard-host OSS / FPGA re-run (OSS lanes on csun held, user 2026-12-15);
+firmware cross build; tag; next retrofit: bus_matrix.
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the

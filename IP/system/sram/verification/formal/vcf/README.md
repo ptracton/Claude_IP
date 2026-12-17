@@ -190,6 +190,10 @@ same day hit a full disk and left `b_err_rule` inconclusive at depth 17, no coun
 51/51 proven, 4 waived. How far the bounded jobs get within the 30-minute budget depends on
 host load, so the table keeps the full-run counts.
 
+Side-band retrofit re-run (lane AI, 2026-12-17 00:23, `results.log`): **26/26 PASS**, with the
+new register-port and `idle_o` checkers and the test-mode assumption on both clocks; the
+per-job table above predates it. Lane AJ did not change RTL.
+
 All 26 runs pass; no property is falsified. "Bounded" lists the waived
 inconclusive assertions and the depth (cycles from reset) to which each
 was proven within the 30-minute budget. Every other assertion is a full

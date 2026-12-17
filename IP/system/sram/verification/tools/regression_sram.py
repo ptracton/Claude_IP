@@ -7,7 +7,7 @@ bus_matrix run_regression.py (host split, per-test counting, stale-run guard).
 
     step      csun.edu (VCS / Xcelium / VC Formal / SpyGlass)          standard host
     sim       sim_sram.py  --sim all --proto all --lang all --tech all  sim_sram.py --sim all (Verilator
-              --coverage   (80 runs x 12 tests, code coverage)          SV GENERIC x 4 buses, xsim SV +
+              --coverage   (80 runs x 13 tests, code coverage)          SV GENERIC x 4 buses, xsim SV +
                                                                         VHDL x GENERIC / XILINX / ALTERA
                                                                         x 4 buses: 4 + 20 runs; XILINX
                                                                         with a VHDL DUT is not run, see
@@ -23,7 +23,7 @@ bus_matrix run_regression.py (host split, per-test counting, stale-run guard).
                                                                         Quartus, Yosys (24 netlists each)
 
 Collected entries (each PASS / FAIL; an expected result that is missing is FAIL):
-    sim/<sim>/<proto>_<lang>_<tech>/<test>   one per directed test (12 per run)
+    sim/<sim>/<proto>_<lang>_<tech>/<test>   one per directed test (13 per run)
     uvm/<sim>/<build>/<test>/s<seed>         one per UVM test run
     mutant/<name>                            KILLED = PASS
     formal/<job>                             one per VC Formal job
@@ -37,6 +37,9 @@ Collected entries (each PASS / FAIL; an expected result that is missing is FAIL)
     coverage/...                             targets: every module >= 90 in every
                                              directed run and UVM build, UVM
                                              functional coverage 100 per config
+                                             (claude_std_regs and claude_*_if_err
+                                             are reported, not gated: IP/common
+                                             gates them; user decision 2026-12-16)
 
 Usage:
   source IP/system/sram/setup.sh
@@ -79,7 +82,8 @@ LANGS = ["sv", "vhdl"]
 TECHS = ["generic", "saed90", "saed32", "saed14", "sky130"]
 DIRECTED_TESTS = ["test_reset", "test_params", "test_access", "test_burst", "test_pipeline",
                   "test_contention", "test_ecc", "test_power", "test_clear", "test_bist",
-                  "test_dp", "test_reset_busy"]
+                  "test_dp", "test_reset_busy",
+                  "test_sideband"]                      # side-band retrofit 2026-12-16
 UVM_BUILDS = 240            # 4 protos x 2 langs x 5 techs x 3 cfgs x 2 sims
 UVM_RUNS = 1440
 CODE_TARGET = 90.0          # every module, every run / build

@@ -11,7 +11,10 @@
 //
 // The DUT pins go through local wires to the UVM interfaces (sram_bus_if per
 // port, sram_sb_if for the side band), which keeps the VHDL-top port maps
-// plain signals. sram_model watches the memory bus inside the top as a second,
+// plain signals. Side-band retrofit (2026-12-16): the register port is driven by the
+// directed bench's sram_tb_<proto>_master (u_rm), serving sram_sb_if.reg_xfer; the
+// old command / status pins come from the DUT's internal nets (clr_req, ecc_inj,
+// core_busy, ev_clr_done: same names in the SV and VHDL tops) and the evt_*_o outputs. sram_model watches the memory bus inside the top as a second,
 // independent checker; the scoreboard reads its counters at the end. The
 // read-path fault knob (full config) makes one stored data bit of one word read
 // stuck at 0 or 1 (BIST fault, ECC single errors at every data position).
@@ -45,6 +48,24 @@
   .P``HREADY(X``_HREADY), .P``HRDATA(X``_HRDATA), .P``HREADYOUT(X``_HREADY), \
   .P``HRESP(X``_HRESP)
 `define CLKRST(P, CLK, RSTN) .P``HCLK(CLK), .P``HRESETn(RSTN)
+`define RWIRES \
+  wire [NSB-1:0]    r_hsel;   wire [NSB*12-1:0] r_haddr;  wire [NSB*2-1:0]  r_htrans; \
+  wire [NSB-1:0]    r_hwrite; wire [NSB*3-1:0]  r_hsize;  wire [NSB*3-1:0]  r_hburst; \
+  wire [NSB*32-1:0] r_hwdata; wire [NSB*4-1:0]  r_hwstrb; wire [NSB-1:0]    r_hready; \
+  wire [NSB*32-1:0] r_hrdata; wire [NSB-1:0]    r_hresp;
+
+`define RMST(N, CLK) \
+  sram_tb_ahb_master #(.DW(32), .AW(12)) u_rm ( \
+    .HCLK(CLK), .HSEL(r_hsel[(N)]), .HADDR(r_haddr[(N)*12+:12]), .HTRANS(r_htrans[(N)*2+:2]), \
+    .HWRITE(r_hwrite[(N)]), .HSIZE(r_hsize[(N)*3+:3]), .HBURST(r_hburst[(N)*3+:3]), \
+    .HWDATA(r_hwdata[(N)*32+:32]), .HWSTRB(r_hwstrb[(N)*4+:4]), .HREADY(r_hready[(N)]), \
+    .HRDATA(r_hrdata[(N)*32+:32]), .HRESP(r_hresp[(N)]));
+
+`define RSLV(N) \
+  .R_HSEL(r_hsel[(N)]), .R_HADDR(r_haddr[(N)*12+:12]), .R_HTRANS(r_htrans[(N)*2+:2]), \
+  .R_HWRITE(r_hwrite[(N)]), .R_HWDATA(r_hwdata[(N)*32+:32]), .R_HWSTRB(r_hwstrb[(N)*4+:4]), \
+  .R_HRDATA(r_hrdata[(N)*32+:32]), .R_HREADY(r_hready[(N)]), .R_HRESP(r_hresp[(N)])
+
 `elsif SRAM_PROTO_AXI4L
 `define PROTO_STR "axi4l"
 `define SRAM_SP sram_axi4l
@@ -70,6 +91,31 @@
   .P``ARVALID(X``_ARVALID), .P``ARREADY(X``_ARREADY), .P``ARADDR(X``_ARADDR), \
   .P``RVALID(X``_RVALID), .P``RREADY(X``_RREADY), .P``RDATA(X``_RDATA), .P``RRESP(X``_RRESP)
 `define CLKRST(P, CLK, RSTN) .P``ACLK(CLK), .P``ARESETn(RSTN)
+`define RWIRES \
+  wire [NSB-1:0]    r_awvalid; wire [NSB-1:0]   r_awready; wire [NSB*12-1:0] r_awaddr; \
+  wire [NSB-1:0]    r_wvalid;  wire [NSB-1:0]   r_wready;  wire [NSB*32-1:0] r_wdata; \
+  wire [NSB*4-1:0]  r_wstrb;   wire [NSB-1:0]   r_bvalid;  wire [NSB-1:0]    r_bready; \
+  wire [NSB*2-1:0]  r_bresp;   wire [NSB-1:0]   r_arvalid; wire [NSB-1:0]    r_arready; \
+  wire [NSB*12-1:0] r_araddr;  wire [NSB-1:0]   r_rvalid;  wire [NSB-1:0]    r_rready; \
+  wire [NSB*32-1:0] r_rdata;   wire [NSB*2-1:0] r_rresp;
+
+`define RMST(N, CLK) \
+  sram_tb_axi4l_master #(.DW(32), .AW(12)) u_rm ( \
+    .ACLK(CLK), .AWVALID(r_awvalid[(N)]), .AWREADY(r_awready[(N)]), .AWADDR(r_awaddr[(N)*12+:12]), \
+    .WVALID(r_wvalid[(N)]), .WREADY(r_wready[(N)]), .WDATA(r_wdata[(N)*32+:32]), \
+    .WSTRB(r_wstrb[(N)*4+:4]), .BVALID(r_bvalid[(N)]), .BREADY(r_bready[(N)]), \
+    .BRESP(r_bresp[(N)*2+:2]), .ARVALID(r_arvalid[(N)]), .ARREADY(r_arready[(N)]), \
+    .ARADDR(r_araddr[(N)*12+:12]), .RVALID(r_rvalid[(N)]), .RREADY(r_rready[(N)]), \
+    .RDATA(r_rdata[(N)*32+:32]), .RRESP(r_rresp[(N)*2+:2]));
+
+`define RSLV(N) \
+  .R_AWVALID(r_awvalid[(N)]), .R_AWREADY(r_awready[(N)]), .R_AWADDR(r_awaddr[(N)*12+:12]), \
+  .R_WVALID(r_wvalid[(N)]), .R_WREADY(r_wready[(N)]), .R_WDATA(r_wdata[(N)*32+:32]), \
+  .R_WSTRB(r_wstrb[(N)*4+:4]), .R_BVALID(r_bvalid[(N)]), .R_BREADY(r_bready[(N)]), \
+  .R_BRESP(r_bresp[(N)*2+:2]), .R_ARVALID(r_arvalid[(N)]), .R_ARREADY(r_arready[(N)]), \
+  .R_ARADDR(r_araddr[(N)*12+:12]), .R_RVALID(r_rvalid[(N)]), .R_RREADY(r_rready[(N)]), \
+  .R_RDATA(r_rdata[(N)*32+:32]), .R_RRESP(r_rresp[(N)*2+:2])
+
 `elsif SRAM_PROTO_WB
 `define PROTO_STR "wb"
 `define SRAM_SP sram_wb
@@ -88,6 +134,22 @@
   .P``ERR_O(X``_ERR)
 // Wishbone reset is active high.
 `define CLKRST(P, CLK, RSTN) .P``CLK_I(CLK), .P``RST_I(!(RSTN))
+`define RWIRES \
+  wire [NSB-1:0]    r_cyc;   wire [NSB-1:0]    r_stb;   wire [NSB-1:0]    r_we; \
+  wire [NSB*12-1:0] r_adr;   wire [NSB*32-1:0] r_dat_w; wire [NSB*4-1:0]  r_sel; \
+  wire [NSB*32-1:0] r_dat_r; wire [NSB-1:0]    r_ack;   wire [NSB-1:0]    r_err;
+
+`define RMST(N, CLK) \
+  sram_tb_wb_master #(.DW(32), .AW(12)) u_rm ( \
+    .CLK_I(CLK), .CYC_O(r_cyc[(N)]), .STB_O(r_stb[(N)]), .WE_O(r_we[(N)]), \
+    .ADR_O(r_adr[(N)*12+:12]), .DAT_O(r_dat_w[(N)*32+:32]), .SEL_O(r_sel[(N)*4+:4]), \
+    .DAT_I(r_dat_r[(N)*32+:32]), .ACK_I(r_ack[(N)]), .ERR_I(r_err[(N)]));
+
+`define RSLV(N) \
+  .R_CYC_I(r_cyc[(N)]), .R_STB_I(r_stb[(N)]), .R_WE_I(r_we[(N)]), .R_ADR_I(r_adr[(N)*12+:12]), \
+  .R_DAT_I(r_dat_w[(N)*32+:32]), .R_SEL_I(r_sel[(N)*4+:4]), .R_DAT_O(r_dat_r[(N)*32+:32]), \
+  .R_ACK_O(r_ack[(N)]), .R_ERR_O(r_err[(N)])
+
 `else
 `define PROTO_STR "apb"
 `define SRAM_SP sram_apb
@@ -107,7 +169,24 @@
   .P``PWRITE(X``_PWRITE), .P``PWDATA(X``_PWDATA), .P``PSTRB(X``_PSTRB), \
   .P``PRDATA(X``_PRDATA), .P``PREADY(X``_PREADY), .P``PSLVERR(X``_PSLVERR)
 `define CLKRST(P, CLK, RSTN) .P``PCLK(CLK), .P``PRESETn(RSTN)
+`define RWIRES \
+  wire [NSB-1:0]    r_psel;   wire [NSB-1:0]    r_penable; wire [NSB*12-1:0] r_paddr; \
+  wire [NSB-1:0]    r_pwrite; wire [NSB*32-1:0] r_pwdata;  wire [NSB*4-1:0]  r_pstrb; \
+  wire [NSB*32-1:0] r_prdata; wire [NSB-1:0]    r_pready;  wire [NSB-1:0]    r_pslverr;
+
+`define RMST(N, CLK) \
+  sram_tb_apb_master #(.DW(32), .AW(12)) u_rm ( \
+    .PCLK(CLK), .PSEL(r_psel[(N)]), .PENABLE(r_penable[(N)]), .PADDR(r_paddr[(N)*12+:12]), \
+    .PWRITE(r_pwrite[(N)]), .PWDATA(r_pwdata[(N)*32+:32]), .PSTRB(r_pstrb[(N)*4+:4]), \
+    .PREADY(r_pready[(N)]), .PRDATA(r_prdata[(N)*32+:32]), .PSLVERR(r_pslverr[(N)]));
+
+`define RSLV(N) \
+  .R_PSEL(r_psel[(N)]), .R_PENABLE(r_penable[(N)]), .R_PADDR(r_paddr[(N)*12+:12]), \
+  .R_PWRITE(r_pwrite[(N)]), .R_PWDATA(r_pwdata[(N)*32+:32]), .R_PSTRB(r_pstrb[(N)*4+:4]), \
+  .R_PRDATA(r_prdata[(N)*32+:32]), .R_PREADY(r_pready[(N)]), .R_PSLVERR(r_pslverr[(N)])
 `endif
+// Register port (side-band retrofit 2026-12-16): RWIRES / RMST / RSLV as in the
+// directed bench (testbench/tb_sram_<proto>.sv), one master (NSB = 1).
 
 module tb_sram_uvm;
 
@@ -194,19 +273,23 @@ module tb_sram_uvm;
 
   logic [2*NPD-1:0] pwr_req, pwr_ack;
   logic             clr_req, clr_done, busy, err_irq, ecc_corr, ecc_uncorr;
+  logic             bus_err, irq, idle, core_clr_done;
   logic [1:0]       ecc_inj;
   logic             bist_start, bist_done, bist_fail;
   logic [IW-1:0]    bist_fail_addr;
   int unsigned      n_chk, n_mis;
 
   assign pwr_req            = sbi.pwr_mode_req[2*NPD-1:0];
-  assign clr_req            = sbi.clr_req;
-  assign ecc_inj            = sbi.ecc_inj;
   assign bist_start         = sbi.bist_start;
+  assign err_irq            = bus_err | ecc_corr;
   assign sbi.pwr_mode_ack   = 8'(pwr_ack);
+  assign sbi.clr_req        = clr_req;
+  assign sbi.ecc_inj        = ecc_inj;
   assign sbi.clr_done       = clr_done;
   assign sbi.busy           = busy;
   assign sbi.err_irq        = err_irq;
+  assign sbi.irq            = irq;
+  assign sbi.idle           = idle;
   assign sbi.ecc_corr       = ecc_corr;
   assign sbi.ecc_uncorr     = ecc_uncorr;
   assign sbi.bist_done      = bist_done;
@@ -216,10 +299,32 @@ module tb_sram_uvm;
   assign sbi.n_mismatch     = n_mis;
 
 `define SB_PINS \
-  .pwr_mode_req_i(pwr_req), .pwr_mode_ack_o(pwr_ack), .clr_req_i(clr_req), \
-  .clr_done_o(clr_done), .busy_o(busy), .err_irq_o(err_irq), .ecc_inj_i(ecc_inj), \
-  .ecc_corr_o(ecc_corr), .ecc_uncorr_o(ecc_uncorr), .bist_start_i(bist_start), \
-  .bist_done_o(bist_done), .bist_fail_o(bist_fail), .bist_fail_addr_o(bist_fail_addr)
+  `RSLV(0), \
+  .pwr_mode_req_i(pwr_req), .pwr_mode_ack_o(pwr_ack), .bist_start_i(bist_start), \
+  .bist_done_o(bist_done), .bist_fail_o(bist_fail), .bist_fail_addr_o(bist_fail_addr), \
+  .irq_o(irq), .dbg_freeze_i(sbi.dbg_freeze), .idle_o(idle), \
+  .evt_bus_err_o(bus_err), .evt_ecc_corr_o(ecc_corr), .evt_ecc_uncorr_o(ecc_uncorr), \
+  .evt_clr_done_o(clr_done), .test_mode_i(sbi.test_mode), .scan_en_i(1'b0)
+
+  // ---- register port: one master on clk_a, serving sbi.reg_xfer ------------------------
+  localparam int unsigned NSB = 1;   // RWIRES / RMST / RSLV width
+  `RWIRES
+  `RMST(0, clk_a)
+
+  initial begin : p_reg_srv
+    logic [31:0] rd;
+    logic        er;
+    sbi.reg_ack = 1'b0;
+    forever begin
+      wait (sbi.reg_req === 1'b1);
+      u_rm.single(sbi.reg_we, sbi.reg_addr, 3'd2, sbi.reg_wdata, sbi.reg_strb, rd, er);
+      sbi.reg_rdata = rd;
+      sbi.reg_err   = er;
+      sbi.reg_ack   = 1'b1;
+      wait (sbi.reg_req === 1'b0);
+      sbi.reg_ack   = 1'b0;
+    end
+  end
 
   // Port-B options are passed explicitly to a VHDL top on VCS (VCS-MX takes a
   // dependent generic default from the other generic's default; see Step 4).
@@ -242,6 +347,12 @@ module tb_sram_uvm;
       `CLKRST(A_, clk_a, rst_a_n), `CLKRST(B_, clk_b, rst_b_n),
       `BUS_PINS(A_, pa), `BUS_PINS(B_, pb), `SB_PINS);
 
+    // Core command pulses and status (side-band retrofit: no pins any more)
+    assign clr_req       = u_dut.clr_req;
+    assign ecc_inj       = u_dut.ecc_inj;
+    assign busy          = u_dut.core_busy;
+    assign core_clr_done = u_dut.ev_clr_done;
+
     sram_model #(
       .ADDR_W(AW), .WIDTH(W), .DEPTH(D), .READ_LATENCY(RL), .DUAL_PORT(1), .WIDTH_B(WB),
       .READ_ONLY_B(SKY130), .B_MODE_GUARD(CC ? 0 : 8), .COMMON_CLK(CC)
@@ -257,7 +368,7 @@ module tb_sram_uvm;
       .mem_b_wdata(u_dut.b_mem_wdata), .mem_b_rvalid(u_dut.b_mem_rvalid),
       .mem_b_rdata(u_dut.b_mem_rdata), .mem_b_err(u_dut.b_mem_err),
       .pwr_mode_req(pwr_req), .pwr_mode_ack(pwr_ack), .clr_req(clr_req),
-      .clr_done(clr_done), .bist_done(bist_done), .ecc_inj(ecc_inj),
+      .clr_done(core_clr_done), .bist_done(bist_done), .ecc_inj(ecc_inj),
       .mismatch_o(), .mismatch_b_o(), .n_checked(n_chk), .n_mismatch(n_mis));
   end else begin : g_sp
     `SRAM_SP #(
@@ -265,6 +376,12 @@ module tb_sram_uvm;
       .BANK_PG(BPG), .NUM_BANKS(NB), .BIST_EN(BIST)
     ) u_dut (
       `CLKRST(, clk_a, rst_a_n), `BUS_PINS(, pa), `SB_PINS);
+
+    // Core command pulses and status (side-band retrofit: no pins any more)
+    assign clr_req       = u_dut.clr_req;
+    assign ecc_inj       = u_dut.ecc_inj;
+    assign busy          = u_dut.core_busy;
+    assign core_clr_done = u_dut.ev_clr_done;
 
     sram_model #(
       .ADDR_W(AW), .WIDTH(W), .DEPTH(D), .READ_LATENCY(RL), .ECC_EN(ECC), .BANK_PG(BPG),
@@ -278,7 +395,7 @@ module tb_sram_uvm;
       .mem_b_req(1'b0), .mem_b_gnt(1'b0), .mem_b_we(1'b0), .mem_b_addr('0), .mem_b_be('0),
       .mem_b_wdata('0), .mem_b_rvalid(1'b0), .mem_b_rdata('0), .mem_b_err(1'b0),
       .pwr_mode_req(pwr_req), .pwr_mode_ack(pwr_ack), .clr_req(clr_req),
-      .clr_done(clr_done), .bist_done(bist_done), .ecc_inj(ecc_inj),
+      .clr_done(core_clr_done), .bist_done(bist_done), .ecc_inj(ecc_inj),
       .mismatch_o(), .mismatch_b_o(), .n_checked(n_chk), .n_mismatch(n_mis));
 
     // The model learns about the read-path fault knob (ECC: an extra error).

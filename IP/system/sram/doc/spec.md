@@ -1,9 +1,129 @@
 # sram IP — Specification
 
-Status: **final, Step 11 (2026-11-25).** Requirements agreed 2026-10-15 (see
-`.agents/project_sram_plan.md`); RTL implemented 2026-10-15 (Step 3). Decisions
-and results added by later steps are marked *[Step N]*. Verification and
-implementation results are in the [README](../README.md).
+Status: **final, Step 11 (2026-11-25); side-band retrofit 2026-12-16 (version 1.0.0).**
+Requirements agreed 2026-10-15 (see `.agents/project_sram_plan.md`); RTL implemented
+2026-10-15 (Step 3). Decisions and results added by later steps are marked *[Step N]*.
+Verification and implementation results are in the [README](../README.md).
+
+## Side-band retrofit (2026-12-16)
+
+This section is the design of the side-band retrofit (`.agents/IP_SPEC_sideband.md`,
+`IP_SPEC_event.md`, `IP_SPEC_if_err.md`, DFT rules in `.agents/Claude_IP.md`). No other IP
+instantiates the sram, so the ports could change. It replaces decision D2 ("no register
+block"); the Register Map and Side-band ports sections below describe the result. Layout
+source: `design/systemrdl/sram.rdl` (generated `sram_reg_pkg`, `firmware/include/sram_regs.h`,
+`doc/sram_regs.html`); RTL `sram_regfile`. User decisions (2026-12-16):
+
+1. **Register port.** Every top gets a second bus slave of the same protocol, the register
+   port, built on `claude_<proto>_if_err` with a 4 KiB window (12-bit byte address). It has
+   the sram registers at `0x000` and the standard block (`claude_std_regs`) at `0xFC0`. The
+   memory data port does not change.
+2. **Old control pins are replaced by registers.** These pins go: `clr_req_i`,
+   `clr_done_o`, `busy_o`, `err_irq_o`, `ecc_inj_i`, `ecc_corr_o` and `ecc_uncorr_o`.
+   Interrupts move to `irq_o` and the one-cycle pulses become `evt_*_o` events. These pins
+   stay:
+   - `pwr_mode_req_i` / `pwr_mode_ack_o` (the side-band spec keeps them);
+   - the BIST pins `bist_start_i`, `bist_done_o`, `bist_fail_o` and `bist_fail_addr_o`
+     (for the planned `mbist_ctrl`).
+3. **ECC.** The core uses the shared `claude_ecc_enc` / `claude_ecc_dec`. Their codeword is
+   bit-identical to the sram's (`IP_SPEC_ecc.md`). This was already done in commit 0acbafd,
+   so the retrofit has nothing to change here.
+4. **DFT rule 5: bypass register.** In test mode (`test_mode_i` = 1), each port's read data
+   comes from a flop that captures that port's macro write data. The macro inputs are
+   observed and the read path is controllable.
+
+### Ports added and removed
+
+| Port | Dir | Change |
+|---|---|---|
+| register port: `R_P*` (APB), `R_H*` (AHB), `R_AW*`/`R_W*`/`R_B*`/`R_AR*`/`R_R*` (AXI4-Lite), `R_*_I/O` (Wishbone) | — | new. It shares the data port's clock and reset (port A's in the `_dp` tops). Address 12 bits, data 32 bits |
+| `irq_o` | out | new: level, `|(IRQ_STATUS & IRQ_ENABLE)`, registered |
+| `dbg_freeze_i` | in | new, no effect (see below) |
+| `idle_o` | out | new |
+| `evt_bus_err_o`, `evt_ecc_corr_o`, `evt_ecc_uncorr_o`, `evt_clr_done_o` | out | new: registered pulse, gated by `EVT_EN` bits 0-3 |
+| `test_mode_i`, `scan_en_i` | in | new (DFT), last in the port list |
+| `clr_req_i`, `clr_done_o`, `busy_o`, `err_irq_o`, `ecc_inj_i`, `ecc_corr_o`, `ecc_uncorr_o` | — | removed (registers, `irq_o`, events) |
+| `pwr_mode_req_i`, `pwr_mode_ack_o`, `bist_*` | — | unchanged. `bist_start_i` is ORed with `CTRL.BIST_START` |
+
+The port order follows sideband rule 4:
+1. data port(s);
+2. register port;
+3. IP-specific pins: `pwr_mode_*`, then the BIST pins;
+4. `irq_o`, `dbg_freeze_i`, `idle_o`;
+5. events;
+6. DFT ports.
+
+### Register map (register port)
+
+| Offset | Register | Access | Fields |
+|---|---|---|---|
+| `0x000` | `CTRL` | RW (pulse bits read 0) | `[0] CLR`: write 1 to start a clear pass. `[1] BIST_START`: write 1 to start March C- (`BIST_EN`). `[4] ECC_INJ1` / `[5] ECC_INJ2`: write 1 to arm a 1-bit / 2-bit error on the next port-A write (`ECC_EN`). All are self-clearing pulses with the old pins' meaning |
+| `0x004` | `STATUS` | RO | `[0] BUSY`: clear, BIST, wake or ECC read-modify-write in progress (the old `busy_o`). `[1] BIST_FAIL`: the old `bist_fail_o`. `[3:2] ECC_ARMED`: injection armed, not yet used |
+| `0x008` | `PWR_ACK` | RO | the mode in effect, 2 bits per power domain (the same as `pwr_mode_ack_o`, up to 16 domains) |
+| `0x00C` | `BIST_FAIL_ADDR` | RO | first failing word (the same as `bist_fail_addr_o`) |
+| `0xFC0` | standard block | | see below |
+
+Access errors (`STD_CTRL.ERR_EN` = 1):
+- a write to `STATUS`, `PWR_ACK`, `BIST_FAIL_ADDR` or a read-only standard register;
+- a read of `IRQ_SET`;
+- any unmapped address.
+
+### Standard block contents
+
+- `STD_ID` = `0x0002_0000` (type code `sram`, `claude_ip_types.yaml`); `STD_VERSION` 1.0.0.
+- `STD_PARAMS` = `0x0004_0100`: `IRQ_W` = 1, 4 event outputs. Its `PWR_GATE` bit is 0:
+  that bit means Q-channel ports, and the sram's power modes use `pwr_mode_req_i` /
+  `pwr_mode_ack_o` instead (corrected 2026-12-16 during the RTL).
+- **Interrupt causes** (`IRQ_W` = 1, all sticky). `IRQ_OVF[4:0]` (standard block): set by a
+  cause's event while that cause is already pending, W1C (corrected 2026-12-16: the draft
+  said "not implemented"; the formal register-map check found it).
+
+  | Bit | Cause | Set by |
+  |---|---|---|
+  | 0 | `BUS_ERR` | an error response on a data port (A or B) |
+  | 1 | `ECC_CORR` | a corrected single-bit error |
+  | 2 | `ECC_UNCORR` | an uncorrectable error |
+  | 3 | `CLR_DONE` | a clear pass finished (software, after shutdown, or the ECC init pass after reset) |
+  | 4 | `BIST_DONE` | the March C- test finished |
+
+  To keep cause 0 separate from cause 1, the core's merged `err_irq_o` is split into a
+  bus-error pulse.
+- **`EVT_EN`** bits 0-3 enable `evt_bus_err_o`, `evt_ecc_corr_o`, `evt_ecc_uncorr_o` and
+  `evt_clr_done_o`. No event inputs, so `EVT_MISS` reads 0.
+- **`STD_CTRL`**:
+  - `DBG_FREEZE_EN` exists, `ERR_EN` resets to 1, `SOFT_RST` as below.
+  - No `HALT_REQ` / `ABORT`: the sram has no stream port.
+  - `DMA_*` and `OWNER` read 0.
+
+### Behaviour
+
+- **Debug freeze:** nothing is frozen. The sram has no counters that time out and no reads
+  with side effects, and a clear or BIST pass that is running completes. The pin is consumed
+  with the unused-signal idiom.
+- **`idle_o`** (registered) is high only when all of these have held for three cycles:
+  - the core is not `BUSY`;
+  - no data-port or register-port access is in flight;
+  - no clear or BIST is pending;
+  - every domain's `pwr_mode_req_i` equals its `pwr_mode_ack_o`.
+
+  It is forced to 0 in test mode. With `COMMON_CLK` = 0, port B's activity reaches `idle_o`
+  through the core's existing CDC, which adds a few cycles.
+- **Timing of the commands and copies.** A `CTRL` command reaches the core the cycle after
+  the write; `STATUS`, `PWR_ACK` and `BIST_FAIL_ADDR` are registered copies, one cycle
+  behind the core. Software waits for a clear or BIST pass on the sticky `CLR_DONE` /
+  `BIST_DONE` causes, not on `STATUS.BUSY` (which rises a cycle or two after the command).
+- **Events** are registered: one cycle after the core pulse (the old `*_o` pins), two
+  cycles after it for `irq_o`.
+- **Soft reset** (sram-specific, documented deviation from "resets the core"): `SOFT_RST`
+  clears `IRQ_STATUS`, `STD_STAT` and the event outputs.
+  - It never aborts a clear, a BIST pass or a power transition, and never changes the array
+    or a power mode, because resetting the core would lose memory contents.
+  - `SOFT_RST_BUSY` covers its one cycle.
+  - It is gated off in test mode (DFT rule 2).
+- **Parameter checks** (rule 6, added): `NUM_BANKS` <= 16 when `BANK_PG` = 1, for
+  `PWR_ACK`.
+
+---
 
 ## Overview
 
@@ -112,11 +232,12 @@ little-endian: narrow word `j` is bits `[(j % R) * N +: N]` of wide word
 
 ## Register Map
 
-None. The sram has no register block, so there is no SystemRDL source and no
-`doc/sram_regs.html` (design decision D2, 2026-10-15). Every control and
-status function (power modes, clear, BIST, ECC injection and events) is a
-side-band port; see Side-band ports. The firmware (`firmware/`) therefore has
-no register driver: it has memory tests and side-band helpers.
+*[Side-band retrofit 2026-12-16; replaces decision D2 "no register block".]* The register
+port (`R_*`, a second slave of the top's protocol, 4 KiB) holds `CTRL`, `STATUS`,
+`PWR_ACK` and `BIST_FAIL_ADDR` at `0x000`-`0x00C` and the standard block at `0xFC0`: see
+"Side-band retrofit" above, `doc/sram_regs.html` and `firmware/include/sram_regs.h`. The
+firmware has a register-port driver (`sram_init`, `sram_clear`, `sram_bist_run`, ...) next
+to the memory tests.
 
 ## Interfaces
 
@@ -134,17 +255,26 @@ no register driver: it has memory tests and side-band helpers.
 
 | Port | Dir | Meaning |
 |---|---|---|
-| `pwr_mode_req_i[1:0]` | in | requested mode: 0 RUN, 1 LIGHT_SLEEP, 2 DEEP_SLEEP, 3 SHUTDOWN (`BANK_PG`: one field per bank) |
-| `pwr_mode_ack_o[1:0]` | out | mode now in effect (changes only once the transition is complete) |
-| `clr_req_i` / `clr_done_o` | in/out | zero the array; done pulse |
-| `busy_o` | out | clear, BIST, wake-up or ECC read-modify-write in progress |
-| `err_irq_o` | out | pulse on bus error / ECC event (*[Step 3]* registered, one cycle after the response) |
-| `ecc_corr_o`, `ecc_uncorr_o`, `ecc_inj_i[1:0]` | | `ECC_EN` only; pulses registered; injection applies to the next port-A write |
-| `bist_start_i`, `bist_done_o`, `bist_fail_o`, `bist_fail_addr_o` | | `BIST_EN` only |
+*[Side-band retrofit 2026-12-16]* In port order, after the data port(s) and the register
+port:
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `pwr_mode_req_i[2*NPD-1:0]` | in | requested mode: 0 RUN, 1 LIGHT_SLEEP, 2 DEEP_SLEEP, 3 SHUTDOWN (`BANK_PG`: one field per bank) |
+| `pwr_mode_ack_o[2*NPD-1:0]` | out | mode now in effect (changes only once the transition is complete); also `PWR_ACK` |
+| `bist_start_i`, `bist_done_o`, `bist_fail_o`, `bist_fail_addr_o` | | `BIST_EN` only; `bist_start_i` is ORed with `CTRL.BIST_START` |
+| `irq_o` | out | `|(IRQ_STATUS & IRQ_ENABLE)`, registered |
+| `dbg_freeze_i` | in | no effect |
+| `idle_o` | out | no clock edges needed (see Behaviour above) |
+| `evt_bus_err_o`, `evt_ecc_corr_o`, `evt_ecc_uncorr_o`, `evt_clr_done_o` | out | one-cycle events, `EVT_EN[3:0]` |
+| `test_mode_i`, `scan_en_i` | in | DFT: read data from the bypass registers, soft reset gated, `idle_o` = 0; `scan_en_i` unused |
+
+The old pins `clr_req_i`, `clr_done_o`, `busy_o`, `err_irq_o`, `ecc_inj_i`, `ecc_corr_o`
+and `ecc_uncorr_o` are gone: `CTRL`, `STATUS`, interrupt causes and events replace them.
 
 *[Step 3c]* All side-band ports are synchronous to port A's clock, including
 in a dual-port top with `COMMON_CLK = 0`. Port B's ECC and error events reach
-`ecc_*_o` / `err_irq_o` through pulse synchronizers, a few cycles later;
+the events and interrupt causes through pulse synchronizers, a few cycles later;
 events closer together than about three port-A cycles merge into one pulse
 (use the pulses as event flags, not exact counts).
 

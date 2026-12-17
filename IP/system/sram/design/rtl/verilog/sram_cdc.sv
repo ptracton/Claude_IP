@@ -24,6 +24,9 @@
 //   B -> A  wake[d]   a B request waits for domain d (light-sleep auto wake);
 //                     the core ignores it for domains that may not wake
 //   B -> A  busy      B read-modify-write in progress (status only)
+//   B -> A  idle      B has nothing in flight and no request waiting (idle_o only;
+//                     B keeps the permission while the domain is in RUN, so quiet[d]
+//                     cannot show an idle port B)
 //   B -> A  ECC corrected / uncorrectable and error-IRQ pulses
 // Every signal is registered in its source domain before the synchronizer
 // (claude_sync / claude_pulse_sync, IP/common), so no combinational logic
@@ -43,6 +46,7 @@ module sram_cdc #(
   output logic [NPD-1:0] a_quiet_o,     // B is out of the domain (handshake idle)
   output logic [NPD-1:0] a_wake_o,      // a B request waits for the domain
   output logic           a_busy_o,      // B read-modify-write in progress
+  output logic           a_idle_o,      // B has nothing in flight (idle_o)
   output logic           a_corr_o,      // B corrected an ECC error (pulse)
   output logic           a_uncorr_o,    // B read an uncorrectable word (pulse)
   output logic           a_irq_o,       // B bus error or ECC event (pulse)
@@ -53,6 +57,7 @@ module sram_cdc #(
   input  logic [NPD-1:0] b_dom_busy_i,  // B access to the domain in flight
   input  logic [NPD-1:0] b_wake_i,      // B request waits for the domain
   input  logic           b_busy_i,      // B read-modify-write in progress
+  input  logic           b_idle_i,      // B port idle (nothing in flight)
   input  logic           b_corr_i,      // ECC corrected (registered pulse)
   input  logic           b_uncorr_i,    // ECC uncorrectable (registered pulse)
   input  logic           b_irq_i        // error IRQ (registered pulse)
@@ -94,7 +99,7 @@ module sram_cdc #(
   // clk_b -> clk_a
   // -------------------------------------------------------------------------
   logic [NPD-1:0] b_hold_q, b_wake_q;  // registered at the source
-  logic           b_busy_q;
+  logic           b_busy_q, b_idle_q;
 
   // hold: B saw the permission, or an access it started is still in flight.
   always_ff @(posedge clk_b) begin : p_b_src
@@ -102,20 +107,22 @@ module sram_cdc #(
       b_hold_q <= '0;
       b_wake_q <= '0;
       b_busy_q <= 1'b0;
+      b_idle_q <= 1'b0;
     end else begin
       b_hold_q <= b_allow_o | b_dom_busy_i;
       b_wake_q <= b_wake_i;
       b_busy_q <= b_busy_i;
+      b_idle_q <= b_idle_i && !(|b_wake_i) && !(|b_dom_busy_i);
     end
   end
 
   claude_sync #(
-    .WIDTH(2 * NPD + 1)
+    .WIDTH(2 * NPD + 2)
   ) u_sync_to_a (
     .clk  (clk_a),
     .rst_n(rst_a_n),
-    .d_i  ({b_busy_q, b_wake_q, b_hold_q}),
-    .q_o  ({a_busy_o, a_wake_o, a_hold})
+    .d_i  ({b_idle_q, b_busy_q, b_wake_q, b_hold_q}),
+    .q_o  ({a_idle_o, a_busy_o, a_wake_o, a_hold})
   );
 
   claude_pulse_sync u_corr (

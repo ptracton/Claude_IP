@@ -429,11 +429,69 @@ task automatic set_mode_all(input int sb, input logic [1:0] mode);
   for (int d = 0; d < slv[a_slave[sb]].npd; d++) wait_mode(sb, d, mode, c);
 endtask
 
+// ---------------------------------------------------------------------------
+// Register port (side-band retrofit 2026-12-16): one master per instance, u_rm in g_reg[sb]
+// ---------------------------------------------------------------------------
+`define RCASE(OP) \
+  case (sb) \
+    0:  g_reg[0].g_clk.u_rm.OP; \
+    1:  g_reg[1].g_clk.u_rm.OP; \
+    2:  g_reg[2].g_clk.u_rm.OP; \
+    3:  g_reg[3].g_clk.u_rm.OP; \
+    4:  g_reg[4].g_clk.u_rm.OP; \
+    5:  g_reg[5].g_clk.u_rm.OP; \
+    6:  g_reg[6].g_clk.u_rm.OP; \
+    7:  g_reg[7].g_clk.u_rm.OP; \
+    8:  g_reg[8].g_clk.u_rm.OP; \
+    9:  g_reg[9].g_clk.u_rm.OP; \
+    10: g_reg[10].g_clk.u_rm.OP; \
+    11: g_reg[11].g_clk.u_rm.OP; \
+    12: g_reg[12].g_clk.u_rm.OP; \
+    13: g_reg[13].g_clk.u_rm.OP; \
+    default: fail($sformatf("bad instance %0d", sb)); \
+  endcase
+
+// One register access on instance sb's register port (byte address, 32-bit word).
+task automatic reg_xfer(input int sb, input logic we, input logic [11:0] addr,
+                        input logic [31:0] wdata, output logic [31:0] rdata, output logic err);
+  `RCASE(single(we, addr, 3'd2, wdata, 4'hF, rdata, err))
+endtask
+
+// reg_xfer with the given write byte strobes
+task automatic reg_xfer_strb(input int sb, input logic we, input logic [11:0] addr,
+                             input logic [31:0] wdata, input logic [3:0] strb,
+                             output logic [31:0] rdata, output logic err);
+  `RCASE(single(we, addr, 3'd2, wdata, strb, rdata, err))
+endtask
+
+task automatic reg_wr(input int sb, input logic [11:0] addr, input logic [31:0] wdata);
+  logic [31:0] rd;
+  logic        e;
+  reg_xfer(sb, 1'b1, addr, wdata, rd, e);
+  if (e !== 1'b0) fail($sformatf("%s: register write 0x%03h answered ERROR",
+                                 slv[a_slave[sb]].name, addr));
+endtask
+
+task automatic reg_rd(input int sb, input logic [11:0] addr, output logic [31:0] rdata);
+  logic e;
+  reg_xfer(sb, 1'b0, addr, '0, rdata, e);
+  if (e !== 1'b0) fail($sformatf("%s: register read 0x%03h answered ERROR",
+                                 slv[a_slave[sb]].name, addr));
+endtask
+
+// CTRL command (the old clr_req_i / ecc_inj_i pulses). The pulse reaches the core the
+// cycle after the write; wait two more cycles so it is in effect when this returns.
+task automatic reg_cmd(input int sb, input logic [31:0] bits);
+  reg_wr(sb, 12'h000, bits);
+  sb_cyc(sb, 2);
+endtask
+
+task automatic sb_clear(input int sb);
+  reg_cmd(sb, 32'h1);   // CTRL.CLR
+endtask
+
 task automatic inject(input int sb, input logic [1:0] kind);
-  sb_cyc(sb, 1);
-  `TB_DRV; ecc_inj[sb] <= kind;
-  sb_cyc(sb, 1);
-  `TB_DRV; ecc_inj[sb] <= 2'b00;
+  reg_cmd(sb, {26'd0, kind, 4'd0});   // CTRL.ECC_INJ2 / ECC_INJ1
 endtask
 
 // Wait (in the instance's clock) until busy_o is low.
@@ -510,6 +568,8 @@ task automatic reset_all();
   `TB_DRV; rst_b_n <= 1'b1;
   sh_reset();
   for (int sb = 0; sb < NSB; sb++) wait_idle(sb);
+  // Enable every event output: the bench counts them as the old pulses
+  for (int sb = 0; sb < NSB; sb++) reg_wr(sb, 12'hFE0, 32'hF);   // EVT_EN
   cyc_a(4);
 endtask
 

@@ -28,6 +28,14 @@
 //
 // Read: each port's rdata is valid in the cycle after its read and comes
 // from the bank (and slice) it read, remembered on its own clock.
+//
+// DFT rule 5 (side-band retrofit 2026-12-16): each port has a bypass register on its
+// own clock that captures, every cycle, the port's macro inputs folded into one stored
+// word: write data XOR (chip select, write enable, word index and lane enables,
+// XOR-folded to the word width). With test_mode_i = 1 the port's rdata comes from it,
+// so in scan test the logic in front of the macros is observed and the logic behind
+// them is controlled. With test_mode_i = 0 the registers are unused and the read path
+// is the macros' (synthesis keeps the registers; they cost MW + MW_B flops).
 
 module sram_array #(
   parameter int unsigned TECH       = sram_pkg::TECH_GENERIC, // technology
@@ -64,7 +72,10 @@ module sram_array #(
   input  logic [MW_B-1:0]            b_wdata_i,  // stored word to write
   input  logic [NLANES_B-1:0]        b_lane_we_i,// lanes to write
   //spyglass enable_block W240
-  output logic [MW_B-1:0]            b_rdata_o   // stored word (cycle after a read)
+  output logic [MW_B-1:0]            b_rdata_o,  // stored word (cycle after a read)
+
+  // DFT
+  input  logic                       test_mode_i // scan test: rdata from the bypass
 );
 
   localparam bit          AWide   = !DUAL_PORT || (MW >= MW_B);  // A is the wide port
@@ -141,7 +152,24 @@ module sram_array #(
   end
   //spyglass enable_block W528
 
-  assign rdata_o = a_bank_rdata[(NUM_BANKS > 1) ? a_rd_bank_q : '0];
+  // Bypass register, port A (DFT rule 5)
+  localparam int unsigned CtlA = 2 + $clog2(DEPTH) + NLANES;  // folded control bits
+  logic [MW-1:0]  a_byp_q;  // macro inputs, folded
+
+  // XOR-fold port A's controls into MW bits (rtl.md 4g: the result is assigned to
+  // the function name; widths come from the module parameters, no casts).
+  function automatic logic [MW-1:0] fold_a(logic [CtlA-1:0] v);
+    fold_a = '0;
+    for (int unsigned i = 0; i < CtlA; i++) begin
+      fold_a[i % MW] = fold_a[i % MW] ^ v[i];
+    end
+  endfunction
+
+  always_ff @(posedge clk) begin : p_a_byp
+    a_byp_q <= wdata_i ^ fold_a({cs_i, we_i, idx_i, lane_we_i});
+  end
+
+  assign rdata_o = test_mode_i ? a_byp_q : a_bank_rdata[(NUM_BANKS > 1) ? a_rd_bank_q : '0];
 
   // -------------------------------------------------------------------------
   // Port B decode and read multiplexer (b_clk)
@@ -176,7 +204,27 @@ module sram_array #(
   end
   //spyglass enable_block W528 FlopEConst
 
-  assign b_rdata_o = DUAL_PORT ? b_bank_rdata[(NUM_BANKS > 1) ? b_rd_bank_q : '0] : '0;
+  // Bypass register, port B (DFT rule 5)
+  localparam int unsigned CtlB = 2 + $clog2(DEPTH_B) + NLANES_B;  // folded control bits
+  logic [MW_B-1:0] b_byp_q;  // macro inputs, folded
+
+  // XOR-fold port B's controls into MW_B bits (as fold_a)
+  function automatic logic [MW_B-1:0] fold_b(logic [CtlB-1:0] v);
+    fold_b = '0;
+    for (int unsigned i = 0; i < CtlB; i++) begin
+      fold_b[i % MW_B] = fold_b[i % MW_B] ^ v[i];
+    end
+  endfunction
+
+  //spyglass disable_block W528 FlopEConst
+  always_ff @(posedge b_clk) begin : p_b_byp
+    b_byp_q <= b_wdata_i ^ fold_b({b_cs_i, b_we_i, b_idx_i, b_lane_we_i});
+  end
+  //spyglass enable_block W528 FlopEConst
+
+  assign b_rdata_o = !DUAL_PORT  ? '0 :
+                     test_mode_i ? b_byp_q :
+                     b_bank_rdata[(NUM_BANKS > 1) ? b_rd_bank_q : '0];
 
   // -------------------------------------------------------------------------
   // Banks

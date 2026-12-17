@@ -57,7 +57,7 @@ VHDL coverage also runs the SV twin of each run: VCS filters constants out of
 VHDL line/condition coverage but not toggle, so the SV twin's Unreachable bits
 are excluded from the VHDL toggle (see "VHDL toggle constants" below).
 Tests (--test): all, reset, params, access, burst, pipeline, contention, ecc,
-power, clear, bist, dp, resetbusy.
+power, clear, bist, dp, resetbusy, sideband.
 
 Gate-level (--postsyn, Step 10): the three DC netlists of each bus (base,
 opts, dp; synthesis/run_vendor_synth.py) with SDF, the vendor SRAM macro
@@ -80,6 +80,7 @@ import argparse
 import concurrent.futures
 import datetime
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -142,7 +143,7 @@ SUPPORTED_TECHS = ["generic", "saed90", "saed32", "saed14", "sky130"]
 FPGA_TECHS = ["xilinx", "altera"]           # vendor RAM leaves: xsim only
 XSIM_TECHS = ["generic"] + FPGA_TECHS
 SUPPORTED_TESTS = ["all", "reset", "params", "access", "burst", "pipeline", "contention",
-                   "ecc", "power", "clear", "bist", "dp", "resetbusy"]
+                   "ecc", "power", "clear", "bist", "dp", "resetbusy", "sideband"]
 
 # sram_pkg::TECH_* values
 TECH_NUM = {"generic": 0, "xilinx": 1, "altera": 2, "saed90": 3, "saed32": 4, "saed14": 5,
@@ -161,14 +162,14 @@ UNSUPPORTED = {
 
 # Compile order of the sram RTL (dependencies first)
 SRAM_RTL = [
-    "sram_pkg",
+    "sram_pkg", "sram_reg_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
     "sram_macro_dp_saed14", "sram_macro_dp_sky130", "sram_macro_dp_xilinx",
     "sram_macro_dp_altera",
     "sram_macro", "sram_macro_dp", "sram_array", "sram_pwr_ctrl", "sram_clr", "sram_bist",
-    "sram_port", "sram_cdc", "sram_core",
+    "sram_port", "sram_cdc", "sram_core", "sram_regfile",
 ]
 
 
@@ -181,7 +182,8 @@ def sv_files(proto: str, sram_path: str) -> list:
                                        "design", "rtl", "verilog"))
     tb = os.path.join(sram_path, "verification", "testbench")
     files = [os.path.join(crtl, f) for f in
-             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv")]
+             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv",
+              "claude_std_regs_pkg.sv", "claude_std_regs.sv", f"claude_{proto}_if_err.sv")]
     files += [os.path.join(rtl, f"{m}.sv") for m in SRAM_RTL]
     files += [os.path.join(rtl, f"sram_{proto}.sv"), os.path.join(rtl, f"sram_{proto}_dp.sv")]
     files += [os.path.join(bm, f"{m}.sv") for m in
@@ -203,7 +205,8 @@ def vhdl_files(proto: str, sram_path: str) -> list:
     bm = os.path.normpath(os.path.join(sram_path, "..", "..", "interface", "bus_matrix",
                                        "design", "rtl", "vhdl"))
     files = [os.path.join(crtl, f) for f in
-             ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd", f"claude_{proto}_mem_if.vhd")]
+             ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd", f"claude_{proto}_mem_if.vhd",
+              "claude_std_regs_pkg.vhd", "claude_std_regs.vhd", f"claude_{proto}_if_err.vhd")]
     files += [os.path.join(rtl, f"{m}.vhd") for m in SRAM_RTL]
     files += [os.path.join(rtl, f"sram_{proto}.vhd"), os.path.join(rtl, f"sram_{proto}_dp.vhd")]
     files += [os.path.join(bm, f"{m}.vhd") for m in
@@ -432,7 +435,7 @@ def postsyn_netlist_copy(src: str, top: str, tag: str, dst: str) -> None:
     import re
     with open(src) as fh:
         text = fh.read()
-    names = set(re.findall(r"^module\s+(\w+)", text, re.M)) - {top}
+    names = set(re.findall(r"^\s*module\s+(\w+)", text, re.M)) - {top}
     if names:
         rx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, names), key=len, reverse=True)) + r")\b")
         text = rx.sub(lambda m: f"{m.group(1)}__{tag}", text)
@@ -687,11 +690,19 @@ def run_power_one(proto: str, lang: str, pdk: str, inst: str, csuf: str, sram_pa
     # DC's .sdc names the synthesis-corner library on its wire-load line; drop
     # it and apply DC's per-netlist model by name from the typical library
     # (as run_primetime_sta.py does: the model is chosen after write_sdc).
+    # Its set_driving_cell lines (synth.tcl input drive) name the same library:
+    # keep the cell, drop -library so the power library resolves it (as
+    # synthesis/primetime/sta.tcl does). DC continues long lines with "\".
     sdc_pw = os.path.join(pdir, f"{top}_power.sdc")
-    with open(sdc) as fi, open(sdc_pw, "w") as fo:
-        for line in fi:
-            if not line.startswith("set_wire_load_model"):
-                fo.write(line)
+    with open(sdc) as fi:
+        txt = fi.read().replace("\\\n", " ")
+    with open(sdc_pw, "w") as fo:
+        for line in txt.splitlines(keepends=True):
+            if line.startswith("set_wire_load_model"):
+                continue
+            if line.startswith("set_driving_cell"):
+                line = re.sub(r"-library\s+\S+\s*", "", line)
+            fo.write(line)
     sys.path.insert(0, os.path.join(sram_path, "synthesis"))
     import run_primetime_sta  # noqa: E402
     wlm = run_primetime_sta.dc_wire_load(pdk, top)
@@ -1040,8 +1051,9 @@ def _toggle_sections(modinfo: str) -> list:
             if m:
                 name = m.group(1).split(".")[-1].lower()
                 cur = {"module": name, "params": _cov_params(m.group(2) or ""),
+                       "param_sets": [_cov_params(x) for x in (m.group(2) or "").split(" + ")],
                        "instances": [], "rows": [], "vhdl": "." in m.group(1),
-                       "pct": None, "tot": 0, "cov": 0}
+                       "pct": None, "tot": 0, "cov": 0, "single": False}
                 secs.append(cur)
                 state = "head"
                 continue
@@ -1054,6 +1066,13 @@ def _toggle_sections(modinfo: str) -> list:
                 continue
             if state == "head" and line.startswith("Toggle Coverage for Module self-instances"):
                 state = "inst"
+            elif state == "head" and line.startswith("Total Bits "):
+                # one parameter set, one instance: urg prints no parameters,
+                # instances or SCORE line (UVM builds)
+                f = line.split()
+                cur["single"], state = True, "body"
+                if len(f) == 5:
+                    cur["tot"], cur["cov"], cur["pct"] = int(f[2]), int(f[3]), float(f[4])
             elif state == "inst":
                 if line.startswith("-"):
                     state = "body"
@@ -1196,7 +1215,7 @@ def _vhdl_toggle_fix(modinfo: str, total: str, mods: dict) -> tuple:
     left after the exclusions; SCORE is the mean of the available metrics, as
     in urg. The run total is recomputed the same way over every parameter set.
     """
-    secs = _toggle_sections(modinfo)
+    secs = [s_ for s_ in _toggle_sections(modinfo) if not s_["single"]]
     if not any(s_["vhdl"] for s_ in secs):
         return total, mods
     acc = {}
@@ -1247,11 +1266,129 @@ def load_cov_waivers(path: str = COV_WAIVERS) -> list:
             f = body.split(None, 3)
             if not f:
                 continue
-            if len(f) < 4 or not why.strip() or f[2] != "cond" or f[0] not in ("sv", "vhdl", "*"):
+            if (len(f) < 4 or not why.strip() or f[2] not in ("cond", "tgl")
+                    or f[0] not in ("sv", "vhdl", "*")
+                    or (f[2] == "tgl" and _tgl_spec(_cov_norm(f[3])) is None)):
                 raise ValueError(f"{path}:{n}: expected '<sv|vhdl|*> <module> cond <item>"
-                                 f"   # reason', got: {raw.strip()}")
+                                 f"   # reason' or '<sv|vhdl|*> <module> tgl <signal>[hi:lo]"
+                                 f" [if P op N && ...]   # reason', got: {raw.strip()}")
             out.append((f[0], f[1].lower(), f[2], _cov_norm(f[3]), why.strip()))
     return out
+
+
+# Toggle waiver item: "<signal>[hi:lo]" (or "[b]", or no bits: the whole signal),
+# optionally "if P op N && ...": P is a parameter / generic of the section or of the
+# nearest enclosing instance that has it (sram_regfile takes BIST_EN from its top);
+# the condition must hold for every instance of the section.
+_TGL_ITEM = re.compile(r"^([a-z_][a-z_0-9]*)(?:\[(\d+)(?::(\d+))?\])?(?:\s+if\s+(.+))?$")
+_TGL_COND = re.compile(r"^([a-z_][a-z_0-9]*)\s*(==|!=|<=|>=|<|>)\s*(-?\d+)$")
+_TGL_OPS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b, "<=": lambda a, b: a <= b,
+            ">=": lambda a, b: a >= b, "<": lambda a, b: a < b, ">": lambda a, b: a > b}
+
+
+def _tgl_spec(item: str):
+    """(signal, bit range or None, [(PARAM, op, value)]) of a tgl waiver item, or None."""
+    m = _TGL_ITEM.match(item)
+    if not m:
+        return None
+    name, hi, lo, cond = m.groups()
+    bits = None if hi is None else range(int(lo if lo is not None else hi), int(hi) + 1)
+    conds = []
+    for c in (cond.split("&&") if cond else []):
+        mc = _TGL_COND.match(c.strip())
+        if not mc:
+            return None
+        conds.append((mc.group(1).upper(), mc.group(2), int(mc.group(3))))
+    return name, bits, conds
+
+
+def _tgl_cond_ok(conds: list, vals: dict) -> bool:
+    """Every condition holds for every value its parameter takes ({P: {values}})."""
+    for p, op, v in conds:
+        if p not in vals:
+            return False
+        try:
+            if not all(_TGL_OPS[op](int(x), v) for x in vals[p]):
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def _bits_txt(bits: list) -> str:
+    return f"[{bits[-1]}:{bits[0]}]" if len(bits) > 1 else f"[{bits[0]}]"
+
+
+def _apply_tgl_waivers(modinfo: str, mods: dict, waivers: list, log: list,
+                       defaults: dict = None) -> dict:
+    """Module toggle scores with the waived untoggled bit directions removed:
+    toggle = covered / (targets - waived) summed over the module's parameter sets
+    (targets as in _vhdl_toggle_fix), SCORE = mean of the available metrics.
+    defaults ({PARAM: value}): parameters of a section urg prints without any
+    (one instance; UVM builds pass their configuration's values)."""
+    tw = [(i, wl, wm, _tgl_spec(wi), why) for i, (wl, wm, met, wi, why) in enumerate(waivers)
+          if met == "tgl"]
+    if not tw:
+        return mods
+    secs = _toggle_sections(modinfo)
+
+    def vals_of(sec):                           # {PARAM: {values}} over merged sets
+        out = {}
+        for ps in sec["param_sets"]:
+            for k, v in ps.items():
+                out.setdefault(k, set()).add(v)
+        return out
+    inst_vals = {ins: vals_of(sec) for sec in secs for ins in sec["instances"]}
+
+    def eff_vals(ins, own):
+        p, parts = {}, ins.split(".")
+        for k in range(1, len(parts)):          # outermost first; nearer overrides
+            p.update(inst_vals.get(".".join(parts[:k]), {}))
+        p.update(own)
+        return p
+    acc = {}
+    for sec in secs:
+        name = sec["module"] + (" (vhdl)" if sec["vhdl"] else "")
+        a = acc.setdefault(name, [0.0, 0.0, 0])
+        a[0] += sec["cov"]
+        a[1] += sec["cov"] / (sec["pct"] / 100.0) if sec["pct"] else sec["tot"]
+        lang = "vhdl" if sec["vhdl"] else "sv"
+        own = vals_of(sec)
+        if not own and defaults:
+            own = {k.upper(): {str(v)} for k, v in defaults.items()}
+        plist = [eff_vals(ins, own) for ins in sec["instances"]] or [own]
+        where = sec["instances"][0] + (" ..." if len(sec["instances"]) > 1 else "") \
+            if sec["instances"] else "-"
+        for rname, rbits, _, f10, f01 in sec["rows"]:
+            nmiss = (f10 == "No") + (f01 == "No")
+            if not nmiss:
+                continue
+            done = set()                        # bits already waived (several waivers)
+            for i, wl, wm, (wn, wb, wc), why in tw:
+                if (wl not in (lang, "*") or not _glob_match(wm, sec["module"])
+                        or wn != rname.lower()):
+                    continue
+                if rbits is None and wb is not None:
+                    continue                    # ranged waiver, scalar signal
+                if not all(_tgl_cond_ok(wc, pv) for pv in plist):
+                    continue
+                hit = ([0] if 0 not in done else []) if rbits is None else \
+                    [b for b in rbits if (wb is None or b in wb) and b not in done]
+                if not hit:
+                    continue
+                done.update(hit)
+                a[2] += nmiss * len(hit)
+                log.append((name, f"{rname.lower()}{_bits_txt(hit) if rbits is not None else ''}"
+                                  f" ({where})", why, i, "tgl"))
+    for name, (c, e, w) in acc.items():
+        if not w or name not in mods or mods[name][3] == "--" or e - w <= 0:
+            continue
+        v = list(mods[name])
+        v[3] = f"{min(100.0, 100.0 * c / (e - w)):.2f}"
+        nums = [float(x) for x in v[1:] if x != "--"]
+        v[0] = f"{sum(nums) / len(nums):.2f}"
+        mods[name] = tuple(v)
+    return mods
 
 
 def _glob_match(pattern: str, text: str) -> bool:
@@ -1309,7 +1446,8 @@ def _cond_totals(modinfo: str) -> dict:
     return out
 
 
-def _apply_cov_waivers(modinfo: str, mods: dict, waivers: list, log: list) -> dict:
+def _apply_cov_waivers(modinfo: str, mods: dict, waivers: list, log: list,
+                       defaults: dict = None) -> dict:
     """Module scores with waived Not Covered condition rows removed from the
     cond total (SCORE = mean of the available metrics, as in urg). log gets
     (module, item, reason, waiver index) per waived item."""
@@ -1321,8 +1459,8 @@ def _apply_cov_waivers(modinfo: str, mods: dict, waivers: list, log: list) -> di
     for (mod, item), cnt in unc.items():
         lang = "vhdl" if mod.endswith(" (vhdl)") else "sv"
         base = mod.replace(" (vhdl)", "")
-        for i, (wl, wm, _, wi, why) in enumerate(waivers):
-            if wl in (lang, "*") and wm == base and _glob_match(wi, item):
+        for i, (wl, wm, wmet, wi, why) in enumerate(waivers):
+            if wmet == "cond" and wl in (lang, "*") and wm == base and _glob_match(wi, item):
                 drop[mod] = drop.get(mod, 0) + cnt
                 log.append((mod, item, why, i))
                 break
@@ -1335,10 +1473,11 @@ def _apply_cov_waivers(modinfo: str, mods: dict, waivers: list, log: list) -> di
         nums = [float(x) for x in v[1:] if x != "--"]
         v[0] = f"{sum(nums) / len(nums):.2f}" if nums else "--"
         mods[mod] = tuple(v)
-    return mods
+    return _apply_tgl_waivers(modinfo, mods, waivers, log, defaults)
 
 
-def _parse_modlist(path: str, waivers: list = None, log: list = None) -> tuple:
+def _parse_modlist(path: str, waivers: list = None, log: list = None,
+                   defaults: dict = None) -> tuple:
     """(total line, {module: (score, line, cond, tgl, fsm, branch)}) from urg modlist.txt;
     the first row of a module is its merged (all parameter sets) result. VHDL
     toggle exclusions are applied from modinfo.txt (_vhdl_toggle_fix), then the
@@ -1365,8 +1504,23 @@ def _parse_modlist(path: str, waivers: list = None, log: list = None) -> tuple:
     if os.path.exists(modinfo):
         total, mods = _vhdl_toggle_fix(modinfo, total, mods)
         if waivers:
-            mods = _apply_cov_waivers(modinfo, mods, waivers, log if log is not None else [])
+            mods = _apply_cov_waivers(modinfo, mods, waivers, log if log is not None else [],
+                                      defaults)
     return total, mods
+
+
+# Shared IP/common side-band modules: reported, not gated (user decision 2026-12-16).
+# In the sram configuration most of their logic is disabled by parameters (DMA,
+# halt / abort, freeze action, EVT_MISS, level IRQs), and VHDL coverage has no
+# constant filtering for conditions and branches. Their coverage target is met in
+# the IP/common regression; here they are listed in per_run_modules.txt /
+# per_build_modules.txt and left out of the weakest-module column.
+COV_REPORT_ONLY = re.compile(r"^claude_(std_regs|\w+_if_err)\b", re.IGNORECASE)
+
+
+def cov_gated(mods: dict) -> dict:
+    """The modules of a coverage report that count toward the per-module target."""
+    return {k: v for k, v in mods.items() if not COV_REPORT_ONLY.match(k)}
 
 
 def per_run_coverage(work_base: str, run_dirs: list, rpt: str) -> list:
@@ -1390,9 +1544,11 @@ def per_run_coverage(work_base: str, run_dirs: list, rpt: str) -> list:
     with open(os.path.join(rpt, "waived.txt"), "w") as fw:
         fw.write(f"sram coverage waivers applied per run ({os.path.relpath(COV_WAIVERS, os.path.dirname(work_base))})\n")
         for d, _ in res:
-            for mod, item, why, i in logs.get(d, []):
+            for ent in logs.get(d, []):
+                mod, item, why, i = ent[:4]
                 used.add(i)
-                fw.write(f"{'/'.join(d.split(os.sep)[-2:]):28}  {mod:24}  cond  {item}   # {why}\n")
+                met = ent[4] if len(ent) > 4 else "cond"
+                fw.write(f"{'/'.join(d.split(os.sep)[-2:]):28}  {mod:24}  {met:4}  {item}   # {why}\n")
         for i, (wl, wm, wmet, wi, why) in enumerate(waivers):
             if i not in used:
                 fw.write(f"UNUSED waiver: {wl} {wm} {wmet} {wi}   # {why}\n")
@@ -1401,11 +1557,13 @@ def per_run_coverage(work_base: str, run_dirs: list, rpt: str) -> list:
     hdr = f"{'run':28}{'SCORE':>7}{'LINE':>7}{'COND':>7}{'TOGGLE':>7}{'FSM':>7}{'BRANCH':>7}"
     with open(os.path.join(rpt, "per_run.txt"), "w") as fh, \
          open(os.path.join(rpt, "per_run_modules.txt"), "w") as fm:
-        fh.write("sram code coverage per run (bus x technology), and the weakest module\n")
+        fh.write("sram code coverage per run (bus x technology), and the weakest module\n"
+                 "(claude_std_regs, claude_*_if_err: reported in per_run_modules.txt, not gated)\n")
         fh.write(hdr + "  weakest module (score)\n")
         for d, (total, mods) in res:
             label = "/".join(d.split(os.sep)[-2:])
-            worst = min(mods.items(), key=lambda kv: float(kv[1][0])) if mods else ("-", ("0",))
+            gated = cov_gated(mods)
+            worst = min(gated.items(), key=lambda kv: float(kv[1][0])) if gated else ("-", ("0",))
             fh.write(f"{label:28}" + "".join(f"{v:>7}" for v in total.split())
                      + f"  {worst[0]} ({worst[1][0]})\n")
             fm.write(f"== {label}\n")

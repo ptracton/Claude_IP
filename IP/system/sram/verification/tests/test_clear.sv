@@ -19,10 +19,7 @@ task automatic clear_and_read(input int s, input string what);
   sb = slv[s].sb;
   d0 = n_clr_done[sb];
   b0 = n_busy[sb];
-  sb_cyc(sb, 1);
-  `TB_DRV; clr_req[sb] <= 1'b1;
-  sb_cyc(sb, 1);
-  `TB_DRV; clr_req[sb] <= 1'b0;
+  sb_clear(sb);   // CTRL.CLR (was the clr_req_i pulse)
   // Domains requested RUN / LS are cleared; DS / SD domains are skipped a
   // whole domain at a time, so busy_o covers at least the cleared words.
   words = 0;
@@ -95,14 +92,9 @@ task automatic test_clear();
   sb = slv[s].sb;
   wr(s, 11, rnd(s));
   d0 = n_clr_done[sb];
-  sb_cyc(sb, 1);
-  `TB_DRV; clr_req[sb] <= 1'b1;
-  sb_cyc(sb, 1);
-  `TB_DRV; clr_req[sb] <= 1'b0;
+  sb_clear(sb);   // CTRL.CLR (was the clr_req_i pulse)
   sb_cyc(sb, 5);
-  `TB_DRV; clr_req[sb] <= 1'b1;
-  sb_cyc(sb, 1);
-  `TB_DRV; clr_req[sb] <= 1'b0;
+  sb_clear(sb);   // CTRL.CLR (was the clr_req_i pulse)
   sh_fill(sb, 0, st_bytes(sb), 8'h00);
   wait_idle(sb);
   sb_cyc(sb, 4);

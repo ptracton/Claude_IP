@@ -1,6 +1,7 @@
 // sram_axi4l_dp.sv — AXI4-Lite dual-port top-level of the sram IP.
 //
-// Instantiates claude_axi4l_mem_if (one per port) (IP/common) and sram_core. Contains no
+// Instantiates claude_axi4l_mem_if (one per port) and claude_axi4l_if_err (IP/common),
+// sram_core and sram_regfile. Contains no
 // logic — only port declarations and submodule wiring.
 // Dual-port variant: two AXI4-Lite slave ports (A_*, B_*) on a two-port
 // array (sram_core DUAL_PORT = 1). Port B may be narrower or wider
@@ -28,6 +29,9 @@
 //   INIT_FILE       preload (GENERIC / FPGA)
 //   RST_POL         0 = active-low reset (polarity is carried by the bus reset pin)
 // Side-band ports of disabled options are present; tie their inputs to 0.
+// Side-band retrofit 2026-12-16 (doc/spec.md): a register port (R_*, sram_regfile
+// behind claude_axi4l_if_err) replaces the clear / status / ECC pins; irq_o,
+// idle_o, dbg_freeze_i, evt_*_o and the DFT ports are added.
 
 module sram_axi4l_dp #(
   parameter int unsigned TECH             = sram_pkg::TECH_GENERIC, // technology
@@ -99,21 +103,73 @@ module sram_axi4l_dp #(
   output logic [WIDTH_B-1:0]        B_RDATA,            // read data
   output logic [1:0]                B_RRESP,            // OKAY or SLVERR
 
-  // Side-band: power, clear, status, ECC, BIST
+  // AXI4-Lite register port (4 KiB window, claude_axi4l_if_err;
+  // clock and reset: A_ACLK / A_ARESETn)
+  input  logic                      R_AWVALID,          // register port: write address valid
+  output logic                      R_AWREADY,          // register port: write address accepted
+  input  logic [11:0]               R_AWADDR,           // register port: write byte address
+  input  logic                      R_WVALID,           // register port: write data valid
+  output logic                      R_WREADY,           // register port: write data accepted
+  input  logic [31:0]               R_WDATA,            // register port: write data
+  input  logic [3:0]                R_WSTRB,            // register port: write byte strobes
+  output logic                      R_BVALID,           // register port: write response valid
+  input  logic                      R_BREADY,           // register port: write response accepted
+  output logic [1:0]                R_BRESP,            // register port: OKAY or SLVERR
+  input  logic                      R_ARVALID,          // register port: read address valid
+  output logic                      R_ARREADY,          // register port: read address accepted
+  input  logic [11:0]               R_ARADDR,           // register port: read byte address
+  output logic                      R_RVALID,           // register port: read data valid
+  input  logic                      R_RREADY,           // register port: read data accepted
+  output logic [31:0]               R_RDATA,            // register port: read data
+  output logic [1:0]                R_RRESP,            // register port: OKAY or SLVERR
+
+  // Power modes (unchanged by the side-band retrofit)
   input  logic [2*NPD-1:0]          pwr_mode_req_i,     // requested power mode per domain
   output logic [2*NPD-1:0]          pwr_mode_ack_o,     // power mode in effect per domain
-  input  logic                      clr_req_i,          // clear the array (pulse)
-  output logic                      clr_done_o,         // clear pass finished (pulse)
-  output logic                      busy_o,             // clear/BIST/wake/RMW in progress
-  output logic                      err_irq_o,          // bus error or ECC event (pulse)
-  input  logic [1:0]                ecc_inj_i,          // ECC: arm 1-bit [0] / 2-bit [1] error
-  output logic                      ecc_corr_o,         // ECC: corrected error (pulse)
-  output logic                      ecc_uncorr_o,       // ECC: uncorrectable error (pulse)
+
+  // BIST (BIST_EN; kept as pins for the planned mbist_ctrl)
   input  logic                      bist_start_i,       // BIST: start March C- (pulse)
   output logic                      bist_done_o,        // BIST: finished (pulse)
   output logic                      bist_fail_o,        // BIST: a word failed
-  output logic [$clog2(DEPTH)-1:0]  bist_fail_addr_o    // BIST: first failing word
+  output logic [$clog2(DEPTH)-1:0]  bist_fail_addr_o,   // BIST: first failing word
+
+  // Standard side-band (IP_SPEC_sideband.md)
+  output logic                      irq_o,              // interrupt (level, registered)
+  input  logic                      dbg_freeze_i,       // debug freeze (no effect in the sram)
+  output logic                      idle_o,             // no clock edges needed
+
+  // Events (IP_SPEC_event.md; registered pulses, enabled by EVT_EN[3:0])
+  output logic                      evt_bus_err_o,      // error response on a data port
+  output logic                      evt_ecc_corr_o,     // ECC: corrected error
+  output logic                      evt_ecc_uncorr_o,   // ECC: uncorrectable error
+  output logic                      evt_clr_done_o,     // clear pass finished
+
+  // DFT
+  input  logic                      test_mode_i,        // scan test mode
+  input  logic                      scan_en_i           // scan shift enable
 );
+
+  // Register port and side-band nets (side-band retrofit 2026-12-16)
+  logic        r_wr_en;        // regbus write enable
+  logic [9:0]  r_wr_addr;      // regbus write word address
+  logic [31:0] r_wr_data;      // regbus write data
+  logic [3:0]  r_wr_strb;      // regbus byte write enables
+  logic        r_rd_en;        // regbus read enable
+  logic [9:0]  r_rd_addr;      // regbus read word address
+  logic [31:0] r_rd_data;      // regbus read data
+  logic        r_wr_err;       // regbus write error
+  logic        r_rd_err;       // regbus read error
+  logic        clr_req;        // CTRL.CLR pulse
+  logic        bist_start;     // CTRL.BIST_START or bist_start_i
+  logic [1:0]  ecc_inj;        // CTRL.ECC_INJ2 / ECC_INJ1 pulses
+  logic        core_busy;      // STATUS.BUSY
+  logic        core_quiet;     // core: nothing in flight (idle_o)
+  logic [1:0]  ecc_armed;      // STATUS.ECC_ARMED
+  logic        ev_bus_err;     // core pulse: error response
+  logic        ev_ecc_corr;    // core pulse: corrected error
+  logic        ev_ecc_uncorr;  // core pulse: uncorrectable error
+  logic        ev_clr_done;    // core pulse: clear pass finished
+  logic [3:0]  evt;            // event outputs
 
   // Memory bus between the adapters and the core
   logic                      a_mem_req;
@@ -248,17 +304,105 @@ module sram_axi4l_dp #(
     .mem_b_err_o     (b_mem_err),
     .pwr_mode_req_i  (pwr_mode_req_i),
     .pwr_mode_ack_o  (pwr_mode_ack_o),
-    .clr_req_i       (clr_req_i),
-    .clr_done_o      (clr_done_o),
-    .busy_o          (busy_o),
-    .err_irq_o       (err_irq_o),
-    .ecc_inj_i       (ecc_inj_i),
-    .ecc_corr_o      (ecc_corr_o),
-    .ecc_uncorr_o    (ecc_uncorr_o),
-    .bist_start_i    (bist_start_i),
+    .clr_req_i       (clr_req),
+    .clr_done_o      (ev_clr_done),
+    .busy_o          (core_busy),
+    .bus_err_o       (ev_bus_err),
+    .quiet_o         (core_quiet),
+    .ecc_inj_i       (ecc_inj),
+    .ecc_corr_o      (ev_ecc_corr),
+    .ecc_uncorr_o    (ev_ecc_uncorr),
+    .ecc_armed_o     (ecc_armed),
+    .bist_start_i    (bist_start),
     .bist_done_o     (bist_done_o),
     .bist_fail_o     (bist_fail_o),
-    .bist_fail_addr_o(bist_fail_addr_o)
+    .bist_fail_addr_o(bist_fail_addr_o),
+    .test_mode_i     (test_mode_i)
   );
+
+  // -------------------------------------------------------------------------
+  // Register port (side-band retrofit 2026-12-16): bridge and register file
+  // -------------------------------------------------------------------------
+  claude_axi4l_if_err #(
+    .DATA_W(32),
+    .ADDR_W(10)
+  ) u_reg_if (
+    .ACLK    (A_ACLK),
+    .ARESETn (A_ARESETn),
+    .AWVALID (R_AWVALID),
+    .AWREADY (R_AWREADY),
+    .AWADDR  (R_AWADDR),
+    .WVALID  (R_WVALID),
+    .WREADY  (R_WREADY),
+    .WDATA   (R_WDATA),
+    .WSTRB   (R_WSTRB),
+    .BVALID  (R_BVALID),
+    .BREADY  (R_BREADY),
+    .BRESP   (R_BRESP),
+    .ARVALID (R_ARVALID),
+    .ARREADY (R_ARREADY),
+    .ARADDR  (R_ARADDR),
+    .RVALID  (R_RVALID),
+    .RREADY  (R_RREADY),
+    .RDATA   (R_RDATA),
+    .RRESP   (R_RRESP),
+    .wr_en   (r_wr_en),
+    .wr_addr (r_wr_addr),
+    .wr_data (r_wr_data),
+    .wr_strb (r_wr_strb),
+    .rd_en   (r_rd_en),
+    .rd_addr (r_rd_addr),
+    .rd_data (r_rd_data),
+    .wr_err  (r_wr_err),
+    .rd_err  (r_rd_err)
+  );
+
+  sram_regfile #(
+    .NPD  (NPD),
+    .IDX_W($clog2(DEPTH))
+  ) u_regfile (
+    .clk             (A_ACLK),
+    .rst_n           (A_ARESETn),
+    .wr_en           (r_wr_en),
+    .wr_addr         (r_wr_addr),
+    .wr_data         (r_wr_data),
+    .wr_strb         (r_wr_strb),
+    .rd_en           (r_rd_en),
+    .rd_addr         (r_rd_addr),
+    .rd_data         (r_rd_data),
+    .wr_err          (r_wr_err),
+    .rd_err          (r_rd_err),
+    .clr_req_o       (clr_req),
+    .bist_start_o    (bist_start),
+    .ecc_inj_o       (ecc_inj),
+    .core_busy_i     (core_busy),
+    .core_quiet_i    (core_quiet),
+    .bist_fail_i     (bist_fail_o),
+    .bist_fail_addr_i(bist_fail_addr_o),
+    .ecc_armed_i     (ecc_armed),
+    .pwr_mode_ack_i  (pwr_mode_ack_o),
+    .ev_bus_err_i    (ev_bus_err),
+    .ev_ecc_corr_i   (ev_ecc_corr),
+    .ev_ecc_uncorr_i (ev_ecc_uncorr),
+    .ev_clr_done_i   (ev_clr_done),
+    .ev_bist_done_i  (bist_done_o),
+    .pwr_mode_req_i  (pwr_mode_req_i),
+    .bist_start_i    (bist_start_i),
+    .irq_o           (irq_o),
+    .dbg_freeze_i    (dbg_freeze_i),
+    .idle_o          (idle_o),
+    .evt_o           (evt),
+    .test_mode_i     (test_mode_i)
+  );
+
+  assign evt_bus_err_o    = evt[0];
+  assign evt_ecc_corr_o   = evt[1];
+  assign evt_ecc_uncorr_o = evt[2];
+  assign evt_clr_done_o   = evt[3];
+
+  //spyglass disable_block W528
+  logic unused_dft;  // scan_en_i: used by the scan insertion flow, not by the RTL
+  assign unused_dft = scan_en_i;
+  //spyglass enable_block W528
 
 endmodule : sram_axi4l_dp

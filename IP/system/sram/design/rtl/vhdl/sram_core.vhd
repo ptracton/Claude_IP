@@ -3,6 +3,9 @@
 -- VHDL-2008 twin of sram_core.sv (see it for the full description):
 -- sram_port, one sram_pwr_ctrl per power domain, sram_clr, sram_bist and
 -- sram_array. Array ownership, highest first: BIST, clear engine, bus port.
+-- Side-band retrofit 2026-12-16: bus_err_o (was err_irq_o) is error responses only,
+-- ecc_armed_o and quiet_o are new (sram_regfile), test_mode_i selects the array
+-- bypass registers (DFT rule 5).
 -- With ECC_EN the array is cleared after reset. pwr_mode_req_i /
 -- pwr_mode_ack_o carry 2 bits per domain (domain d in bits 2d+1 downto 2d).
 -- DUAL_PORT: a second bus port (mem_b_*) on a two-port array, with its own
@@ -82,18 +85,23 @@ entity sram_core is
     clr_req_i        : in  std_ulogic; -- clear the array (pulse)
     clr_done_o       : out std_ulogic; -- clear pass finished (pulse)
     busy_o           : out std_ulogic; -- clear/BIST/wake/RMW in progress
-    err_irq_o        : out std_ulogic; -- bus error or ECC event (pulse)
+    bus_err_o        : out std_ulogic; -- error response, A or B (pulse)
+    quiet_o          : out std_ulogic; -- nothing in flight or pending (idle_o)
 
     -- ECC (ECC_EN)
     ecc_inj_i        : in  std_ulogic_vector(1 downto 0); -- arm 1-bit (0) / 2-bit (1) error
     ecc_corr_o       : out std_ulogic;                    -- corrected error (pulse)
     ecc_uncorr_o     : out std_ulogic;                    -- uncorrectable error (pulse)
+    ecc_armed_o      : out std_ulogic_vector(1 downto 0); -- injection armed, not yet used
 
     -- BIST (BIST_EN)
     bist_start_i     : in  std_ulogic;                                  -- start March C- (pulse)
     bist_done_o      : out std_ulogic;                                  -- test finished (pulse)
     bist_fail_o      : out std_ulogic;                                  -- a word failed
-    bist_fail_addr_o : out std_ulogic_vector(clog2(DEPTH) - 1 downto 0) -- first failing word
+    bist_fail_addr_o : out std_ulogic_vector(clog2(DEPTH) - 1 downto 0); -- first failing word
+
+    -- DFT
+    test_mode_i      : in  std_ulogic   -- scan test mode: array bypass
   );
 end entity sram_core;
 
@@ -150,6 +158,9 @@ architecture rtl of sram_core is
   signal dom_ds       : std_ulogic_vector(NPD_C - 1 downto 0);
   signal dom_sd       : std_ulogic_vector(NPD_C - 1 downto 0);
   signal port_idle    : std_ulogic;
+  signal quiet_port   : std_ulogic;  -- no access in flight on A or B (quiet_o / idle_o)
+  signal b_idle_a     : std_ulogic;  -- port B idle, clk view (sram_cdc)
+  signal busy_int     : std_ulogic;  -- busy_o
   signal port_busy    : std_ulogic;
   signal port_stall   : std_ulogic;
 
@@ -342,7 +353,8 @@ begin
       ecc_inj_i     => ecc_inj_i,
       ecc_corr_o    => a_ecc_corr,
       ecc_uncorr_o  => a_ecc_uncorr,
-      err_irq_o     => a_irq,
+      ecc_armed_o   => ecc_armed_o,
+      bus_err_o     => a_irq,
       busy_o        => a_busy
     );
 
@@ -368,6 +380,7 @@ begin
           a_quiet_o    => b_quiet,
           a_wake_o     => b_wake_a,
           a_busy_o     => b_busy_a,
+          a_idle_o     => b_idle_a,
           a_corr_o     => b_corr_a,
           a_uncorr_o   => b_uncorr_a,
           a_irq_o      => b_irq_a,
@@ -376,6 +389,7 @@ begin
           b_dom_busy_i => b_dom_busy,
           b_wake_i     => b_wake,
           b_busy_i     => b_busy,
+          b_idle_i     => b_idle,
           b_corr_i     => b_ecc_corr,
           b_uncorr_i   => b_ecc_uncorr,
           b_irq_i      => b_irq
@@ -395,6 +409,7 @@ begin
                      else '0';
       b_quiet     <= (others => '1');
       b_wake_a    <= b_wake;
+      b_idle_a    <= b_idle;
       b_busy_a    <= b_busy;
       b_corr_a    <= b_ecc_corr;
       b_uncorr_a  <= b_ecc_uncorr;
@@ -446,7 +461,8 @@ begin
         ecc_inj_i     => "00",
         ecc_corr_o    => b_ecc_corr,
         ecc_uncorr_o  => b_ecc_uncorr,
-        err_irq_o     => b_irq,
+        ecc_armed_o   => open,
+        bus_err_o     => b_irq,
         busy_o        => b_busy
       );
   end generate gen_port_b;
@@ -455,6 +471,7 @@ begin
     b_dom_err      <= (others => '0');
     b_quiet        <= (others => '1');
     b_wake_a       <= (others => '0');
+    b_idle_a       <= '1';
     b_busy_a       <= '0';
     b_corr_a       <= '0';
     b_uncorr_a     <= '0';
@@ -491,16 +508,18 @@ begin
     port_wake <= a_wake or (b_wake_a and dom_wakeable);
     dom_busy  <= a_dom_busy or not b_quiet;
     port_idle <= '1' when a_idle = '1' and b_quiet = (b_quiet'range => '1') else '0';
+    quiet_port <= a_idle and b_idle_a;
   end generate gen_b_view;
   gen_b_view_n : if not ASYNC_C generate
     port_wake <= a_wake or b_wake;
     dom_busy  <= a_dom_busy or b_dom_busy;
     port_idle <= a_idle and b_idle;
+    quiet_port <= a_idle and b_idle;
   end generate gen_b_view_n;
   port_busy    <= a_busy or b_busy_a;
   ecc_corr_o   <= a_ecc_corr or b_corr_a;
   ecc_uncorr_o <= a_ecc_uncorr or b_uncorr_a;
-  err_irq_o    <= a_irq or b_irq_a;
+  bus_err_o    <= a_irq or b_irq_a;  -- a_irq / b_irq: error responses
 
   -------------------
   -- Power domains --
@@ -695,10 +714,19 @@ begin
       b_idx_i     => b_idx,
       b_wdata_i   => b_wdata,
       b_lane_we_i => b_lane_we,
-      b_rdata_o   => b_rdata
+      b_rdata_o   => b_rdata,
+      test_mode_i => test_mode_i
     );
 
-  busy_o <= '1' when clr_pending = '1' or bist_busy = '1' or
-                     unsigned(dom_pwr_busy) /= 0 or port_busy = '1' else '0';
+  busy_int <= '1' when clr_pending = '1' or bist_busy = '1' or
+                       unsigned(dom_pwr_busy) /= 0 or port_busy = '1' else '0';
+  busy_o   <= busy_int;
+
+  -- Nothing waiting, in flight or pending (idle_o in sram_regfile). Port B's request
+  -- counts only on a common clock; with separate clocks quiet_port carries B's view
+  -- (sram_cdc's idle crossing: B keeps its permission while the domain is in RUN).
+  quiet_o <= '1' when busy_int = '0' and bist_pending = '0' and quiet_port = '1' and
+                      mem_req_i = '0' and
+                      not (DUAL_PORT /= 0 and not ASYNC_C and mem_b_req_i = '1') else '0';
 
 end architecture rtl;

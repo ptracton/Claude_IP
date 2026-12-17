@@ -1,0 +1,101 @@
+// sram.rdl — SystemRDL 2.0 register map of the sram IP register port (sram_<proto>[_dp]).
+// Single source of truth for register addresses, fields, access types and reset values;
+// design/systemrdl/tools/generate_sram.py generates the packages, C header and HTML.
+//
+// The register port is a second bus slave of the top's protocol (claude_<proto>_if_err,
+// one 4 KiB window, 12-bit byte address, 32-bit registers). The memory itself stays on
+// the data port. Side-band retrofit 2026-12-16 (user): these registers replace the
+// clr_req_i / clr_done_o / busy_o / err_irq_o / ecc_inj_i / ecc_corr_o / ecc_uncorr_o
+// pins; pwr_mode_req_i / pwr_mode_ack_o and the bist_* pins stay.
+//
+// Register map:
+//   0x000  CTRL            commands: CLR, BIST_START, ECC_INJ1, ECC_INJ2 (pulses, read 0)
+//   0x004  STATUS          BUSY, BIST_FAIL, ECC_ARMED
+//   0x008  PWR_ACK         power mode in effect, 2 bits per domain (up to 16 domains)
+//   0x00C  BIST_FAIL_ADDR  first failing word of the last BIST pass
+//   0xFC0  standard block (claude_std_regs.rdl, IP_SPEC_sideband.md); interrupt causes
+//          below, EVT_EN[3:0] enable evt_bus_err_o / evt_ecc_corr_o / evt_ecc_uncorr_o /
+//          evt_clr_done_o
+// Unlisted bits are reserved: they read as zero and writes to them are ignored.
+// Fields of options that are off (BIST_EN, ECC_EN) read 0 and their commands do nothing.
+
+`include "claude_std_regs.rdl"
+
+addrmap sram_regs {
+    desc = "sram IP register port (sram_apb / _ahb / _axi4l / _wb and the _dp tops)";
+    default regwidth = 32;
+
+    claude_ip_type    = "sram";
+    claude_ip_version = "1.0.0";
+    claude_irq_causes = "0:BUS_ERR:sticky,1:ECC_CORR:sticky,2:ECC_UNCORR:sticky,3:CLR_DONE:sticky,4:BIST_DONE:sticky";
+
+    // -----------------------------------------------------------------------
+    // CTRL — Commands  @ 0x000   (bits [31:6], [3:2] reserved)
+    // -----------------------------------------------------------------------
+    reg ctrl_reg {
+        desc = "Commands (write 1; every bit is a self-clearing pulse and reads 0)";
+
+        field { sw = rw; hw = r; singlepulse;
+                desc = "Arm a 2-bit error on the next port-A write (ECC_EN)"; }
+            ECC_INJ2[5:5] = 1'b0;
+        field { sw = rw; hw = r; singlepulse;
+                desc = "Arm a 1-bit error on the next port-A write (ECC_EN)"; }
+            ECC_INJ1[4:4] = 1'b0;
+        field { sw = rw; hw = r; singlepulse;
+                desc = "Start a March C- self-test (BIST_EN; the same as bist_start_i)"; }
+            BIST_START[1:1] = 1'b0;
+        field { sw = rw; hw = r; singlepulse;
+                desc = "Start a clear pass: zero the whole array"; }
+            CLR[0:0] = 1'b0;
+    };
+
+    // -----------------------------------------------------------------------
+    // STATUS — Status  @ 0x004   (bits [31:4] reserved)
+    // -----------------------------------------------------------------------
+    reg status_reg {
+        desc = "Status (read-only)";
+
+        field { sw = r; hw = w;
+                desc = "Error injection armed, not yet used: [0] 1-bit, [1] 2-bit (ECC_EN)"; }
+            ECC_ARMED[3:2] = 2'b00;
+        field { sw = r; hw = w;
+                desc = "The last BIST pass found a failing word (the same as bist_fail_o)"; }
+            BIST_FAIL[1:1] = 1'b0;
+        field { sw = r; hw = w;
+                desc = "Clear, BIST, wake-up or ECC read-modify-write in progress"; }
+            BUSY[0:0] = 1'b0;
+    };
+
+    // -----------------------------------------------------------------------
+    // PWR_ACK — Power mode in effect  @ 0x008
+    // -----------------------------------------------------------------------
+    reg pwr_ack_reg {
+        desc = "Power mode in effect, 2 bits per power domain (domain d in bits [2d+1:2d]; the same as pwr_mode_ack_o; 0 RUN, 1 LIGHT_SLEEP, 2 DEEP_SLEEP, 3 SHUTDOWN)";
+        field { sw = r; hw = w;
+                desc = "Mode in effect per domain; domains that do not exist read 0"; }
+            MODE[31:0] = 32'h0000_0000;
+    };
+
+    // -----------------------------------------------------------------------
+    // BIST_FAIL_ADDR — First failing word  @ 0x00C
+    // -----------------------------------------------------------------------
+    reg bist_fail_addr_reg {
+        desc = "First failing word of the last BIST pass (the same as bist_fail_addr_o)";
+        field { sw = r; hw = w;
+                desc = "Word index; bits above log2(DEPTH) read 0"; }
+            ADDR[31:0] = 32'h0000_0000;
+    };
+
+    // -----------------------------------------------------------------------
+    // Address map
+    // -----------------------------------------------------------------------
+    ctrl_reg           CTRL           @ 0x00;
+    status_reg         STATUS         @ 0x04;
+    pwr_ack_reg        PWR_ACK        @ 0x08;
+    bist_fail_addr_reg BIST_FAIL_ADDR @ 0x0C;
+
+    // -----------------------------------------------------------------------
+    // Standard block @ 0xFC0 (IP_SPEC_sideband.md)
+    // -----------------------------------------------------------------------
+    claude_std_regs STD @ 0xFC0;
+};

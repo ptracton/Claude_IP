@@ -60,6 +60,15 @@ read-data `max_capacitance` 0.025 (the same inconsistent value as its
 `min_capacitance`, SKY130 OpenRAM `max_transition` 0.04 ns on address and
 chip-select pins. They are left to physical design (buffering at placement).
 
+Input drive (2026-12-16, user decision): `synth.tcl` drives every data input (not the
+clocks or the ideal-network resets) with a small library buffer (`set_driving_cell`:
+SKY130 `buf_2`, SAED `NBUFFX2[_RVT]` / `SAEDRVT14_BUF_*`), so DC fixes max_fanout on
+input-port nets too. Before, with an ideal driver, DC left them alone and PrimeTime found
+SKY130 `sram_apb_dp` `B_PADDR[2..10]` at 17 loads against 16 once the port-B bypass
+register added a load per address bit. The drive is in the `.sdc`; `primetime/sta.tcl`
+drops its `-library` (DC's SKY130 synthesis corner) so every corner finds the cell in
+its own library.
+
 ### Accepted: SAED90 does not meet 100 MHz (2/24 MET), user decision 2026-11-25
 
 SAED32, SAED14 and SKY130 meet timing on all 24 netlists. SAED90 does not

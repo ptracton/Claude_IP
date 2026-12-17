@@ -6,8 +6,8 @@
 
 typedef enum int unsigned {
   SbMode   = 0,   // set the requested power mode of domain `dom`
-  SbClear  = 1,   // pulse clr_req
-  SbInject = 2,   // pulse ecc_inj = inj
+  SbClear  = 1,   // CTRL.CLR (was the clr_req pulse)
+  SbInject = 2,   // CTRL.ECC_INJ1 / INJ2 = inj (was ecc_inj)
   SbBist   = 3,   // pulse bist_start
   SbFault  = 4,   // read-path fault: bf_on/addr/bit/val = fault_on/addr/bit/val
   SbWait   = 5    // wait `cycles` clock cycles

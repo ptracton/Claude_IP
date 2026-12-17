@@ -9,6 +9,9 @@
 -- port drives every slice; the narrow port selects slice (index mod R),
 -- with a registered slice select on its own clock. Narrow word j is bits
 -- [(j mod R) * SW +: SW] of wide word j / R.
+-- DFT rule 5 (side-band retrofit 2026-12-16): a bypass register per port captures
+-- the port's macro inputs (write data XOR the folded cs, we, index and lanes); with
+-- test_mode_i = 1 the port's rdata comes from it (see sram_array.sv).
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -48,7 +51,10 @@ entity sram_array is
     b_idx_i     : in  std_ulogic_vector(clog2(DEPTH_B) - 1 downto 0); -- word index
     b_wdata_i   : in  std_ulogic_vector(MW_B - 1 downto 0);           -- stored word to write
     b_lane_we_i : in  std_ulogic_vector(NLANES_B - 1 downto 0);       -- lanes to write
-    b_rdata_o   : out std_ulogic_vector(MW_B - 1 downto 0)            -- stored word (read + 1)
+    b_rdata_o   : out std_ulogic_vector(MW_B - 1 downto 0);           -- stored word (read + 1)
+
+    -- DFT
+    test_mode_i : in  std_ulogic                                      -- scan test: bypass
   );
 end entity sram_array;
 
@@ -161,10 +167,25 @@ architecture rtl of sram_array is
     return l;
   end function slice_lanes;
 
+  -- XOR-fold v into w bits: bit i of v goes to bit (i mod w) (bypass registers).
+  function fold(v : std_ulogic_vector; w : positive) return std_ulogic_vector is
+    variable vv : std_ulogic_vector(v'length - 1 downto 0);
+    variable f  : std_ulogic_vector(w - 1 downto 0);
+  begin
+    vv := v;
+    f  := (others => '0');
+    for i in 0 to v'length - 1 loop
+      f(i mod w) := f(i mod w) xor vv(i);
+    end loop;
+    return f;
+  end function fold;
+
   type a_bank_data_t is array (0 to NUM_BANKS - 1) of std_ulogic_vector(MW - 1 downto 0);
   type b_bank_data_t is array (0 to NUM_BANKS - 1) of std_ulogic_vector(MW_B - 1 downto 0);
 
   signal a_bank       : unsigned(BANK_W_C - 1 downto 0); -- bank addressed this cycle
+  signal a_byp_q      : std_ulogic_vector(MW - 1 downto 0);   -- bypass register, port A
+  signal b_byp_q      : std_ulogic_vector(MW_B - 1 downto 0); -- bypass register, port B
   signal a_rd_bank_q  : unsigned(BANK_W_C - 1 downto 0) := (others => '0'); -- bank read last
   signal a_slice      : unsigned(SL_W_C - 1 downto 0);   -- slice (A narrow only)
   signal a_rd_slice_q : unsigned(SL_W_C - 1 downto 0) := (others => '0');
@@ -222,7 +243,16 @@ begin
     end if;
   end process p_a_rd_sel;
 
-  rdata_o <= a_bank_rdata(to_integer(a_rd_bank_q)) when NUM_BANKS > 1 else a_bank_rdata(0);
+  -- Bypass register, port A (DFT rule 5)
+  p_a_byp : process (clk) is
+  begin
+    if rising_edge(clk) then
+      a_byp_q <= wdata_i xor fold(cs_i & we_i & idx_i & lane_we_i, MW);
+    end if;
+  end process p_a_byp;
+
+  rdata_o <= a_byp_q when test_mode_i = '1' else
+             a_bank_rdata(to_integer(a_rd_bank_q)) when NUM_BANKS > 1 else a_bank_rdata(0);
 
   -------------------------------------------------
   -- Port B decode and read multiplexer (b_clk)  --
@@ -254,7 +284,16 @@ begin
     end if;
   end process p_b_rd_sel;
 
+  -- Bypass register, port B (DFT rule 5)
+  p_b_byp : process (b_clk) is
+  begin
+    if rising_edge(b_clk) then
+      b_byp_q <= b_wdata_i xor fold(b_cs_i & b_we_i & b_idx_i & b_lane_we_i, MW_B);
+    end if;
+  end process p_b_byp;
+
   b_rdata_o <= (others => '0') when DUAL_PORT = 0 else
+               b_byp_q when test_mode_i = '1' else
                b_bank_rdata(to_integer(b_rd_bank_q)) when NUM_BANKS > 1 else b_bank_rdata(0);
 
   -----------

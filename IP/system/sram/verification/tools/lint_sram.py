@@ -59,14 +59,14 @@ TECH_NUM = {"generic": 0, "xilinx": 1, "altera": 2, "saed90": 3, "saed32": 4, "s
 
 # Compile order (dependencies first), as sim_sram.py
 SRAM_RTL = [
-    "sram_pkg",
+    "sram_pkg", "sram_reg_pkg",
     "sram_macro_generic", "sram_macro_saed90", "sram_macro_saed32", "sram_macro_saed14",
     "sram_macro_sky130", "sram_macro_xilinx", "sram_macro_altera",
     "sram_macro_dp_generic", "sram_macro_dp_saed90", "sram_macro_dp_saed32",
     "sram_macro_dp_saed14", "sram_macro_dp_sky130", "sram_macro_dp_xilinx",
     "sram_macro_dp_altera",
     "sram_macro", "sram_macro_dp", "sram_array", "sram_pwr_ctrl", "sram_clr", "sram_bist",
-    "sram_port", "sram_cdc", "sram_core",
+    "sram_port", "sram_cdc", "sram_core", "sram_regfile",
 ]
 
 OPTS = {"ECC_EN": 1, "BANK_PG": 1, "NUM_BANKS": 2, "BIST_EN": 1, "READ_LATENCY": 2}
@@ -115,7 +115,8 @@ def sv_files(ip: str, proto: str, top: str) -> list:
     crtl = os.path.join(common_path(ip), "design", "rtl", "verilog")
     rtl = os.path.join(ip, "design", "rtl", "verilog")
     files = [os.path.join(crtl, f) for f in
-             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv")]
+             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv",
+              "claude_std_regs_pkg.sv", "claude_std_regs.sv", f"claude_{proto}_if_err.sv")]
     files += [os.path.join(rtl, f"{m}.sv") for m in SRAM_RTL]
     files.append(os.path.join(rtl, f"{top}.sv"))
     return files
@@ -184,8 +185,10 @@ def gen_pdk_stubs(ip: str, tech: str) -> str:
 def vhdl_files(ip: str) -> list:
     crtl = os.path.join(common_path(ip), "design", "rtl", "vhdl")
     rtl = os.path.join(ip, "design", "rtl", "vhdl")
-    files = [os.path.join(crtl, f) for f in ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd")]
+    files = [os.path.join(crtl, f) for f in ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd",
+                                             "claude_std_regs_pkg.vhd", "claude_std_regs.vhd")]
     files += [os.path.join(crtl, f"claude_{p}_mem_if.vhd") for p in PROTOS]
+    files += [os.path.join(crtl, f"claude_{p}_if_err.vhd") for p in PROTOS]
     files += [os.path.join(rtl, f"{m}.vhd") for m in SRAM_RTL]
     files += [os.path.join(rtl, f"sram_{p}{s}.vhd") for p in PROTOS for s in ("", "_dp")]
     return files
@@ -239,7 +242,11 @@ def write_prj(ip: str, cfg: tuple) -> str:
                      f"clock -name A_{clk} -domain dom_a -period 10\n"
                      f"clock -name B_{clk} -domain dom_b -period 13.7\n"
                      f"reset -name A_{rst} -value {pol} -sync\n"
-                     f"reset -name B_{rst} -value {pol} -sync\n")
+                     f"reset -name B_{rst} -value {pol} -sync\n"
+                     "# DFT pins: static in functional mode, set before the test starts\n"
+                     "# (side-band retrofit 2026-12-16, lint/waivers.md)\n"
+                     "quasi_static -name test_mode_i\n"
+                     "quasi_static -name scan_en_i\n")
     with open(prj, "w") as fh:
         fh.write(f"# SpyGlass {app} project {name}: {top}, TECH {tech.upper()}, all options.\n"
                  "# Written by verification/tools/lint_sram.py (do not edit); run from this\n"

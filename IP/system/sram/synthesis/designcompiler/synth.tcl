@@ -187,14 +187,14 @@ array set RST_PORT { apb PRESETn ahb HRESETn axi4l ARESETn wb RST_I }
 
 # Compile order (dependencies first), as sim_sram.py / lint_sram.py.
 set SRAM_UNITS {
-    sram_pkg
+    sram_pkg sram_reg_pkg
     sram_macro_generic sram_macro_saed90 sram_macro_saed32 sram_macro_saed14
     sram_macro_sky130 sram_macro_xilinx sram_macro_altera
     sram_macro_dp_generic sram_macro_dp_saed90 sram_macro_dp_saed32
     sram_macro_dp_saed14 sram_macro_dp_sky130 sram_macro_dp_xilinx
     sram_macro_dp_altera
     sram_macro sram_macro_dp sram_array sram_pwr_ctrl sram_clr sram_bist
-    sram_port sram_cdc sram_core
+    sram_port sram_cdc sram_core sram_regfile
 }
 
 # The SV and VHDL twins have the same design-unit names, so each variant
@@ -205,7 +205,8 @@ proc analyze_lang { lang proto top } {
     set ext   [expr {$lang eq "sv" ? "sv" : "vhd"}]
     set fmt   [expr {$lang eq "sv" ? "sverilog" : "vhdl"}]
     set files [list "claude_sync.$ext" "claude_pulse_sync.$ext" "claude_ecc_pkg.$ext" \
-                   "claude_ecc_enc.$ext" "claude_ecc_dec.$ext" "claude_${proto}_mem_if.$ext"]
+                   "claude_ecc_enc.$ext" "claude_ecc_dec.$ext" "claude_${proto}_mem_if.$ext" \
+                   "claude_std_regs_pkg.$ext" "claude_std_regs.$ext" "claude_${proto}_if_err.$ext"]
     foreach u $SRAM_UNITS { lappend files "$u.$ext" }
     lappend files "$top.$ext"
     analyze -format $fmt $files
@@ -286,6 +287,32 @@ proc synth_variant { lang proto } {
     if { [sizeof_collection $b_in] > 0 } {
         set_input_delay  $IO_DELAY -clock $b_clock $b_in
         set_output_delay $IO_DELAY -clock $b_clock $b_out
+    }
+
+    # Input drive (2026-12-16, user decision): every data input is driven by a
+    # small library buffer, so DC fixes max_fanout / max_transition on input-port
+    # nets too (with an ideal driver it left them alone: SKY130 sram_apb_dp,
+    # B_PADDR[2..10] at 17 loads against 16 after the port-B bypass register).
+    # Written into the .sdc, so PrimeTime applies the same drive.
+    set drv ""
+    foreach pat {sky130_fd_sc_hd__buf_2 NBUFFX2_RVT NBUFFX2 SAEDRVT14_BUF_2 SAEDRVT14_BUF_S_2
+                 SAEDRVT14_BUF_1} {
+        set c [get_lib_cells -quiet */$pat]
+        if { [sizeof_collection $c] > 0 } {
+            set drv [index_collection $c 0]
+            break
+        }
+    }
+    if { $drv ne "" } {
+        set drv_name [get_object_name $drv]
+        set drv_lib  [file dirname $drv_name]
+        set drv_cell [file tail $drv_name]
+        # not the resets: they are ideal networks (below), like the clocks
+        set drv_in [remove_from_collection $data_in [get_ports $rst]]
+        set_driving_cell -library $drv_lib -lib_cell $drv_cell $drv_in
+        puts "Input drive: $drv_lib/$drv_cell"
+    } else {
+        puts "ERROR: no input drive cell found for $PDK_TARGET"
     }
 
     # Mark the clock and synchronous reset ports as ideal networks. Both fan

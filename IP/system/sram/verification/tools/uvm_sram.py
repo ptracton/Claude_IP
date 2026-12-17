@@ -42,6 +42,16 @@ import sim_sram as ss  # noqa: E402  (file lists, PDK models, coverage helpers)
 
 SIMS = ["vcs", "xcelium"]
 CFGS = ["base", "full", "dp"]
+# DUT parameters per configuration (tb_sram_uvm.sv), for the conditions of toggle
+# waivers: urg prints no parameters for a module with one instance
+CFG_PARAMS = {
+    "base": {"DEPTH": 1024, "ECC_EN": 0, "BIST_EN": 0, "BANK_PG": 0, "NUM_BANKS": 1,
+             "NPD": 1, "IDX_W": 10},
+    "full": {"DEPTH": 1024, "ECC_EN": 1, "BIST_EN": 1, "BANK_PG": 1, "NUM_BANKS": 2,
+             "NPD": 2, "IDX_W": 10},
+    "dp":   {"DEPTH": 1024, "ECC_EN": 0, "BIST_EN": 0, "BANK_PG": 0, "NUM_BANKS": 1,
+             "NPD": 1, "IDX_W": 10},
+}
 TESTS = ["smoke", "random", "power", "clear", "ecc", "bist", "dp", "stress"]
 ONLY_IN = {"ecc": {"full"}, "bist": {"full"}, "dp": {"dp"}}
 TB_TOP = "tb_sram_uvm"
@@ -77,14 +87,18 @@ def uvm_dir(sram_path: str) -> str:
 
 def uvm_incdirs(sram_path: str) -> list:
     u = uvm_dir(sram_path)
+    tb = os.path.join(sram_path, "verification", "testbench")   # register-port BFM includes
     return [u] + [os.path.join(u, d) for d in ("agents/bus", "agents/sb", "env", "sequences",
-                                               "tests")]
+                                               "tests")] + [tb]
 
 
-def bench_files(sram_path: str) -> list:
-    """SV bench: reference model, interfaces, UVM package, top."""
+def bench_files(sram_path: str, proto: str) -> list:
+    """SV bench: reference model, register-port master (the directed bench's BFM),
+    interfaces, UVM package, top."""
     u = uvm_dir(sram_path)
+    tb = os.path.join(sram_path, "verification", "testbench")
     return [os.path.join(sram_path, "design", "behavioral", "sram_model.sv"),
+            os.path.join(tb, f"sram_tb_{proto}_master.sv"),
             os.path.join(u, "sram_bus_if.sv"), os.path.join(u, "sram_sb_if.sv"),
             os.path.join(u, "sram_uvm_pkg.sv"), os.path.join(u, "tb_sram_uvm.sv")]
 
@@ -95,7 +109,8 @@ def rtl_sv(proto: str, sram_path: str, rtl_dir: str = "") -> list:
     crtl = os.path.join(common, "design", "rtl", "verilog")
     rtl = rtl_dir or os.path.join(sram_path, "design", "rtl", "verilog")
     return ([os.path.join(crtl, f) for f in
-             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv")]
+             ("claude_sync.sv", "claude_pulse_sync.sv", "claude_ecc_pkg.sv", "claude_ecc_enc.sv", "claude_ecc_dec.sv", f"claude_{proto}_mem_if.sv",
+              "claude_std_regs_pkg.sv", "claude_std_regs.sv", f"claude_{proto}_if_err.sv")]
             + [os.path.join(rtl, f"{m}.sv") for m in ss.SRAM_RTL]
             + [os.path.join(rtl, f"sram_{proto}.sv"), os.path.join(rtl, f"sram_{proto}_dp.sv")])
 
@@ -105,7 +120,8 @@ def rtl_vhdl(proto: str, sram_path: str) -> list:
     crtl = os.path.join(common, "design", "rtl", "vhdl")
     rtl = os.path.join(sram_path, "design", "rtl", "vhdl")
     return ([os.path.join(crtl, f) for f in
-             ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd", f"claude_{proto}_mem_if.vhd")]
+             ("claude_sync.vhd", "claude_pulse_sync.vhd", "claude_ecc_pkg.vhd", "claude_ecc_enc.vhd", "claude_ecc_dec.vhd", f"claude_{proto}_mem_if.vhd",
+              "claude_std_regs_pkg.vhd", "claude_std_regs.vhd", f"claude_{proto}_if_err.vhd")]
             + [os.path.join(rtl, f"{m}.vhd") for m in ss.SRAM_RTL]
             + [os.path.join(rtl, f"sram_{proto}.vhd"),
                os.path.join(rtl, f"sram_{proto}_dp.vhd")])
@@ -153,7 +169,7 @@ def build_vcs(b: dict) -> tuple:
     if b["lang"] == "sv":
         steps = [["vcs", "-full64", "-sverilog", "-timescale=1ns/1ps", "-o", simv] + uvm
                  + debug + incs + defs + models + rtl_sv(b["proto"], sp, b["rtl_dir"])
-                 + bench_files(sp)
+                 + bench_files(sp, b["proto"])
                  + ["-top", TB_TOP] + cov]
     else:
         with open(os.path.join(wd, "synopsys_sim.setup"), "w") as fh:
@@ -163,7 +179,7 @@ def build_vcs(b: dict) -> tuple:
                  + ([["vlogan", "-full64", "-timescale=1ns/1ps"] + models] if models else [])
                  + [["vhdlan", "-full64", "-vhdl08"] + rtl_vhdl(b["proto"], sp),
                     ["vlogan", "-full64", "-sverilog", "-timescale=1ns/1ps"] + uvm + incs
-                    + defs + bench_files(sp),
+                    + defs + bench_files(sp, b["proto"]),
                     ["vcs", "-full64", "-timescale=1ns/1ps", "-o", simv] + uvm + debug
                     + [TB_TOP] + cov
                     + (["-lca", "-cm_hier_enable_moduletree_vhdl"] if b["coverage"] else [])])
@@ -184,11 +200,11 @@ def build_xcelium(b: dict) -> tuple:
         defs += ["-define", d]
     incs = sum((["-incdir", i] for i in uvm_incdirs(sp)), [])
     if b["lang"] == "sv":
-        src = rtl_sv(b["proto"], sp, b["rtl_dir"]) + bench_files(sp)
+        src = rtl_sv(b["proto"], sp, b["rtl_dir"]) + bench_files(sp, b["proto"])
     else:
         # -namemap_mixgen: VHDL generic maps bind Verilog parameters by name (Step 4)
         src = (["-v200x", "-inc_v200x_pkg", "-namemap_mixgen"] + rtl_vhdl(b["proto"], sp)
-               + bench_files(sp))
+               + bench_files(sp, b["proto"]))
     cmd = (["xrun", "-64", "-elaborate", "-sv", "-uvm", "-uvmhome", "CDNS-1.2", "-timescale",
             "1ns/1ps", "-access", "+rwc", "-xmlibdirname", os.path.join(wd, "xcelium.d"),
             "-log", os.path.join(wd, "xrun_elab.log")] + defs + incs
@@ -290,24 +306,49 @@ def coverage_reports(builds: list, work_base: str) -> None:
         print("  [coverage] no VCS coverage databases")
         return
 
+    waivers = ss.load_cov_waivers()   # verification/coverage_waivers.txt, as the directed runs
+    logs = {}
+
     def one(b):
         out = os.path.join(b["dir"], "cov_report")
         ss._run(["urg", "-full64", "-dir", os.path.join(b["dir"], "cov.vdb"), "-format",
                  "text", "-report", out], b["dir"], 1800)
         ml = os.path.join(out, "modlist.txt")
-        total, mods = ss._parse_modlist(ml) if os.path.exists(ml) else ("", {})
+        logs[b["label"]] = []
+        total, mods = ss._parse_modlist(ml, waivers, logs[b["label"]],
+                                        CFG_PARAMS.get(b["cfg"])) \
+            if os.path.exists(ml) else ("", {})
         return b, total, mods, _groups_score(out)
 
     with concurrent.futures.ThreadPoolExecutor(3) as ex:
         res = list(ex.map(one, vcs))
+    used = set()
+    with open(os.path.join(rpt, "waived.txt"), "w") as fw:
+        fw.write("sram coverage waivers applied per UVM build (verification/coverage_waivers.txt)\n")
+        for lbl in sorted(logs):
+            for ent in logs[lbl]:
+                mod, item, why, i = ent[:4]
+                used.add(i)
+                met = ent[4] if len(ent) > 4 else "cond"
+                fw.write(f"{lbl:34}  {mod:24}  {met:4}  {item}   # {why}\n")
+        for i, (wl, wm, wmet, wi, why) in enumerate(waivers):
+            if i not in used:
+                fw.write(f"UNUSED waiver: {wl} {wm} {wmet} {wi}   # {why}\n")
     hdr = f"{'build':34}{'SCORE':>7}{'LINE':>7}{'COND':>7}{'TOGGLE':>7}{'FSM':>7}{'BRANCH':>7}"
     with open(os.path.join(rpt, "per_build.txt"), "w") as fh:
-        fh.write("sram UVM coverage per build (code: sram top and below; GROUP: functional)\n")
+        fh.write("sram UVM coverage per build (code: sram top and below; GROUP: functional)\n"
+                 "(claude_std_regs, claude_*_if_err: reported in per_build_modules.txt, not gated)\n")
         fh.write(hdr + f"{'GROUP':>8}  weakest module (score)\n")
         for b, total, mods, grp in sorted(res, key=lambda r: r[0]["label"]):
-            worst = min(mods.items(), key=lambda kv: float(kv[1][0])) if mods else ("-", ("0",))
+            gated = ss.cov_gated(mods)
+            worst = min(gated.items(), key=lambda kv: float(kv[1][0])) if gated else ("-", ("0",))
             fh.write(f"{b['label']:34}" + "".join(f"{v:>7}" for v in total.split())
                      + f"{grp:>8}  {worst[0]} ({worst[1][0]})\n")
+    with open(os.path.join(rpt, "per_build_modules.txt"), "w") as fm:
+        for b, total, mods, grp in sorted(res, key=lambda r: r[0]["label"]):
+            fm.write(f"== {b['label']}\n")
+            for name, v in sorted(mods.items(), key=lambda kv: float(kv[1][0])):
+                fm.write(f"  {name:26}" + "".join(f"{x:>7}" for x in v) + "\n")
     # Functional coverage merged per configuration (same covergroups, different
     # builds): one urg merge per cfg.
     with open(os.path.join(rpt, "functional.txt"), "w") as fh:

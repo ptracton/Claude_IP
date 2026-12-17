@@ -1,6 +1,9 @@
 // sram_sb_agent.sv — Side-band agent: driver (power modes, clear, ECC
 // injection, BIST start, BIST fault knob), monitor (requests, acks, done /
 // status pulses) and sequencer. All on port A's clock.
+// Side-band retrofit (2026-12-16): clear and ECC injection are CTRL register writes
+// (sram_sb_if.reg_xfer); the driver sets EVT_EN = 0xF after reset so the evt_*_o
+// outputs carry the done / status pulses. BIST start stays a pin.
 
 `ifndef SRAM_SB_AGENT_SV
 `define SRAM_SB_AGENT_SV
@@ -28,12 +31,89 @@ class sram_sb_driver extends uvm_driver #(sram_sb_item);
   endfunction
 
 
+  // Register write; an ERROR response is fatal.
+  task reg_wr(input logic [11:0] a, input logic [31:0] d);
+    logic [31:0] rd;
+    logic        er;
+    vif.reg_xfer(1'b1, a, d, rd, er);
+    if (er !== 1'b0) `uvm_fatal("SBDRV", $sformatf("register write 0x%03h answered ERROR", a))
+  endtask
+
+  // Register-port sweep after reset (code coverage of the register port, sram_regfile
+  // and claude_std_regs): the four sram registers, walking-one word addresses and the
+  // standard block are read; all-ones then zeros are written to the same words except
+  // CTRL (commands), STD_CTRL, IRQ_STATUS, IRQ_SET and EVT_EN, which keep their reset
+  // values; each all-ones write is read back. Reserved words may answer ERROR
+  // (STD_STAT.REG_ERR, cleared at the end). Then: CTRL strobes and the commands of
+  // absent features, irq_o through IRQ_SET, ERR_EN = 0, SOFT_RST, and the
+  // dbg_freeze_i / test_mode_i / bist_start_i pins (coverage decision 2026-12-17).
+  task reg_sweep();
+    logic [31:0] rd;
+    logic        er;
+    logic [11:0] a [$];
+    for (int unsigned w = 0; w < 4; w++) a.push_back(12'(w * 4));
+    for (int unsigned k = 2; k < 12; k++) a.push_back(12'(1 << k));
+    for (int unsigned w = 12'hFC0; w <= 12'hFFC; w += 4) a.push_back(12'(w));
+    foreach (a[i]) vif.reg_xfer(1'b0, a[i], '0, rd, er);
+    foreach (a[i]) begin
+      if (!(a[i] inside {12'h000, 12'hFCC, 12'hFD0, 12'hFD8, 12'hFE0})) begin
+        vif.reg_xfer(1'b1, a[i], 32'hFFFF_FFFF, rd, er);
+        vif.reg_xfer(1'b0, a[i], '0, rd, er);       // read back the writable bits
+        vif.reg_xfer(1'b1, a[i], 32'h0000_0000, rd, er);
+      end
+    end
+    reg_wr(12'hFF4, 32'hFFFF_FFFF);   // STD_STAT: clear REG_ERR
+    // CTRL: command bits with their byte strobe low (no command), and a zero write.
+    // BIST_START / ECC_INJ1 / ECC_INJ2 are written only where the feature is absent
+    // (no effect there); CLR is left to the clear sequences (it changes the array).
+    vif.reg_xfer_strb(1'b1, 12'h000, 32'hFFFF_FFFF, 4'h0, rd, er);
+    reg_wr(12'h000, 32'h0);
+    if (!cfg.bist) reg_wr(12'h000, 32'h2);
+    if (!cfg.ecc)  reg_wr(12'h000, 32'h30);
+    // Interrupt: IRQ_SET raises irq_o, W1C lowers it
+    reg_wr(12'hFD4, 32'h1F);
+    reg_wr(12'hFD8, 32'h1);
+    repeat (3) @(posedge vif.clk);
+    if (vif.irq !== 1'b1) `uvm_error("SBDRV", "irq_o not high after IRQ_SET")
+    reg_wr(12'hFD0, 32'h1F);
+    reg_wr(12'hFD4, 32'h0);
+    // STD_CTRL.ERR_EN = 0: reserved read and write answer OKAY
+    reg_wr(12'hFCC, 32'h1);
+    vif.reg_xfer(1'b0, 12'h010, '0, rd, er);
+    if (er !== 1'b0) `uvm_error("SBDRV", "reserved read with ERR_EN = 0 answered ERROR")
+    vif.reg_xfer(1'b1, 12'h010, '0, rd, er);
+    if (er !== 1'b0) `uvm_error("SBDRV", "reserved write with ERR_EN = 0 answered ERROR")
+    reg_wr(12'hFCC, 32'h109);         // SOFT_RST (status only), ERR_EN / DBG_FREEZE_EN back
+    reg_wr(12'hFF4, 32'hFFFF_FFFF);
+    // dbg_freeze_i (no effect) and test_mode_i (while idle; idle_o reads 0 in test mode)
+    vif.dbg_freeze <= 1'b1;
+    repeat (2) @(posedge vif.clk);
+    vif.dbg_freeze <= 1'b0;
+    while (vif.busy !== 1'b0) @(posedge vif.clk);   // ECC builds: reset clear pass
+    vif.test_mode  <= 1'b1;
+    repeat (4) @(posedge vif.clk);
+    if (vif.idle !== 1'b0) `uvm_error("SBDRV", "idle_o high in test mode")
+    vif.test_mode  <= 1'b0;
+    repeat (4) @(posedge vif.clk);
+    if (!cfg.bist) begin              // bist_start_i: no effect without BIST
+      vif.bist_start <= 1'b1;
+      @(posedge vif.clk);
+      vif.bist_start <= 1'b0;
+      @(posedge vif.clk);
+    end
+  endtask
+
   task run_phase(uvm_phase phase);
     sram_sb_item it;
     int unsigned w;
+    bit          seen;      // clr_done seen since the CTRL.CLR write began
+    process      watcher;
     vif.idle_all();
     @(posedge vif.rst_n);
     @(posedge vif.clk);
+    reg_sweep();
+    reg_wr(12'hFE0, 32'hF);   // EVT_EN: every event output
+    uvm_event_pool::get_global("sram_sb_ready").trigger();   // bus drivers may start
     forever begin
       seq_item_port.get_next_item(it);
       `uvm_info("SBDRV", it.convert2string(), UVM_MEDIUM)
@@ -50,21 +130,30 @@ class sram_sb_driver extends uvm_driver #(sram_sb_item);
           end
         end
         SbClear: begin
-          vif.clr_req <= 1'b1;
-          @(posedge vif.clk);
-          vif.clr_req <= 1'b0;
+          // Watch from before the write: a pass with every domain asleep ends at once
+          seen = 1'b0;
+          fork
+            begin
+              watcher = process::self();
+              forever begin
+                @(posedge vif.clk);
+                if (vif.clr_done === 1'b1) seen = 1'b1;
+              end
+            end
+          join_none
+          reg_wr(12'h000, 32'h1);   // CTRL.CLR
           if (it.wait_done) begin
             w = 0;
-            while (vif.clr_done !== 1'b1) begin
+            while (!seen) begin
               @(posedge vif.clk);
               if (++w > TMO) `uvm_fatal("SBDRV", "no clr_done")
             end
           end
+          watcher.kill();
         end
         SbInject: begin
-          vif.ecc_inj <= it.inj;
-          @(posedge vif.clk);
-          vif.ecc_inj <= 2'b00;
+          reg_wr(12'h000, 32'(it.inj) << 4);   // CTRL.ECC_INJ1 / ECC_INJ2
+          @(posedge vif.clk);                  // the core sees the pulse now
         end
         SbBist: begin
           vif.bist_start <= 1'b1;

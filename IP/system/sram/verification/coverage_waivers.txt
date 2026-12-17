@@ -9,14 +9,115 @@
 #   <lang> <module> <metric> <item>   # justification (required)
 # lang    sv | vhdl | *
 # module  module name as urg reports it, lower case (VHDL: the entity name)
-# metric  cond (the only metric supported so far)
-# item    "<expression> | <row>", as modinfo.txt shows them, lower case with
+# metric  cond | tgl
+# item    cond: "<expression> | <row>", as modinfo.txt shows them, lower case with
 #         blanks collapsed; e.g. "((k >= 1) and (k <= 4096)) | 1 0".
 #         "*" is the only wildcard (item names contain [ ] ( )).
-# Only Not Covered rows are removed; a waiver never lowers a score.
+#         tgl: "<signal>[hi:lo]" ("[b]", or no bits for the whole signal), then
+#         optionally "if P op N && ...": P is a parameter / generic of the module
+#         or of the nearest enclosing instance that has one (sram_regfile takes
+#         BIST_EN / ECC_EN from its top); the condition must hold for every
+#         instance and every merged parameter set. A tgl module may use "*"
+#         (sram_* = every top). Toggle waivers are only for bits that are constant
+#         in that configuration (user decision 2026-12-17); bits a test can toggle
+#         are tested (test_sideband S12, the UVM sb agent's reg_sweep).
+# Only Not Covered rows (cond) / untoggled bit directions (tgl) are removed; a
+# waiver never lowers a score. Directed runs and UVM builds use the same file
+# (work/coverage/waived.txt, work/uvm/coverage/waived.txt).
 
 # Generic range checks (rtl.md 4f): the condition of an elaboration assert is a
 # constant, so only its "true" row can be covered. VCS keeps it in VHDL
 # condition coverage (-cm_noconst does not drop it).
 vhdl claude_ecc_enc cond ((k >= 1) and (k <= 4096)) | *   # generic range check (elaboration assert): constant
 vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check (elaboration assert): constant
+
+# ---- Toggle: register-port read data (user decision 2026-12-17) ----
+# A register read returns only these bits in any configuration: STATUS [3:0],
+# PWR_ACK [2*NPD-1:0] (NPD = BANK_PG ? NUM_BANKS : 1), BIST_FAIL_ADDR
+# [clog2(DEPTH)-1:0] with BIST, IRQ_ENABLE / IRQ_STATUS / IRQ_OVF [4:0], EVT_EN [3:0],
+# STD_CTRL [3:0], STD_STAT [3:0], STD_VERSION bit 16, STD_ID bit 17, STD_PARAMS bits
+# 18 and 8. Every other read-data bit is 0 by construction (VCS -cm_noconst does not
+# see it through the read mux).
+* sram_* tgl r_prdata[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_prdata[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_* tgl r_prdata[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_* tgl r_prdata[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_* tgl r_prdata[15:10] if DEPTH <= 1024   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_* tgl r_prdata[15:9] if DEPTH <= 512   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_* tgl r_prdata[7:5] if BIST_EN == 0 && BANK_PG == 0   # read data: no register drives bits 7:5 (one power domain, no BIST)
+* sram_* tgl r_prdata[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_* tgl r_prdata[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_* tgl r_hrdata[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_hrdata[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_* tgl r_hrdata[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_* tgl r_hrdata[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_* tgl r_hrdata[15:10] if DEPTH <= 1024   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_* tgl r_hrdata[15:9] if DEPTH <= 512   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_* tgl r_hrdata[7:5] if BIST_EN == 0 && BANK_PG == 0   # read data: no register drives bits 7:5 (one power domain, no BIST)
+* sram_* tgl r_hrdata[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_* tgl r_hrdata[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_* tgl r_rdata[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_rdata[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_* tgl r_rdata[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_* tgl r_rdata[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_* tgl r_rdata[15:10] if DEPTH <= 1024   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_* tgl r_rdata[15:9] if DEPTH <= 512   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_* tgl r_rdata[7:5] if BIST_EN == 0 && BANK_PG == 0   # read data: no register drives bits 7:5 (one power domain, no BIST)
+* sram_* tgl r_rdata[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_* tgl r_rdata[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_* tgl r_dat_o[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_dat_o[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_* tgl r_dat_o[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_* tgl r_dat_o[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_* tgl r_dat_o[15:10] if DEPTH <= 1024   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_* tgl r_dat_o[15:9] if DEPTH <= 512   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_* tgl r_dat_o[7:5] if BIST_EN == 0 && BANK_PG == 0   # read data: no register drives bits 7:5 (one power domain, no BIST)
+* sram_* tgl r_dat_o[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_* tgl r_dat_o[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_* tgl r_rd_data[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_rd_data[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_* tgl r_rd_data[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_* tgl r_rd_data[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_* tgl r_rd_data[15:10] if DEPTH <= 1024   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_* tgl r_rd_data[15:9] if DEPTH <= 512   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_* tgl r_rd_data[7:5] if BIST_EN == 0 && BANK_PG == 0   # read data: no register drives bits 7:5 (one power domain, no BIST)
+* sram_* tgl r_rd_data[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_* tgl r_rd_data[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_regfile tgl rd_data[31:19]   # read data: no register drives bits 31:19
+* sram_regfile tgl rd_data[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_regfile tgl rd_data[15:12] if IDX_W <= 12   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_regfile tgl rd_data[15:11] if IDX_W <= 11   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_regfile tgl rd_data[15:10] if IDX_W <= 10   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_regfile tgl rd_data[15:9] if IDX_W <= 9   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_regfile tgl rd_data[7:5] if BIST_EN == 0 && NPD <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_regfile tgl rd_data[7:6] if BIST_EN == 0 && NPD <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_regfile tgl rd_q[31:19]   # read data: no register drives bits 31:19
+* sram_regfile tgl rd_q[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_regfile tgl rd_q[15:12] if IDX_W <= 12   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_regfile tgl rd_q[15:11] if IDX_W <= 11   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_regfile tgl rd_q[15:10] if IDX_W <= 10   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_regfile tgl rd_q[15:9] if IDX_W <= 9   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_regfile tgl rd_q[7:5] if BIST_EN == 0 && NPD <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_regfile tgl rd_q[7:6] if BIST_EN == 0 && NPD <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_regfile tgl rval[31:19]   # read data: no register drives bits 31:19
+* sram_regfile tgl rval[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
+* sram_regfile tgl rval[15:12] if IDX_W <= 12   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
+* sram_regfile tgl rval[15:11] if IDX_W <= 11   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
+* sram_regfile tgl rval[15:10] if IDX_W <= 10   # read data: no register drives bits 15:10 (BIST_FAIL_ADDR < 2**10)
+* sram_regfile tgl rval[15:9] if IDX_W <= 9   # read data: no register drives bits 15:9 (BIST_FAIL_ADDR < 2**9)
+* sram_regfile tgl rval[7:5] if BIST_EN == 0 && NPD <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
+* sram_regfile tgl rval[7:6] if BIST_EN == 0 && NPD <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
+* sram_regfile tgl std_rval[31:19]   # standard block read data: no register drives bits 31:19
+* sram_regfile tgl std_rval[15:9]    # standard block read data: no register drives bits 15:9
+* sram_regfile tgl std_rval[7:5]     # standard block read data: no register drives bits 7:5
+
+# ---- Toggle: other constants ----
+* sram_* tgl r_paddr[1:0]    # byte-address bits below the 32-bit register word: ignored by the bridge, 0 in a word access
+* sram_* tgl r_haddr[1:0]    # byte-address bits below the 32-bit register word: ignored by the bridge, 0 in a word access
+* sram_* tgl r_awaddr[1:0]   # byte-address bits below the 32-bit register word: ignored by the bridge, 0 in a word access
+* sram_* tgl r_araddr[1:0]   # byte-address bits below the 32-bit register word: ignored by the bridge, 0 in a word access
+* sram_* tgl r_adr_i[1:0]    # byte-address bits below the 32-bit register word: ignored by the bridge, 0 in a word access
+* sram_* tgl ecc_armed[1:0] if ECC_EN == 0          # STATUS.ECC_ARMED: 0 without ECC
+* sram_regfile tgl ecc_armed_i[1:0] if ECC_EN == 0  # STATUS.ECC_ARMED: 0 without ECC
+* sram_regfile tgl armed_q[1:0] if ECC_EN == 0      # STATUS.ECC_ARMED: 0 without ECC
+* sram_regfile tgl std_halt_unused   # STD_CTRL.HALT_REQ: halt not implemented in the sram (claude_std_regs parameter), always 0

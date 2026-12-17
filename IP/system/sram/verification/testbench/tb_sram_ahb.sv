@@ -104,6 +104,27 @@
   assign X``_S_HWSTRB = X``_M_HWSTRB; assign X``_M_HREADY = X``_S_HREADY; \
   assign X``_M_HRDATA = X``_S_HRDATA; assign X``_M_HRESP = X``_S_HRESP;
 
+// Register port (side-band retrofit 2026-12-16): one 32-bit master per SRAM instance N,
+// wired straight to the instance's R_* pins (flat vectors indexed by N). The register
+// port (claude_ahb_if_err) has no HSIZE / HBURST / HREADY input: the master's are unused.
+`define RWIRES \
+  wire [NSB-1:0]    r_hsel;   wire [NSB*12-1:0] r_haddr;  wire [NSB*2-1:0]  r_htrans; \
+  wire [NSB-1:0]    r_hwrite; wire [NSB*3-1:0]  r_hsize;  wire [NSB*3-1:0]  r_hburst; \
+  wire [NSB*32-1:0] r_hwdata; wire [NSB*4-1:0]  r_hwstrb; wire [NSB-1:0]    r_hready; \
+  wire [NSB*32-1:0] r_hrdata; wire [NSB-1:0]    r_hresp;
+
+`define RMST(N, CLK) \
+  sram_tb_ahb_master #(.DW(32), .AW(12)) u_rm ( \
+    .HCLK(CLK), .HSEL(r_hsel[(N)]), .HADDR(r_haddr[(N)*12+:12]), .HTRANS(r_htrans[(N)*2+:2]), \
+    .HWRITE(r_hwrite[(N)]), .HSIZE(r_hsize[(N)*3+:3]), .HBURST(r_hburst[(N)*3+:3]), \
+    .HWDATA(r_hwdata[(N)*32+:32]), .HWSTRB(r_hwstrb[(N)*4+:4]), .HREADY(r_hready[(N)]), \
+    .HRDATA(r_hrdata[(N)*32+:32]), .HRESP(r_hresp[(N)]));
+
+`define RSLV(N) \
+  .R_HSEL(r_hsel[(N)]), .R_HADDR(r_haddr[(N)*12+:12]), .R_HTRANS(r_htrans[(N)*2+:2]), \
+  .R_HWRITE(r_hwrite[(N)]), .R_HWDATA(r_hwdata[(N)*32+:32]), .R_HWSTRB(r_hwstrb[(N)*4+:4]), \
+  .R_HRDATA(r_hrdata[(N)*32+:32]), .R_HREADY(r_hready[(N)]), .R_HRESP(r_hresp[(N)])
+
 module tb_sram_ahb;
 
 `ifdef SRAM_POSTSYN
