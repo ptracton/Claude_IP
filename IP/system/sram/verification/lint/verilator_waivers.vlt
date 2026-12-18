@@ -41,6 +41,10 @@ lint_off -rule PINCONNECTEMPTY -file "*/sram_ahb.sv" -match "*'mem_b_*'"
 lint_off -rule PINCONNECTEMPTY -file "*/sram_apb.sv" -match "*'mem_b_*'"
 lint_off -rule PINCONNECTEMPTY -file "*/sram_axi4l.sv" -match "*'mem_b_*'"
 lint_off -rule PINCONNECTEMPTY -file "*/sram_wb.sv" -match "*'mem_b_*'"
+// port B's sram_port: ecc_armed_o left open (port B's ecc_inj_i is tied to 0, the
+// injection register drives port A only; SpyGlass W287b, pragma in the RTL); a
+// csun.edu finding of 2026-12-17 (OSS CAD Suite lint)
+lint_off -rule PINCONNECTEMPTY -file "*/sram_core.sv" -match "*'ecc_armed_o'"
 
 // ---------------------------------------------------------------------------
 // W2 — signals one configuration family does not read
@@ -51,6 +55,9 @@ lint_off -rule UNUSEDSIGNAL -file "*/sram_core.sv" -match "*'b_idle'"
 lint_off -rule UNUSEDSIGNAL -file "*/sram_core.sv" -match "*'b_acc'"
 lint_off -rule UNUSEDSIGNAL -file "*/sram_core.sv" -match "*'dom_want'"
 lint_off -rule UNUSEDSIGNAL -file "*/sram_core.sv" -match "*'clr_busy'"
+// b_idle_a (side-band retrofit 2026-12-16): port B idle in clk's view, read only
+// with separate clocks (g_b_async_view); found by Verilator on csun.edu 2026-12-17
+lint_off -rule UNUSEDSIGNAL -file "*/sram_core.sv" -match "*'b_idle_a'"
 lint_off -rule UNUSEDSIGNAL -file "*/sram_array.sv" -match "*'a_rd_slice_q'"
 // b_rd_slice_q: the port-B twin of a_rd_slice_q (read only when port B is the
 // narrower port; SpyGlass does not report it because the lint configurations

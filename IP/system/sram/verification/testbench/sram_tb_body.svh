@@ -505,7 +505,19 @@
     if (only == "all" || only == "bist")       test_bist();
     if (only == "all" || only == "dp")         test_dp();
     if (only == "all" || only == "resetbusy")  test_reset_busy();
+`ifndef VERILATOR
     if (only == "all" || only == "sideband")   test_sideband();
+`else
+    // Not on Verilator: 5.043 cannot build test_sideband (the generated C++ refers to an undeclared
+    // vlProcess: reset_all's timing controls, inlined into the last split piece of this
+    // initial block; csun.edu lane AP2, 2026-12-17). Known tool limitation, see the README
+    // simulation section; VCS, Xcelium and xsim run the test. The SKIPPED row keeps it visible.
+    if (only == "all" || only == "sideband") begin
+      test_start("test_sideband");
+      row("test_sideband SKIPPED (Verilator 5.043 code-generation bug, see README)");
+      test_done("test_sideband");
+    end
+`endif
     finish_all();
   end
 

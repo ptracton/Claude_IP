@@ -1,4 +1,4 @@
-# bus_matrix.ip.yaml - machine-readable metadata of the bus_matrix IP (.agents/IP_SPEC_ip_meta.md v1.1).
+# bus_matrix.ip.yaml - machine-readable metadata of the bus_matrix IP (.agents/IP_SPEC_ip_meta.md v1.2).
 # The part above the "generated sections" line is written by hand; the rest is written by
 #   python3 IP/common/tools/ip_meta.py IP/interface/bus_matrix
 # and checked (lint.md item 10, PARAMS) by

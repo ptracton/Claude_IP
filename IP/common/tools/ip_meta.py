@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ip_meta.py - <ip>.ip.yaml generation and consistency check (.agents/IP_SPEC_ip_meta.md v1.2).
+"""ip_meta.py - <ip>.ip.yaml generation and consistency check (.agents/IP_SPEC_ip_meta.md v1.3).
 
 Usage (source the IP's setup.sh first):
     python3 IP/common/tools/ip_meta.py IP/system/fifo                 # write the generated sections
@@ -45,6 +45,22 @@ Added in spec v1.2 (2026-12-17, bus_matrix):
                              its default is not compared and it has no range check
   package defaults           a parameter default naming an IP package constant
                              (pkg::NAME in SV, NAME in VHDL) is resolved from *_pkg.sv / *_pkg.vhd
+Added in spec v1.3 (2026-12-17, sram):
+  tops.<key>.proto / .variant  more than one top per protocol: key <proto>_<variant>
+                             (sram apb_dp: {proto: apb, variant: dp, ...}); ports, ranges and
+                             hooks.files() are per key
+  parameters[].variants      the parameter exists only in tops of these variants (WIDTH_B: [dp])
+  parameters[].vhdl_default  the VHDL generic's literal default when VHDL cannot default one
+                             generic to another (WIDTH_B := 0 for "= WIDTH"); that value is
+                             not used as a reject case for VHDL
+  parameters[].type: bit / string   SV bit (0 / 1, no range check: the type bounds it) /
+                             string (default compared as text, no range check)
+  default naming a parameter default: WIDTH (another parameter) compared as text
+  planes.control.prefix      the register bus ports carry a prefix (sram R_PSEL ...)
+  planes.memory_slave        {prefixes: ["", A_, B_]}: bus ports that carry memory data, not
+                             registers (prefix + the protocol's bus port names)
+  hooks width_names(env)     optional: {name: value or function} for port widths that use an
+                             SV localparam or a VHDL package function (sram NPD, pick())
 """
 
 import argparse
@@ -146,6 +162,8 @@ def parse_sv_top(path, module):
         p0 = text.index("(", i)
         p1 = _balanced(text, p0)
         for item in _split_top(text[p0 + 1:p1]):
+            if re.match(r"localparam\b", item):
+                continue                                 # v1.3: not settable (sram NPD)
             pm = re.match(r"(?:parameter\s+)?(?:(?:[\w:]+|\[[^\]]*\])\s*)*?(\w+)\s*=\s*(.+)$", item,
                           re.S)  # v1.2: packed ranges (logic [N*4-1:0] P = ...)
             if not pm:
@@ -271,11 +289,23 @@ def _get(meta, dotted):
     return v
 
 
-def classify(meta, proto, name):
+def top_proto(meta, key):
+    """Protocol of a tops key (spec v1.3: key <proto>_<variant> with a proto field)."""
+    t = (meta.get("tops") or {}).get(key) or {}
+    return t.get("proto", key)
+
+
+def classify(meta, key, name):
     """[(plane, problem or None)] for one port; a valid port has exactly one entry."""
     hits = []
-    if re.fullmatch(BUS_RE[proto], name):
+    bus = BUS_RE[top_proto(meta, key)]
+    ctl = _get(meta, "planes.control")
+    pre = (ctl.get("prefix") or "") if isinstance(ctl, dict) else ""
+    if re.fullmatch(re.escape(pre) + "(?:%s)" % bus, name):
         hits.append(("control", None))
+    for mp in (_get(meta, "planes.memory_slave.prefixes") or []):
+        if re.fullmatch(re.escape(mp) + "(?:%s)" % bus, name):
+            hits.append(("memory_slave", None))
     for rx, plane, need in SIDEBAND:
         if re.fullmatch(rx, name):
             ok = need is None or bool(_get(meta, need))
@@ -354,7 +384,7 @@ class Ip:
         BM_NUM_MASTERS (VHDL, use work.<pkg>.all) can be compared with ip.yaml."""
         d = self.sv_dir if lang == "sv" else self.vhdl_dir
         ext = "_pkg.sv" if lang == "sv" else "_pkg.vhd"
-        rx = (r"\blocalparam\s+(?:[\w:]+\s+|\[[^\]]*\]\s*)*?(\w+)\s*=\s*([^;]+);" if lang == "sv"
+        rx = (r"\b(?:localparam|parameter)\s+(?:[\w:]+\s+|\[[^\]]*\]\s*)*?(\w+)\s*=\s*([^;]+);" if lang == "sv"
               else r"\bconstant\s+(\w+)\s*:\s*[^:;]+:=\s*([^;]+);")
         env = {}
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
@@ -369,17 +399,39 @@ class Ip:
         return env
 
     # --- parameters -----------------------------------------------------------
-    def params(self):
-        return self.meta.get("parameters") or []
+    def variant(self, key):
+        return (self.tops().get(key) or {}).get("variant")
 
-    def defaults(self):
-        """Integer defaults only: a type: vector parameter (v1.2) has no checked default."""
-        return {p["name"]: p["default"] for p in self.params() if p.get("type") != "vector"}
+    def params(self, key=None):
+        """All parameters, or (key given) those of that top (spec v1.3 variants)."""
+        ps = self.meta.get("parameters") or []
+        if key is None:
+            return ps
+        v = self.variant(key)
+        return [p for p in ps if "variants" not in p or v in p["variants"]]
+
+    def defaults(self, key=None):
+        """Integer defaults only: a type: vector parameter (v1.2) has no checked default, a
+        string parameter (v1.3) none for widths. A default naming another parameter (v1.3,
+        WIDTH_B: WIDTH) is resolved to that parameter's value."""
+        d = {p["name"]: p["default"] for p in self.params(key)
+             if p.get("type") not in ("vector", "string")}
+        for _ in range(len(d)):
+            for k, v in d.items():
+                if isinstance(v, str):
+                    r = eval_expr(norm_expr(v), {a: b for a, b in d.items()
+                                                 if not isinstance(b, str)})
+                    if r is not None:
+                        d[k] = r
+        return d
 
     def allowed(self, p, proto):
         """('range', lo, hi) / ('values', [..]) / None for parameter p on this top."""
+        if p.get("type") in ("bit", "string", "vector"):
+            return None
         spec = dict(p)
-        spec.update(((p.get("tops") or {}).get(proto) or {}))
+        ov = p.get("tops") or {}
+        spec.update(ov.get(proto) or ov.get(top_proto(self.meta, proto)) or {})
         if "values" in spec and isinstance(spec["values"], list):
             return ("values", sorted(spec["values"]))
         if "range" in spec:
@@ -387,15 +439,32 @@ class Ip:
         return None
 
     def envs(self, proto):
-        """Parameter environments for width comparison: defaults + each boundary value."""
-        d = self.defaults()
+        """Parameter environments for width comparison: defaults + each boundary value
+        (a parameter defaulting to another one follows it unless it is the one varied)."""
+        d = self.defaults(proto)
+        refs = {p["name"]: norm_expr(p["default"]) for p in self.params(proto)
+                if isinstance(p.get("default"), str) and p["name"] in d}
         out = [dict(d)]
-        for p in self.params():
+        for p in self.params(proto):
             a = self.allowed(p, proto)
             vals = a[1] if a and a[0] == "values" else ([a[1], a[2]] if a else [])
             for v in vals:
-                out.append(dict(d, **{p["name"]: v}))
+                e = dict(d, **{p["name"]: v})
+                for k, r in refs.items():
+                    if k != p["name"] and r == p["name"]:
+                        e[k] = v
+                out.append(e)
+        # v1.3: names the port widths use beyond the parameters (an SV localparam, a VHDL
+        # package function), from the IP's hooks: width_names(env) -> {name: value / callable}
+        hooks = self.hooks()
+        if hooks is not None and hasattr(hooks, "width_names"):
+            out = [dict(e, **hooks.width_names(e)) for e in out]
         return out
+
+    def hooks(self):
+        if not hasattr(self, "_hooks"):
+            self._hooks = load_hooks(self)
+        return self._hooks
 
     # --- registers ------------------------------------------------------------
     def rdl_path(self):
@@ -566,10 +635,11 @@ def elaborate(tool, lang, top, files, over, wdir):
     return ok, open(log, errors="replace").read()
 
 
-def range_cases(ip, proto):
-    """[(param, value, expect_ok)] for one top."""
+def range_cases(ip, proto, lang=None):
+    """[(param, value, expect_ok)] for one top (and language: a VHDL sentinel default,
+    spec v1.3 vhdl_default, is accepted by VHDL and is not a reject case there)."""
     cases = []
-    for p in ip.params():
+    for p in ip.params(proto):
         a = ip.allowed(p, proto)
         if not a:
             continue
@@ -587,6 +657,9 @@ def range_cases(ip, proto):
             gap = next((v + 1 for v, n in zip(vals, vals[1:]) if n > v + 1), None)
             if gap is not None:
                 cases.append((p["name"], gap, False))
+    if lang == "vhdl":
+        sent = {p["name"]: p["vhdl_default"] for p in ip.params(proto) if "vhdl_default" in p}
+        cases = [c for c in cases if c[2] or sent.get(c[0]) != c[1]]
     return cases
 
 
@@ -595,7 +668,6 @@ def check_ranges(ip, hooks, tool_want, jobs, work, only_tops=None, extra=None):
     if hooks is None:
         return [(False, "FAIL: ranges  (verification/tools/ip_meta_hooks.py missing)")]
     jobs_l = []
-    d = ip.defaults()
     for proto, t in ip.tops().items():
         if only_tops and proto not in only_tops:
             continue
@@ -603,7 +675,7 @@ def check_ranges(ip, hooks, tool_want, jobs, work, only_tops=None, extra=None):
             if lang not in t:
                 continue
             tool = elab_tool(lang, tool_want)
-            for name, v, expect in (extra or {}).get(proto, range_cases(ip, proto)):
+            for name, v, expect in (extra or {}).get(proto, range_cases(ip, proto, lang)):
                 jobs_l.append((proto, lang, t[lang], tool, name, v, expect))
     res = []
 
@@ -613,7 +685,7 @@ def check_ranges(ip, hooks, tool_want, jobs, work, only_tops=None, extra=None):
                                      "" if tool is None else "(%s)" % tool)
         if tool is None:
             return (None, "SKIPPED: range %s  (no elaboration tool for %s)" % (tag, lang))
-        p = dict(d, **{name: v})
+        p = dict(ip.defaults(proto), **{name: v})
         files = hooks.files(proto, lang, p)
         wdir = os.path.join(work, "%s_%s_%s_%s" % (proto, lang, name, v))
         shutil.rmtree(wdir, ignore_errors=True)
@@ -681,11 +753,12 @@ def check_static(ip, mutate=None):
                                                                     s.split(".")])))
         res.append((ok, "%s: spec %s %s%s" % ("PASS" if ok else "FAIL", name, ver,
                                               "" if ok else "  (%s)" % why)))
-    want = [p["name"] for p in meta.get("parameters") or []]
-    defaults = {p["name"]: p["default"] for p in meta.get("parameters") or []
-                if p.get("type") != "vector"}            # v1.2: vector defaults not checked
     consts = {lang: ip.pkg_consts(lang) for lang in ("sv", "vhdl")}
     for proto in meta.get("tops") or {}:
+        var = ((meta.get("tops") or {}).get(proto) or {}).get("variant")
+        plist = [p for p in meta.get("parameters") or []
+                 if "variants" not in p or var in p["variants"]]       # v1.3 variants
+        want = [p["name"] for p in plist]
         par = ip.parsed(proto)
         if mutate is not None:
             par = mutate("parsed:" + proto, par)
@@ -694,8 +767,11 @@ def check_static(ip, mutate=None):
             names = [n for n, _ in params]
             miss = [n for n in want if n not in names]
             extra = [n for n in names if n not in want]
+            defaults = {p["name"]: p.get("vhdl_default", p["default"]) if lang == "vhdl"
+                        else p["default"] for p in plist
+                        if p.get("type") != "vector"}            # v1.2: vector defaults not checked
             bad_def = [n for n, e in params if n in defaults
-                       and eval_expr(_unscope(e), consts[lang]) != defaults[n]]
+                       and not _default_eq(e, defaults[n], consts[lang])]
             ok = not (miss or extra or bad_def)
             det = "; ".join(x for x in ("missing " + ",".join(miss) if miss else "",
                                         "not in ip.yaml " + ",".join(extra) if extra else "",
@@ -752,6 +828,15 @@ def check_static(ip, mutate=None):
                         % ("PASS" if ok else "FAIL", proto,
                            "" if ok else "  (%s)" % "; ".join(probs))))
     return res
+
+
+def _default_eq(rtl, want, consts):
+    """RTL default expression == ip.yaml default: as text (a string literal, v1.3, or a
+    default naming another parameter), else as integers (package constants resolved)."""
+    if isinstance(want, str):
+        return norm_expr(rtl) in (norm_expr(want), '"%s"' % want) or (
+            _unscope(norm_expr(rtl)) == norm_expr(want))
+    return eval_expr(_unscope(rtl), consts) == want
 
 
 def _drop_regs(text):
@@ -819,7 +904,19 @@ def selftest(ip, hooks, tool_want, work):
             return obj
         expect_fail("package default differs (%s)" % pkg_p, check_static(ip, bad_default))
 
-    ranged = next(((p, ip.allowed(p, proto)) for p in ip.params()
+    # v1.3: a variant-only parameter claimed for every top must be caught on the others
+    var_p = next((q["name"] for q in ip.params() if q.get("variants")), None)
+    if var_p is not None:
+        def no_variants(kind, obj):
+            if kind == "meta":
+                obj = dict(obj, parameters=[{k: v for k, v in q.items() if k != "variants"}
+                                            if q["name"] == var_p else q
+                                            for q in obj.get("parameters") or []])
+            return obj
+        expect_fail("variant parameter on every top (%s)" % var_p,
+                    check_static(ip, no_variants))
+
+    ranged = next(((p, ip.allowed(p, proto)) for p in ip.params(proto)
                    if ip.allowed(p, proto) and ip.allowed(p, proto)[0] == "range"), None)
     if ranged is None:
         res.append((None, "SKIPPED: selftest range wider than RTL  (no ranged parameter)"))

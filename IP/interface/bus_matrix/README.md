@@ -10,8 +10,10 @@
 > csun.edu re-verification 2026-12-17 (lane AL): regression 123/123, VC Formal 10/10
 > jobs (the three idle assertions proven on every top), DC + dft_drc 32/32 variants,
 > PrimeTime, gate-level simulation and PrimePower all PASS; the tables below are updated.
-> Standard-host results (Icarus, GHDL, Verilator, SymbiYosys, Yosys / Vivado / Quartus,
-> xsim UVM) predate the retrofit and still need a re-run. `bus_matrix.ip.yaml` (v1.1.0)
+> Open-source set on csun.edu 2026-12-17 (lane AM, OSS CAD Suite): Icarus 4/4, GHDL 4/4
+> (113 checks each), Verilator + GHDL lint, SymbiYosys (P7 / P8 `idle_o` added) and Yosys
+> 8/8 PASS. Still to re-run on a standard host: ModelSim, xsim (directed and UVM), Vivado,
+> Quartus. `bus_matrix.ip.yaml` (v1.1.0)
 > passes `ip_meta.py --check`: 163 pass, 8 with warnings (an SV `NUM_MASTERS` /
 > `NUM_SLAVES` of 0 is rejected by a VCS port-width error before the range check runs).
 
@@ -162,6 +164,8 @@ Results generated 2026-10-10 on a `*.csun.edu` host (AHB-Lite re-run
 2026-12-13 (csun.edu re-verification, 16/16 runs PASS) and 2026-12-17 after the
 side-band retrofit (all 16 runs PASS; SV runs report 113 checks, `test_sideband` 31 in
 both languages). The per-simulator tables above still show the 82-check counts of 2026-10-10.
+Also on csun.edu 2026-12-17 (lane AM, per-user OSS CAD Suite, same versions as below): Icarus SV
+and GHDL VHDL, all four protocols, PASS (113 checks per run).
 
 Standard host (`salvage`), 2026-11-13 (OSS CAD Suite 2025-12-13, ModelSim
 Intel FPGA Edition 2021.1, Vivado 2023.2):
@@ -294,6 +298,8 @@ answer only when requested. It asserts these properties:
 - P3–P4: requests and responses reach the right counterpart.
 - P5: slave-side fields are stable until done.
 - P6: there is an idle cycle between transactions on a slave.
+- P7 (2026-12-17): `idle_o` = 1 only with no slave request and no master completion.
+- P8 (2026-12-17): `test_mode_i` forces `idle_o` to 0 on the next cycle.
 
 | Task | Mode | Depth | Result |
 |------|------|-------|--------|
@@ -301,7 +307,8 @@ answer only when requested. It asserts these properties:
 | `fp` (fixed priority) | BMC | 24 | PASS |
 
 SBY v0.60 / Yosys 0.60, boolector. Results generated 2026-11-13 on a standard
-host (about 10 s per task).
+host (about 10 s per task); re-run 2026-12-17 on csun.edu (OSS CAD Suite) with P7 / P8, both
+tasks PASS. A scratch mutation (`assert (!idle_o)`) fails, so P7 is not vacuous.
 
 ```bash
 python3 verification/tools/formal_bus_matrix.py --tool sby
@@ -380,7 +387,9 @@ python3 verification/tools/uvm_bus_matrix.py --test bus_matrix_map_test # xsim o
 
 ## Lint Results
 
-**On csun.edu** (Verilator and GHDL are not installed there):
+**On csun.edu** (SpyGlass; since 2026-12-17 also Verilator and GHDL from the per-user OSS CAD
+Suite, lane AM: 4 SV tops and the VHDL files PASS. Both write `verification/lint/lint_results.log`,
+so it holds whichever ran last):
 
 | Language | Tool     | Version       | Findings | Waivers | Result  |
 |----------|----------|---------------|----------|---------|---------|
@@ -429,14 +438,17 @@ synthesize both the SV and the VHDL-2008 top-levels.
 
 | Variant | Lang | Yosys cells / DFFs | Vivado LUTs / FFs | Vivado WNS | Quartus registers |
 |---------|------|-------------|-----------|----------|-----|
-| APB4      | SV   | 1514 / 18  | 463 / 18  | +7.07 ns | 18  |
-| APB4      | VHDL | 1517 / 18  | 471 / 18  | +7.08 ns | 18  |
-| AHB-Lite  | SV   | 1839 / 96  | 503 / 96  | +5.24 ns | 96  |
-| AHB-Lite  | VHDL | 1886 / 98  | 505 / 96  | +5.13 ns | 96  |
-| AXI4-Lite | SV   | 2135 / 320 | 555 / 320 | +5.20 ns | 322 |
-| AXI4-Lite | VHDL | 2099 / 320 | 566 / 320 | +4.89 ns | 322 |
-| Wishbone  | SV   | 1491 / 14  | 459 / 14  | +7.54 ns | 14  |
-| Wishbone  | VHDL | 1494 / 14  | 465 / 14  | +7.54 ns | 14  |
+| APB4      | SV   | 1527 / 19  | 463 / 18  | +7.07 ns | 18  |
+| APB4      | VHDL | 1530 / 19  | 471 / 18  | +7.08 ns | 18  |
+| AHB-Lite  | SV   | 1854 / 97  | 503 / 96  | +5.24 ns | 96  |
+| AHB-Lite  | VHDL | 1878 / 97  | 505 / 96  | +5.13 ns | 96  |
+| AXI4-Lite | SV   | 2164 / 321 | 555 / 320 | +5.20 ns | 322 |
+| AXI4-Lite | VHDL | 2126 / 321 | 566 / 320 | +4.89 ns | 322 |
+| Wishbone  | SV   | 1504 / 15  | 459 / 14  | +7.54 ns | 14  |
+| Wishbone  | VHDL | 1507 / 15  | 465 / 14  | +7.54 ns | 14  |
+
+Yosys column re-run 2026-12-17 on csun.edu (lane AM, OSS CAD Suite) after the side-band
+retrofit (+1 flop, `idle_q`); the Vivado and Quartus columns are from 2026-11-13, before it.
 
 - Vivado: Zynq-7010 (`xc7z010clg400-1`), out-of-context, all MET.
 - Quartus: Cyclone V SE (`5CSEMA4U23C6`), Analysis & Synthesis only.
@@ -445,7 +457,8 @@ synthesize both the SV and the VHDL-2008 top-levels.
   Compiler shows the same 8. Yosys counts 98 for the VHDL top because its
   FSM pass re-encodes each target adapter's 3-state VHDL enum one-hot (3 flops
   instead of 2). It leaves the SV FSM, which has explicit encodings, alone.
-  Vivado and Quartus count 96 for both languages.
+  Vivado and Quartus count 96 for both languages. (2026-12-17, csun.edu OSS CAD Suite: Yosys counts 97 for
+  both AHB tops, i.e. 96 + `idle_q`; the one-hot re-encoding no longer shows.)
 - VHDL scripts: `synthesis/vivado/synth_<top>_vhdl.tcl` and
   `synthesis/quartus/synth_<top>_vhdl.tcl`, next to the SV ones. Reports:
   `synthesis/vivado/report.txt`, `synthesis/quartus/report.txt` (one row per

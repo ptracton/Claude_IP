@@ -1,6 +1,27 @@
-# Handoff — updated 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-17 evening (open-source sets re-run on csun.edu for timer / sram / bus_matrix; ip_meta v1.3 + sram.ip.yaml; all uncommitted since c29e60a). Earlier: 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
-## bus_matrix side-band retrofit (2026-12-17, uncommitted; csun lane AL PASS)
+## Current state (2026-12-17 evening) — read first
+Committed up to `c29e60a` (bus_matrix retrofit, ip_meta v1.2, DFT synth steps, lane AL).
+Uncommitted on top (the user commits):
+- `IP/common/oss_cad_suite_csun.sh`: `CLAUDE_OSS_CSUN` default 1 (perl-FindBin + libatomic
+  installed on dcd159; hold lifted by the user 2026-12-17). `.agents/lint.md` updated.
+- Open-source sets on csun.edu, all PASS: bus_matrix lane AM (Icarus, GHDL, lint, SymbiYosys
+  with new P7 / P8 `idle_o` properties, Yosys); timer lanes AN / AO (after the VHDL
+  `params_ok(dw)` rename for GHDL -Whide); sram lanes AP / AR (lint with waivers W1 / W2,
+  Yosys 24/24, Verilator 4/4 with `test_sideband` SKIPPED: Verilator 5.043 vlProcess bug,
+  user decision; `sim_sram.py` AXI4-Lite build limit 6 h and process-group kill on timeout).
+- sram `run_vendor_synth.py` DFT macro regex for VHDL generate labels (lane AL fix).
+- `IP_SPEC_ip_meta.md` v1.3 + `ip_meta.py` (variants, `R_` prefix, memory_slave, vhdl_default,
+  bit / string types, hooks `width_names`); `IP/system/sram/sram.ip.yaml` +
+  `verification/tools/ip_meta_hooks.py`: PARAMS PASS 356/356 (107 WARN), selftest 6/6.
+- Records: IP READMEs, top-level README (catalog / status), checklist, `directed_tests.md`
+  (Verilator lessons), `rtl.md` (ip_meta hooks).
+Open: user commit; standard host: ModelSim, xsim (directed + UVM), Vivado, Quartus re-runs for
+timer / sram / bus_matrix (and the bus_matrix per-simulator tables still show 82-check counts);
+firmware cross build; tags; ip_meta `resources` / `status` readers and regression hook; rule-6
+message wording in sram_core (107 ip_meta WARN) is an optional RTL follow-up, not requested.
+
+## bus_matrix side-band retrofit (2026-12-17; committed c29e60a; csun lane AL PASS)
 User decisions 2026-12-17: omit irq_o / dbg_freeze_i, real `idle_o`, no events, no registers,
 write `bus_matrix.ip.yaml`. Done: `idle_o` (core register; `active` output on each target
 adapter), `test_mode_i` / `scan_en_i`, rule-6 parameter checks (`DATA_W` 8-1024, multiple of 8:
@@ -25,10 +46,10 @@ VHDL generate labels name the macro `u_macro_<i>[_<j>]`, so `DFT_MACRO_CELL_RE` 
 `\bu_macro(_\d+)*/` and `run_vendor_synth.py --dc --report` re-judged: 96/96 DFT PASS, SAED90
 2/24 timing (accepted, as HEAD); sram STA exit 1 = SAED90 known; GLS, power, sims PASS,
 regression 2844/2844; mst_if `--sys` 203/203. READMEs (bus_matrix results tables, timer / sram
-DFT notes, vcf README) updated. Open: user commit; standard-host OSS / FPGA / xsim UVM re-run
-(the bus_matrix per-simulator tables still show the 82-check counts); tag; `sram.ip.yaml`.
+DFT notes, vcf README) updated. Open: standard-host OSS / FPGA / xsim UVM re-run
+(the bus_matrix per-simulator tables still show the 82-check counts); tag. (`sram.ip.yaml` done, see Current state.)
 
-## sram side-band retrofit (2026-12-16 / 17, uncommitted)
+## sram side-band retrofit (2026-12-16 / 17; committed 508511a)
 Design and user decisions: `IP/system/sram/doc/spec.md` "Side-band retrofit"; results:
 `IP/system/sram/README.md` (top note, Code coverage). csun.edu lanes (`~/claude_ip_logs/laneA{H,I,J}.sh`):
 AH failed (`idle_o` with COMMON_CLK = 0, formal test-mode assumption, SpyGlass DFT pins, DC
@@ -39,10 +60,9 @@ gate level from AI (no RTL change since): accepted SAED90 only. New tooling: `tg
 waivers with parameter conditions (`sim_sram.py` `_apply_tgl_waivers`, `uvm_sram.py` CFG_PARAMS),
 power SDC cleanup, `uvm_event` "sram_sb_ready" between the UVM side-band sweep and the bus
 drivers. Thin margins: UVM `sram_axi4l` (VHDL) 90.05, `sram_clr` 90.19. `generate_sram.py
---check` needs `/usr/bin/python3` (systemrdl only installed for 3.9). Open: user commit;
-`sram.ip.yaml` (needs ip_meta support for two tops per protocol and the `R_` port, user
-decision); standard-host OSS / FPGA re-run (OSS lanes on csun held, user 2026-12-15);
-firmware cross build; tag; next retrofit: bus_matrix.
+--check` needs `/usr/bin/python3` (systemrdl only installed for 3.9). Open:
+`sram.ip.yaml` done 2026-12-17 (see below); standard-host FPGA / xsim re-run (open-source set done on csun.edu, lanes AP / AR);
+firmware cross build; tag. (bus_matrix retrofit done, lane AL.)
 
 ## csun.edu: DO THESE FIRST on the next csun.edu session (queued 2026-11-29)
 Open re-verifications of signed-off code. Run them before any other csun.edu work, update the
@@ -128,7 +148,42 @@ not started. Timer lane AE results marked provisional in the README (user): re-r
 open-source set once the packages are installed, then drop the four "Provisional" notes.
 `IP/common/oss_cad_suite_csun.sh` now has a switch, `CLAUDE_OSS_CSUN` (default 0 = suite not
 added, csun.edu as before 2026-12-14, so IP/common / fifo regressions run no open-source tool);
-set the default to 1 once the packages are in.)
+set the default to 1 once the packages are in. **2026-12-17:** packages confirmed on dcd159, hold
+lifted by the user, default now 1; bus_matrix open-source lane AM PASS: Icarus 4/4, GHDL 4/4,
+Verilator + GHDL lint, SymbiYosys (harness now connects mst_active / idle_o / test_mode_i, P7 / P8
+added), Yosys 8/8; README updated. Timer OSS lane AN 2026-12-17: Icarus 4/4, GHDL 4/4,
+SymbiYosys 8/8, Yosys 4/4 PASS; GHDL lint `-Whide`: `params_ok (data_w ...)` hides generic `DATA_W`
+in the 4 timer VHDL tops -> renamed `dw` (uncommitted RTL change); lane AO re-check: GHDL lint 14/14,
+GHDL / VCS / Xcelium VHDL sims 12/12, ip_meta 46/46 PASS. Timer README "Provisional" notes replaced.
+sram OSS lane AP 2026-12-17: Yosys 24/24 PASS; Verilator lint
+found `b_idle_a` (UNUSEDSIGNAL) and port B's open `ecc_armed_o` (PINCONNECTEMPTY) in sram_core ->
+waived in verilator_waivers.vlt (W2 / W1, waivers.md), re-run SV 20/20 + VHDL 49/49 PASS. Pitfall:
+a .vlt comment line starting `// Verilator ...` is parsed as a metacomment (syntax error). Verilator
+sims: AP stopped (mine) at --tech all (20 builds, ~8 h); lane AP2 (12:42) runs --tech generic
+(4 builds, ~100 min, as the standard-host record). **AP2 result:** AHB / APB / WB builds fail in
+g++ (3x `'vlProcess' was not declared`: Verilator 5.043 bug; reset_all's timing controls
+(sram_tb_helpers.sv 66 / 70 / 565) inlined at the start of test_sideband land in the last split
+piece of the initial block, `eval_initial__TOP__Vtiming__0__13`, which has no vlProcess); AXI4-Lite
+hit the runner's 3600 s systemd-run limit (build-jobs 1). Lane AQ tried `/*verilator no_inline_task*/`
+on reset_all: %Error-IMPURE (a non-inlined task may not write module variables) -> reverted.
+User decision 2026-12-17: skip test_sideband on Verilator
+(`ifndef VERILATOR` in sram_tb_body.svh, SKIPPED row; known tool limitation). sim_sram.py: AXI4-Lite
+Verilator build limit 6 h (VERILATOR_BUILD_TIMEOUT_PROTO; AP2's AXI4-Lite front end was still running
+after 2.4 h), and `_run` now kills the whole process group on a timeout (the old timeout left
+verilator_bin orphaned; killed). Lane AR (16:24-20:40) PASS 4/4 generic (AHB 121280, APB 121109,
+AXI4-Lite 121977, WB 121109 comparisons; test_sideband SKIPPED row; AXI4-Lite build ~3.5 h).
+README Verilator section has the results and the known limitation.)
+
+**sram.ip.yaml + ip_meta v1.3 (2026-12-17, uncommitted; user: "Variants + prefixes").**
+`IP_SPEC_ip_meta.md` v1.3 / `ip_meta.py`: tops keys `<proto>_<variant>` (proto / variant fields),
+`parameters[].variants`, `vhdl_default` (VHDL placeholder default, not a VHDL reject case),
+`type: bit` / `string`, defaults naming a parameter, `planes.control.prefix`,
+`planes.memory_slave.prefixes`, hooks `width_names(env)`, SV localparams skipped, package
+`parameter` constants resolved, selftest "variant parameter on every top". New
+`IP/system/sram/sram.ip.yaml` + `verification/tools/ip_meta_hooks.py`. csun.edu: sram `--check`
+PARAMS PASS 356/356 (316 range cases, 107 WARN: sram_core `$fatal` / assert wording is not rule 6,
+SV 0 of int unsigned hits VCS UCTLAB first), `--selftest` 6/6; fifo / timer / bus_matrix static
+re-check PASS, generated sections unchanged. sram README section "Metadata and parameter checks".
 
 (2026-12-15: `IP/common/tools/ip_meta.py` (IP_SPEC_ip_meta.md v1.0) and `IP/system/fifo/fifo.ip.yaml`
 + `verification/tools/ip_meta_hooks.py` (compile file lists), uncommitted. csun.edu `--check`
@@ -226,7 +281,7 @@ FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/R
    2026-12-12: Icarus (all sets) and Verilator (3 sets) already pass in a csun.edu review
    check; `uvm_fifo.py` xsim include options fixed (`-i` / `--include`), not yet run on xsim.
 
-## `fifo_sync_<proto>` behavioural model (2026-12-11, csun.edu, uncommitted) - read first
+## `fifo_sync_<proto>` behavioural model (2026-12-11, csun.edu; committed)
 - User decision 2026-12-11: the model is a shared checker. The directed benches' reference model
   moved from `fifo_tb_common.svh` into `IP/system/fifo/design/behavioral/fifo_model.sv` (module
   `fifo_model`, instance `u_model` in each `tb_fifo_sync_<proto>.sv`, included by the bench
@@ -289,7 +344,7 @@ FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/R
   `8'($urandom_range(...))` / `16'($urandom_range(...))` casts in `fifo_uvm_pkg.sv` (uvm.md
   sized-cast pitfall).
 
-## `fifo_sync_<proto>` Step 11 power (2026-12-11, csun.edu, uncommitted) - read first
+## `fifo_sync_<proto>` Step 11 power (2026-12-11, csun.edu; committed)
 - New runner `IP/system/fifo/synthesis/run_primepower.py` (`--cg --jobs 3`, 1 h): 130/130 PASS,
   record `synthesis/power/results.log` (`.gitignore` exception added), README "Power Analysis".
   Per Step 10 netlist: active (Step 4 bench + a bound SAIF recorder, bench files unchanged),
@@ -301,7 +356,7 @@ FIFO 386/386 on the refactored RTL (`fifo/README.md`); if_err 530/530 (`if_err/R
 - Next for the fifo: standard host (queue item 6 + FPGA / Yosys), `fifo.ip.yaml`,
   behavioural model, Step 12 cleanup, tag.
 
-## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-9 (2026-12-08, uncommitted) - read first
+## `fifo_sync_<proto>` (`IP/system/fifo`), Steps 1-9 (2026-12-08; committed)
 Spec `.agents/IP_SPEC_fifo.md` **v1.3** (D-F11 2026-12-08: DEPTH >= 2 + RL with FWFT prefetch): user decisions 2026-12-07 **D-F9** (`DATA_W` 32 / 64;
 other registers keep `[31:0]`) and **D-F10** (`STD_ID` = `[31:16]` type code from
 `IP/common/design/systemrdl/claude_ip_types.yaml`, `[15:0]` options; fifo_sync `0x0010`), plus
@@ -424,7 +479,7 @@ other registers keep `[31:0]`) and **D-F10** (`STD_ID` = `[31:16]` type code fro
 - **Next:** Step 11 (power), the behavioural model `design/behavioral/fifo_model.sv` (from
   the bench model), and `fifo.ip.yaml` once `ip_meta.py` exists.
 
-## `claude_ecc` + `claude_fifo_sync` (2026-12-01, uncommitted) - read first
+## `claude_ecc` + `claude_fifo_sync` (2026-12-01; committed)
 Specs: `.agents/IP_SPEC_ecc.md` v1.0, `.agents/IP_SPEC_fifo.md` v1.1 (D-F1 … D-F8; v1.1 fixed
 the Timing table). Requirement: every FIFO tested on all four buses **and** a plain native
 interface (also `fifo_async`). User 2026-12-01: ECC and FIFO meet the full design, simulation
@@ -478,7 +533,7 @@ the sram is signed off, so it needs a csun.edu re-run afterwards — user-reques
   default behaviour unchanged): re-run their standard flows, or let csun item 5 cover it.
   Next: `IP/system/fifo` (bus versions), then `claude_fifo_async`.
 
-## `claude_skid_buffer` + shared stream verification (2026-11-29, uncommitted)
+## `claude_skid_buffer` + shared stream verification (2026-11-29; committed)
 Spec `.agents/IP_SPEC_skid_buffer.md` v1.0 (approved, D-S1..D-S4 as recommended). Everything:
 `IP/common/verification/stream/README.md`; runner `verify_stream.py` (component list, so
 `claude_fifo_stream` / `claude_stream_fmt` join it).

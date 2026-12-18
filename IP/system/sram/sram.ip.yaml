@@ -1,0 +1,600 @@
+# sram.ip.yaml - machine-readable metadata of the sram IP (.agents/IP_SPEC_ip_meta.md v1.3).
+# The part above the "generated sections" line is written by hand; the rest is written by
+#   python3 IP/common/tools/ip_meta.py IP/system/sram
+# and checked (lint.md item 10, PARAMS) by
+#   python3 IP/common/tools/ip_meta.py IP/system/sram --check
+# Two tops per protocol (spec v1.3 variants): sram_<proto> (single port) and sram_<proto>_dp
+# (dual port, port A / port B). The bus ports carry the memory (planes.memory_slave); the
+# registers are on the separate R_ port (planes.control, prefix R_). Side-band retrofit
+# 2026-12-17 (doc/spec.md "Side-band"): irq_o, dbg_freeze_i, idle_o, four events, DFT ports.
+# The RTL's parameter checks ($fatal "... must be ...") do not name the range as rule 6
+# words it, so --check reports the rejections as WARN (still refused).
+meta_version: 1
+name: sram
+category: system
+version: 1.0.0                 # = claude_ip_version in design/systemrdl/sram.rdl
+description: "On-chip SRAM: 8-128 bit words, power-of-two depth, byte lanes, SECDED, banks with per-bank power modes, March C- BIST, single and dual port, GENERIC / FPGA / SAED90 / SAED32 / SAED14 / SKY130 macros"
+spec_versions:                 # doc/spec.md is the IP spec
+  sideband: "1.1"
+  event: "1.1"
+  if_err: "1.0.1"
+  ecc: "1.0"
+  mem_bus: "1.1"
+languages: [sv, vhdl]
+tops:
+  apb:      {sv: sram_apb,      vhdl: sram_apb}
+  ahb:      {sv: sram_ahb,      vhdl: sram_ahb}
+  axi4l:    {sv: sram_axi4l,    vhdl: sram_axi4l}
+  wb:       {sv: sram_wb,       vhdl: sram_wb}
+  apb_dp:   {proto: apb,   variant: dp, sv: sram_apb_dp,   vhdl: sram_apb_dp}
+  ahb_dp:   {proto: ahb,   variant: dp, sv: sram_ahb_dp,   vhdl: sram_ahb_dp}
+  axi4l_dp: {proto: axi4l, variant: dp, sv: sram_axi4l_dp, vhdl: sram_axi4l_dp}
+  wb_dp:    {proto: wb,    variant: dp, sv: sram_wb_dp,    vhdl: sram_wb_dp}
+
+parameters:                    # README "Parameters"; ranges as the sram_core $fatal checks
+  - {name: TECH,           type: enum, default: 0, values: sram_tech, doc: "sram_pkg::TECH_* 0..6: GENERIC, XILINX, ALTERA, SAED90, SAED32, SAED14, SKY130 (not range-checked: a technology needs its macro models)"}
+  - {name: ADDR_W,         type: int,  default: 32, doc: "bus byte-address width, >= log2(DEPTH * WIDTH / 8) (not checked by the RTL)"}
+  - {name: WIDTH,          type: int,  default: 32, range: [8, 128], doc: "word width = bus data width, a multiple of 8"}
+  - {name: DEPTH,          type: int,  default: 1024, range: [2, 65536], doc: "words, a power of two; the RTL has no upper bound, 65536 is the largest value checked"}
+  - {name: BYTE_EN,        type: bit,  default: 1, doc: "byte-lane writes"}
+  - {name: PARTIAL_WR_ERR, type: bit,  default: 1, doc: "BYTE_EN = 0: a partial write is a bus error (1) or writes the whole word (0)"}
+  - {name: READ_LATENCY,   type: int,  default: 1, values: [1, 2], doc: "2 adds a read pipeline register ahead of the ECC decoder"}
+  - {name: PWR_GATE,       type: bit,  default: 1, doc: "power modes (pwr_mode_req_i / pwr_mode_ack_o)"}
+  - {name: ECC_EN,         type: bit,  default: 0, doc: "SECDED (claude_ecc_enc / claude_ecc_dec); the array is cleared after reset"}
+  - {name: BANK_PG,        type: bit,  default: 0, doc: "one power domain per bank (needs PWR_GATE)"}
+  - {name: NUM_BANKS,      type: int,  default: 1, range: [1, 512], doc: "banks, a power of two <= DEPTH / 2 (range at the default DEPTH)"}
+  - {name: BIST_EN,        type: bit,  default: 0, doc: "March C- engine"}
+  - {name: WIDTH_B,        type: int,  default: WIDTH, vhdl_default: 0, range: [8, 128], variants: [dp], doc: "port B data width, a multiple of 8, WIDTH / WIDTH_B a power of two (VHDL 0 = WIDTH)"}
+  - {name: BYTE_EN_B,      type: bit,  default: BYTE_EN, vhdl_default: 2, variants: [dp], doc: "port B byte-lane writes (VHDL 2 = BYTE_EN)"}
+  - {name: PARTIAL_WR_ERR_B, type: bit, default: PARTIAL_WR_ERR, vhdl_default: 2, variants: [dp], doc: "port B partial-write error (VHDL 2 = PARTIAL_WR_ERR)"}
+  - {name: READ_LATENCY_B, type: int,  default: READ_LATENCY, vhdl_default: 0, values: [1, 2], variants: [dp], doc: "port B read latency (VHDL 0 = READ_LATENCY)"}
+  - {name: COMMON_CLK,     type: bit,  default: 1, variants: [dp], doc: "1: the B clock is the A clock; 0: unrelated clocks (not TECH_SAED14)"}
+  - {name: INIT_FILE,      type: string, default: "", doc: "preload file (GENERIC / FPGA, NUM_BANKS = 1)"}
+  - {name: RST_POL,        type: int,  default: 0, doc: "documents the reset polarity, which is carried by the bus reset pin"}
+
+clocks:
+  - {name: bus, domain: bus, gateable: true, branches: []}   # PCLK / HCLK / ACLK / CLK_I; dual port: A_ (idle_o)
+  - {name: b,   domain: b,   gateable: true, branches: [], variants: [dp], doc: "B_ clock; tied to A's when COMMON_CLK = 1"}
+resets:
+  - {name: bus, domain: bus}                                # PRESETn / HRESETn / ARESETn / RST_I; dual port: A_
+  - {name: b,   domain: b, variants: [dp]}
+ticks: []
+power:
+  pwr_gate: true               # PWR_GATE: pwr_mode_req_i / pwr_mode_ack_o (not the Q-channel)
+  domains: [{name: array, per_bank: BANK_PG}]
+  clamps: {}
+
+planes:
+  control: {protocols: [apb, ahb, axi4l, wb], prefix: "R_", window: 4096, std_block: 0xFC0, err_bridges: true}
+  memory_slave: {prefixes: ["", "A_", "B_"], addr_w: ADDR_W, width: [WIDTH, WIDTH_B]}
+  memory_master: null
+  streams: []
+  bus_mode: null
+  ctl_port: null
+  events:
+    outputs:
+      - {name: evt_bus_err_o,    index: 0, doc: "error response on a data port (EVT_EN[0])", max_rate: 1}
+      - {name: evt_ecc_corr_o,   index: 1, doc: "ECC: corrected error (EVT_EN[1])", max_rate: 1}
+      - {name: evt_ecc_uncorr_o, index: 2, doc: "ECC: uncorrectable error (EVT_EN[2])", max_rate: 1}
+      - {name: evt_clr_done_o,   index: 3, doc: "clear pass finished (EVT_EN[3])", max_rate: 1}
+    inputs: []
+  irq: {width: 1, causes: from_rdl}
+  dma: null
+  dft: {ports: [test_mode_i, scan_en_i], waivers: []}
+
+groups:
+  power_modes: [pwr_mode_req_i, pwr_mode_ack_o]
+  bist: [bist_start_i, bist_done_o, bist_fail_o, bist_fail_addr_o]
+
+registers: {rdl: design/systemrdl/sram.rdl}
+math:
+  model: design/behavioral/sram_model.sv   # SV reference model (the bench scoreboard)
+firmware:
+  headers: [firmware/include/sram.h, firmware/include/sram_regs.h]
+
+# ---- generated sections (ip_meta.py) ----
+# Do not edit below this line: IP/common/tools/ip_meta.py rewrites it.
+ports:
+  apb:
+    - {name: PCLK, dir: input, width: '1', plane: memory_slave}
+    - {name: PRESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: PSEL, dir: input, width: '1', plane: memory_slave}
+    - {name: PENABLE, dir: input, width: '1', plane: memory_slave}
+    - {name: PADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: PWRITE, dir: input, width: '1', plane: memory_slave}
+    - {name: PWDATA, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: PSTRB, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: PRDATA, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: PREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: PSLVERR, dir: output, width: '1', plane: memory_slave}
+    - {name: R_PSEL, dir: input, width: '1', plane: control}
+    - {name: R_PENABLE, dir: input, width: '1', plane: control}
+    - {name: R_PADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_PWRITE, dir: input, width: '1', plane: control}
+    - {name: R_PWDATA, dir: input, width: '[31:0]', plane: control}
+    - {name: R_PSTRB, dir: input, width: '[3:0]', plane: control}
+    - {name: R_PRDATA, dir: output, width: '[31:0]', plane: control}
+    - {name: R_PREADY, dir: output, width: '1', plane: control}
+    - {name: R_PSLVERR, dir: output, width: '1', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  ahb:
+    - {name: HCLK, dir: input, width: '1', plane: memory_slave}
+    - {name: HRESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: HSEL, dir: input, width: '1', plane: memory_slave}
+    - {name: HADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: HTRANS, dir: input, width: '[1:0]', plane: memory_slave}
+    - {name: HWRITE, dir: input, width: '1', plane: memory_slave}
+    - {name: HSIZE, dir: input, width: '[2:0]', plane: memory_slave}
+    - {name: HWDATA, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: HWSTRB, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: HREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: HRDATA, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: HREADYOUT, dir: output, width: '1', plane: memory_slave}
+    - {name: HRESP, dir: output, width: '1', plane: memory_slave}
+    - {name: R_HSEL, dir: input, width: '1', plane: control}
+    - {name: R_HADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_HTRANS, dir: input, width: '[1:0]', plane: control}
+    - {name: R_HWRITE, dir: input, width: '1', plane: control}
+    - {name: R_HWDATA, dir: input, width: '[31:0]', plane: control}
+    - {name: R_HWSTRB, dir: input, width: '[3:0]', plane: control}
+    - {name: R_HRDATA, dir: output, width: '[31:0]', plane: control}
+    - {name: R_HREADY, dir: output, width: '1', plane: control}
+    - {name: R_HRESP, dir: output, width: '1', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  axi4l:
+    - {name: ACLK, dir: input, width: '1', plane: memory_slave}
+    - {name: ARESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: AWVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: AWREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: AWADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: WVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: WREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: WDATA, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: WSTRB, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: BVALID, dir: output, width: '1', plane: memory_slave}
+    - {name: BREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: BRESP, dir: output, width: '[1:0]', plane: memory_slave}
+    - {name: ARVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: ARREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: ARADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: RVALID, dir: output, width: '1', plane: memory_slave}
+    - {name: RREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: RDATA, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: RRESP, dir: output, width: '[1:0]', plane: memory_slave}
+    - {name: R_AWVALID, dir: input, width: '1', plane: control}
+    - {name: R_AWREADY, dir: output, width: '1', plane: control}
+    - {name: R_AWADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_WVALID, dir: input, width: '1', plane: control}
+    - {name: R_WREADY, dir: output, width: '1', plane: control}
+    - {name: R_WDATA, dir: input, width: '[31:0]', plane: control}
+    - {name: R_WSTRB, dir: input, width: '[3:0]', plane: control}
+    - {name: R_BVALID, dir: output, width: '1', plane: control}
+    - {name: R_BREADY, dir: input, width: '1', plane: control}
+    - {name: R_BRESP, dir: output, width: '[1:0]', plane: control}
+    - {name: R_ARVALID, dir: input, width: '1', plane: control}
+    - {name: R_ARREADY, dir: output, width: '1', plane: control}
+    - {name: R_ARADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_RVALID, dir: output, width: '1', plane: control}
+    - {name: R_RREADY, dir: input, width: '1', plane: control}
+    - {name: R_RDATA, dir: output, width: '[31:0]', plane: control}
+    - {name: R_RRESP, dir: output, width: '[1:0]', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  wb:
+    - {name: CLK_I, dir: input, width: '1', plane: memory_slave}
+    - {name: RST_I, dir: input, width: '1', plane: memory_slave}
+    - {name: CYC_I, dir: input, width: '1', plane: memory_slave}
+    - {name: STB_I, dir: input, width: '1', plane: memory_slave}
+    - {name: WE_I, dir: input, width: '1', plane: memory_slave}
+    - {name: ADR_I, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: DAT_I, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: SEL_I, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: DAT_O, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: ACK_O, dir: output, width: '1', plane: memory_slave}
+    - {name: ERR_O, dir: output, width: '1', plane: memory_slave}
+    - {name: R_CYC_I, dir: input, width: '1', plane: control}
+    - {name: R_STB_I, dir: input, width: '1', plane: control}
+    - {name: R_WE_I, dir: input, width: '1', plane: control}
+    - {name: R_ADR_I, dir: input, width: '[11:0]', plane: control}
+    - {name: R_DAT_I, dir: input, width: '[31:0]', plane: control}
+    - {name: R_SEL_I, dir: input, width: '[3:0]', plane: control}
+    - {name: R_DAT_O, dir: output, width: '[31:0]', plane: control}
+    - {name: R_ACK_O, dir: output, width: '1', plane: control}
+    - {name: R_ERR_O, dir: output, width: '1', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  apb_dp:
+    - {name: A_PCLK, dir: input, width: '1', plane: memory_slave}
+    - {name: A_PRESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: B_PCLK, dir: input, width: '1', plane: memory_slave}
+    - {name: B_PRESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: A_PSEL, dir: input, width: '1', plane: memory_slave}
+    - {name: A_PENABLE, dir: input, width: '1', plane: memory_slave}
+    - {name: A_PADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: A_PWRITE, dir: input, width: '1', plane: memory_slave}
+    - {name: A_PWDATA, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_PSTRB, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: A_PRDATA, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_PREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: A_PSLVERR, dir: output, width: '1', plane: memory_slave}
+    - {name: B_PSEL, dir: input, width: '1', plane: memory_slave}
+    - {name: B_PENABLE, dir: input, width: '1', plane: memory_slave}
+    - {name: B_PADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: B_PWRITE, dir: input, width: '1', plane: memory_slave}
+    - {name: B_PWDATA, dir: input, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_PSTRB, dir: input, width: '[WIDTH_B/8-1:0]', plane: memory_slave}
+    - {name: B_PRDATA, dir: output, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_PREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: B_PSLVERR, dir: output, width: '1', plane: memory_slave}
+    - {name: R_PSEL, dir: input, width: '1', plane: control}
+    - {name: R_PENABLE, dir: input, width: '1', plane: control}
+    - {name: R_PADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_PWRITE, dir: input, width: '1', plane: control}
+    - {name: R_PWDATA, dir: input, width: '[31:0]', plane: control}
+    - {name: R_PSTRB, dir: input, width: '[3:0]', plane: control}
+    - {name: R_PRDATA, dir: output, width: '[31:0]', plane: control}
+    - {name: R_PREADY, dir: output, width: '1', plane: control}
+    - {name: R_PSLVERR, dir: output, width: '1', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  ahb_dp:
+    - {name: A_HCLK, dir: input, width: '1', plane: memory_slave}
+    - {name: A_HRESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: B_HCLK, dir: input, width: '1', plane: memory_slave}
+    - {name: B_HRESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: A_HSEL, dir: input, width: '1', plane: memory_slave}
+    - {name: A_HADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: A_HTRANS, dir: input, width: '[1:0]', plane: memory_slave}
+    - {name: A_HWRITE, dir: input, width: '1', plane: memory_slave}
+    - {name: A_HSIZE, dir: input, width: '[2:0]', plane: memory_slave}
+    - {name: A_HWDATA, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_HWSTRB, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: A_HREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: A_HRDATA, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_HREADYOUT, dir: output, width: '1', plane: memory_slave}
+    - {name: A_HRESP, dir: output, width: '1', plane: memory_slave}
+    - {name: B_HSEL, dir: input, width: '1', plane: memory_slave}
+    - {name: B_HADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: B_HTRANS, dir: input, width: '[1:0]', plane: memory_slave}
+    - {name: B_HWRITE, dir: input, width: '1', plane: memory_slave}
+    - {name: B_HSIZE, dir: input, width: '[2:0]', plane: memory_slave}
+    - {name: B_HWDATA, dir: input, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_HWSTRB, dir: input, width: '[WIDTH_B/8-1:0]', plane: memory_slave}
+    - {name: B_HREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: B_HRDATA, dir: output, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_HREADYOUT, dir: output, width: '1', plane: memory_slave}
+    - {name: B_HRESP, dir: output, width: '1', plane: memory_slave}
+    - {name: R_HSEL, dir: input, width: '1', plane: control}
+    - {name: R_HADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_HTRANS, dir: input, width: '[1:0]', plane: control}
+    - {name: R_HWRITE, dir: input, width: '1', plane: control}
+    - {name: R_HWDATA, dir: input, width: '[31:0]', plane: control}
+    - {name: R_HWSTRB, dir: input, width: '[3:0]', plane: control}
+    - {name: R_HRDATA, dir: output, width: '[31:0]', plane: control}
+    - {name: R_HREADY, dir: output, width: '1', plane: control}
+    - {name: R_HRESP, dir: output, width: '1', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  axi4l_dp:
+    - {name: A_ACLK, dir: input, width: '1', plane: memory_slave}
+    - {name: A_ARESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: B_ACLK, dir: input, width: '1', plane: memory_slave}
+    - {name: B_ARESETn, dir: input, width: '1', plane: memory_slave}
+    - {name: A_AWVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: A_AWREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: A_AWADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: A_WVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: A_WREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: A_WDATA, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_WSTRB, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: A_BVALID, dir: output, width: '1', plane: memory_slave}
+    - {name: A_BREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: A_BRESP, dir: output, width: '[1:0]', plane: memory_slave}
+    - {name: A_ARVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: A_ARREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: A_ARADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: A_RVALID, dir: output, width: '1', plane: memory_slave}
+    - {name: A_RREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: A_RDATA, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_RRESP, dir: output, width: '[1:0]', plane: memory_slave}
+    - {name: B_AWVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: B_AWREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: B_AWADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: B_WVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: B_WREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: B_WDATA, dir: input, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_WSTRB, dir: input, width: '[WIDTH_B/8-1:0]', plane: memory_slave}
+    - {name: B_BVALID, dir: output, width: '1', plane: memory_slave}
+    - {name: B_BREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: B_BRESP, dir: output, width: '[1:0]', plane: memory_slave}
+    - {name: B_ARVALID, dir: input, width: '1', plane: memory_slave}
+    - {name: B_ARREADY, dir: output, width: '1', plane: memory_slave}
+    - {name: B_ARADDR, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: B_RVALID, dir: output, width: '1', plane: memory_slave}
+    - {name: B_RREADY, dir: input, width: '1', plane: memory_slave}
+    - {name: B_RDATA, dir: output, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_RRESP, dir: output, width: '[1:0]', plane: memory_slave}
+    - {name: R_AWVALID, dir: input, width: '1', plane: control}
+    - {name: R_AWREADY, dir: output, width: '1', plane: control}
+    - {name: R_AWADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_WVALID, dir: input, width: '1', plane: control}
+    - {name: R_WREADY, dir: output, width: '1', plane: control}
+    - {name: R_WDATA, dir: input, width: '[31:0]', plane: control}
+    - {name: R_WSTRB, dir: input, width: '[3:0]', plane: control}
+    - {name: R_BVALID, dir: output, width: '1', plane: control}
+    - {name: R_BREADY, dir: input, width: '1', plane: control}
+    - {name: R_BRESP, dir: output, width: '[1:0]', plane: control}
+    - {name: R_ARVALID, dir: input, width: '1', plane: control}
+    - {name: R_ARREADY, dir: output, width: '1', plane: control}
+    - {name: R_ARADDR, dir: input, width: '[11:0]', plane: control}
+    - {name: R_RVALID, dir: output, width: '1', plane: control}
+    - {name: R_RREADY, dir: input, width: '1', plane: control}
+    - {name: R_RDATA, dir: output, width: '[31:0]', plane: control}
+    - {name: R_RRESP, dir: output, width: '[1:0]', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+  wb_dp:
+    - {name: A_CLK_I, dir: input, width: '1', plane: memory_slave}
+    - {name: A_RST_I, dir: input, width: '1', plane: memory_slave}
+    - {name: B_CLK_I, dir: input, width: '1', plane: memory_slave}
+    - {name: B_RST_I, dir: input, width: '1', plane: memory_slave}
+    - {name: A_CYC_I, dir: input, width: '1', plane: memory_slave}
+    - {name: A_STB_I, dir: input, width: '1', plane: memory_slave}
+    - {name: A_WE_I, dir: input, width: '1', plane: memory_slave}
+    - {name: A_ADR_I, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: A_DAT_I, dir: input, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_SEL_I, dir: input, width: '[WIDTH/8-1:0]', plane: memory_slave}
+    - {name: A_DAT_O, dir: output, width: '[WIDTH-1:0]', plane: memory_slave}
+    - {name: A_ACK_O, dir: output, width: '1', plane: memory_slave}
+    - {name: A_ERR_O, dir: output, width: '1', plane: memory_slave}
+    - {name: B_CYC_I, dir: input, width: '1', plane: memory_slave}
+    - {name: B_STB_I, dir: input, width: '1', plane: memory_slave}
+    - {name: B_WE_I, dir: input, width: '1', plane: memory_slave}
+    - {name: B_ADR_I, dir: input, width: '[ADDR_W-1:0]', plane: memory_slave}
+    - {name: B_DAT_I, dir: input, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_SEL_I, dir: input, width: '[WIDTH_B/8-1:0]', plane: memory_slave}
+    - {name: B_DAT_O, dir: output, width: '[WIDTH_B-1:0]', plane: memory_slave}
+    - {name: B_ACK_O, dir: output, width: '1', plane: memory_slave}
+    - {name: B_ERR_O, dir: output, width: '1', plane: memory_slave}
+    - {name: R_CYC_I, dir: input, width: '1', plane: control}
+    - {name: R_STB_I, dir: input, width: '1', plane: control}
+    - {name: R_WE_I, dir: input, width: '1', plane: control}
+    - {name: R_ADR_I, dir: input, width: '[11:0]', plane: control}
+    - {name: R_DAT_I, dir: input, width: '[31:0]', plane: control}
+    - {name: R_SEL_I, dir: input, width: '[3:0]', plane: control}
+    - {name: R_DAT_O, dir: output, width: '[31:0]', plane: control}
+    - {name: R_ACK_O, dir: output, width: '1', plane: control}
+    - {name: R_ERR_O, dir: output, width: '1', plane: control}
+    - {name: pwr_mode_req_i, dir: input, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: pwr_mode_ack_o, dir: output, width: '[2*NPD-1:0]', plane: 'group:power_modes'}
+    - {name: bist_start_i, dir: input, width: '1', plane: 'group:bist'}
+    - {name: bist_done_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_o, dir: output, width: '1', plane: 'group:bist'}
+    - {name: bist_fail_addr_o, dir: output, width: '[$clog2(DEPTH)-1:0]', plane: 'group:bist'}
+    - {name: irq_o, dir: output, width: '1', plane: irq}
+    - {name: dbg_freeze_i, dir: input, width: '1', plane: sideband}
+    - {name: idle_o, dir: output, width: '1', plane: sideband}
+    - {name: evt_bus_err_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_corr_o, dir: output, width: '1', plane: events}
+    - {name: evt_ecc_uncorr_o, dir: output, width: '1', plane: events}
+    - {name: evt_clr_done_o, dir: output, width: '1', plane: events}
+    - {name: test_mode_i, dir: input, width: '1', plane: dft}
+    - {name: scan_en_i, dir: input, width: '1', plane: dft}
+register_map:
+  - name: CTRL
+    offset: 0x000
+    reset: 0x00000000
+    fields:
+      - {name: CLR, bits: '0', access: W1P, reset: 0}
+      - {name: BIST_START, bits: '1', access: W1P, reset: 0}
+      - {name: ECC_INJ1, bits: '4', access: W1P, reset: 0}
+      - {name: ECC_INJ2, bits: '5', access: W1P, reset: 0}
+  - name: STATUS
+    offset: 0x004
+    reset: 0x00000000
+    fields:
+      - {name: BUSY, bits: '0', access: RO, reset: 0}
+      - {name: BIST_FAIL, bits: '1', access: RO, reset: 0}
+      - {name: ECC_ARMED, bits: '3:2', access: RO, reset: 0}
+  - name: PWR_ACK
+    offset: 0x008
+    reset: 0x00000000
+    fields:
+      - {name: MODE, bits: '31:0', access: RO, reset: 0}
+  - name: BIST_FAIL_ADDR
+    offset: 0x00C
+    reset: 0x00000000
+    fields:
+      - {name: ADDR, bits: '31:0', access: RO, reset: 0}
+  - name: STD_ID
+    offset: 0xFC0
+    reset: 0x00000000
+    fields:
+      - {name: OPTIONS, bits: '15:0', access: RO, reset: 0}
+      - {name: TYPE, bits: '31:16', access: RO, reset: 0}
+  - name: STD_VERSION
+    offset: 0xFC4
+    reset: 0x00000000
+    fields:
+      - {name: PATCH, bits: '7:0', access: RO, reset: 0}
+      - {name: MINOR, bits: '15:8', access: RO, reset: 0}
+      - {name: MAJOR, bits: '23:16', access: RO, reset: 0}
+  - name: STD_PARAMS
+    offset: 0xFC8
+    reset: 0x00000000
+    fields:
+      - {name: HAS_DMA, bits: '0', access: RO, reset: 0}
+      - {name: CTL_PORT, bits: '1', access: RO, reset: 0}
+      - {name: HAS_BD, bits: '2', access: RO, reset: 0}
+      - {name: BUS_PORT, bits: '3', access: RO, reset: 0}
+      - {name: CLK_GATE_EN, bits: '4', access: RO, reset: 0}
+      - {name: PWR_GATE, bits: '5', access: RO, reset: 0}
+      - {name: RET_REGS, bits: '6', access: RO, reset: 0}
+      - {name: IRQ_W, bits: '15:8', access: RO, reset: 0}
+      - {name: EVT_OUT, bits: '23:16', access: RO, reset: 0}
+      - {name: EVT_IN, bits: '31:24', access: RO, reset: 0}
+  - name: STD_CTRL
+    offset: 0xFCC
+    reset: 0x00000009
+    fields:
+      - {name: DBG_FREEZE_EN, bits: '0', access: RW, reset: 1}
+      - {name: FREEZE_ACTION, bits: '2:1', access: RW, reset: 0}
+      - {name: ERR_EN, bits: '3', access: RW, reset: 1}
+      - {name: SOFT_RST, bits: '8', access: W1P, reset: 0}
+      - {name: HALT_REQ, bits: '9', access: RW, reset: 0}
+      - {name: ABORT, bits: '10', access: W1P, reset: 0}
+  - name: IRQ_STATUS
+    offset: 0xFD0
+    reset: 0x00000000
+    fields:
+      - {name: CAUSE, bits: '31:0', access: W1C, reset: 0}
+  - name: IRQ_ENABLE
+    offset: 0xFD4
+    reset: 0x00000000
+    fields:
+      - {name: ENABLE, bits: '31:0', access: RW, reset: 0}
+  - name: IRQ_SET
+    offset: 0xFD8
+    reset: 0x00000000
+    fields:
+      - {name: SET, bits: '31:0', access: WO, reset: 0}
+  - name: IRQ_OVF
+    offset: 0xFDC
+    reset: 0x00000000
+    fields:
+      - {name: OVF, bits: '31:0', access: W1C, reset: 0}
+  - name: EVT_EN
+    offset: 0xFE0
+    reset: 0x00000000
+    fields:
+      - {name: EN, bits: '31:0', access: RW, reset: 0}
+  - name: EVT_MISS
+    offset: 0xFE4
+    reset: 0x00000000
+    fields:
+      - {name: MISS, bits: '31:0', access: W1C, reset: 0}
+  - name: DMA_CTRL
+    offset: 0xFE8
+    reset: 0x00000000
+    fields:
+      - {name: TX_EN, bits: '0', access: RW, reset: 0}
+      - {name: RX_EN, bits: '1', access: RW, reset: 0}
+      - {name: BURST, bits: '3:2', access: RW, reset: 0}
+      - {name: TX_WM, bits: '15:4', access: RW, reset: 0}
+      - {name: RX_WM, bits: '27:16', access: RW, reset: 0}
+  - name: DMA_STAT
+    offset: 0xFEC
+    reset: 0x00000000
+    fields:
+      - {name: TX_ACK_ERR, bits: '0', access: W1C, reset: 0}
+      - {name: RX_ACK_ERR, bits: '1', access: W1C, reset: 0}
+      - {name: LEVEL, bits: '31:16', access: RO, reset: 0}
+  - name: OWNER
+    offset: 0xFF0
+    reset: 0x00000000
+    fields:
+      - {name: OWNER, bits: '31:0', access: RW, reset: 0}
+  - name: STD_STAT
+    offset: 0xFF4
+    reset: 0x00000000
+    fields:
+      - {name: HALTED, bits: '0', access: RO, reset: 0}
+      - {name: SOFT_RST_BUSY, bits: '1', access: RO, reset: 0}
+      - {name: FRAME_ERR, bits: '2', access: W1C, reset: 0}
+      - {name: REG_ERR, bits: '3', access: W1C, reset: 0}
+resources: {}   # per PDK / FPGA: later phase (synthesis readers per IP)
+status:         # per step: later phase (regression readers per IP)
+  steps: {}

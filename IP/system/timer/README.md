@@ -97,9 +97,10 @@ Parameters: `DATA_W` (32 only, checked at elaboration) and `RST_POL`.
 
 > **Side-band retrofit 2026-12-16.** The csun.edu results (VCS and Xcelium simulation,
 > SpyGlass lint, VC Formal, Design Compiler, PrimeTime, gate-level simulation, PrimePower,
-> `ip_meta`) were re-run on the retrofitted RTL on 2026-12-16 (lane AG). The open-source and
-> FPGA results (Icarus, GHDL, Verilator, Yosys, SymbiYosys, Vivado, Quartus) predate the
-> retrofit and are kept as history until they re-run on a standard host.
+> `ip_meta`) were re-run on the retrofitted RTL on 2026-12-16 (lane AG). The open-source set
+> (Icarus, GHDL, Verilator, Yosys, SymbiYosys) was re-run on csun.edu with the OSS CAD Suite on
+> 2026-12-17 (lanes AN / AO). The FPGA results (Vivado, Quartus) and the xsim UVM run predate
+> the retrofit and are kept as history until they re-run on a standard host.
 
 **After the retrofit (2026-12-16, csun.edu, `sim_timer.py`):** VCS and Xcelium, all four
 protocols, `--lang sv`, `vhdl` and `vhdl_sv` (VHDL RTL under the SV bench): 24/24 PASS. The
@@ -142,8 +143,9 @@ Xcelium on `*.csun.edu` hosts (see [setup.sh](setup.sh) for host detection).
 
 Icarus/GHDL results generated 2026-03-19 on a standard host; re-run 2026-12-14 on
 csun.edu with OSS CAD Suite (Icarus 13.0 devel, GHDL 6.0.0-dev): 8/8 PASS, the first
-Icarus/GHDL run after the 2026-09-26 RTL fixes (lane AE). **Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
-ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
+Icarus/GHDL run after the 2026-09-26 RTL fixes (lane AE). Re-run 2026-12-17 after the
+side-band retrofit and with perl-FindBin / libatomic installed (lane AN): Icarus SV 4/4 and
+GHDL VHDL 4/4 PASS (GHDL again after the `params_ok` argument rename, lane AO).
 VCS/Xcelium results
 generated 2026-10-03 on a `*.csun.edu` host — re-verified after the VC
 Formal-driven RTL fixes on 2026-09-26 (VHDL `timer_core` RESTART gated by
@@ -313,8 +315,8 @@ Results generated: 2026-03-19. See `verification/formal/` for `.sby` scripts and
 
 Re-run 2026-12-14 on csun.edu with OSS CAD Suite (SBY v0.60, `formal_timer.py --tool
 sby`): 4/4 PASS, the first SymbiYosys run after the 2026-09-26 RTL fixes (lane AE).
-**Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
-ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
+Re-run 2026-12-17 after the side-band retrofit, packages installed (lane AN): 8/8 PASS
+(BMC and cover task per protocol).
 
 The SymbiYosys flow is being moved to the shared block checkers of the VC Formal flow
 (as the fifo); the old P1–P9 properties checked the legacy `irq` / `trigger_out` and are gone.
@@ -357,6 +359,7 @@ and register map; the part below its "generated sections" line is written by
 | Check (csun.edu, VCS) | Result |
 |-----------------------|--------|
 | `ip_meta.py --check` (2026-12-16, after the side-band retrofit) | PARAMS PASS 46/46, 0 warnings |
+| `ip_meta.py --check` (2026-12-17, after the VHDL `params_ok` argument rename, lane AO) | PARAMS PASS 46/46, 0 warnings; VCS / Xcelium / GHDL VHDL sims 12/12 PASS |
 
 ## Lint Results
 
@@ -370,8 +373,10 @@ and register map; the part below its "generated sections" line is written by
 Results generated: 2026-03-18. No waivers required — all RTL sources are clean.
 Re-run 2026-12-14 on csun.edu with OSS CAD Suite (`lint_timer.py --lang all --sv-tool
 verilator`): Verilator 4/4 and GHDL 11/11 files PASS, 0 warnings — re-verified against
-the 2026-09-26 RTL fixes (lane AE). **Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
-ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
+the 2026-09-26 RTL fixes (lane AE). Re-run 2026-12-17 after the side-band retrofit, packages
+installed (lane AN): GHDL `-Whide` flagged the `params_ok` argument `data_w`, which hides the
+generic `DATA_W` (VHDL is case-insensitive), in all four VHDL tops; renamed to `dw` (no
+functional change). After the fix (lane AO): Verilator 4/4 and GHDL 14/14 files PASS, 0 warnings.
 
 **On csun.edu** (SpyGlass by default; `--sv-tool verilator` runs the standard-host SV lint
 with the per-user OSS CAD Suite, and VHDL lint uses its GHDL — see
@@ -481,17 +486,18 @@ csun.edu subsections below.
 
 | Variant   | Top module   | Total cells | Flip-flops | Result |
 |-----------|--------------|-------------|------------|--------|
-| APB4      | timer_apb    | 848         | 191        | PASS   |
-| AHB-Lite  | timer_ahb    | 857         | 198        | PASS   |
-| AXI4-Lite | timer_axi4l  | 938         | 273        | PASS   |
-| Wishbone  | timer_wb     | 850         | 192        | PASS   |
+| APB4      | timer_apb    | 1076        | 199        | PASS   |
+| AHB-Lite  | timer_ahb    | 1100        | 214        | PASS   |
+| AXI4-Lite | timer_axi4l  | 1224        | 295        | PASS   |
+| Wishbone  | timer_wb     | 1084        | 202        | PASS   |
 
 Results generated 2026-12-14 on csun.edu with OSS CAD Suite (Yosys 0.60+36, `synth -flatten`,
-lane AE): the first run after the 2026-09-26 RTL fixes. Against 2026-03-19: APB +1, AHB-Lite
+lane AE; table from 2026-12-17, lane AN): the first run after the 2026-09-26 RTL fixes. Against 2026-03-19: APB +1, AHB-Lite
 +5 cells and +1 flip-flop (the `claude_ahb_if` read wait state), Wishbone +1, AXI4-Lite unchanged.
 Flip-flop count = `$_SDFFE_*` + `$_SDFF_*` cells.
-**Provisional:** run on csun.edu before IT installed perl-FindBin and libatomic there (Verilator
-ran with the `oss_cad_suite_csun.sh` workarounds); re-run once both are installed.
+Re-run 2026-12-17 after the side-band retrofit, packages installed (lane AN; table updated).
+Before the retrofit (2026-12-14): 848 / 857 / 938 / 850 cells, 191 / 198 / 273 / 192
+flip-flops; the standard register block, error bridges and side-band logic add the rest.
 See `synthesis/yosys/work/synthesis_report.log` for full cell breakdown.
 
 Run: `python3 synthesis/yosys/run_synth.py`

@@ -44,14 +44,14 @@ has registers), `doc/` and a `README.md` with all results. Each IP's
 
 | IP | Description | Protocols | Status |
 |----|-------------|-----------|--------|
-| [timer](IP/system/timer/) | Programmable 32-bit timer with prescaler, one-shot/free-running modes, interrupt, trigger output, restart and atomic snapshot | APB4, AHB-Lite, AXI4-Lite, WB | Complete (both flows) |
-| [sram](IP/system/sram/) | Configurable on-chip SRAM over vendor macros (SAED90/32/14, SKY130 OpenRAM, Xilinx XPM, Altera altsyncram, generic). Byte enables, power modes (RUN / light sleep / deep sleep / shutdown, per bank), SECDED ECC, March C- BIST, clear engine, optional second port with its own width and clock. Side-band control, no registers | APB4, AHB-Lite, AXI4-Lite, WB (single and dual port) | Steps 1-12 done (standard host: no open-source formal or UVM; cleanup done 2026-11-25, `v1.0.0` tag and csun.edu clean regression pending) |
+| [timer](IP/system/timer/) | Programmable 32-bit timer with prescaler, one-shot/free-running modes, interrupt, trigger output, restart and atomic snapshot | APB4, AHB-Lite, AXI4-Lite, WB | Complete (both flows); side-band retrofit 2026-12-16 (`irq_o`, `evt_underflow_o`, `idle_o`, DFT ports, standard register block): csun.edu re-verified (lane AG), open-source set re-run on csun.edu; Vivado / Quartus / xsim UVM re-run pending on a standard host |
+| [sram](IP/system/sram/) | Configurable on-chip SRAM over vendor macros (SAED90/32/14, SKY130 OpenRAM, Xilinx XPM, Altera altsyncram, generic). Byte enables, power modes (RUN / light sleep / deep sleep / shutdown, per bank), SECDED ECC, March C- BIST, clear engine, optional second port with its own width and clock. Register port (`R_*`, standard block), `irq_o`, four events, `idle_o`, DFT bypass (side-band retrofit 2026-12-16) | APB4, AHB-Lite, AXI4-Lite, WB (single and dual port) | Steps 1-12 done; side-band retrofit re-verified on csun.edu 2026-12-17 (regression 2844/2844; lint, Yosys and Verilator 4/4 with the open-source tools); `sram.ip.yaml` PARAMS PASS; standard-host FPGA / xsim re-run and `v1.0.0` tag pending |
 
 ### Interface
 
 | IP | Description | Protocols | Status |
 |----|-------------|-----------|--------|
-| [bus_matrix](IP/interface/bus_matrix/) | Crossbar interconnect, 1–16 masters × 1–32 slaves. Base/mask address map with decode errors, per-slave round-robin or fixed-priority arbitration with grant lock, error propagation. Default config: CPU + DMA, 4-region map | APB4, AHB-Lite, AXI4-Lite, WB | Complete on the csun.edu flow; standard-host scripts ported, not yet re-run |
+| [bus_matrix](IP/interface/bus_matrix/) | Crossbar interconnect, 1–16 masters × 1–32 slaves. Base/mask address map with decode errors, per-slave round-robin or fixed-priority arbitration with grant lock, error propagation. Default config: CPU + DMA, 4-region map | APB4, AHB-Lite, AXI4-Lite, WB | Complete on the csun.edu flow; side-band retrofit 2026-12-17 (`idle_o`, DFT ports, parameter checks): csun.edu regression 123/123 (lane AL), open-source set re-run on csun.edu (lane AM); ModelSim / xsim / Vivado / Quartus re-run pending on a standard host |
 
 ### Shared components (IP/common)
 
@@ -67,6 +67,9 @@ Regression report of the shared components:
 (2026-11-30, `IP/common/verification/tools/regression_common.py`).
 
 ### Verification status (csun.edu flow)
+
+The timer, sram and bus_matrix rows predate their side-band retrofits (2026-12-16 / 17); the
+retrofit re-verification results are in each IP's README (top note) and the Catalog above.
 
 | IP | Directed sim (VCS + Xcelium, SV + VHDL) | Lint (SpyGlass SV) | UVM | Formal (VC Formal) | DC + PrimeTime (4 PDKs) | Gate-level sim | Power |
 |----|------|------|-----|------|------|------|------|
@@ -89,10 +92,11 @@ The timer and bus_matrix SV directed benches were re-run on Icarus, xsim and Mod
 on 2026-11-30 (4/4 each) after a change to the shared bus BFMs; their full standard-host
 regressions were not re-run.
 
-**Pending on csun.edu** (queued in [.agents/handoff.md](.agents/handoff.md), "csun.edu: DO
-THESE FIRST"): re-verification of the edited `claude_ahb_mem_if` / `claude_axi4l_mem_if`
-(with the sram regression), the skid buffer and master-adapter system-test bench re-runs,
-and the first UVM run on VCS (290 tests, 13 mutants).
+**csun.edu queue** ([.agents/handoff.md](.agents/handoff.md), "csun.edu: DO THESE FIRST"):
+empty since 2026-12-11; the IP/common csun.edu regression passed 2419/2419 on 2026-12-12.
+Since 2026-12-17 the OSS CAD Suite (Icarus, Verilator, GHDL, Yosys, SymbiYosys) also runs on
+csun.edu (`IP/common/oss_cad_suite_csun.sh`, `CLAUDE_OSS_CSUN`, default 1); ModelSim, Vivado
+and Quartus remain standard-host only.
 
 The sram's formal (VC Formal) and UVM flows run only on csun.edu; they have
 not been ported to open-source tools. The standard-host work changed only RTL that no csun.edu flow

@@ -618,6 +618,18 @@ because vsim's internal IPC tries to read from the closed stdin pipe. Omitting i
   assignment from a process resumed by the edge reaches flops on that same edge).
 - Backdoor via VPI needs the leaf arrays public (`verification/testbench/*.vlt`) and the
   path retried under Verilator's `TOP.` root.
+- (2026-12-17, csun.edu) A comment line whose text starts with "Verilator" (`// Verilator ...`)
+  is read as a metacomment in `.vlt` and in `.sv` / `.svh` files: BADVLTPRAGMA / syntax error.
+  Reword such comments.
+- (2026-12-17) Verilator 5.043 can emit C++ that does not compile ("'vlProcess' was not
+  declared") when a task with timing controls is inlined into the last split piece of a long
+  `initial` block (sram `reset_all` inside `test_sideband`). `/*verilator no_inline_task*/` is
+  not a fix when the task writes module variables (`IMPURE`). The sram skips that test under
+  `` `ifdef VERILATOR `` and prints a SKIPPED row, so the omission stays visible (user decision).
+- A runner's build timeout must kill the whole process group (`start_new_session=True`,
+  `os.killpg`): `subprocess.run(timeout=)` kills only the direct child and leaves
+  `verilator_bin` / `cc1plus` running (`sim_sram.py` `_run`). Large builds need a per-bench
+  limit (sram AXI4-Lite: about 3.5 h on csun.edu, limit 6 h).
 
 **Vivado xsim (standard hosts, SV bench around SV and VHDL tops) — sram IP 2026-11-25**
 

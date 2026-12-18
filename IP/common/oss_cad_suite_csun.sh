@@ -6,7 +6,7 @@
 # (python3, perl, VCS, Xcelium, SpyGlass, ...) keep precedence; only dot and lsusb overlap.
 # The runners read OSS_CAD_SUITE_PATH for their default tool locations.
 #
-# Verilator 5.043 needs two things this host lacks (IT request: perl-FindBin, libatomic).
+# Verilator 5.043 needs perl-FindBin and libatomic (IT request; installed on dcd159 2026-12-17).
 # Each workaround applies only while its package is missing:
 #   perl-FindBin  the verilator wrapper does `use FindBin`: a minimal FindBin shim
 #                 (verification/tools/csun_perl5/FindBin.pm) goes on PERL5LIB.
@@ -14,12 +14,13 @@
 #                 /usr/lib64/libatomic.so.1; MAKEFLAGS drops -latomic from Verilator's
 #                 thread libraries (CFG_LDLIBS_THREADS, a Verilator make variable only).
 
-# Switch: CLAUDE_OSS_CSUN=1 enables the suite; anything else leaves csun.edu as before
+# Switch: CLAUDE_OSS_CSUN=1 (default) enables the suite; anything else leaves csun.edu as before
 # 2026-12-14 (no Icarus / GHDL / Verilator / Yosys / SBY on PATH, so every runner keeps to the
-# Synopsys / Cadence tools; verify_comp-based runners pick tools by PATH). Default 0 while
-# open-source lanes are on hold until IT has installed perl-FindBin and libatomic (user,
-# 2026-12-15); change the default below to 1 when that is done.
-_oss_on="${CLAUDE_OSS_CSUN:-0}"
+# Synopsys / Cadence tools; verify_comp-based runners pick tools by PATH). Default 1 since
+# 2026-12-17: IT installed perl-FindBin and libatomic (confirmed on dcd159) and the user lifted
+# the 2026-12-15 hold on open-source lanes. The two workarounds above stay for hosts still
+# missing a package.
+_oss_on="${CLAUDE_OSS_CSUN:-1}"
 _oss_dir="${CLAUDE_OSS_CAD_SUITE:-${HOME}/tools/oss-cad-suite}"
 if [ "${_oss_on}" = "1" ] && [ -d "${_oss_dir}/bin" ]; then
     export OSS_CAD_SUITE_PATH="${_oss_dir}"

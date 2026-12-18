@@ -55,12 +55,12 @@ architecture rtl of timer_wb is
   -- the check reports at elaboration before the fixed-width timer_regfile port maps
   -- below can fail on a size mismatch.
   -- -------------------------------------------------------------------------
-  function params_ok (data_w : natural) return boolean is
+  function params_ok (dw : natural) return boolean is
   begin
-    assert data_w = 32
-      report "timer_wb: DATA_W = " & integer'image(data_w) & " out of range {32}"
+    assert dw = 32
+      report "timer_wb: DATA_W = " & integer'image(dw) & " out of range {32}"
       severity failure;
-    return data_w = 32;
+    return dw = 32;
   end function params_ok;
 
   constant PARAMS_CHECKED : boolean := params_ok(DATA_W);

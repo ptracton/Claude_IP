@@ -1,36 +1,36 @@
 ==============================================================================
 Yosys Synthesis Report — sram IP (generic cells, TECH = GENERIC)
-Run date : 2026-12-01
+Run date : 2026-12-17
 ==============================================================================
 
 STATUS: PASS — 24/24 variants
 
 Netlist               Cells  FFs  Memories  Result
 --------------------  -----  ---  --------  ------
-sram_apb              308    34   1         PASS  
-sram_ahb              380    70   1         PASS  
-sram_axi4l            524    172  1         PASS  
-sram_wb               284    31   1         PASS  
-sram_apb_vhdl         312    33   4         PASS  
-sram_ahb_vhdl         389    69   4         PASS  
-sram_axi4l_vhdl       529    171  4         PASS  
-sram_wb_vhdl          288    31   4         PASS  
-sram_apb_opts         1435   217  2         PASS  
-sram_ahb_opts         1542   253  2         PASS  
-sram_axi4l_opts       1658   355  2         PASS  
-sram_wb_opts          1396   215  2         PASS  
-sram_apb_opts_vhdl    1461   217  2         PASS  
-sram_ahb_opts_vhdl    1521   253  2         PASS  
-sram_axi4l_opts_vhdl  1676   355  2         PASS  
-sram_wb_opts_vhdl     1427   215  2         PASS  
-sram_apb_dp           2050   317  13        PASS  
-sram_ahb_dp           2206   388  13        PASS  
-sram_axi4l_dp         2465   546  13        PASS  
-sram_wb_dp            1604   176  13        PASS  
-sram_apb_dp_vhdl      2573   549  8         PASS  
-sram_ahb_dp_vhdl      2701   620  8         PASS  
-sram_axi4l_dp_vhdl    2980   778  8         PASS  
-sram_wb_dp_vhdl       2093   406  8         PASS  
+sram_apb              708    114  1         PASS  
+sram_ahb              802    165  1         PASS  
+sram_axi4l            988    298  1         PASS  
+sram_wb               669    112  1         PASS  
+sram_apb_vhdl         710    113  4         PASS  
+sram_ahb_vhdl         811    164  4         PASS  
+sram_axi4l_vhdl       994    297  4         PASS  
+sram_wb_vhdl          682    112  4         PASS  
+sram_apb_opts         1879   325  2         PASS  
+sram_ahb_opts         1980   376  2         PASS  
+sram_axi4l_opts       2197   513  2         PASS  
+sram_wb_opts          1849   325  2         PASS  
+sram_apb_opts_vhdl    1959   325  2         PASS  
+sram_ahb_opts_vhdl    1998   376  2         PASS  
+sram_axi4l_opts_vhdl  2207   513  2         PASS  
+sram_wb_opts_vhdl     1876   325  2         PASS  
+sram_apb_dp           2613   452  13        PASS  
+sram_ahb_dp           2772   538  13        PASS  
+sram_axi4l_dp         3077   731  13        PASS  
+sram_wb_dp            2124   313  13        PASS  
+sram_apb_dp_vhdl      3095   686  8         PASS  
+sram_ahb_dp_vhdl      3254   772  8         PASS  
+sram_axi4l_dp_vhdl    3580   965  8         PASS  
+sram_wb_dp_vhdl       2592   545  8         PASS  
 
 Configurations: base = WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE; opts = base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2; dp = opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
 (dp on FPGA: COMMON_CLK 0 on every variant.)

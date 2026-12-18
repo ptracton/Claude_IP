@@ -18,6 +18,9 @@
 //   P4  every slave completion is returned to such a master with its data/err
 //   P5  a slave's request fields are stable until it completes
 //   P6  a slave never sees two consecutive transactions (idle cycle between grants)
+//   P7  idle_o = 1 only with no slave request and no master completion  (2026-12-17)
+//   P8  test_mode_i forces idle_o to 0 on the next cycle                  (2026-12-17)
+// mst_active (the target adapters' activity) and test_mode_i are free inputs.
 
 module bus_matrix_props #(
   parameter ARB_MODE = 1
@@ -31,7 +34,9 @@ module bus_matrix_props #(
   input wire [7:0]  mst_be,
   input wire [3:0]  slv_done,
   input wire [127:0] slv_rdata,
-  input wire [3:0]  slv_err
+  input wire [3:0]  slv_err,
+  input wire [1:0]  mst_active,
+  input wire        test_mode_i
 );
 
   localparam NM = 2;
@@ -42,6 +47,7 @@ module bus_matrix_props #(
   wire [NM-1:0]    mst_done;
   wire [NM*32-1:0] mst_rdata;
   wire [NM-1:0]    mst_err;
+  wire             idle_o;
   wire [NS-1:0]    slv_req;
   wire [NS*32-1:0] slv_addr;
   wire [NS*32-1:0] slv_wdata;
@@ -75,7 +81,10 @@ module bus_matrix_props #(
     .slv_be    (slv_be),
     .slv_done  (slv_done),
     .slv_rdata (slv_rdata),
-    .slv_err   (slv_err)
+    .slv_err   (slv_err),
+    .mst_active  (mst_active),
+    .idle_o      (idle_o),
+    .test_mode_i (test_mode_i)
   );
 
   // Address decode restated from the map (lowest matching slave wins).
@@ -184,12 +193,17 @@ module bus_matrix_props #(
           assert (!slv_req[j]);
       end
 
+      // P7, P8
+      if (idle_o) assert (slv_req == 0 && mst_done == 0);
+      if ($past(test_mode_i) && $past(rst_n)) assert (!idle_o);
+
       // Reachability
       cover (slv_req[0] && slv_done[0]);
       cover (slv_req[3] && slv_done[3]);
       cover (mst_done[0] && mst_err[0] && sel0 == 0);
       cover (slv_done[1] && slv_done[2]);                      // two slaves in parallel
       cover (mst_req[0] && mst_req[1] && sel0 == sel1 && sel0 != 0); // contention
+      cover (idle_o && $past(slv_req != 0, 3));                    // idle again after traffic
     end
   end
 

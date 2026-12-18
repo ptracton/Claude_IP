@@ -1,11 +1,12 @@
-# IP metadata (`<ip>.ip.yaml`) — approved 2026-11-27, v1.1 2026-12-15, v1.2 2026-12-17
+# IP metadata (`<ip>.ip.yaml`) — approved 2026-11-27, v1.1 2026-12-15, v1.2 / v1.3 2026-12-17
 
-Spec version: **1.2**. Location: `.agents/IP_SPEC_ip_meta.md` (all interface specs live in `.agents/`; the RTL
+Spec version: **1.3**. Location: `.agents/IP_SPEC_ip_meta.md` (all interface specs live in `.agents/`; the RTL
 headers of components built from it point here).
 
 Status: Phase 0.1 of `.agents/IP_PLAN.md` (§4 SoC assembly). Implemented 2026-12-15 by
 `IP/common/tools/ip_meta.py` (ports, register map, `--check`, `--selftest`); first user
-`IP/system/fifo/fifo.ip.yaml`. `resources`, `status` and `--ipxact` are not implemented yet.
+`IP/system/fifo/fifo.ip.yaml`; also `timer.ip.yaml`, `bus_matrix.ip.yaml` (v1.2) and
+`sram.ip.yaml` (v1.3, two tops per protocol). `resources`, `status` and `--ipxact` are not implemented yet.
 
 The SoC generator (`IP_SPEC_soc_yaml.md`) must know, for every IP, its parameters, ports,
 clock / reset / power domains, planes, registers, interrupts, events, streams, golden model
@@ -32,7 +33,9 @@ written, and checked against the RTL on every regression.
    (`IP_SPEC_sideband.md` rule 6); a value rejected by something else (an array bound, an
    unnamed assertion) is reported as a warning: still refused, but the check did not fire
    first. Each IP supplies its compile file lists in `verification/tools/ip_meta_hooks.py`
-   (`files(proto, lang, params)`).
+   (`files(proto, lang, params)`; v1.3: the first argument is the `tops` key, and an optional
+   `width_names(env)` gives the names port widths use beyond the parameters: an SV
+   localparam, a VHDL package function).
 4. **IP-XACT** (IEEE 1685-2022) export is a later script (`ip_meta.py --ipxact`); the YAML is the
    source.
 
@@ -52,6 +55,8 @@ spec_versions:                 # interface specs this version implements
 languages: [sv, vhdl]
 tops:                          # one per bus protocol
   apb:   {sv: fir_apb,   vhdl: fir_apb}
+  # v1.3: more than one top per protocol: key <proto>_<variant>, e.g. (sram)
+  # apb_dp: {proto: apb, variant: dp, sv: sram_apb_dp, vhdl: sram_apb_dp}
   ahb:   {sv: fir_ahb,   vhdl: fir_ahb}
   axi4l: {sv: fir_axi4l, vhdl: fir_axi4l}
   wb:    {sv: fir_wb,    vhdl: fir_wb}
@@ -67,6 +72,11 @@ parameters:                    # written: ranges and meaning; checked against th
   - {name: S_BASE,   type: vector, default: fir_pkg}   # v1.2: vector parameter (SV packed range,
                                                       # VHDL fixed-width vector): default not compared,
                                                       # no range check
+  # v1.3 (sram): variants: [dp] = only in tops of that variant; default naming another
+  # parameter (default: WIDTH) compared as text; vhdl_default: the VHDL generic's literal
+  # default when VHDL cannot default one generic to another (a value the RTL resolves; not a
+  # VHDL reject case); type: bit (SV bit, no range check) / string (default as text)
+  # - {name: WIDTH_B, type: int, default: WIDTH, vhdl_default: 0, range: [8, 128], variants: [dp]}
 
 clocks:
   - {name: clk, domain: bus, gateable: true, branches: [mac, coef]}   # claude_clk_gate branches
@@ -80,6 +90,9 @@ power:
 
 planes:
   control: {protocols: [apb, ahb, axi4l, wb], window: 4096, std_block: 0xFC0, err_bridges: true}
+                               # v1.3: control.prefix: "R_" when the register bus ports carry a prefix
+  memory_slave: null           # v1.3: {prefixes: ["", A_, B_]}: bus ports that carry memory
+                               # data, not registers (prefix + the protocol's bus port names)
   memory_master: null          # or {adapter: mst_if, addr_w: 32}
   streams:
     - {port: s_data, role: sink,   format: {from_params: S_}}
@@ -135,3 +148,4 @@ status:            # per step: result, date, host; signed_off: {host: csun.edu, 
 | 1.0 | 2026-11-27 | approved |
 | 1.1 | 2026-12-15 | from the first implementation (`ip_meta.py`, `fifo.ip.yaml`), user-approved: optional `parameters[].values` (allowed values that are not a range) and `parameters[].tops` (per-protocol override of `range` / `values`); `groups` for IP-specific ports; `ports` keyed by protocol top; spec versions taken from each spec's change log; range check by elaborating the boundary values, rule-6 message required, otherwise a warning; per-IP `ip_meta_hooks.py` file lists |
 | 1.2 | 2026-12-17 | from `bus_matrix.ip.yaml`, user-approved ("extend ip_meta"): `type: vector` parameters (packed-range SV parameters such as `logic [N*4-1:0] M_PRIORITY`; default not compared, no range check); a default that names a constant of the IP's own package (`pkg::NAME` in SV, `NAME` from `use work.<pkg>.all` in VHDL) is resolved from `*_pkg.sv` / `*_pkg.vhd` and compared; `planes.control: null` with groups for an IP without registers (interconnect ports) |
+| 1.3 | 2026-12-17 | from `sram.ip.yaml`, user-approved ("variants + prefixes"): `tops` keys `<proto>_<variant>` with `proto` / `variant` (two tops per protocol); `parameters[].variants`; `parameters[].vhdl_default`; `type: bit` / `type: string`; a default naming another parameter; `planes.control.prefix`; `planes.memory_slave.prefixes`; hooks `width_names(env)`; SV localparams in the parameter list are skipped |

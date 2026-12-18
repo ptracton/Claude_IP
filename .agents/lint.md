@@ -30,8 +30,9 @@ When running on `*.csun.edu`, SV lint defaults to SpyGlass. Since 2026-12-14 a p
 Icarus, GHDL, Verilator, Yosys and SymbiYosys on csun.edu. Defaults there stay Synopsys /
 Cadence so csun results remain comparable; the open-source tools run when asked for and
 a runner refuses one only when it is not installed (`shutil.which` / `OSS_CAD_SUITE_PATH`).
-Switch: `CLAUDE_OSS_CSUN=1` enables it; the default is 0 (on hold until IT installs
-perl-FindBin and libatomic, user 2026-12-15), which leaves csun.edu as before 2026-12-14.
+Switch: `CLAUDE_OSS_CSUN=1` enables it; the default is 1 since 2026-12-17 (IT installed
+perl-FindBin and libatomic; the user lifted the 2026-12-15 hold). `CLAUDE_OSS_CSUN=0` leaves
+csun.edu as before 2026-12-14.
 Gate any Verilator / GHDL call on the binary being present, never on the host alone.
 `lint_IP_NAME.py` must detect this environment the same way `run_vendor_synth.py`
 does:

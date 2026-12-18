@@ -83,6 +83,7 @@ import os
 import re
 import shutil
 import socket
+import signal
 import subprocess
 import sys
 
@@ -261,13 +262,24 @@ def _write_result(path: str, status: str, detail: str) -> None:
 
 def _run(cmd: list, cwd: str, timeout: int) -> tuple:
     """Run a command; returns (output, returncode). Tool missing / timeout -> rc 127 / 124."""
+    # Own process group, killed whole on a timeout: subprocess.run's timeout kills only the
+    # direct child (systemd-run / verilator wrapper), which left the Verilator front end
+    # running for hours (csun.edu lane AP2, 2026-12-17).
     try:
-        p = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                           stderr=subprocess.STDOUT, universal_newlines=True, timeout=timeout)
-        return p.stdout, p.returncode
+        p = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, universal_newlines=True,
+                             start_new_session=True)
     except FileNotFoundError:
         return f"ERROR: {cmd[0]} not found in PATH\n", 127
+    try:
+        out, _ = p.communicate(timeout=timeout)
+        return out, p.returncode
     except subprocess.TimeoutExpired:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        p.communicate()
         return f"ERROR: {cmd[0]} timed out after {timeout} s\n", 124
 
 
@@ -864,6 +876,10 @@ VERILATOR_BUILD_JOBS = 4      # g++ jobs per build (each ~0.5-1 GB on this bench
 # cap: it was OOM-killed with 4 jobs (2 of 3 builds) and with 2 jobs (2026-11-25). One
 # compile at a time bounds the peak at about half the cap, at the cost of build time.
 VERILATOR_BUILD_JOBS_PROTO = {"axi4l": 1}
+# Build time limit (s): the AXI4-Lite build with one g++ job takes over an hour on csun.edu
+# (OSS CAD Suite, lane AP2 2026-12-17: timed out at 3600 s; the front end alone ran past 2.4 h)
+VERILATOR_BUILD_TIMEOUT = 3600
+VERILATOR_BUILD_TIMEOUT_PROTO = {"axi4l": 6 * 3600}
 
 
 def _mem_capped(cmd: list) -> list:
@@ -908,7 +924,8 @@ def run_verilator(proto: str, lang: str, tech: str, test: str, waves: bool,
            + sv_files(proto, sram_path) + dpi_files(sram_path))
     tag = f"[verilator/{proto}_{lang}/{tech}]"
     print(f"  {tag} Building ...")
-    out, rc = _run(_mem_capped(cmd), work_dir, 3600)
+    out, rc = _run(_mem_capped(cmd), work_dir,
+                   VERILATOR_BUILD_TIMEOUT_PROTO.get(proto, VERILATOR_BUILD_TIMEOUT))
     with open(os.path.join(work_dir, "compile.log"), "w") as fh:
         fh.write(" ".join(cmd) + "\n\n" + out)
     if rc != 0:

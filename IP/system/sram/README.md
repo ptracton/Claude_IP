@@ -25,8 +25,11 @@
 > `dbg_freeze_i`, `test_mode_i` and the CTRL strobe / absent-feature cases on every instance;
 > the UVM bus drivers wait for the side-band sweep, whose test-mode pulse would otherwise
 > corrupt concurrent reads) and power (`set_driving_cell -library` stripped from the power SDC).
-> `sram.ip.yaml` waits for `ip_meta.py` support of two tops per protocol and the `R_` port
-> (user decision).
+> Open-source set on csun.edu 2026-12-17 (OSS CAD Suite; lanes AP / AR): Verilator + GHDL lint
+> (two new Verilator waivers), Yosys 24/24 and Verilator simulation 4/4 PASS (`test_sideband`
+> skipped on Verilator 5.043, see "Results (Verilator)"). Still to re-run on a standard host:
+> xsim, Vivado, Quartus.
+> `sram.ip.yaml` written 2026-12-17 (`ip_meta.py` v1.3, see "Metadata and parameter checks").
 
 > **2026-12-01: ECC cells replaced (user request).** `sram_port` now instantiates the shared
 > `claude_ecc_enc` / `claude_ecc_dec` (`IP/common`, `.agents/IP_SPEC_ecc.md`) instead of the
@@ -485,6 +488,20 @@ comparison counts as VCS / Xcelium:
 | APB4 | PASS | 121,109 | 54,398 | ~6 min |
 | AXI4-Lite | PASS | 121,977 | 54,681 | ~50 min (C++ compiled one file at a time) |
 | Wishbone | PASS | 121,109 | 54,398 | ~5 min |
+
+csun.edu re-run after the side-band retrofit (2026-12-17, lane AR, OSS CAD Suite
+Verilator 5.043, GENERIC): 4/4 PASS with the comparison counts above. The AXI4-Lite build
+took about 3.5 h there (front end and compile, one compile job); `sim_sram.py` allows it
+6 h (`VERILATOR_BUILD_TIMEOUT_PROTO`, 1 h for the other buses) and on a timeout kills the
+build's whole process group.
+
+**Known limitation: `test_sideband` does not run on Verilator.** Verilator 5.043 emits C++
+that does not compile for it (3x "'vlProcess' was not declared": `reset_all`'s timing
+controls, inlined at the start of `test_sideband`, land in the last split piece of the
+initial block, which has no process argument). `/*verilator no_inline_task*/` on
+`reset_all` is rejected (`IMPURE`: the task writes module variables). The bench therefore
+skips the test under `` `ifdef VERILATOR `` and prints a `test_sideband SKIPPED` row, so
+13 tests are listed and 12 run; VCS, Xcelium and xsim run it.
 
 Each run simulates in 3-6 s. The build and run are capped at 8 GB
 (`systemd-run --user --scope -p MemoryMax=8G`; `SRAM_VERILATOR_MEM`
@@ -1037,12 +1054,41 @@ python3 $CLAUDE_SRAM_PATH/verification/tools/lint_sram.py --cfg apb_dp_cdc  # on
 Standard host (2026-11-25, Verilator 5.043, GHDL 6.0.0-dev): the same 20 SV configurations
 through Verilator `--lint-only -Wall` (`verification/lint/verilator.flags`, `-G` overrides)
 and every VHDL file through `ghdl -a --std=08`: **SV 20/20 clean, VHDL 40/40 clean, PASS**
-(the 4 CDC configurations are SpyGlass-only, SKIPPED). Verilator does not read the SpyGlass
+(the 4 CDC configurations are SpyGlass-only, SKIPPED). Re-run 2026-12-17 on csun.edu with the
+OSS CAD Suite after the side-band retrofit (lane AP): two new Verilator findings in `sram_core`,
+both waived in `verilator_waivers.vlt` (`b_idle_a`, read only with separate clocks: W2; port B's
+open `ecc_armed_o`, its `ecc_inj_i` tied to 0: W1); then **SV 20/20 clean, VHDL 49/49 clean,
+PASS**. The file holds whichever lint tool ran last. Verilator does not read the SpyGlass
 pragmas, so its waivers are in `verification/lint/verilator_waivers.vlt` — by file, rule
 and signal, not in the RTL — mapped onto the same W1-W5 classes, plus the port-only stubs;
 GHDL needs `-frelaxed` for the shared-variable dual-clock RAM (W5) and has two `-Whide`
 waivers (W7). All are listed in `waivers.md` ("Standard host"). A planted unused signal in
 `sram_core` / `sram_array` fails the run.
+
+## Metadata and parameter checks (`sram.ip.yaml`)
+
+`sram.ip.yaml` (`.agents/IP_SPEC_ip_meta.md` v1.3) describes the eight tops (single port
+`sram_<proto>`, dual port `sram_<proto>_dp` as variant `dp`), the parameters (the five
+port-B parameters only on `dp`), the ports by plane, and the register map. The bus ports
+(`PSEL`, `A_PSEL`, `B_PSEL`, ...) are `memory_slave`; the registers are on the `R_` port
+(`planes.control.prefix`); `pwr_mode_*` and `bist_*` are groups. The part below the
+"generated sections" line is written by `python3 IP/common/tools/ip_meta.py IP/system/sram`
+(source `setup.sh`; `/usr/bin/python3`, which has systemrdl-compiler). The file lists and the
+width helpers (`NPD`, VHDL `pick()` / `num_domains()`) come from
+`verification/tools/ip_meta_hooks.py`.
+
+- The VHDL dual-port tops default `WIDTH_B`, `BYTE_EN_B`, `PARTIAL_WR_ERR_B`,
+  `READ_LATENCY_B` to a placeholder (0 / 2) that the RTL resolves to port A's value; ip.yaml
+  records it as `vhdl_default`, and the check does not use it as a VHDL reject case.
+- `TECH` is not range-checked (each technology needs its macro models), and neither are the
+  `bit` parameters (the SV type bounds them) or `ADDR_W` (the RTL does not check it).
+- The RTL's parameter checks are `$fatal` / `assert` "... must be ..." messages, not the rule-6
+  "<PARAM> ... out of range" wording, so a rejected value counts as a WARN (still refused).
+
+| Check (csun.edu, VCS) | Result |
+|-----------------------|--------|
+| `ip_meta.py --check` (2026-12-17, after the side-band retrofit) | PARAMS PASS 356/356: 40 static, 316 range cases; 107 WARN (rejected, not by a rule-6 message: 44 SV `sram_core` `$fatal`, 32 VHDL `sram_core` assert, 28 SV value 0 of an `int unsigned` parameter (VCS constant error first), 3 VHDL index range) |
+| `ip_meta.py --selftest` | 6/6 PASS (port only in VHDL, unknown spec version, `TECH` package default, `WIDTH_B` on every top, `WIDTH` up to 129, reproducible) |
 
 ## Firmware
 
@@ -1182,7 +1228,7 @@ counts within a few %. STA, gate-level and power re-run the same day: unchanged.
 | PrimePower (Step 12) | `verification/tools/sim_sram.py --power` | 36/36 PASS (SAED90 skipped); see Power Analysis |
 | Vivado 2023.2 (xc7z010clg400-1, OOC, 100 MHz, TECH = XILINX) | `synthesis/run_vendor_synth.py --vivado` (standard host) | 24/24: every array in block RAM, every netlist meets 100 MHz |
 | Quartus Prime Lite 23.1 (5CSEMA4U23C6, Analysis & Synthesis, TECH = ALTERA) | `synthesis/run_vendor_synth.py --quartus` (standard host) | 24/24: every array in M10K |
-| Yosys 0.60 (generic cells, TECH = GENERIC) | `synthesis/run_vendor_synth.py --yosys` (standard host) | 24/24: every array inferred as memory |
+| Yosys 0.60 (generic cells, TECH = GENERIC) | `synthesis/run_vendor_synth.py --yosys` (standard host; csun.edu OSS CAD Suite since 2026-12-17) | 24/24: every array inferred as memory; re-run 2026-12-17 on csun.edu after the side-band retrofit (lane AP): 24/24 PASS |
 
 FPGA and Yosys results per configuration (ranges over 4 buses x SV / VHDL; every netlist in
 `synthesis/{vivado,quartus,yosys}/report.txt`):
