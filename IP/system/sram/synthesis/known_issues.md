@@ -303,7 +303,8 @@ Only the ALTERA leaves changed; no csun.edu flow elaborates them.
 Quartus Prime Lite / Standard reads SystemVerilog-2005 only (`SYSTEMVERILOG_2009` is a Pro
 value) and rejects three constructs of the SV RTL: generate constructs outside an explicit
 `generate` region, `for (genvar i = ...)`, and `localparam` in the parameter port list.
-Rather than change the signed-off RTL, `synthesis/quartus/quartus_sv.py` writes a copy of
+Rather than change the signed-off RTL, `IP/common/verification/tools/quartus_sv.py` (in
+`synthesis/quartus/` until 2026-12-18) writes a copy of
 each SV file into `synthesis/quartus/work/<netlist>_src/` with those three rewritten
 (each outermost `g_*` generate construct wrapped in `generate` / `endgenerate`, genvars
 declared per module, header `localparam` -> `parameter`; nothing can override a header

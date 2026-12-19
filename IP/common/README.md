@@ -267,8 +267,9 @@ a `GROUP` dictionary. `regression_common.py` runs or collects all groups and wri
 
 Latest full runs: csun.edu 2026-12-12 **PASS 2419/2419** (all seven components in one run,
 456 min: skid_buffer 171, mst_if 566, mem_if 157, ecc 306, fifo_sync 435, if_err 558,
-std_regs 226; `verification/regression/report.md`); standard host 2026-12-07 **PASS
-2141/2141** (`report_standard_host.md`).
+std_regs 226; `verification/regression/report.md`); standard host 2026-12-18 **PASS
+2143/2143** (`report_standard_host.md`; ecc, fifo_sync, if_err, std_regs and mst_if re-run that
+day, skid_buffer and mem_if from 2026-12-07; 2141 on 2026-12-07).
 
 Shared infrastructure that IP benches also use:
 

@@ -2,9 +2,9 @@ PASS
 
 # IP/common Regression Report
 
-**Generated:** 2026-12-07 21:07 on standard host (ran mst_if), 24 min
+**Generated:** 2026-12-18 20:12 on standard host (collect only: no runner was started), 0 min
 
-**Overall Result:** PASS — 2141/2141 entries pass
+**Overall Result:** PASS — 2143/2143 entries pass
 
 Required flows on this host, stale-result guard and entry format: `verification/tools/regression_common.py`. SKIPPED entries (tool not on this host) are listed, not counted.
 
@@ -13,12 +13,12 @@ Required flows on this host, stale-result guard and entry format: `verification/
 | Component | Entries | Pass | Result | Flows (pass/run) | Source (time) |
 |---|---|---|---|---|---|
 | skid_buffer | 118 | 118 | PASS | lint 10/10, synth 14/14, param-check 6/6, sim 35/35, uvm 50/50, uvm-mutant 3/3 | `verification/stream/results.log` (2026-12-07 20:32) |
-| mst_if | 420 | 420 | PASS | lint 8/8, param-check 14/14, synth 24/24, sys 40/40, uvm 120/120, uvm-mutant 5/5, sim 209/209 | `verification/mst_if/results.log` (2026-12-07 21:07) |
+| mst_if | 420 | 420 | PASS | lint 8/8, param-check 14/14, synth 24/24, sys 40/40, uvm 120/120, uvm-mutant 5/5, sim 209/209 | `verification/mst_if/results.log` (2026-12-18 20:12) |
 | mem_if | 187 | 187 | PASS | lint 8/8 (+1 skipped), synth 24/24, sim 30/30, uvm 120/120, uvm-mutant 5/5 | `verification/mem_if/results.log` (2026-12-07 20:43) |
-| ecc | 297 | 297 | PASS | lint 64/64, synth 68/68 (+4 skipped), param-check 4/4, sim 112/112 (+10 skipped), uvm 40/40, uvm-mutant 3/3, mutant 6/6 | `verification/ecc/results.log` (2026-12-07 17:30) |
-| fifo_sync | 386 | 386 | PASS | lint 52/52, synth 64/64, param-check 10/10, sim 182/182, uvm 70/70, uvm-mutant 4/4, mutant 4/4 | `verification/fifo/results.log` (2026-12-07 17:57) |
-| if_err | 530 | 530 | PASS | lint 64/64, synth 80/80, param-check 12/12, sim 224/224, uvm 128/128, uvm-mutant 11/11, mutant 11/11 | `verification/if_err/results.log` (2026-12-07 18:38) |
-| std_regs | 203 | 203 | PASS | lint 24/24, synth 32/32, param-check 7/7, sim 84/84, uvm 40/40, uvm-mutant 8/8, mutant 8/8 | `verification/std_regs/results.log` (2026-12-07 20:25) |
+| ecc | 297 | 297 | PASS | lint 64/64, synth 68/68 (+4 skipped), param-check 4/4, sim 112/112 (+10 skipped), uvm 40/40, uvm-mutant 3/3, mutant 6/6 | `verification/ecc/results.log` (2026-12-18 18:19) |
+| fifo_sync | 388 | 388 | PASS | lint 52/52, synth 64/64, param-check 12/12, sim 182/182, uvm 70/70, uvm-mutant 4/4, mutant 4/4 | `verification/fifo/results.log` (2026-12-18 18:46) |
+| if_err | 530 | 530 | PASS | lint 64/64, synth 80/80, param-check 12/12, sim 224/224, uvm 128/128, uvm-mutant 11/11, mutant 11/11 | `verification/if_err/results.log` (2026-12-18 19:29) |
+| std_regs | 203 | 203 | PASS | lint 24/24, synth 32/32, param-check 7/7, sim 84/84, uvm 40/40, uvm-mutant 8/8, mutant 8/8 | `verification/std_regs/results.log` (2026-12-18 19:47) |
 
 ## All Entries
 
@@ -149,7 +149,7 @@ Run: `verify_stream.py --sim local --lint --fpga --uvm  (2026-12-07 20:32)`
 
 ### mst_if
 
-Run: `verify_mst_if.py --sim local --lint --fpga --sys --uvm --jobs 6  (2026-12-07 21:07)`
+Run: `verify_mst_if.py --sim local --lint --fpga --sys --uvm --jobs 6  (2026-12-18 20:12)`
 
 | Entry | Result |
 |---|---|
@@ -771,7 +771,7 @@ Run: `verify_mem_if.py --sim local --lint --fpga --uvm  (2026-12-07 20:43)`
 
 ### ecc
 
-Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:30)`
+Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-18 18:19)`
 
 | Entry | Result |
 |---|---|
@@ -1089,7 +1089,7 @@ Run: `verify_ecc.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:30
 
 ### fifo_sync
 
-Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:57)`
+Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-18 18:46)`
 
 | Entry | Result |
 |---|---|
@@ -1193,10 +1193,10 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | lint ghdl claude_fifo_sync/ecc_w1 | PASS |
 | synth yosys claude_fifo_sync/ecc_w1 (sv) | PASS |
 | synth yosys+ghdl claude_fifo_sync/ecc_w1 (vhdl) | PASS |
-| lint verilator claude_fifo_sync/ecc_fwft_d1 | PASS |
-| lint ghdl claude_fifo_sync/ecc_fwft_d1 | PASS |
-| synth yosys claude_fifo_sync/ecc_fwft_d1 (sv) | PASS |
-| synth yosys+ghdl claude_fifo_sync/ecc_fwft_d1 (vhdl) | PASS |
+| lint verilator claude_fifo_sync/ecc_fwft_ram_d4 | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_ram_d4 | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_ram_d4 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_ram_d4 (vhdl) | PASS |
 | param-check claude_fifo_sync W=0 | PASS |
 | param-check claude_fifo_sync W=65537 | PASS |
 | param-check claude_fifo_sync DEPTH=0 | PASS |
@@ -1207,6 +1207,8 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | param-check claude_fifo_sync ECC_EN=2 | PASS |
 | param-check claude_fifo_sync MEM_STYLE=2,W=129 | PASS |
 | param-check claude_fifo_sync ECC_EN=1,W=4097 | PASS |
+| param-check claude_fifo_sync FWFT=1,MEM_STYLE=1,DEPTH=2 | PASS |
+| param-check claude_fifo_sync FWFT=1,ECC_EN=1,DEPTH=3 | PASS |
 | synth vivado fifo_flops (sv) | PASS |
 | synth quartus fifo_flops (sv) | PASS |
 | synth vivado fifo_flops (vhdl) | PASS |
@@ -1244,7 +1246,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim icarus/fifo_sync/sv-sv/ecc_sram | PASS |
 | sim icarus/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
 | sim icarus/fifo_sync/sv-sv/ecc_w1 | PASS |
-| sim icarus/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
 | sim verilator/fifo_sync/sv-sv/default | PASS |
 | sim verilator/fifo_sync/sv-sv/d1 | PASS |
 | sim verilator/fifo_sync/sv-sv/d2 | PASS |
@@ -1270,7 +1272,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim verilator/fifo_sync/sv-sv/ecc_sram | PASS |
 | sim verilator/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
 | sim verilator/fifo_sync/sv-sv/ecc_w1 | PASS |
-| sim verilator/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
 | sim ghdl/fifo_sync/vhdl-vhdl/default | PASS |
 | sim ghdl/fifo_sync/vhdl-vhdl/d1 | PASS |
 | sim ghdl/fifo_sync/vhdl-vhdl/d2 | PASS |
@@ -1296,7 +1298,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim ghdl/fifo_sync/vhdl-vhdl/ecc_sram | PASS |
 | sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_sram | PASS |
 | sim ghdl/fifo_sync/vhdl-vhdl/ecc_w1 | PASS |
-| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_d1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_ram_d4 | PASS |
 | sim xsim/fifo_sync/sv-sv/default | PASS |
 | sim xsim/fifo_sync/sv-sv/d1 | PASS |
 | sim xsim/fifo_sync/sv-sv/d2 | PASS |
@@ -1322,7 +1324,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim xsim/fifo_sync/sv-sv/ecc_sram | PASS |
 | sim xsim/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
 | sim xsim/fifo_sync/sv-sv/ecc_w1 | PASS |
-| sim xsim/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim xsim/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
 | sim xsim/fifo_sync/sv-vhdl/default | PASS |
 | sim xsim/fifo_sync/sv-vhdl/d1 | PASS |
 | sim xsim/fifo_sync/sv-vhdl/d2 | PASS |
@@ -1348,7 +1350,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim xsim/fifo_sync/sv-vhdl/ecc_sram | PASS |
 | sim xsim/fifo_sync/sv-vhdl/ecc_fwft_sram | PASS |
 | sim xsim/fifo_sync/sv-vhdl/ecc_w1 | PASS |
-| sim xsim/fifo_sync/sv-vhdl/ecc_fwft_d1 | PASS |
+| sim xsim/fifo_sync/sv-vhdl/ecc_fwft_ram_d4 | PASS |
 | sim modelsim/fifo_sync/sv-sv/default | PASS |
 | sim modelsim/fifo_sync/sv-sv/d1 | PASS |
 | sim modelsim/fifo_sync/sv-sv/d2 | PASS |
@@ -1374,7 +1376,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim modelsim/fifo_sync/sv-sv/ecc_sram | PASS |
 | sim modelsim/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
 | sim modelsim/fifo_sync/sv-sv/ecc_w1 | PASS |
-| sim modelsim/fifo_sync/sv-sv/ecc_fwft_d1 | PASS |
+| sim modelsim/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
 | sim modelsim/fifo_sync/sv-vhdl/default | PASS |
 | sim modelsim/fifo_sync/sv-vhdl/d1 | PASS |
 | sim modelsim/fifo_sync/sv-vhdl/d2 | PASS |
@@ -1400,7 +1402,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 | sim modelsim/fifo_sync/sv-vhdl/ecc_sram | PASS |
 | sim modelsim/fifo_sync/sv-vhdl/ecc_fwft_sram | PASS |
 | sim modelsim/fifo_sync/sv-vhdl/ecc_w1 | PASS |
-| sim modelsim/fifo_sync/sv-vhdl/ecc_fwft_d1 | PASS |
+| sim modelsim/fifo_sync/sv-vhdl/ecc_fwft_ram_d4 | PASS |
 | uvm xsim/fifo_sync/default/sv/fifo_random_test | PASS |
 | uvm xsim/fifo_sync/default/sv/fifo_full_rate_test | PASS |
 | uvm xsim/fifo_sync/default/sv/fifo_fill_drain_test | PASS |
@@ -1482,7 +1484,7 @@ Run: `verify_fifo.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 17:5
 
 ### if_err
 
-Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-07 18:38)`
+Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-18 19:29)`
 
 | Entry | Result |
 |---|---|
@@ -2019,7 +2021,7 @@ Run: `verify_if_err.py --sim local --lint --fpga --mutants --uvm  (2026-12-07 18
 
 ### std_regs
 
-Run: `verify_std_regs.py --sim local --lint --fpga --uvm --mutants  (2026-12-07 20:25)`
+Run: `verify_std_regs.py --sim local --lint --fpga --uvm --mutants  (2026-12-18 19:47)`
 
 | Entry | Result |
 |---|---|

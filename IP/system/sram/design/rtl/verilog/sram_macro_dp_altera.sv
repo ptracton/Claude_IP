@@ -7,7 +7,9 @@
 // Lane enables (byte_size = W / NLANES) on both ports, unregistered outputs
 // (one cycle of read latency).
 // Clock enables: clocken0 = a_cs_i | b_cs_i with COMMON_CLK, else a_cs_i /
-// b_cs_i on clocken0 / clocken1. With COMMON_CLK both ports are clocked when
+// b_cs_i on clocken0 / clocken1. With COMMON_CLK clock1 is tied high (its
+// default): Quartus rejects a connected clock1 that no register uses (272006).
+// With COMMON_CLK both ports are clocked when
 // either is selected, so each write enable is gated with its own chip select
 // (the array drives one we_i to every bank and slice). One lane (NLANES = 1,
 // e.g. a 13-bit ECC slice): byteena tied high and the lane enable gates the
@@ -90,7 +92,7 @@ module sram_macro_dp_altera #(
   ) u_altsyncram (
     .clock0   (a_clk),
     .clocken0 (COMMON_CLK ? (a_cs_i | b_cs_i) : a_cs_i),
-    .clock1   (b_clk),
+    .clock1   (COMMON_CLK ? 1'b1 : b_clk),
     .clocken1 (COMMON_CLK ? 1'b1 : b_cs_i),
     .address_a(a_addr_i),
     .data_a   (a_wdata_i),

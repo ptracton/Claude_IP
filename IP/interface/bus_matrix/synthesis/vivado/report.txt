@@ -3,11 +3,11 @@ Vivado Synthesis Report — bus_matrix (Zynq-7010 xc7z010clg400-1)
 
 Variant    Lang   LUTs     FFs      BRAM   DSP    WNS        Result
 -------------------------------------------------------------------
-APB        SV     463      18       0      0      7.071      PASS
-AHB        SV     503      96       0      0      5.237      PASS
-AXI4L      SV     555      320      0      0      5.198      PASS
-WB         SV     459      14       0      0      7.537      PASS
-APB        VHDL   471      18       0      0      7.079      PASS
-AHB        VHDL   505      96       0      0      5.131      PASS
-AXI4L      VHDL   566      320      0      0      4.894      PASS
-WB         VHDL   465      14       0      0      7.537      PASS
+APB        SV     470      19       0      0      7.079      PASS
+AHB        SV     507      97       0      0      5.237      PASS
+AXI4L      SV     560      321      0      0      5.198      PASS
+WB         SV     463      15       0      0      7.536      PASS
+APB        VHDL   472      19       0      0      7.079      PASS
+AHB        VHDL   509      97       0      0      5.131      PASS
+AXI4L      VHDL   571      321      0      0      4.894      PASS
+WB         VHDL   466      15       0      0      7.443      PASS

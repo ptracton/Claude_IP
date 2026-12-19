@@ -11,6 +11,12 @@
 > "Side-band retrofit". The firmware is now a register-port driver. Results in the
 > sections below that predate 2026-12-16 are for the old ports.
 >
+> **2026-12-18: `sram_macro_dp_altera` `clock1` fix (SV and VHDL; RTL change).** With
+> `COMMON_CLK = 1`, `clock1` is tied to its default instead of `b_clk` (Quartus error 272006;
+> "Bugs found by these tests"). Standard host re-verified the same day (xsim ALTERA 8/8,
+> Quartus 24/24, lint, Verilator 4/4, regression `--collect` 552/552); csun.edu SpyGlass and
+> VC Formal re-runs are queued (`.agents/handoff.md`, csun item 12).
+>
 > **csun.edu re-verification of the retrofit (lanes AI + AJ, 2026-12-16 / 17): PASS.**
 > Regression **2844/2844** (`verification/regression/report.md`): simulation 1040, UVM 1440,
 > mutants 9/9, formal 26/26 and SpyGlass (lane AI), firmware 165, coverage 163/163. Code
@@ -27,8 +33,9 @@
 > corrupt concurrent reads) and power (`set_driving_cell -library` stripped from the power SDC).
 > Open-source set on csun.edu 2026-12-17 (OSS CAD Suite; lanes AP / AR): Verilator + GHDL lint
 > (two new Verilator waivers), Yosys 24/24 and Verilator simulation 4/4 PASS (`test_sideband`
-> skipped on Verilator 5.043, see "Results (Verilator)"). Still to re-run on a standard host:
-> xsim, Vivado, Quartus.
+> skipped on Verilator 5.043, see "Results (Verilator)"). xsim re-run on a standard host
+> 2026-12-17: 20/20 PASS + 4 SKIP, 13 tests each (see "Results (Vivado xsim, standard host)").
+> Vivado and Quartus re-run on a standard host 2026-12-17: 24/24 each (see "Synthesis Results").
 > `sram.ip.yaml` written 2026-12-17 (`ip_meta.py` v1.3, see "Metadata and parameter checks").
 
 > **2026-12-01: ECC cells replaced (user request).** `sram_port` now instantiates the shared
@@ -46,7 +53,8 @@
 > aborted and `dp_sync_vhdl` ran out of time on `b_err_rule`; both re-run after the cleanup
 > and passed. Gate level re-run 2026-12-14 with the shared SDF clock-gate zeroing: unchanged.
 > Standard host after the switch (2026-12-01): regression 513/513 PASS
-> (`verification/regression/report_standard_host.md`).
+> (`verification/regression/report_standard_host.md`). After the side-band retrofit and the
+> 2026-12-18 `sram_macro_dp_altera` `clock1` fix: `--collect` 552/552 PASS (2026-12-18).
 
 ## Overview
 
@@ -495,6 +503,10 @@ took about 3.5 h there (front end and compile, one compile job); `sim_sram.py` a
 6 h (`VERILATOR_BUILD_TIMEOUT_PROTO`, 1 h for the other buses) and on a timeout kills the
 build's whole process group.
 
+Standard-host re-run (2026-12-18, Verilator 5.043, GENERIC, `--jobs 1`, 13:07-14:51): 4/4 PASS,
+13 tests each (`test_sideband` the SKIPPED row), comparison counts identical to lane AR. Builds
+here: AHB / APB / WB about 10 min each, AXI4-Lite about 1 h 10 min.
+
 **Known limitation: `test_sideband` does not run on Verilator.** Verilator 5.043 emits C++
 that does not compile for it (3x "'vlProcess' was not declared": `reset_all`'s timing
 controls, inlined at the start of `test_sideband`, land in the last split piece of the
@@ -547,8 +559,30 @@ pass, 12 tests each (2026-11-25):
 | SV, 4 buses | 4/4 | 4/4 | 4/4 | 119,438 - 120,306 |
 | VHDL, 4 buses | 4/4 | SKIP | 4/4 | 115,820 - 116,688 |
 
+**After the side-band retrofit (2026-12-17, standard host, `--jobs 2`, 15 min, memory peak
++1.1 GB over baseline):** 20/20 PASS + 4 SKIP (XILINX with a VHDL top, as above). Each run
+now has 13 tests, including `test_sideband` (18 checks), which passes on every run:
+
+| Tops | GENERIC | XILINX | ALTERA | Comparisons per run |
+|---|---|---|---|---|
+| SV, 4 buses | 4/4 | 4/4 | 4/4 | 120,299 - 121,310 |
+| VHDL, 4 buses | 4/4 | SKIP | 4/4 | 116,677 - 117,688 |
+
+**ALTERA re-run after the `clock1` fix (2026-12-18, standard host, `--tech altera --jobs 2`,
+7.5 min):** 8/8 PASS, 13 tests each. Every run gives the same totals as the GENERIC / XILINX
+runs of 2026-12-17 for its bus and language (SV 120,299 - 121,310, VHDL 116,677 - 117,688); each
+VHDL run reports the usual 9 SKIPPED fault checks. The fix: with `COMMON_CLK = 1`
+`sram_macro_dp_altera` (SV and VHDL) now ties `altsyncram`'s `clock1` to its default instead of
+`b_clk`. Quartus rejected the connected-but-unused `clock1` (error 272006); the sram Quartus
+matrix only builds `COMMON_CLK = 0`, so the fifo `--fpga` run found it. csun.edu re-verification
+(SpyGlass, VC Formal) is queued in `.agents/handoff.md`, item 12.
+
+The checks reported SKIPPED inside the runs are the xsim limits listed below: backdoor bit
+flips (GENERIC) and, with a VHDL top, the stuck-at / stuck-bit faults and the BIST
+fail-register check.
+
 ```bash
-python3 sim_sram.py --sim xsim --proto all --lang all --tech all --jobs 4   # ~10 min
+python3 sim_sram.py --sim xsim --proto all --lang all --tech all --jobs 2   # ~15 min
 ```
 
 What xsim cannot do, and how the run handles it (all reported in the log, none
@@ -798,6 +832,7 @@ report it, so the Xcelium runs are functional checks.
 | `sram_macro[_dp]_xilinx` (SV and VHDL; found 2026-11-25, xsim) | `MEMORY_PRIMITIVE "auto"` with `WAKEUP_TIME "use_sleep_pin"`: XPM DRC 40-42 rejects the sleep pin unless the primitive is block RAM / UltraRAM | `MEMORY_PRIMITIVE "block"` |
 | `sram_macro_dp_altera` (SV and VHDL; found 2026-11-25, xsim ALTERA, test_dp dp2) | with COMMON_CLK both ports are clocked when either is selected, but the write enables were the array's shared `we_i`: a port-A write to one bank while port B read another also wrote the other bank | `wren_a/b` gated with the port's chip select |
 | `sram_macro[_dp]_altera` (found 2026-11-25, Quartus) | one lane (39-bit ECC word, 13-bit ECC slice) with a driven `byteena` and `byte_size 8`: Quartus error 272006 (open item since Step 3) | one lane: `byteena` tied high, the lane enable gates the write enable |
+| `sram_macro_dp_altera` (SV and VHDL; found 2026-12-18, Quartus, by the fifo `--fpga` run) | with `COMMON_CLK = 1` every port-B register uses CLOCK0 but `clock1` was still connected to `b_clk`: Quartus error 272006 ("connected clock1 port ... is unused"), 287078 (the sram matrix only builds `COMMON_CLK = 0`) | `clock1` tied to its default (`1'b1` / `'1'`) with `COMMON_CLK`, `b_clk` otherwise; re-verified on the standard host (xsim ALTERA 8/8, Quartus 24/24, lint); csun.edu SpyGlass / VC Formal queued |
 | `sram_macro_altera.vhd` (found 2026-11-25, Quartus) | the local `altsyncram` component had no port-B generics; Quartus sized `data_b` / `q_b` from 0 (error 287087) | `width_b`, `widthad_b`, `numwords_b` declared (default 1) |
 
 Mixed-language (VHDL top-levels) tool behaviour found and handled in the
@@ -998,6 +1033,13 @@ the 12 failures all the AXI4-Lite Verilator build, OOM-killed at the cap. Fixed 
 (one compile job for that build, see Verilator results), re-run, report rebuilt with
 `--collect`: 513/513.
 
+Standard host after the side-band retrofit (2026-12-18, `--collect`): **552/552 entries
+pass** — sim 312/312 (Verilator 4 runs 2026-12-18, xsim 20 runs 2026-12-17 + the 8 ALTERA
+runs re-run 2026-12-18 after the `clock1` fix; 13 tests each), lint 1/1 (2026-12-18: Verilator
+20 + 4 CDC SKIPPED, GHDL 49), firmware 167/167, synth 72/72 (Vivado, Quartus 2026-12-18, Yosys);
+uvm, mutants and formal SKIP (csun.edu flows). A first `--collect` at 13:05 gave 548/552: the
+Verilator results here were pre-retrofit (no `test_sideband` entry).
+
 ## Lint Results
 
 `verification/tools/lint_sram.py` (Step 8), 2026-11-23 on csun.edu, SpyGlass
@@ -1131,6 +1173,11 @@ the `firmware` step of the regression.
 | compile | library and example compiled without the test model (real volatile accessors) | 3/3 PASS (both hosts) |
 | cross | `build.sh` for ARM and RISC-V | standard host 2026-11-25: ARM Cortex-M33 (arm-none-eabi-gcc 13.2.1) and RV32 (riscv-none-elf-gcc 15.2.0) PASS, `-Werror`. SKIP on csun.edu (no cross compilers there). |
 
+After the side-band retrofit (standard host 2026-12-18, `fw_sram.py`, all steps, host gcc
+13.3.0 with ASan / UBSan): **167/167 PASS**, no SKIP: host 131 (build row included), compile
+3/3, mutants 31/31 killed, cross 2/2 (ARM and RISC-V, `-Werror`). csun.edu lane AI counted
+165, the same without the two cross builds.
+
 Faults in the model (`firmware/test/sram_test_mem.c`), and which test is meant
 to catch each one. "Blind" pairs are checked too, to show the limits of each test:
 
@@ -1147,12 +1194,15 @@ to catch each one. "Blind" pairs are checked too, to show the limits of each tes
 
 ### Code Size
 
-`libsram.a`, `-O2` Release (`fw_sram.py`, 2026-11-25, standard host):
+`libsram.a`, `-O2` Release (`fw_sram.py`, 2026-12-18, standard host, after the side-band
+retrofit):
 
 | Target | text | data | bss |
 |---|---|---|---|
-| ARM Cortex-M33 (arm-none-eabi-gcc 13.2.1) | 2000 B | 0 | 0 |
-| RISC-V RV32IMAC (riscv-none-elf-gcc 15.2.0) | 2228 B | 0 | 0 |
+| ARM Cortex-M33 (arm-none-eabi-gcc 13.2.1) | 1992 B | 0 | 0 |
+| RISC-V RV32IMAC (riscv-none-elf-gcc 15.2.0) | 2158 B | 0 | 0 |
+
+Before the retrofit (2026-11-25 / 12-01): 2000 B ARM, 2228 B RISC-V.
 
 `.data` and `.bss` are 0 by design, since there is no global state.
 
@@ -1226,8 +1276,8 @@ counts within a few %. STA, gate-level and power re-run the same day: unchanged.
 | Gate-level simulation (3 netlists per bus, SDF, 2448 checks per run) | `verification/tools/sim_sram.py --postsyn` | 2026-12-06 (`claude_ecc_*` netlists): 24/24 PASS (SAED32, SAED14, SKY130 x 4 buses x SV / VHDL netlists); SAED90 8 known (pass with `--no-sdf`). Re-run 2026-12-11 after the shared SKY130 SRAM model change (clk->dout delay from the SDF): same result, 24/24 + 8 known |
 | UPF (VC LP) | `verification/tools/lp_sram.py` | 12/12 PASS |
 | PrimePower (Step 12) | `verification/tools/sim_sram.py --power` | 36/36 PASS (SAED90 skipped); see Power Analysis |
-| Vivado 2023.2 (xc7z010clg400-1, OOC, 100 MHz, TECH = XILINX) | `synthesis/run_vendor_synth.py --vivado` (standard host) | 24/24: every array in block RAM, every netlist meets 100 MHz |
-| Quartus Prime Lite 23.1 (5CSEMA4U23C6, Analysis & Synthesis, TECH = ALTERA) | `synthesis/run_vendor_synth.py --quartus` (standard host) | 24/24: every array in M10K |
+| Vivado 2023.2 (xc7z010clg400-1, OOC, 100 MHz, TECH = XILINX) | `synthesis/run_vendor_synth.py --vivado` (standard host) | 24/24: every array in block RAM, every netlist meets 100 MHz; re-run 2026-12-17 after the side-band retrofit: 24/24 PASS, no critical warnings |
+| Quartus Prime Lite 23.1 (5CSEMA4U23C6, Analysis & Synthesis, TECH = ALTERA) | `synthesis/run_vendor_synth.py --quartus` (standard host) | 24/24: every array in M10K; re-run 2026-12-17 after the side-band retrofit: 24/24 PASS, 0 errors (dp: critical warning 15003, see below); re-run 2026-12-18 after the `sram_macro_dp_altera` `clock1` fix: 24/24 PASS, `report.txt` identical apart from the date, same 104 x 15003 per dp log |
 | Yosys 0.60 (generic cells, TECH = GENERIC) | `synthesis/run_vendor_synth.py --yosys` (standard host; csun.edu OSS CAD Suite since 2026-12-17) | 24/24: every array inferred as memory; re-run 2026-12-17 on csun.edu after the side-band retrofit (lane AP): 24/24 PASS |
 
 FPGA and Yosys results per configuration (ranges over 4 buses x SV / VHDL; every netlist in
@@ -1235,15 +1285,32 @@ FPGA and Yosys results per configuration (ranges over 4 buses x SV / VHDL; every
 
 | Config | Vivado LUTs / FFs | BRAM tiles | WNS (ns) | Quartus ALMs (est.) / registers | M10K bits | Yosys cells | Yosys memories |
 |---|---|---|---|---|---|---|---|
-| base (32 x 1024) | 121-163 / 31-170 | 1 | +3.36 .. +4.63 | 100-133 / 32-170 | 32,768 | 284-529 | 1 (SV), 4 (VHDL, one per lane) |
-| opts (ECC, 2 banks, BIST, RL 2) | 395-473 / 218-360 | 2 | +0.57 .. +0.92 | 333-398 / 222-360 | 39,936 | 1,396-1,676 | 2 |
-| dp (opts + 8-bit port B, 2 clocks) | 474-533 / 201-432 | 4 | +1.94 .. +3.56 | 422-484 / 205-434 | 53,248 | 1,604-2,980 | 13 (SV), 8 (VHDL) |
+| base (32 x 1024) | 233-269 / 105-289 | 1 | +3.34 .. +5.17 | 197-224 / 106-291 | 32,768 | 669-994 | 1 (SV), 4 (VHDL, one per lane) |
+| opts (ECC, 2 banks, BIST, RL 2) | 526-604 / 324-516 | 2 | +0.70 .. +1.26 | 435-472 / 328-516 | 39,936 | 1,849-2,207 | 2 |
+| dp (opts + 8-bit port B, 2 clocks) | 666-723 / 336-617 | 4 | +2.05 .. +3.09 | 525-570 / 340-619 | 53,248 | 2,124-3,580 | 13 (SV), 8 (VHDL) |
+
+Vivado and Quartus columns: 2026-12-17, standard host, after the side-band retrofit (`--jobs 2`;
+Vivado 12.5 min, Quartus 2 min, memory peak +4 GB over baseline). The register port with the
+standard block, `claude_<proto>_if_err` and the side-band logic add about 100-190 LUTs and
+75-185 flip-flops per netlist; block RAM / M10K use is unchanged and every netlist still meets
+100 MHz. Before the retrofit (2026-12-01): Vivado 121-163 / 31-170 (base), 395-473 / 218-360
+(opts), 474-533 / 201-432 (dp) LUTs / FFs, WNS +0.57 .. +4.63 ns; Quartus ALMs 100-133 /
+333-398 / 422-484. Yosys column: csun.edu 2026-12-17 (lane AP, `synthesis/yosys/report.txt`); before the
+retrofit 284-529 / 1,396-1,676 / 1,604-2,980 cells.
+
+Quartus critical warning 15003 (dp netlists only, 104 per log, also present before the
+retrofit; the ALTERA leaves have not changed since 2026-11-26): `sram_macro_dp_altera` asks
+for `read_during_write_mode_mixed_ports "OLD_DATA"`, which an M10K cannot give when the two
+ports have different clocks (`COMMON_CLK 0` on FPGA). The specification leaves same-word
+collisions undefined with `COMMON_CLK = 0`, so nothing depends on it. A leaf change
+(`"DONT_CARE"` when `COMMON_CLK = 0`) would clear it; not requested.
 
 Getting there needed four FPGA-leaf RTL fixes (XPM sleep pin with `MEMORY_PRIMITIVE "auto"`,
 ALTERA dual-port write enables, ALTERA one-lane byte enables, ALTERA VHDL port-B generics;
 see "Bugs found by these tests"; no csun.edu flow elaborates these leaves) and three tool
 work-arounds outside the RTL: Quartus Lite reads SystemVerilog-2005 copies of the SV made by
-`synthesis/quartus/quartus_sv.py` (explicit generate regions, genvars, header localparams);
+`IP/common/verification/tools/quartus_sv.py` (explicit generate regions, genvars, header
+localparams; moved from `synthesis/quartus/` on 2026-12-18 so the fifo flow can share it);
 Yosys reads SV through the yosys-slang plugin; the VHDL dual-port netlists skip Yosys' memory
 pass (an assert in `memory_collect` on the ghdl plugin's dual-clock RAM).
 
@@ -1315,7 +1382,7 @@ sram/
 ├── firmware/                   memory-test and power-mode helpers (C99)
 ├── synthesis/                  run_vendor_synth.py (DC, Vivado, Quartus, Yosys), run_primetime_sta.py,
 │                               known_issues.md, report_<pdk>.txt, primetime/report_sta_*.txt,
-│                               {vivado,quartus,yosys}/report.txt, quartus/quartus_sv.py (SV-2005 copies)
+│                               {vivado,quartus,yosys}/report.txt
 └── verification/
     ├── testbench/              SV system bench (tb_sram_<proto>.sv + shared body), BFMs
     ├── tests/                  directed tests and helpers (shared by SV and VHDL tops)

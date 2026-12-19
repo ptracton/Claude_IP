@@ -140,6 +140,8 @@ Fixed on the way:
 
 ### Standard host (2026-12-07)
 
+2026-12-18, after the 2026-12-11 csun.edu changes (shared DC `synth.tcl`, `verify_std_regs.py`, formal harness) and the 2026-12-18 `verify_comp.py` `fpga_flow` change (new optional keys, unused here): same command through `regression_common.py --comp std_regs`, **203/203 PASS**, 0 skipped, 18 min. Table below unchanged.
+
 One run, `verify_std_regs.py --sim local --lint --fpga --uvm --mutants` (sequential, 10 GB
 cgroup cap, process peak 1.6 GB in Vivado, 18 min): **203/203 PASS**, 0 skipped.
 

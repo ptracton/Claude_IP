@@ -1248,7 +1248,8 @@ see only the small wrapper logic change (2, 3) — optional SpyGlass re-run on c
   Equivalent behaviour kept; optional csun re-run of `sim_sram.py` VCS + Xcelium to confirm.
 
 ### 20.4 Tool work-arounds outside the RTL
-- Quartus Lite: SV-2005 only -> `synthesis/quartus/quartus_sv.py` writes copies with explicit
+- Quartus Lite: SV-2005 only -> `synthesis/quartus/quartus_sv.py` (moved to
+  `IP/common/verification/tools/` 2026-12-18) writes copies with explicit
   generate regions (per outermost `g_*` construct; whole-body wrapping breaks localparam
   resolution), hoisted genvars, header localparam -> parameter. `synth.tcl` deletes the
   project dir first (`project_new -overwrite` kept the old .qsf file list). ALMs from the map

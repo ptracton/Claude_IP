@@ -99,14 +99,22 @@ Parameters: `DATA_W` (32 only, checked at elaboration) and `RST_POL`.
 > SpyGlass lint, VC Formal, Design Compiler, PrimeTime, gate-level simulation, PrimePower,
 > `ip_meta`) were re-run on the retrofitted RTL on 2026-12-16 (lane AG). The open-source set
 > (Icarus, GHDL, Verilator, Yosys, SymbiYosys) was re-run on csun.edu with the OSS CAD Suite on
-> 2026-12-17 (lanes AN / AO). The FPGA results (Vivado, Quartus) and the xsim UVM run predate
-> the retrofit and are kept as history until they re-run on a standard host.
+> 2026-12-17 (lanes AN / AO). ModelSim, xsim directed, xsim UVM, Vivado and Quartus were re-run
+> on a standard host on 2026-12-17 (below).
 
 **After the retrofit (2026-12-16, csun.edu, `sim_timer.py`):** VCS and Xcelium, all four
 protocols, `--lang sv`, `vhdl` and `vhdl_sv` (VHDL RTL under the SV bench): 24/24 PASS. The
 SV benches add `test_sideband` (IRQ_SET, IRQ_OVF, access errors and `ERR_EN`, debug freeze,
 soft reset, `idle_o`); the VHDL benches check the standard block, `irq_o` and the error
 responses.
+
+**After the retrofit (2026-12-17, standard host, `sim_timer.py --proto all --lang all`):**
+ModelSim Intel FPGA Starter 2021.1 and Vivado xsim 2023.2, all four protocols, `sv` and
+`vhdl`: 16/16 PASS (8 per simulator; `vhdl_sv` runs only on the mixed-language simulators VCS
+and Xcelium). Every SV bench passes `test_reset` (16 checks), `test_rw` (15), `test_strobe`
+(10), `test_timer_ops` (10) and `test_sideband` (35); every VHDL bench passes `test_reset` (6),
+`test_rw` (3) and `test_timer_ops` (3). ModelSim's only warnings are NUMERIC_STD metavalue
+notes from the VHDL runs while signals are still undefined at reset.
 
 
 Directed simulation in SystemVerilog and VHDL-2008 across four simulators. All 32
@@ -330,13 +338,14 @@ UVM sources are in `verification/tasks/uvm/`.
 |---------------------|-------|--------------|--------|
 | timer_base_test     | APB4  | Vivado xsim  | PASS   |
 
-Scoreboard: PASS=4 FAIL=0. No UVM_ERROR or UVM_FATAL.
-
 Side-band retrofit 2026-12-16: the sequences and scoreboard use `IRQ_STATUS` /
-`IRQ_ENABLE` (one-shot underflow, W1C) and the new ports; the xsim run is pending on a
-standard host.
+`IRQ_ENABLE` (one-shot underflow, W1C) and the new ports. Re-run on a standard host
+2026-12-17 on the retrofitted RTL: PASS, scoreboard PASS=6 FAIL=0, no UVM_WARNING, UVM_ERROR
+or UVM_FATAL (525 ns simulated).
 
-Results generated: 2026-03-18. Vivado version: 2023.2.
+Pre-retrofit run (2026-03-18, history): scoreboard PASS=4 FAIL=0.
+
+Results generated: 2026-12-17. Vivado version: 2023.2.
 
 Run with: `python3 verification/tools/uvm_timer.py --test timer_base_test`
 Skip UVM (no Vivado): `python3 verification/tools/run_regression.py --skip-uvm`
@@ -422,12 +431,15 @@ cmake --build firmware/build/arm-cortex-m33
 
 ### Code Size
 
-Estimated `.text` at `-O2` (run `size firmware/lib/<arch>/libtimer.a` for exact figures):
+`libtimer.a`, `-O2` Release, measured with `<prefix>-size` (2026-12-18, standard host, after
+the side-band retrofit):
 
-| Target         | `.text` (est.) | `.data` | `.bss` |
-|----------------|----------------|---------|--------|
-| ARM Cortex-M33 | ~420 B         | 0       | 0      |
-| RISC-V 32-bit  | ~480 B         | 0       | 0      |
+| Target         | `.text` | `.data` | `.bss` |
+|----------------|---------|---------|--------|
+| ARM Cortex-M33 (arm-none-eabi-gcc 13.2.1) | 356 B | 0 | 0 |
+| RISC-V RV32IMAC (riscv-none-elf-gcc 15.2.0) | 380 B | 0 | 0 |
+
+(Earlier estimates, before the retrofit: ~420 B ARM, ~480 B RISC-V.)
 
 Notes:
 - `.data` and `.bss` are zero: the driver has no global mutable state.
@@ -469,8 +481,11 @@ No OS dependencies.  No dynamic allocation.  C99 only.
 
 Side-band retrofit 2026-12-16: the API above replaces the `CTRL.INTR_EN` / `TRIG_EN` /
 `IRQ_MODE` and `STATUS.INTR` / `OVF` functions. Host `gcc -std=c99 -Wall -Wextra -Werror
--pedantic -fsyntax-only` of the driver and example is clean; the cross builds below predate
-the retrofit (the cross compilers are not on csun.edu).
+-pedantic -fsyntax-only` of the driver and example is clean. Cross builds re-run on a
+standard host 2026-12-18 on the retrofitted driver: `bash firmware/build.sh` (clean first)
+PASS for ARM Cortex-M33 (arm-none-eabi-gcc 13.2.1) and RV32IMAC (riscv-none-elf-gcc 15.2.0),
+`-Wall -Wextra -Werror`, no warnings; the example also compiles (`-c`, no link: it needs a
+board linker script) with both cross compilers and `-std=c99 -Wall -Wextra -Werror -pedantic`.
 
 ## Synthesis Results
 
@@ -508,14 +523,16 @@ Out-of-context synthesis. Top module: `timer_apb`. Clock: 100 MHz.
 
 | Variant | LUTs | FFs | BRAM | DSP | WNS       | Result |
 |---------|------|-----|------|-----|-----------|--------|
-| APB4    | 179  | 191 | 0    | 0   | +5.734 ns | PASS   |
+| APB4    | 226  | 198 | 0    | 0   | +5.734 ns | PASS   |
 
-Results generated: 2026-03-19. Tool: Vivado 2023.2. Board: Zybo-Z7-10.
+Results generated: 2026-12-17 (standard host) on the side-band retrofit RTL. Tool: Vivado
+2023.2. Board: Zybo-Z7-10. No critical warnings; the warnings are unused `claude_std_regs`
+inputs (DMA / frame / halt status the timer does not have), `scan_en_i` and `PREADY` driven by
+constant 1. The critical path is still the counter decrement (`count_q[23]` to `count_q[10]`,
+4 logic levels), so WNS is unchanged.
+Before the retrofit (2026-03-19): 179 LUTs, 191 FFs, WNS +5.734 ns. The standard register
+block and `claude_apb_if_err` add the rest.
 See `synthesis/vivado/utilization.rpt` and `synthesis/vivado/timing_summary.rpt`.
-
-**Not yet re-verified** against the 2026-09-26 `timer_regfile.sv` RTL fix
-(affects `timer_apb`, synthesized here) — Vivado isn't installed on
-csun.edu, so this couldn't be regenerated in this session.
 
 Run: `python3 synthesis/run_vendor_synth.py --vivado`
 
@@ -525,14 +542,14 @@ Analysis & Synthesis only (Fitter not run — ALMs require post-fit). Top module
 
 | Variant | Registers | M10K | DSP | Result |
 |---------|-----------|------|-----|--------|
-| APB4    | 191       | 0    | 0   | PASS   |
+| APB4    | 198       | 0    | 0   | PASS   |
 
-Results generated: 2026-03-19. Tool: Quartus Prime Lite 23.1. Board: DE0-Nano-SoC (Arrow SoCKit).
+Results generated: 2026-12-17 (standard host) on the side-band retrofit RTL. Tool: Quartus
+Prime Lite 23.1. Board: DE0-Nano-SoC (Arrow SoCKit). Estimated ALMs needed: 162. 0 errors,
+10 warnings, all expected: intentional `unused_*` sinks, `PREADY` stuck at VCC, `PADDR[1:0]`
+(word-aligned) and `scan_en_i` drive no logic.
+Before the retrofit (2026-03-19): 191 registers.
 See `synthesis/quartus/work/timer_apb.map.rpt`.
-
-**Not yet re-verified** against the 2026-09-26 `timer_regfile.sv` RTL fix
-(affects `timer_apb`, synthesized here) — Quartus isn't installed on
-csun.edu, so this couldn't be regenerated in this session.
 
 Run: `python3 synthesis/run_vendor_synth.py --quartus`
 

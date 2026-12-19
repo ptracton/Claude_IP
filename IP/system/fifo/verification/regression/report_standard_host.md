@@ -2,7 +2,7 @@ PASS
 
 # fifo_sync_<proto> Regression Report
 
-**Generated:** 2026-12-08 18:15 on standard host (collect only: no step was run)
+**Generated:** 2026-12-18 16:57 on standard host (collect only: no step was run)
 
 **Overall Result:** PASS - 1311/1311 entries pass, 1 skipped entry listed
 
@@ -10,14 +10,14 @@ PASS
 
 | Step | Entries | Pass | Result | Results written |
 |---|---|---|---|---|
-| sim | 390 | 390 | PASS | 2026-12-08 15:50 |
-| sim-mutants | 44 | 44 | PASS | 2026-12-08 15:50 |
-| lint | 337 | 337 | PASS | 2026-12-08 15:55 |
-| uvm | 270 | 270 | PASS | 2026-12-08 16:10 |
-| uvm-mutants | 40 | 40 | PASS | 2026-12-08 16:21 |
-| formal | 46 | 46 | PASS | 2026-12-08 17:35 |
-| formal-mutants | 11 | 11 | PASS | 2026-12-08 17:35 |
-| firmware | 173 | 173 | PASS | 2026-12-08 18:15 |
+| sim | 390 | 390 | PASS | 2026-12-18 16:26 |
+| sim-mutants | 44 | 44 | PASS | 2026-12-18 16:26 |
+| lint | 337 | 337 | PASS | 2026-12-18 16:31 |
+| uvm | 270 | 270 | PASS | 2026-12-18 16:46 |
+| uvm-mutants | 40 | 40 | PASS | 2026-12-18 16:57 |
+| formal | 46 | 46 | PASS | 2026-12-18 10:19 |
+| formal-mutants | 11 | 11 | PASS | 2026-12-18 10:19 |
+| firmware | 173 | 173 | PASS | 2026-12-18 10:19 |
 
 ## All Entries
 

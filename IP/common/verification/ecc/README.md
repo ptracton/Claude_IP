@@ -110,6 +110,8 @@ Fixed on the way (runner and bench only; the RTL is unchanged):
 
 ### Standard host (2026-12-01; re-run 2026-12-07)
 
+2026-12-18, after the 2026-12-11 csun.edu changes (shared DC `synth.tcl`) and the 2026-12-18 `verify_comp.py` `fpga_flow` change (new optional keys, unused here): same command through `regression_common.py --comp ecc`, **297/297 PASS**, 14 skipped, 21 min. Table below unchanged.
+
 2026-12-07, after the csun.edu UVM bench edits above (sized wires, `option.per_instance`):
 same command, **297/297 PASS**, 14 skipped, 23 min, system memory peak +2.1 GB over baseline.
 Table below unchanged.

@@ -44,14 +44,14 @@ has registers), `doc/` and a `README.md` with all results. Each IP's
 
 | IP | Description | Protocols | Status |
 |----|-------------|-----------|--------|
-| [timer](IP/system/timer/) | Programmable 32-bit timer with prescaler, one-shot/free-running modes, interrupt, trigger output, restart and atomic snapshot | APB4, AHB-Lite, AXI4-Lite, WB | Complete (both flows); side-band retrofit 2026-12-16 (`irq_o`, `evt_underflow_o`, `idle_o`, DFT ports, standard register block): csun.edu re-verified (lane AG), open-source set re-run on csun.edu; Vivado / Quartus / xsim UVM re-run pending on a standard host |
-| [sram](IP/system/sram/) | Configurable on-chip SRAM over vendor macros (SAED90/32/14, SKY130 OpenRAM, Xilinx XPM, Altera altsyncram, generic). Byte enables, power modes (RUN / light sleep / deep sleep / shutdown, per bank), SECDED ECC, March C- BIST, clear engine, optional second port with its own width and clock. Register port (`R_*`, standard block), `irq_o`, four events, `idle_o`, DFT bypass (side-band retrofit 2026-12-16) | APB4, AHB-Lite, AXI4-Lite, WB (single and dual port) | Steps 1-12 done; side-band retrofit re-verified on csun.edu 2026-12-17 (regression 2844/2844; lint, Yosys and Verilator 4/4 with the open-source tools); `sram.ip.yaml` PARAMS PASS; standard-host FPGA / xsim re-run and `v1.0.0` tag pending |
+| [timer](IP/system/timer/) | Programmable 32-bit timer with prescaler, one-shot/free-running modes, interrupt, trigger output, restart and atomic snapshot | APB4, AHB-Lite, AXI4-Lite, WB | Complete (both flows); side-band retrofit 2026-12-16 (`irq_o`, `evt_underflow_o`, `idle_o`, DFT ports, standard register block): csun.edu re-verified (lane AG), open-source set re-run on csun.edu; ModelSim / xsim directed + UVM, Vivado and Quartus re-run on a standard host 2026-12-17 (PASS) |
+| [sram](IP/system/sram/) | Configurable on-chip SRAM over vendor macros (SAED90/32/14, SKY130 OpenRAM, Xilinx XPM, Altera altsyncram, generic). Byte enables, power modes (RUN / light sleep / deep sleep / shutdown, per bank), SECDED ECC, March C- BIST, clear engine, optional second port with its own width and clock. Register port (`R_*`, standard block), `irq_o`, four events, `idle_o`, DFT bypass (side-band retrofit 2026-12-16) | APB4, AHB-Lite, AXI4-Lite, WB (single and dual port) | Steps 1-12 done; side-band retrofit re-verified on csun.edu 2026-12-17 (regression 2844/2844; lint, Yosys and Verilator 4/4 with the open-source tools); `sram.ip.yaml` PARAMS PASS; xsim re-run on a standard host 2026-12-17 (20/20 + 4 SKIP); Vivado / Quartus re-run on a standard host 2026-12-17 (24/24 each); `v1.0.0` tag pending |
 
 ### Interface
 
 | IP | Description | Protocols | Status |
 |----|-------------|-----------|--------|
-| [bus_matrix](IP/interface/bus_matrix/) | Crossbar interconnect, 1–16 masters × 1–32 slaves. Base/mask address map with decode errors, per-slave round-robin or fixed-priority arbitration with grant lock, error propagation. Default config: CPU + DMA, 4-region map | APB4, AHB-Lite, AXI4-Lite, WB | Complete on the csun.edu flow; side-band retrofit 2026-12-17 (`idle_o`, DFT ports, parameter checks): csun.edu regression 123/123 (lane AL), open-source set re-run on csun.edu (lane AM); ModelSim / xsim / Vivado / Quartus re-run pending on a standard host |
+| [bus_matrix](IP/interface/bus_matrix/) | Crossbar interconnect, 1–16 masters × 1–32 slaves. Base/mask address map with decode errors, per-slave round-robin or fixed-priority arbitration with grant lock, error propagation. Default config: CPU + DMA, 4-region map | APB4, AHB-Lite, AXI4-Lite, WB | Complete on the csun.edu flow; side-band retrofit 2026-12-17 (`idle_o`, DFT ports, parameter checks): csun.edu regression 123/123 (lane AL), open-source set re-run on csun.edu (lane AM); ModelSim / xsim (directed + UVM) re-run on a standard host 2026-12-18 (PASS, 113 checks per run); Vivado / Quartus 8/8 each 2026-12-18 |
 
 ### Shared components (IP/common)
 
@@ -63,8 +63,9 @@ has registers), `doc/` and a `README.md` with all results. Each IP's
 | `claude_<proto>_if`, `claude_sync`, `claude_pulse_sync` | register bridges, CDC synchronizers | verified through the timer / sram / bus_matrix flows; Vivado and Quartus synthesis of every file checked 2026-11-29 |
 
 Regression report of the shared components:
-`IP/common/verification/regression/report_standard_host.md` — **725/725 PASS**
-(2026-11-30, `IP/common/verification/tools/regression_common.py`).
+`IP/common/verification/regression/report_standard_host.md` — **2143/2143 PASS**, all seven
+components (2026-12-18, `IP/common/verification/tools/regression_common.py`); csun.edu
+`report.md` 2419/2419 (2026-12-12).
 
 ### Verification status (csun.edu flow)
 
@@ -83,8 +84,8 @@ retrofit re-verification results are in each IP's README (top note) and the Cata
 
 | IP | Directed sim | Lint | UVM (xsim) | Firmware | FPGA / open-source synthesis | Regression |
 |----|------|------|------|------|------|------|
-| sram | Verilator 4/4 (SV, generic tech); Vivado xsim 20/20 (SV + VHDL tops, generic / Xilinx XPM / Altera altsyncram; 4 combinations xsim cannot run are skipped); 12 tests per run | Verilator 20/20, GHDL 40/40 configurations | — (VCS only) | 152/152 host checks, ARM Cortex-M33 and RISC-V cross builds | Vivado 24/24 (block RAM, 100 MHz met), Quartus 24/24 (M10K), Yosys 24/24 | 513/513 PASS (2026-11-25) |
-| master adapters (common) | Icarus 19, Verilator 19, GHDL 19, xsim 76, ModelSim 76; system test 40 (xsim, ModelSim, Icarus, Verilator) | Verilator 4, GHDL 4, parameter checks 14 | 120/120; mutants 5/5 | — | Vivado 8, Quartus 8, Yosys 8 | IP/common report 725/725 (2026-11-30) |
+| sram | Verilator 4/4 (SV, generic tech; `test_sideband` skipped, Verilator bug); Vivado xsim 20/20 (SV + VHDL tops, generic / Xilinx XPM / Altera altsyncram; 4 combinations xsim cannot run are skipped); 13 tests per run (2026-12-17 / 18) | Verilator 20/20, GHDL 49/49 configurations (2026-12-18) | — (VCS only) | 167/167 host checks, ARM Cortex-M33 and RISC-V cross builds | Vivado 24/24 (block RAM, 100 MHz met), Quartus 24/24 (M10K), Yosys 24/24 | 552/552 PASS (2026-12-18) |
+| master adapters (common) | Icarus 19, Verilator 19, GHDL 19, xsim 76, ModelSim 76; system test 40 (xsim, ModelSim, Icarus, Verilator) | Verilator 4, GHDL 4, parameter checks 14 | 120/120; mutants 5/5 | — | Vivado 8, Quartus 8, Yosys 8 | IP/common report 2143/2143, all seven components (2026-12-18) |
 | memory adapters (common) | Icarus 5, Verilator 5, xsim 10, ModelSim 10 | Verilator 4, GHDL 4 | 120/120 (shared bus master agent); mutants 5/5 | — | Vivado 8, Quartus 8, Yosys 8 | (same report) |
 | `claude_skid_buffer` (common) | Icarus 5, Verilator 5, GHDL 5, xsim 10, ModelSim 10 (tests + vector pass) | Verilator 5, GHDL 5, parameter checks 6 | 50/50; mutants 3/3 | — | Vivado 2, Quartus 2, Yosys 10 | (same report) |
 
@@ -93,7 +94,11 @@ on 2026-11-30 (4/4 each) after a change to the shared bus BFMs; their full stand
 regressions were not re-run.
 
 **csun.edu queue** ([.agents/handoff.md](.agents/handoff.md), "csun.edu: DO THESE FIRST"):
-empty since 2026-12-11; the IP/common csun.edu regression passed 2419/2419 on 2026-12-12.
+item 12 (queued 2026-12-18): SpyGlass, VC Formal and `--collect` for the sram
+`sram_macro_dp_altera` `clock1` fix (standard-host half done). The IP/common csun.edu
+regression passed 2419/2419 on 2026-12-12; after the 2026-12-18 `verify_comp.py` change and
+the 2026-12-17 `mst_if` system-bench change, ecc, fifo_sync, if_err, std_regs and mst_if are
+stale there until re-run (they passed again on the standard host, 2143/2143).
 Since 2026-12-17 the OSS CAD Suite (Icarus, Verilator, GHDL, Yosys, SymbiYosys) also runs on
 csun.edu (`IP/common/oss_cad_suite_csun.sh`, `CLAUDE_OSS_CSUN`, default 1); ModelSim, Vivado
 and Quartus remain standard-host only.

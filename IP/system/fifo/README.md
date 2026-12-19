@@ -205,8 +205,9 @@ and DUT module (`fifo_regfile`, `fifo_core`, `fifo_sync_<proto>`) scores >= 90 %
 waivers in `verification/coverage_waivers.txt` (lowest 93.17, `fifo_core` in `push_ecc_d5`).
 Gate 2: all runs merged per protocol, DUT language and module, 24/24 >= 90 % (lowest 94.90,
 `apb/vhdl/fifo_core`; `fifo_sync_<proto>` 97.8-98.2). The benches sample outputs at `smp_ev`,
-6 ns after the rising edge (gate-level SDF fix, 2026-12-10); the standard-host simulators have
-not re-run since that change.
+6 ns after the rising edge (gate-level SDF fix, 2026-12-10). The standard-host simulators
+re-ran on that bench and on the shared `fifo_model` on 2026-12-18 (regression below): Icarus,
+Verilator, xsim and ModelSim 390/390 PASS, mutants 44/44 killed.
 Results: `verification/work/<sim>/<proto>_<lang>/results.log`, `verification/work/mutants.log`.
 
 Run: `python3 verification/tools/sim_fifo.py` (this host's simulators, every protocol, set
@@ -502,6 +503,8 @@ gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a devia
 |---|---|---|---|---|
 | Standard | 2026-12-08 (after D-F11) | **PASS** 1138/1138 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40, formal 46, formal mutants 11 | 156 min, `--jobs 2`, 1.1 GB peak |
 | Standard | 2026-12-08 (Step 9) | **PASS** 1311/1311: the run above plus `firmware` 173 (`fw_fifo.py`, then `--collect`; no other step's sources changed) | as above, plus firmware 173 | firmware 1 min |
+| Standard | 2026-12-18 10:19 (queue item 6: `smp_ev` benches, shared `fifo_model`, `uvm_fifo.py` xsim include fix) | **PASS** 1311/1311 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270 (first xsim run with the include fix), UVM mutants 40, formal 46 (SymbiYosys), formal mutants 11, firmware 173 (ARM + RISC-V cross builds) | 160 min, `--jobs 2`, memory peak +4.2 GB over baseline |
+| Standard | 2026-12-18 16:57 (stale steps after the `verify_comp.py` `fpga_flow` change) | **PASS** 1311/1311 (`--collect`; 1 skipped entry as above) | re-run: sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40 (`--skip-formal --skip-formal-mutants --skip-firmware`); formal, formal mutants and firmware from the 10:19 run (not stale) | 81 min, `--jobs 2` |
 | csun.edu | 2026-12-11 (`--collect`) | **PASS** 1395/1395 (formal mutants: standard host only) | sim 674 (VCS / Xcelium + coverage), sim mutants 44, SpyGlass 146, UVM VCS 270, UVM mutants 40, VC Formal 54, firmware 167 (cross builds SKIPPED: no cross compilers on csun.edu) | steps run 2026-12-10 / 11 |
 | csun.edu | 2026-12-11 19:18 (`--collect` after the `fifo_model` refactor) | **FAIL as reported, accepted** 1395/1397: every entry passes; lint and formal are only flagged stale (see below) | sim 674 + sim mutants 44 + UVM 270 + UVM mutants 40 re-run 19:01-19:18 on the shared model; gate level 128/128; lint, formal, firmware results kept | lane U, 27 min |
 | csun.edu | 2026-12-12 07:45 (`--collect` after the UVM scoreboard moved onto `fifo_model`) | **FAIL as reported, accepted** 1395/1397: every entry passes; only the same lint / formal stale flags | gate level 128/128, sim 674 + sim mutants 44, UVM 270 + UVM mutants 40 re-run 07:20-07:45 (lane V); lint, formal, firmware results kept | 25 min |
@@ -641,7 +644,27 @@ decisions and the bugs found: `synthesis/known_issues.md`.
 | Design Compiler (dft_drc, clock gating, input-to-output allow-list, timing) | `synthesis/run_vendor_synth.py --dc` | 128/128: SAED32, SAED14, SKY130 32/32 met; SAED90 4/32 met, 28 accepted known failures |
 | PrimeTime STA (setup and hold; SKY130 at SS / TT / FF) | `synthesis/run_primetime_sta.py` | 192/192: every SAED32 / SAED14 / SKY130 corner 32/32, no violator (worst setup 0.00 ns, DC optimises to the 0.2 ns margin; worst hold +0.02 ns, SAED32); SAED90 28 accepted |
 | Gate-level simulation (directed bench, SDF) | `synthesis/run_vendor_synth.py --gls` | 128/128 (2026-12-10): SAED32, SAED14, SKY130 32/32 PASS; SAED90 8/8 `base` PASS, 24 accepted known failures (`opts` / `push` / `sram`, which miss timing by 3 to 53 ns) |
-| Vivado / Quartus / Yosys | `synthesis/run_vendor_synth.py --fpga` | not run yet (standard host) |
+| Vivado / Quartus (out of context) | `synthesis/run_vendor_synth.py --fpga` | **64/64 PASS** 2026-12-18 13:47 (standard host, `--jobs 1`, 28 min): Vivado 32/32, Quartus 32/32, 0 critical warnings on either tool; the 8 `sram` netlists put 9,984 bits (256 x 39) in M10K. Quartus reads the `sram` configuration with `TECH = 2` (ALTERA) and SV-2005 copies of the SV (see below); Vivado keeps `TECH = 0`. First run the same day: 60/64 (the 4 SV `sram` netlists failed in Quartus). `synthesis/fpga/results.log` |
+
+**Quartus, SV `sram` configuration (fixed 2026-12-18).** The first `--fpga` run failed the 4
+SV `sram` netlists in Quartus. Three causes, found one after the other on `fifo_sync_apb_sram`:
+1. Quartus Lite cannot parse the sram SV macro sources (generate blocks outside
+   `generate` regions, `genvar` in loop headers, error 10149); SV-2005 copies made by
+   `quartus_sv.py` (then the sram IP's) fix this.
+2. With `TECH = 0` (generic, as the FPGA matrix sets it) Quartus rejects
+   `sram_macro_dp_generic.sv` (10028, multiple constant drivers on `mem`: both ports
+   write it from their own clocked process). Vivado and the VHDL model are fine.
+3. With `TECH = 2` (ALTERA) `sram_macro_dp_altera` fails with `COMMON_CLK = 1` (272006:
+   `clock1` connected but unused with these parameters; 287078). The sram FPGA matrix
+   only synthesizes `COMMON_CLK 0`, so this leaf path had not been elaborated before.
+
+Fixes (user decision 2026-12-18): (3) in the sram RTL, SV and VHDL: `clock1` is tied to its
+default with `COMMON_CLK = 1` (sram README; csun.edu re-verification queued). (1) and (2) in
+the flow: `quartus_sv.py` moved to `IP/common/verification/tools/`, and
+`verify_comp.fpga_flow` takes two optional component keys, `fpga_tool_params` and
+`fpga_quartus_sv2005`; this IP's `run_vendor_synth.py` sets Quartus `TECH = 2` for
+`MEM_STYLE 2` and the SV-2005 copies. The generic dual-port model is unchanged: Vivado
+(`TECH = 0`) synthesizes it, Quartus does not accept it.
 
 Design Compiler results per configuration (ranges over 4 buses x SV / VHDL; area in µm²;
 every netlist in `synthesis/designcompiler/results.log`):

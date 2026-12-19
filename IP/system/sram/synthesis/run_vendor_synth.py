@@ -51,7 +51,7 @@ Standard-host flows (24 netlists per tool: base / opts / dp x 4 buses x SV / VHD
     Vivado   xc7z010clg400-1, OOC, 100 MHz, TECH = XILINX (XPM): PASS = BRAM used, WNS >= 0
     Quartus  5CSEMA4U23C6, Analysis & Synthesis, TECH = ALTERA (altsyncram): PASS = block
              memory bits > 0. SV is read from SystemVerilog-2005 copies made by
-             synthesis/quartus/quartus_sv.py (Quartus Lite rejects implicit generate
+             IP/common/verification/tools/quartus_sv.py (Quartus Lite rejects implicit generate
              regions, genvar in for headers and header localparams; the RTL is not changed).
     Yosys    generic cells, TECH = GENERIC: PASS = the array is inferred as memories.
              SV through the yosys-slang plugin, VHDL through the ghdl plugin (-frelaxed for
@@ -498,7 +498,7 @@ def run_quartus(synth_dir: Path, sel: Optional[dict] = None, jobs: int = 1) -> b
     work = synth_dir / "quartus" / "work"
     work.mkdir(parents=True, exist_ok=True)
 
-    sys.path.insert(0, str(synth_dir / "quartus"))
+    sys.path.insert(0, str(Path(_IP_COMMON_PATH) / "verification" / "tools"))
     import quartus_sv  # noqa: E402  (SV-2005 form of the SV RTL for Quartus Lite)
 
     def one(v):
@@ -528,7 +528,7 @@ def run_quartus(synth_dir: Path, sel: Optional[dict] = None, jobs: int = 1) -> b
                              "Quartus Synthesis Report — sram IP (5CSEMA4U23C6, TECH = ALTERA)",
                              ["Netlist", "ALMs (est.)", "Registers", "Block mem bits", "Result"], rows,
                              ["SV netlists are synthesized from the SystemVerilog-2005 copies "
-                              "written by synthesis/quartus/quartus_sv.py",
+                              "written by IP/common/verification/tools/quartus_sv.py",
                               "(work/<netlist>_src/; Quartus Lite needs explicit generate regions, "
                               "no genvar in for headers, no header localparams)."])
 

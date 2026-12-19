@@ -51,6 +51,12 @@ GROUP keys: name, dir (IP/common/verification/<dir>), title, components. Compone
                                                 UVM top per protocol is fine)
   uvm_mutants: [(set, name, rtl file path, original text, replacement)]
   fpga: [(tag, top, files(lang, p), params, check-regex or None)]
+  fpga_tool_params: optional {tool: fn(params) -> dict}; tool "vivado" / "quartus". The
+                    dict is merged over params for that tool only (files(lang, p) and
+                    the generics both see it), e.g. the fifo's TECH = ALTERA for Quartus.
+  fpga_quartus_sv2005: optional bool; Quartus reads SystemVerilog-2005 copies of the SV
+                    files (quartus_sv.py: explicit generate regions, genvars, header
+                    localparams), written into the netlist's work directory.
 
 Requires IP_COMMON_PATH (source any IP's setup.sh).
 """
@@ -1208,13 +1214,16 @@ def fpga_flow(paths, group, comps):
         c = group["components"][comp]
         for tag, top, files_fn, params, check in c.get("fpga", []):
             for lang in LANGS:
-                p = dict(c["defaults"], **params)
-                files = files_fn(lang, p)
+                tool_params = {t: dict(params, **fn(dict(c["defaults"], **params)))
+                               for t, fn in c.get("fpga_tool_params", {}).items()}
+                vparams = tool_params.get("vivado", params)
+                qparams = tool_params.get("quartus", params)
                 if shutil.which("vivado"):
+                    files = files_fn(lang, dict(c["defaults"], **vparams))
                     w = fresh_dir(os.path.join(paths.work, "fpga", "vivado", f"{tag}_{lang}"))
                     rd = "\n".join((f"read_verilog -sv {f}" if f.endswith(".sv") else
                                     f"read_vhdl -vhdl2008 {f}") for f in files)
-                    gen = " ".join(f"-generic {k}={v}" for k, v in params.items())
+                    gen = " ".join(f"-generic {k}={v}" for k, v in vparams.items())
                     with open(os.path.join(w, "synth.tcl"), "w") as fh:
                         fh.write(f"{rd}\nsynth_design -top {top} -part xc7z010clg400-1 "
                                  f"-mode out_of_context {gen}\n"
@@ -1236,6 +1245,10 @@ def fpga_flow(paths, group, comps):
                     results.append((None, f"SKIPPED: synth vivado {tag} ({lang})  (not in PATH)"))
                 if shutil.which("quartus_map"):
                     w = fresh_dir(os.path.join(paths.work, "fpga", "quartus", f"{tag}_{lang}"))
+                    files = files_fn(lang, dict(c["defaults"], **qparams))
+                    if lang == "sv" and c.get("fpga_quartus_sv2005"):
+                        import quartus_sv  # noqa: E402  (same directory as this module)
+                        files = quartus_sv.write_sources(files, os.path.join(w, "src"))
                     with open(os.path.join(w, "m.qsf"), "w") as fh:
                         fh.write('set_global_assignment -name FAMILY "Cyclone V"\n'
                                  "set_global_assignment -name DEVICE 5CSEMA4U23C6\n"
@@ -1244,7 +1257,7 @@ def fpga_flow(paths, group, comps):
                             kind = ("SYSTEMVERILOG_FILE " + f) if f.endswith(".sv") else \
                                    ("VHDL_FILE " + f + " -hdl_version VHDL_2008")
                             fh.write(f"set_global_assignment -name {kind}\n")
-                        for k, v in params.items():
+                        for k, v in qparams.items():
                             fh.write(f"set_parameter -name {k} {v}\n")
                     rc, _ = run(["quartus_map", "m"], w, os.path.join(w, "quartus.log"))
                     ok, why = rc == 0, ""

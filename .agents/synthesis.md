@@ -546,15 +546,24 @@ Target device: **`5CSEMA4U23C6`** (Cyclone V SE A4 — DE0-Nano-SoC / Arrow SoCK
    SpyGlass, VC Formal and Vivado accept: generate constructs without an explicit
    `generate` / `endgenerate` region, `for (genvar i = ...)`, and `localparam` in the
    parameter port list. Do not change signed-off RTL for this: give Quartus generated
-   SV-2005 copies instead (sram: `synthesis/quartus/quartus_sv.py` wraps each outermost
+   SV-2005 copies instead (`IP/common/verification/tools/quartus_sv.py`, shared since
+   2026-12-18; it was sram's `synthesis/quartus/quartus_sv.py`: wraps each outermost
    `g_*`-labelled generate construct, hoists genvars to one declaration per module, turns
-   header `localparam` into `parameter`; copies under `work/<variant>_src/`). This depends on
-   the coding-style rule that every generate block is labelled `g_*`.
+   header `localparam` into `parameter`; modules that already have explicit generate regions
+   pass through). Users: sram `run_vendor_synth.py --quartus` (copies under
+   `work/<variant>_src/`) and `verify_comp.fpga_flow` for components that set
+   `fpga_quartus_sv2005` (the fifo, whose `sram` netlists include the sram macros). This
+   depends on the coding-style rule that every generate block is labelled `g_*`.
 4. altsyncram rules (sram 2026-11-25): with a single byte lane whose width is not a multiple
    of 8/9 (e.g. a 39-bit ECC word), do not drive `byteena` (error 272006) — tie it high and
    gate `wren` with the lane enable; a VHDL `altsyncram` component must declare the port-B
    generics (`width_b`, `widthad_b`, `numwords_b`) even in single-port mode (error 287087); in
-   a common-clock true dual-port RAM gate each `wren_a/b` with that port's chip select.
+   a common-clock true dual-port RAM gate each `wren_a/b` with that port's chip select, and
+   do not connect `clock1` when every port-B register uses CLOCK0: tie it to its default
+   (`1'b1` / `'1'`), else Quartus stops with 272006 ("connected clock1 port ... is unused")
+   and 287078 (sram `sram_macro_dp_altera`, found by the fifo `--fpga` run 2026-12-18; the
+   sram matrix only built `COMMON_CLK = 0`). Synthesize every clocking mode a leaf supports
+   somewhere, not only the one the IP's own matrix uses.
 5. Report ALMs from the map report's estimate; the flow summary shows N/A before the Fitter.
 
 ### `synthesis/run_vendor_synth.py` — Common
@@ -714,6 +723,12 @@ Reference implementation: `IP/system/sram/synthesis/` and
   gated; review them, do not fail on them (a latch / critical-warning gate was tried and
   removed, 2026-11-29). `IP/common` components run it as `verify_<group>.py --fpga`
   (xc7z010 out of context, 5CSEMA4U23C6 Analysis & Synthesis, default parameters).
+  `verify_comp.fpga_flow` (also used by the fifo `run_vendor_synth.py --fpga`) takes two
+  optional component keys (2026-12-18): `fpga_tool_params` = {tool: fn(params) -> dict},
+  merged over the netlist's parameters for that tool only (the fifo gives Quartus
+  `TECH = 2`, ALTERA, for `MEM_STYLE 2`: Quartus rejects the generic dual-port model, 10028),
+  and `fpga_quartus_sv2005` (Quartus reads `quartus_sv.py` copies of the SV). Components
+  without the keys build exactly as before.
 - Yosys completes without errors for all SV and VHDL variants. Use Yosys's own
   `read_verilog -sv` for SV where possible: it is the strictest about `rtl.md` §4g (it
   rejects `return` in a function); the `yosys-slang` plugin is the fallback for IPs that

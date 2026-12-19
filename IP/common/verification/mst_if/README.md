@@ -23,7 +23,7 @@ UVM 120 + mutants 5 ("UVM" below), Verilator `-Wall` 4, GHDL analysis + synthesi
 parameter checks 14, Yosys 4 + Yosys/GHDL 4, Vivado 8, Quartus 8. One new Verilator waiver
 for `claude_wb_mst_if` (`lint/waivers.md`, `lint/verilator_waivers.vlt`; config file only, RTL
 unchanged, no csun.edu re-run needed). The pure-VHDL benches also run on VCS (`--sim
-vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu. UVM on VCS: 120/120 + mutants 5/5 (2026-12-05).
+vcs_vhdl`, 19/19 2026-11-28); GHDL is not on csun.edu. UVM on VCS: 120/120 + mutants 5/5 (2026-12-05). Standard host re-run 2026-12-18 (system benches `sys/tb_sys_*.sv` changed by the bus_matrix side-band retrofit 2026-12-17, `verify_mst_if.py` 2026-12-11): `regression_common.py --comp mst_if` (`--jobs 6`), **420/420 PASS**, 24 min, lowest available memory 5.9 GB.
 
 ```
 mst_if/

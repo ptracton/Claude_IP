@@ -323,7 +323,7 @@ domain. Checked with VC LP (`verification/tools/lp_sram.py`).
 | SAED32 | `SRAMLP2RW<d>x<w>` | CE1 port A, CE2 port B | yes |
 | SAED14 | `SRAM2RW<d>x<w>` | CE1 writes of both ports, CE2 reads of both ports (liberty and model) | **no**: `sram_core` stops elaboration |
 | SKY130 | OpenRAM `1rw1r` (port B read-only) | clk0 port A, clk1 port B | yes |
-| XILINX / ALTERA / GENERIC | `xpm_memory_tdpram` / altsyncram BIDIR / inferred | `independent_clock` / clock0 + clock1 / two processes | yes |
+| XILINX / ALTERA / GENERIC | `xpm_memory_tdpram` / altsyncram BIDIR / inferred | `independent_clock` / clock0 + clock1 (with `COMMON_CLK` only clock0; clock1 tied to its default) / two processes | yes |
 
 With different port widths, every technology uses R slices of the narrow
 width per bank; FPGA mixed-width primitives are not used.
@@ -455,7 +455,7 @@ FPGA and open-source (standard host; `synthesis/{vivado,quartus,yosys}/report.tx
   cannot write or force into VHDL, so it skips the backdoor checks, the
   stuck-bit faults with a VHDL top, and XILINX with a VHDL top (synthesized in
   Vivado instead). Quartus Prime Lite reads SystemVerilog-2005 only, so it
-  synthesizes generated copies of the SV (`synthesis/quartus/quartus_sv.py`).
+  synthesizes generated copies of the SV (`IP/common/verification/tools/quartus_sv.py`).
 - Formal (VC Formal) and UVM run only on csun.edu; there is no SymbiYosys or
   xsim UVM flow.
 

@@ -112,6 +112,24 @@ or changed afterwards, run cleanup again.
    git tag -a v1.0.0 -m "Initial verified release of IP_NAME"
    ```
 
+## Scratch-only cleanup between releases (user decision 2026-12-18)
+
+When the user asks to clean up tool outputs in the middle of a retrofit or re-run series
+(not Step 12), delete scratch only and keep every result a `--collect` reads, so the
+regression reports stay reproducible without hours of re-runs:
+- delete: build trees and simulator databases inside `verification/work/` and
+  `IP/common/verification/*/work/`, every `synthesis/work/` and `synthesis/*/work/`,
+  Quartus `db/` / `incremental_db/`, `.Xil/`, the per-run Vivado / Quartus scratch
+  (`*_ooc.xdc`, `*.sdc`, `utilization.rpt`, `timing_summary.rpt`, `*_run.log`);
+- keep: every `results.log`, `mutants.log`, `regression_results.log` (also inside `work/`),
+  lint / firmware / formal result logs, `report*.txt`, `*.md`;
+- check afterwards: each regression's `--collect` still passes; `--collect` rewrites the
+  report, so copy the tracked reports first and restore them.
+Do not run an IP's `cleanup.sh` for this: it removes the result logs as well, and timer's
+`run_vendor_synth.py --clean` deletes `synthesis/vivado/report.txt` and
+`synthesis/quartus/report.txt`, which sram and bus_matrix keep tracked (timer's are new
+2026-12-17 and still untracked). 2026-12-18 run: 25.9 GB freed, 102 result files kept.
+
 ## Outputs
 
 | Artifact | Description |

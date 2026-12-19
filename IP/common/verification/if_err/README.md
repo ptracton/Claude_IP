@@ -161,6 +161,8 @@ Fixed on the way (behaviour unchanged unless noted):
 
 ### Standard host (2026-12-04; re-run 2026-12-07)
 
+2026-12-18, after the 2026-12-11 csun.edu changes (shared DC `synth.tcl`) and the 2026-12-18 `verify_comp.py` `fpga_flow` change (new optional keys, unused here): same command through `regression_common.py --comp if_err`, **530/530 PASS**, 0 skipped, 43 min. Table below unchanged.
+
 2026-12-07, after the csun.edu edits (`claude_axi4l_if_err.vhd` internal READY signals, bench
 drive at + 3 ns, APB idle junk and `reset_mid` timing, `rnd_data` padding): same command,
 **530/530 PASS**, 0 skipped, 41 min, system memory peak +1.5 GB over baseline. Table below

@@ -12,8 +12,9 @@
 > PrimeTime, gate-level simulation and PrimePower all PASS; the tables below are updated.
 > Open-source set on csun.edu 2026-12-17 (lane AM, OSS CAD Suite): Icarus 4/4, GHDL 4/4
 > (113 checks each), Verilator + GHDL lint, SymbiYosys (P7 / P8 `idle_o` added) and Yosys
-> 8/8 PASS. Still to re-run on a standard host: ModelSim, xsim (directed and UVM), Vivado,
-> Quartus. `bus_matrix.ip.yaml` (v1.1.0)
+> 8/8 PASS. Standard host 2026-12-18: Icarus, GHDL, ModelSim and xsim directed 24/24 (113
+> checks each) and the 5 xsim UVM tests PASS; Vivado 8/8 and Quartus 8/8 PASS (all four buses,
+> AHB-Lite included). `bus_matrix.ip.yaml` (v1.1.0)
 > passes `ip_meta.py --check`: 163 pass, 8 with warnings (an SV `NUM_MASTERS` /
 > `NUM_SLAVES` of 0 is rejected by a VCS port-width error before the range check runs).
 
@@ -163,19 +164,23 @@ Results generated 2026-10-10 on a `*.csun.edu` host (AHB-Lite re-run
 2026-11-07 with HSIZE). Re-run 2026-11-14 after the 2026-11-13 RTL edits and
 2026-12-13 (csun.edu re-verification, 16/16 runs PASS) and 2026-12-17 after the
 side-band retrofit (all 16 runs PASS; SV runs report 113 checks, `test_sideband` 31 in
-both languages). The per-simulator tables above still show the 82-check counts of 2026-10-10.
+both languages). The VCS / Xcelium table above still shows the 82-check counts of 2026-10-10
+(the csun.edu logs are not on the standard host); the standard-host table below is current.
 Also on csun.edu 2026-12-17 (lane AM, per-user OSS CAD Suite, same versions as below): Icarus SV
 and GHDL VHDL, all four protocols, PASS (113 checks per run).
 
-Standard host (`salvage`), 2026-11-13 (OSS CAD Suite 2025-12-13, ModelSim
-Intel FPGA Edition 2021.1, Vivado 2023.2):
+Standard host (`salvage`), 2026-12-18, after the side-band retrofit (OSS CAD Suite
+2025-12-13, ModelSim Intel FPGA Starter Edition 2021.1, Vivado 2023.2); every run passes all
+seven tests, `test_sideband` 31 checks:
 
 | Variant | Icarus 13.0 (SV) | GHDL 6.0.0-dev (VHDL) | ModelSim 2021.1 SV | ModelSim 2021.1 VHDL | xsim 2023.2 SV | xsim 2023.2 VHDL |
 |---------|------|------|------|------|------|------|
-| APB4      | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) |
-| AHB-Lite  | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) |
-| AXI4-Lite | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) |
-| Wishbone  | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) | PASS (82) |
+| APB4      | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) |
+| AHB-Lite  | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) |
+| AXI4-Lite | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) |
+| Wishbone  | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) | PASS (113) |
+
+Before the retrofit (2026-11-13, same tools): 24/24 PASS with 82 checks each.
 
 Getting there took these tool-portability fixes (2026-10-11; the csun.edu
 runs of 2026-11-07 include them):
@@ -374,8 +379,9 @@ new tests and missed by the older RW and contention tests:
   caught the overwritten slave words.
 
 Results generated 2026-10-10 on Synopsys VCS Y-2026.03. All 5 tests also
-pass on Vivado xsim 2023.2 (standard host, re-run 2026-11-13), with the same
-transfer, error and coverage counts and 0 scoreboard mismatches. xsim runs one
+pass on Vivado xsim 2023.2 (standard host, re-run 2026-11-13 and 2026-12-18 after the
+side-band retrofit), with the same transfer, error and coverage counts, 0 scoreboard
+mismatches and no UVM_WARNING / UVM_ERROR / UVM_FATAL. xsim runs one
 test per invocation. Each xsim run writes `results.log` and
 `results_<test>.log` in `verification/work/xsim/uvm/`; the regression runs
 all five and collects the per-test files.
@@ -438,17 +444,20 @@ synthesize both the SV and the VHDL-2008 top-levels.
 
 | Variant | Lang | Yosys cells / DFFs | Vivado LUTs / FFs | Vivado WNS | Quartus registers |
 |---------|------|-------------|-----------|----------|-----|
-| APB4      | SV   | 1527 / 19  | 463 / 18  | +7.07 ns | 18  |
-| APB4      | VHDL | 1530 / 19  | 471 / 18  | +7.08 ns | 18  |
-| AHB-Lite  | SV   | 1854 / 97  | 503 / 96  | +5.24 ns | 96  |
-| AHB-Lite  | VHDL | 1878 / 97  | 505 / 96  | +5.13 ns | 96  |
-| AXI4-Lite | SV   | 2164 / 321 | 555 / 320 | +5.20 ns | 322 |
-| AXI4-Lite | VHDL | 2126 / 321 | 566 / 320 | +4.89 ns | 322 |
-| Wishbone  | SV   | 1504 / 15  | 459 / 14  | +7.54 ns | 14  |
-| Wishbone  | VHDL | 1507 / 15  | 465 / 14  | +7.54 ns | 14  |
+| APB4      | SV   | 1527 / 19  | 470 / 19  | +7.08 ns | 19  |
+| APB4      | VHDL | 1530 / 19  | 472 / 19  | +7.08 ns | 19  |
+| AHB-Lite  | SV   | 1854 / 97  | 507 / 97  | +5.24 ns | 99  |
+| AHB-Lite  | VHDL | 1878 / 97  | 509 / 97  | +5.13 ns | 99  |
+| AXI4-Lite | SV   | 2164 / 321 | 560 / 321 | +5.20 ns | 323 |
+| AXI4-Lite | VHDL | 2126 / 321 | 571 / 321 | +4.89 ns | 323 |
+| Wishbone  | SV   | 1504 / 15  | 463 / 15  | +7.54 ns | 15  |
+| Wishbone  | VHDL | 1507 / 15  | 466 / 15  | +7.44 ns | 15  |
 
-Yosys column re-run 2026-12-17 on csun.edu (lane AM, OSS CAD Suite) after the side-band
-retrofit (+1 flop, `idle_q`); the Vivado and Quartus columns are from 2026-11-13, before it.
+All columns after the side-band retrofit (+1 flop, `idle_q`): Yosys re-run 2026-12-17 on
+csun.edu (lane AM, OSS CAD Suite); Vivado and Quartus re-run 2026-12-18 on the standard host
+(Vivado 6 min, Quartus 1 min; no critical warnings in either; Quartus warnings are the
+`unused_dft` sink, constant AHB outputs, the unused `HTRANS[0]` bits and `scan_en_i`).
+Against 2026-11-13: Vivado +1 FF and +1 to +7 LUTs per variant, WNS within 0.1 ns.
 
 - Vivado: Zynq-7010 (`xc7z010clg400-1`), out-of-context, all MET.
 - Quartus: Cyclone V SE (`5CSEMA4U23C6`), Analysis & Synthesis only.
@@ -459,6 +468,10 @@ retrofit (+1 flop, `idle_q`); the Vivado and Quartus columns are from 2026-11-13
   instead of 2). It leaves the SV FSM, which has explicit encodings, alone.
   Vivado and Quartus count 96 for both languages. (2026-12-17, csun.edu OSS CAD Suite: Yosys counts 97 for
   both AHB tops, i.e. 96 + `idle_q`; the one-hot re-encoding no longer shows.)
+  After the retrofit Quartus counts 99 for both AHB tops: its "State Machine" report now
+  extracts each target adapter's `state_q` (TgtIdle / TgtBusy / TgtErr2, read by the new
+  `active` output) and encodes it one-hot, 3 flops instead of 2, so 96 + 2 + `idle_q`. Vivado
+  keeps the 2-bit encoding (97).
 - VHDL scripts: `synthesis/vivado/synth_<top>_vhdl.tcl` and
   `synthesis/quartus/synth_<top>_vhdl.tcl`, next to the SV ones. Reports:
   `synthesis/vivado/report.txt`, `synthesis/quartus/report.txt` (one row per

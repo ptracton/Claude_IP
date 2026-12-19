@@ -360,7 +360,7 @@ csun.edu, and re-running their matrices takes hours on another machine. When a f
 on the standard host needs something:
 - put waivers in tool configuration files (e.g. a Verilator `.vlt`), not RTL pragmas;
 - put tool quirks in runner scripts or generated copies (e.g. Quartus SV-2005 copies made by
-  `synthesis/quartus/quartus_sv.py`);
+  `IP/common/verification/tools/quartus_sv.py`);
 - put simulator-only bench code under that simulator's `ifdef` (e.g. `XILINX_SIMULATOR`);
 - edit RTL only where no csun.edu flow elaborates it (the XILINX / ALTERA leaves).
 List every change to shared RTL or bench code in the README / handoff and say whether a

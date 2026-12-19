@@ -112,6 +112,13 @@ def component(proto, cfgs):
         "gls_params": sf.PARAMS,
         "fpga": [(f"fifo_sync_{proto}_{cfg}", f"fifo_sync_{proto}",
                   sf.rtl(proto, synth=True), cfg_params(proto, cfg), None) for cfg in cfgs],
+        # Quartus (2026-12-18): the sram configuration (MEM_STYLE 2) maps to the sram's
+        # altsyncram leaf (TECH 2 = sram_pkg::TECH_ALTERA; the generic dual-port model's two
+        # write processes are rejected by Quartus, 10028), and the SV is read from SV-2005
+        # copies (quartus_sv.py; Quartus Lite rejects the sram macro sources as written).
+        # Vivado keeps TECH 0 (generic), as before.
+        "fpga_tool_params": {"quartus": lambda p: {"TECH": 2} if p.get("MEM_STYLE") == 2 else {}},
+        "fpga_quartus_sv2005": True,
     })
     return c
 

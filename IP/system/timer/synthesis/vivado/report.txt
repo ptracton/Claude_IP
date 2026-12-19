@@ -1,0 +1,30 @@
+========================================================================
+Vivado OOC Synthesis Report — timer_apb
+Target device : xc7z010clg400-1 (Zynq-7010, CLG400, speed grade -1)
+Board         : Zybo-Z7-10 (Digilent)
+Tool version  : Vivado 2023.2
+Clock target  : 100 MHz (10.000 ns period)
+Run date      : 2026-12-17
+========================================================================
+
+STATUS: PASS — synthesis completed successfully.
+
+------------------------------------------------------------------------
+Resource Utilization
+------------------------------------------------------------------------
+  Slice LUTs   : 226
+  Slice FFs    : 198
+  Block RAMs   : 0
+  DSPs         : 0
+
+------------------------------------------------------------------------
+Timing Summary (OOC — synthesis estimate)
+------------------------------------------------------------------------
+  Clock period : 10.000 ns  (100 MHz target)
+  WNS          : 5.734 ns
+  Timing       : MET
+
+Full reports:
+  synthesis/vivado/utilization.rpt
+  synthesis/vivado/timing_summary.rpt
+========================================================================

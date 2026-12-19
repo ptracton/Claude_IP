@@ -1,0 +1,24 @@
+========================================================================
+Quartus Prime Synthesis Report — timer_apb
+Target device : 5CSEMA4U23C6 (Cyclone V SE A4 — DE0-Nano-SoC)
+Tool version  : Quartus Prime (quartus_sh)
+Clock target  : 100 MHz (10.000 ns period)
+Run date      : 2026-12-17
+========================================================================
+
+STATUS: PASS — Analysis & Synthesis completed successfully.
+
+------------------------------------------------------------------------
+Resource Utilization
+------------------------------------------------------------------------
+  ALMs (Adaptive Logic Modules) : N/A (Fitter not run)
+  Registers                     : 198
+  M10K memory bits              : 0
+  DSP Blocks                    : 0
+
+Note: Full place-and-route timing requires running the Fitter.
+      Re-run with execute_flow -compile for post-route timing.
+
+Full report:
+  /home/ptracton/src/Claude_IP/IP/system/timer/synthesis/quartus/work/timer_apb.map.rpt
+========================================================================

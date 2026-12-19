@@ -4,7 +4,9 @@
 -- VHDL-2008 twin of sram_macro_dp_altera.sv: one altsyncram of W x D in
 -- BIDIR_DUAL_PORT mode (M10K, Cyclone V; not tiled): clock0 for both ports
 -- with COMMON_CLK (clocken0 = a_cs_i or b_cs_i), else clock0 = a_clk and
--- clock1 = b_clk with their own clock enables. Lane enables (byte_size =
+-- clock1 = b_clk with their own clock enables (clock1 tied high with
+-- COMMON_CLK: Quartus rejects a connected clock1 that no register uses,
+-- 272006). Lane enables (byte_size =
 -- W / NLANES) on both ports, unregistered outputs. No sleep pins on M10K. The component
 -- is declared here (no "library altera_mf"); only elaborated with TECH_ALTERA.
 
@@ -123,6 +125,7 @@ architecture rtl of sram_macro_dp_altera is
 
   signal clken  : std_logic;
   signal clkenb : std_logic;
+  signal clkb   : std_logic;
   signal wrena  : std_logic;
   signal wrenb  : std_logic;
   signal bea    : std_logic_vector(NLANES - 1 downto 0);
@@ -134,6 +137,7 @@ begin
 
   clken  <= (a_cs_i or b_cs_i) when COMMON_CLK /= 0 else a_cs_i;
   clkenb <= '1' when COMMON_CLK /= 0 else b_cs_i;
+  clkb   <= '1' when COMMON_CLK /= 0 else b_clk;
   -- With COMMON_CLK both ports are clocked when either is selected: each write
   -- enable is gated with its own chip select (one we_i drives every slice).
   -- One lane (NLANES = 1, e.g. a 13-bit ECC slice): byteena tied high and the
@@ -180,7 +184,7 @@ begin
     port map (
       clock0    => a_clk,
       clocken0  => clken,
-      clock1    => b_clk,
+      clock1    => clkb,
       clocken1  => clkenb,
       address_a => std_logic_vector(a_addr_i),
       data_a    => std_logic_vector(a_wdata_i),

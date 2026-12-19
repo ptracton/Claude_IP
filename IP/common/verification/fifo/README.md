@@ -169,6 +169,8 @@ Fixed on the way:
 
 ### Standard host (2026-12-01; re-run 2026-12-07, 2026-12-08)
 
+2026-12-18, after the 2026-12-11 csun.edu changes (shared DC `synth.tcl`, `verify_fifo.py`) and the 2026-12-18 `verify_comp.py` `fpga_flow` change (new optional keys, unused here): same command through `regression_common.py --comp fifo_sync`, **388/388 PASS**, 0 skipped, 27 min.
+
 2026-12-08, after the D-F11 parameter rule (`IP_SPEC_fifo.md` v1.3: FWFT with RAM / SRAM / ECC
 needs `DEPTH` >= 2 + `RL`, so `full` and `empty` are never high together; set `ecc_fwft_d1`
 replaced by `ecc_fwft_ram_d4`, two new `param-check` cases): same command with `--jobs 2`,
