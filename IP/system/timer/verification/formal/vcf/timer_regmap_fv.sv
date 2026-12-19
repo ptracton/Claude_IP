@@ -45,7 +45,7 @@ module timer_regmap_fv #(
   // the VHDL jobs analyze the VHDL package of that name, which an SV checker cannot
   // reference (VC Formal SV-EEM-SRE). Keep in step with timer_reg_pkg.
   localparam logic [31:0] StdIdVal  = 32'h0001_0000;  // type code 0x0001 (timer), no options
-  localparam logic [31:0] StdVerVal = 32'h0000_0100;  // 0.1.0
+  localparam logic [31:0] StdVerVal = 32'h0001_0000;  // 1.0.0
   localparam logic [31:0] StdParVal = 32'h0001_0100;  // 1 event output, IRQ_W 1
   localparam logic [31:0] CtrlRw    = 32'h0000_0FF3;  // EN, MODE, PRESCALE
 

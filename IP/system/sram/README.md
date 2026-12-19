@@ -1,6 +1,6 @@
 # sram
 
-> **2026-12-16: side-band retrofit (user decisions 2026-12-16; version 1.0.0).** Every top
+> **2026-12-16: side-band retrofit (user decisions 2026-12-16; version 1.0.0, bumped to 2.0.0 on 2026-12-18 for the `sram-v2.0.0` tag: `v1.0.0` is the pre-retrofit release).** Every top
 > has a register port (`R_*`: a second slave of the same protocol, 4 KiB, standard block
 > at 0xFC0; `sram_regfile`, `design/systemrdl/sram.rdl`). The pins `clr_req_i`,
 > `clr_done_o`, `busy_o`, `err_irq_o`, `ecc_inj_i`, `ecc_corr_o`, `ecc_uncorr_o` are
@@ -276,7 +276,7 @@ A second bus slave of the top's protocol, pins prefixed `R_` (`R_PSEL ... R_PSLV
 | 0x004 | `STATUS` | `[0] BUSY`, `[1] BIST_FAIL`, `[3:2] ECC_ARMED` |
 | 0x008 | `PWR_ACK` | mode in effect, 2 bits per domain |
 | 0x00C | `BIST_FAIL_ADDR` | first failing word |
-| 0xFC0 | standard block | `STD_ID` 0x0002_0000, `STD_VERSION` 1.0.0, `STD_PARAMS` 0x0004_0100, `STD_CTRL`, `IRQ_STATUS` / `IRQ_ENABLE` / `IRQ_SET` (causes 0 BUS_ERR, 1 ECC_CORR, 2 ECC_UNCORR, 3 CLR_DONE, 4 BIST_DONE, all sticky), `EVT_EN[3:0]`, `STD_STAT` |
+| 0xFC0 | standard block | `STD_ID` 0x0002_0000, `STD_VERSION` 2.0.0 (0x0002_0000), `STD_PARAMS` 0x0004_0100, `STD_CTRL`, `IRQ_STATUS` / `IRQ_ENABLE` / `IRQ_SET` (causes 0 BUS_ERR, 1 ECC_CORR, 2 ECC_UNCORR, 3 CLR_DONE, 4 BIST_DONE, all sticky), `EVT_EN[3:0]`, `STD_STAT` |
 
 Full layout: `doc/sram_regs.html`, `firmware/include/sram_regs.h`; behaviour (soft reset,
 `idle_o`, timing): `doc/spec.md` "Side-band retrofit".
@@ -1039,6 +1039,12 @@ runs re-run 2026-12-18 after the `clock1` fix; 13 tests each), lint 1/1 (2026-12
 20 + 4 CDC SKIPPED, GHDL 49), firmware 167/167, synth 72/72 (Vivado, Quartus 2026-12-18, Yosys);
 uvm, mutants and formal SKIP (csun.edu flows). A first `--collect` at 13:05 gave 548/552: the
 Verilator results here were pre-retrofit (no `test_sideband` entry).
+
+Full standard-host regression at version 2.0.0 (2026-12-18 20:40-22:33,
+`regression_sram.py --jobs 2`, everything re-run, 113 min): **552/552 PASS**. Sim 312/312
+(Verilator 4 + xsim 20 runs; `test_sideband` checks `STD_VERSION` against `0x0002_0000`), lint
+1/1, firmware 167/167, synth 72/72 (Vivado, Quartus, Yosys). UVM, mutants and formal SKIP
+(csun.edu flows). Report: `verification/regression/report_standard_host.md`.
 
 ## Lint Results
 

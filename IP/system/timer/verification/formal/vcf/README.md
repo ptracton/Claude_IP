@@ -75,7 +75,7 @@ register access errors with PSLVERR / HRESP ERROR / SLVERR / ERR_O when
 | `0x000` CTRL | EN, MODE, PRESCALE read back what was written (strobe-aware); RESTART, SNAPSHOT and bits 31:15, 13, 3:2 read 0; 0 after reset |
 | `0x001` STATUS | all bits but ACTIVE[1] read 0 |
 | `0x002` LOAD | all bits read back what was written; 0 after reset |
-| `0x3F0`–`0x3F2` | STD_ID `0x0001_0000`, STD_VERSION `0x0000_0100`, STD_PARAMS `0x0001_0100`: constant |
+| `0x3F0`–`0x3F2` | STD_ID `0x0001_0000`, STD_VERSION `0x0001_0000`, STD_PARAMS `0x0001_0100`: constant |
 | `0x3F3` STD_CTRL | DBG_FREEZE_EN, ERR_EN read back (reset 1, 1); other bits read 0 |
 | `0x3F5` IRQ_ENABLE, `0x3F8` EVT_EN | bit 0 reads back; other bits 0 |
 | `0x3F6` IRQ_SET | always reads 0 |

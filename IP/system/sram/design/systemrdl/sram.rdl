@@ -26,7 +26,7 @@ addrmap sram_regs {
     default regwidth = 32;
 
     claude_ip_type    = "sram";
-    claude_ip_version = "1.0.0";
+    claude_ip_version = "2.0.0";
     claude_irq_causes = "0:BUS_ERR:sticky,1:ECC_CORR:sticky,2:ECC_UNCORR:sticky,3:CLR_DONE:sticky,4:BIST_DONE:sticky";
 
     // -----------------------------------------------------------------------

@@ -50,7 +50,7 @@ module sram_regmap_fv #(
   // the VHDL jobs analyze the VHDL package of that name, which an SV checker cannot
   // reference (VC Formal SV-EEM-SRE). Keep in step with sram_reg_pkg / sram_regfile.
   localparam logic [31:0] StdIdVal  = 32'h0002_0000;  // type code 0x0002 (sram), no options
-  localparam logic [31:0] StdVerVal = 32'h0001_0000;  // 1.0.0
+  localparam logic [31:0] StdVerVal = 32'h0002_0000;  // 2.0.0
   localparam logic [31:0] StdParVal = 32'h0004_0100;  // 4 event outputs, IRQ_W 1
   localparam logic [31:0] PwrAckBits  = (NPD >= 16) ? 32'hFFFF_FFFF : ((32'd1 << (2 * NPD)) - 1);
   localparam logic [31:0] FailAddrBits = (IDX_W >= 32) ? 32'hFFFF_FFFF :

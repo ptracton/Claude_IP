@@ -13,8 +13,8 @@ package fifo_reg_pkg;
 
   // STD_ID / STD_VERSION (claude_ip_types.yaml, claude_ip_version)
   parameter logic [15:0] FIFO_TYPE_CODE     = 16'h0010; // fifo_sync
-  parameter logic [7:0]  FIFO_VERSION_MAJOR = 8'd0;
-  parameter logic [7:0]  FIFO_VERSION_MINOR = 8'd1;
+  parameter logic [7:0]  FIFO_VERSION_MAJOR = 8'd1;
+  parameter logic [7:0]  FIFO_VERSION_MINOR = 8'd0;
   parameter logic [7:0]  FIFO_VERSION_PATCH = 8'd0;
 
   // Interrupt causes (IRQ_STATUS / IRQ_ENABLE / IRQ_SET / IRQ_OVF bits)

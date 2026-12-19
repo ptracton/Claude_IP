@@ -12,7 +12,7 @@
 meta_version: 1
 name: sram
 category: system
-version: 1.0.0                 # = claude_ip_version in design/systemrdl/sram.rdl
+version: 2.0.0                 # = claude_ip_version in design/systemrdl/sram.rdl
 description: "On-chip SRAM: 8-128 bit words, power-of-two depth, byte lanes, SECDED, banks with per-bank power modes, March C- BIST, single and dual port, GENERIC / FPGA / SAED90 / SAED32 / SAED14 / SKY130 macros"
 spec_versions:                 # doc/spec.md is the IP spec
   sideband: "1.1"

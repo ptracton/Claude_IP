@@ -13,7 +13,7 @@ package sram_reg_pkg;
 
   // STD_ID / STD_VERSION (claude_ip_types.yaml, claude_ip_version)
   parameter logic [15:0] SRAM_TYPE_CODE     = 16'h0002; // sram
-  parameter logic [7:0]  SRAM_VERSION_MAJOR = 8'd1;
+  parameter logic [7:0]  SRAM_VERSION_MAJOR = 8'd2;
   parameter logic [7:0]  SRAM_VERSION_MINOR = 8'd0;
   parameter logic [7:0]  SRAM_VERSION_PATCH = 8'd0;
 

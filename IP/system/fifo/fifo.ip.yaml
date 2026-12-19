@@ -6,7 +6,7 @@
 meta_version: 1
 name: fifo
 category: system
-version: 0.1.0                 # = claude_ip_version in design/systemrdl/fifo.rdl (STD_VERSION)
+version: 1.0.0                 # = claude_ip_version in design/systemrdl/fifo.rdl (STD_VERSION)
 description: "FIFO register IP: single-clock FIFO with a CPU register interface (queues, TX / RX FIFOs)"
 spec_versions:
   fifo: "1.3"                  # bus versions, D-F1 ... D-F11

@@ -64,7 +64,7 @@ in [doc/spec.md](doc/spec.md) and [doc/timer_regs.html](doc/timer_regs.html). Ge
 | `0x008` | `LOAD` | RW | reload value (0 counts as 1) |
 | `0x00C` | `COUNT` | RO | counter value |
 | `0x010` | `CAPTURE` | RO | counter at the last `SNAPSHOT` |
-| `0xFC0`… | standard block | | `STD_ID` `0x0001_0000`, `STD_VERSION` `0x0000_0100`, `STD_PARAMS` `0x0001_0100`, `STD_CTRL`, `IRQ_STATUS`/`IRQ_ENABLE`/`IRQ_SET`/`IRQ_OVF` (bit 0 `UNDERFLOW`), `EVT_EN` (bit 0), `STD_STAT` |
+| `0xFC0`… | standard block | | `STD_ID` `0x0001_0000`, `STD_VERSION` `0x0001_0000` (1.0.0), `STD_PARAMS` `0x0001_0100`, `STD_CTRL`, `IRQ_STATUS`/`IRQ_ENABLE`/`IRQ_SET`/`IRQ_OVF` (bit 0 `UNDERFLOW`), `EVT_EN` (bit 0), `STD_STAT` |
 
 Any other address, a write to a read-only register and a read of `IRQ_SET` are access errors:
 error response when `STD_CTRL.ERR_EN` = 1 (reset), `STD_STAT.REG_ERR` set either way.
@@ -115,6 +115,16 @@ and Xcelium). Every SV bench passes `test_reset` (16 checks), `test_rw` (15), `t
 (10), `test_timer_ops` (10) and `test_sideband` (35); every VHDL bench passes `test_reset` (6),
 `test_rw` (3) and `test_timer_ops` (3). ModelSim's only warnings are NUMERIC_STD metavalue
 notes from the VHDL runs while signals are still undefined at reset.
+
+**Full standard-host regression at version 1.0.0 (2026-12-18 20:37-20:40,
+`verification/tools/run_regression.py`):** 118/118 PASS. Icarus SV 4, GHDL VHDL 4, ModelSim
+and xsim SV + VHDL 8 each: every SV run passes 6 tests (including `test_sideband`, 35 checks),
+every VHDL run 3. Also SymbiYosys 8/8 (BMC + cover, 4 protocols), xsim UVM `timer_base_test`
+and lint. `STD_VERSION` reads `0x0001_0000` in all 12 SV runs (the VHDL benches do not read
+it). Report:
+`verification/work/regression_results.log`. The summary now counts the tests each log
+reports. Before, it credited a fixed list of five names, so it left out `test_sideband` and
+counted three SV-only tests in each VHDL run (the same run then totalled 130).
 
 
 Directed simulation in SystemVerilog and VHDL-2008 across four simulators. All 32
@@ -341,7 +351,8 @@ UVM sources are in `verification/tasks/uvm/`.
 Side-band retrofit 2026-12-16: the sequences and scoreboard use `IRQ_STATUS` /
 `IRQ_ENABLE` (one-shot underflow, W1C) and the new ports. Re-run on a standard host
 2026-12-17 on the retrofitted RTL: PASS, scoreboard PASS=6 FAIL=0, no UVM_WARNING, UVM_ERROR
-or UVM_FATAL (525 ns simulated).
+or UVM_FATAL (525 ns simulated). Re-run 2026-12-18 at version 1.0.0 in the full regression:
+PASS.
 
 Pre-retrofit run (2026-03-18, history): scoreboard PASS=4 FAIL=0.
 

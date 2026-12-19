@@ -59,7 +59,7 @@ module fifo_regmap_fv #(
   // VHDL jobs analyze the VHDL package of that name, which an SV checker cannot reference
   // (VC Formal SV-EEM-SRE, first csun.edu run 2026-12-08). Keep in step with fifo_reg_pkg.
   localparam logic [15:0] TypeCode  = 16'h0010;                     // fifo_sync
-  localparam logic [23:0] Version   = {8'd0, 8'd1, 8'd0};           // 0.1.0
+  localparam logic [23:0] Version   = {8'd1, 8'd0, 8'd0};           // 1.0.0
   localparam logic [31:0] StdIdVal  = {TypeCode, 8'd0, 1'(HAS_DMA),
                                        1'(DATA_W == 64), 1'(ECC_EN), 2'(MEM_STYLE),
                                        1'(FWFT), 2'(BUS_SIDE)};

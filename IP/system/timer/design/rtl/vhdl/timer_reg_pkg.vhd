@@ -12,8 +12,8 @@ package timer_reg_pkg is
 
   -- STD_ID / STD_VERSION (claude_ip_types.yaml, claude_ip_version)
   constant TIMER_TYPE_CODE     : std_ulogic_vector(15 downto 0) := x"0001"; -- timer
-  constant TIMER_VERSION_MAJOR : std_ulogic_vector(7 downto 0) := x"00";
-  constant TIMER_VERSION_MINOR : std_ulogic_vector(7 downto 0) := x"01";
+  constant TIMER_VERSION_MAJOR : std_ulogic_vector(7 downto 0) := x"01";
+  constant TIMER_VERSION_MINOR : std_ulogic_vector(7 downto 0) := x"00";
   constant TIMER_VERSION_PATCH : std_ulogic_vector(7 downto 0) := x"00";
 
   -- Interrupt causes (IRQ_STATUS / IRQ_ENABLE / IRQ_SET / IRQ_OVF bits)

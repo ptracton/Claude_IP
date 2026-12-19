@@ -111,7 +111,7 @@ Source: [design/systemrdl/fifo.rdl](design/systemrdl/fifo.rdl) (includes
 checked-in outputs are current). Summary in [doc/spec.md](doc/spec.md).
 
 Implemented standard registers: `STD_ID` (type `0x0010`, options `[1:0] BUS_SIDE`, `[2] FWFT`,
-`[4:3] MEM_STYLE`, `[5] ECC_EN`, `[6]` `DATA_W` = 64, `[7] HAS_DMA`), `STD_VERSION` (0.1.0),
+`[4:3] MEM_STYLE`, `[5] ECC_EN`, `[6]` `DATA_W` = 64, `[7] HAS_DMA`), `STD_VERSION` (1.0.0),
 `STD_PARAMS` (`HAS_DMA`, `IRQ_W` = 1), `STD_CTRL` (`DBG_FREEZE_EN`, `ERR_EN`, `SOFT_RST`),
 `IRQ_STATUS` / `IRQ_ENABLE` / `IRQ_SET` / `IRQ_OVF` (causes 0–6), `DMA_CTRL` / `DMA_STAT`
 (`HAS_DMA` = 1), `STD_STAT` (`SOFT_RST_BUSY`, `REG_ERR`). Read 0, writes ignored, no error:
@@ -505,6 +505,7 @@ gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a devia
 | Standard | 2026-12-08 (Step 9) | **PASS** 1311/1311: the run above plus `firmware` 173 (`fw_fifo.py`, then `--collect`; no other step's sources changed) | as above, plus firmware 173 | firmware 1 min |
 | Standard | 2026-12-18 10:19 (queue item 6: `smp_ev` benches, shared `fifo_model`, `uvm_fifo.py` xsim include fix) | **PASS** 1311/1311 (1 skipped entry: `ip_meta.py --check`) | sim 390, sim mutants 44, lint 337, UVM 270 (first xsim run with the include fix), UVM mutants 40, formal 46 (SymbiYosys), formal mutants 11, firmware 173 (ARM + RISC-V cross builds) | 160 min, `--jobs 2`, memory peak +4.2 GB over baseline |
 | Standard | 2026-12-18 16:57 (stale steps after the `verify_comp.py` `fpga_flow` change) | **PASS** 1311/1311 (`--collect`; 1 skipped entry as above) | re-run: sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40 (`--skip-formal --skip-formal-mutants --skip-firmware`); formal, formal mutants and firmware from the 10:19 run (not stale) | 81 min, `--jobs 2` |
+| Standard | 2026-12-19 00:59 (full run at version 1.0.0; `STD_VERSION` checked against `0x0001_0000` by the shared `fifo_model`) | **PASS** 1311/1311 (1 skipped entry as above) | sim 390, sim mutants 44, lint 337, UVM 270, UVM mutants 40, formal 46 (SymbiYosys), formal mutants 11, firmware 173 (ARM + RISC-V cross builds) | 147 min, `--jobs 2` |
 | csun.edu | 2026-12-11 (`--collect`) | **PASS** 1395/1395 (formal mutants: standard host only) | sim 674 (VCS / Xcelium + coverage), sim mutants 44, SpyGlass 146, UVM VCS 270, UVM mutants 40, VC Formal 54, firmware 167 (cross builds SKIPPED: no cross compilers on csun.edu) | steps run 2026-12-10 / 11 |
 | csun.edu | 2026-12-11 19:18 (`--collect` after the `fifo_model` refactor) | **FAIL as reported, accepted** 1395/1397: every entry passes; lint and formal are only flagged stale (see below) | sim 674 + sim mutants 44 + UVM 270 + UVM mutants 40 re-run 19:01-19:18 on the shared model; gate level 128/128; lint, formal, firmware results kept | lane U, 27 min |
 | csun.edu | 2026-12-12 07:45 (`--collect` after the UVM scoreboard moved onto `fifo_model`) | **FAIL as reported, accepted** 1395/1397: every entry passes; only the same lint / formal stale flags | gate level 128/128, sim 674 + sim mutants 44, UVM 270 + UVM mutants 40 re-run 07:20-07:45 (lane V); lint, formal, firmware results kept | 25 min |

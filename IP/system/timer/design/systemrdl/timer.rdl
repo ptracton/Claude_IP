@@ -22,7 +22,7 @@ addrmap timer_regs {
     default regwidth = 32;
 
     claude_ip_type    = "timer";
-    claude_ip_version = "0.1.0";
+    claude_ip_version = "1.0.0";
     claude_irq_causes = "0:UNDERFLOW:sticky";
 
     // -----------------------------------------------------------------------

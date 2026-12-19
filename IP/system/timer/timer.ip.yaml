@@ -8,7 +8,7 @@
 meta_version: 1
 name: timer
 category: system
-version: 0.1.0                 # = claude_ip_version in design/systemrdl/timer.rdl
+version: 1.0.0                 # = claude_ip_version in design/systemrdl/timer.rdl
 description: "32-bit down-counter timer with 8-bit prescaler, one-shot / repeat modes, underflow interrupt and event"
 spec_versions:                 # doc/spec.md is the IP spec
   sideband: "1.1"

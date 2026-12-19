@@ -26,7 +26,7 @@ addrmap fifo_regs {
     default regwidth = 32;
 
     claude_ip_type    = "fifo_sync";
-    claude_ip_version = "0.1.0";
+    claude_ip_version = "1.0.0";
     claude_irq_causes = "0:NOT_EMPTY:level,1:ALMOST_FULL:level,2:ALMOST_EMPTY:level,3:OVERFLOW:sticky,4:UNDERFLOW:sticky,5:ECC_CORR:sticky,6:ECC_UNCORR:sticky";
 
     // -----------------------------------------------------------------------

@@ -15,8 +15,8 @@
 
 /* STD_ID type code and version this header was generated for */
 #define FIFO_TYPE_CODE      (0x0010U)  /* fifo_sync */
-#define FIFO_VERSION_MAJOR  (0U)
-#define FIFO_VERSION_MINOR  (1U)
+#define FIFO_VERSION_MAJOR  (1U)
+#define FIFO_VERSION_MINOR  (0U)
 #define FIFO_VERSION_PATCH  (0U)
 
 /* Interrupt causes: bit numbers in IRQ_STATUS / IRQ_ENABLE / IRQ_SET */

@@ -15,8 +15,8 @@
 
 /* STD_ID type code and version this header was generated for */
 #define TIMER_TYPE_CODE      (0x0001U)  /* timer */
-#define TIMER_VERSION_MAJOR  (0U)
-#define TIMER_VERSION_MINOR  (1U)
+#define TIMER_VERSION_MAJOR  (1U)
+#define TIMER_VERSION_MINOR  (0U)
 #define TIMER_VERSION_PATCH  (0U)
 
 /* Interrupt causes: bit numbers in IRQ_STATUS / IRQ_ENABLE / IRQ_SET */

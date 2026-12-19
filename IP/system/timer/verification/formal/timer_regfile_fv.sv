@@ -69,7 +69,7 @@ module timer_regfile_fv (
                          A_EVT_EN = 10'h3F8, A_STD_STAT = 10'h3FD;
 
   localparam logic [31:0] StdIdVal  = 32'h0001_0000;  // type code 0x0001, no options
-  localparam logic [31:0] StdVerVal = 32'h0000_0100;  // 0.1.0
+  localparam logic [31:0] StdVerVal = 32'h0001_0000;  // 1.0.0
   localparam logic [31:0] StdParVal = 32'h0001_0100;  // 1 event output, IRQ_W 1
   localparam logic [31:0] CtrlMask  = 32'h0000_0FF3;  // EN, MODE, PRESCALE
 

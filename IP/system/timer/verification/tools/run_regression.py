@@ -15,6 +15,7 @@ Results written to:
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -78,15 +79,18 @@ def read_result_log(path: str) -> str:
         return "MISSING"
 
 
-KNOWN_TESTS = ["test_reset", "test_rw", "test_back2back", "test_strobe", "test_timer_ops"]
+# Per-test result line written by every bench: "test_x: PASS", optionally
+# followed by "  (N checks)"; ModelSim echoes it with a "# " prefix.
+_TEST_LINE = re.compile(r"^(?:#\s*)?(test_\w+):\s+(PASS|FAIL)\b")
 
 
 def parse_per_test_results(log_path: str) -> list:
     """Return list of (label, status) per test from a results.log.
 
-    SV logs have per-test lines ``test_name: PASS/FAIL``.
-    VHDL logs only have an overall first-line PASS/FAIL — all known tests
-    inherit that status so they are counted individually.
+    Counts only the tests the run reports (the SV benches run six tests,
+    the VHDL benches three); a FAIL line for a test overrides any PASS.
+    A log with no per-test lines gives one "(overall)" entry taken from
+    its first line, downgraded to FAIL if any later line contains "FAIL".
     """
     if not os.path.isfile(log_path):
         return []
@@ -96,20 +100,19 @@ def parse_per_test_results(log_path: str) -> list:
 
     per_test = {}
     for line in lines:
-        for test in KNOWN_TESTS:
-            if line == f"{test}: PASS":
-                per_test[test] = "PASS"
-            elif line == f"{test}: FAIL":
-                per_test[test] = "FAIL"
+        m = _TEST_LINE.match(line)
+        if m and per_test.get(m.group(1)) != "FAIL":
+            per_test[m.group(1)] = m.group(2)
 
-    # Fall back to overall status if no per-test lines found (e.g. VHDL/GHDL)
+    # The first line is the run's overall verdict: never let it be hidden.
+    if per_test and lines and lines[0] == "FAIL" and "FAIL" not in per_test.values():
+        per_test["(overall)"] = "FAIL"
+
     if not per_test and lines:
         overall = lines[0] if lines[0] in ("PASS", "FAIL", "SKIP") else "MISSING"
-        # Guard: if any line contains "FAIL", downgrade a claimed PASS to FAIL.
-        # Catches results.log files written with a weak PASS check.
         if overall == "PASS" and any("FAIL" in l for l in lines[1:]):
             overall = "FAIL"
-        per_test = {t: overall for t in KNOWN_TESTS}
+        per_test = {"(overall)": overall}
 
     return list(per_test.items())
 

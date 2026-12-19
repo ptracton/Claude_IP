@@ -1,36 +1,36 @@
 ==============================================================================
 Vivado Synthesis Report — sram IP (xc7z010clg400-1, 100 MHz, TECH = XILINX)
-Run date : 2026-12-17
+Run date : 2026-12-18
 ==============================================================================
 
 STATUS: PASS — 24/24 variants
 
 Netlist               LUTs  FFs  BRAM tiles  WNS (ns)  Result
 --------------------  ----  ---  ----------  --------  ------
-sram_apb              233   105  1           4.611     PASS  
-sram_ahb              241   156  1           3.791     PASS  
-sram_axi4l            269   288  1           3.335     PASS  
-sram_wb               234   108  1           4.677     PASS  
-sram_apb_vhdl         269   106  1           5.066     PASS  
-sram_ahb_vhdl         244   157  1           4.151     PASS  
-sram_axi4l_vhdl       264   289  1           3.341     PASS  
-sram_wb_vhdl          233   109  1           5.170     PASS  
-sram_apb_opts         561   324  2           0.720     PASS  
-sram_ahb_opts         561   375  2           0.793     PASS  
-sram_axi4l_opts       601   512  2           0.873     PASS  
-sram_wb_opts          561   327  2           0.720     PASS  
-sram_apb_opts_vhdl    526   328  2           0.830     PASS  
-sram_ahb_opts_vhdl    574   381  2           0.695     PASS  
-sram_axi4l_opts_vhdl  604   516  2           0.723     PASS  
-sram_wb_opts_vhdl     546   331  2           1.258     PASS  
-sram_apb_dp           671   336  4           3.091     PASS  
-sram_ahb_dp           681   422  4           3.091     PASS  
-sram_axi4l_dp         723   615  4           2.628     PASS  
-sram_wb_dp            666   339  4           3.091     PASS  
-sram_apb_dp_vhdl      666   338  4           2.417     PASS  
-sram_ahb_dp_vhdl      684   424  4           2.417     PASS  
-sram_axi4l_dp_vhdl    715   617  4           2.053     PASS  
-sram_wb_dp_vhdl       678   341  4           2.173     PASS  
+sram_apb              229   104  1           4.611     PASS  
+sram_ahb              246   155  1           3.421     PASS  
+sram_axi4l            266   286  1           3.335     PASS  
+sram_wb               230   107  1           4.605     PASS  
+sram_apb_vhdl         233   105  1           5.114     PASS  
+sram_ahb_vhdl         239   156  1           3.783     PASS  
+sram_axi4l_vhdl       261   287  1           3.331     PASS  
+sram_wb_vhdl          229   108  1           4.602     PASS  
+sram_apb_opts         558   323  2           0.720     PASS  
+sram_ahb_opts         564   374  2           0.720     PASS  
+sram_axi4l_opts       599   510  2           0.784     PASS  
+sram_wb_opts          558   326  2           0.720     PASS  
+sram_apb_opts_vhdl    546   327  2           0.606     PASS  
+sram_ahb_opts_vhdl    576   378  2           0.718     PASS  
+sram_axi4l_opts_vhdl  601   514  2           1.064     PASS  
+sram_wb_opts_vhdl     548   330  2           0.606     PASS  
+sram_apb_dp           662   335  4           3.091     PASS  
+sram_ahb_dp           672   421  4           3.091     PASS  
+sram_axi4l_dp         728   613  4           2.615     PASS  
+sram_wb_dp            658   338  4           3.091     PASS  
+sram_apb_dp_vhdl      655   337  4           2.173     PASS  
+sram_ahb_dp_vhdl      698   423  4           2.173     PASS  
+sram_axi4l_dp_vhdl    713   615  4           2.053     PASS  
+sram_wb_dp_vhdl       667   340  4           2.417     PASS  
 
 Configurations: base = WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE; opts = base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2; dp = opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
 (dp on FPGA: COMMON_CLK 0 on every variant.)

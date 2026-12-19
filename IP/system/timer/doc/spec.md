@@ -78,7 +78,7 @@ address). All registers are 32-bit, word-aligned.
 | `0x00C` | `COUNT` | RO | `0x0000_0000` | Current counter value |
 | `0x010` | `CAPTURE` | RO | `0x0000_0000` | Counter snapshot (updated by `CTRL.SNAPSHOT`) |
 | `0x014`–`0xFBC` | — | — | — | unmapped: access error |
-| `0xFC0`… | standard block | | | `STD_ID` (`0x0001_0000`), `STD_VERSION` (`0x0000_0100`), `STD_PARAMS` (`0x0001_0100`: `IRQ_W` 1, `EVT_OUT` 1), `STD_CTRL`, `IRQ_STATUS`, `IRQ_ENABLE`, `IRQ_SET`, `IRQ_OVF`, `EVT_EN`, `STD_STAT`; `EVT_MISS`, `DMA_*`, `OWNER` read 0 |
+| `0xFC0`… | standard block | | | `STD_ID` (`0x0001_0000`), `STD_VERSION` (`0x0001_0000`, 1.0.0), `STD_PARAMS` (`0x0001_0100`: `IRQ_W` 1, `EVT_OUT` 1), `STD_CTRL`, `IRQ_STATUS`, `IRQ_ENABLE`, `IRQ_SET`, `IRQ_OVF`, `EVT_EN`, `STD_STAT`; `EVT_MISS`, `DMA_*`, `OWNER` read 0 |
 
 Writes to `STATUS`, `COUNT` and `CAPTURE`, and to `STD_ID` / `STD_VERSION` / `STD_PARAMS`, are
 access errors and change nothing.

@@ -15,7 +15,7 @@
 
 /* STD_ID type code and version this header was generated for */
 #define SRAM_TYPE_CODE      (0x0002U)  /* sram */
-#define SRAM_VERSION_MAJOR  (1U)
+#define SRAM_VERSION_MAJOR  (2U)
 #define SRAM_VERSION_MINOR  (0U)
 #define SRAM_VERSION_PATCH  (0U)
 

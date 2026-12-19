@@ -29,7 +29,7 @@ localparam logic [31:0] EXP_CONFIG = {10'd0, 1'(ECC_EN), 2'(MEM_STYLE), 1'(FWFT)
                                       2'(BUS_SIDE), 16'(DEPTH)};
 localparam logic [31:0] EXP_STD_ID = {16'h0010, 8'd0, 1'(HAS_DMA), 1'(DATA_W == 64),
                                       1'(ECC_EN), 2'(MEM_STYLE), 1'(FWFT), 2'(BUS_SIDE)};
-localparam logic [31:0] EXP_STD_VER = 32'h0000_0100;          // 0.1.0
+localparam logic [31:0] EXP_STD_VER = 32'h0001_0000;          // 1.0.0
 localparam logic [31:0] EXP_STD_PAR = {16'd0, 8'd1, 7'd0, 1'(HAS_DMA)};
 
 // Interrupt causes

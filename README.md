@@ -90,11 +90,14 @@ retrofit re-verification results are in each IP's README (top note) and the Cata
 | `claude_skid_buffer` (common) | Icarus 5, Verilator 5, GHDL 5, xsim 10, ModelSim 10 (tests + vector pass) | Verilator 5, GHDL 5, parameter checks 6 | 50/50; mutants 3/3 | — | Vivado 2, Quartus 2, Yosys 10 | (same report) |
 
 The timer and bus_matrix SV directed benches were re-run on Icarus, xsim and ModelSim
-on 2026-11-30 (4/4 each) after a change to the shared bus BFMs; their full standard-host
-regressions were not re-run.
+on 2026-11-30 (4/4 each) after a change to the shared bus BFMs. Full standard-host
+regressions at the release versions, 2026-12-18/19: timer 118/118, sram 552/552, fifo
+1311/1311 PASS; bus_matrix's was not re-run.
 
 **csun.edu queue** ([.agents/handoff.md](.agents/handoff.md), "csun.edu: DO THESE FIRST"):
-item 12 (queued 2026-12-18): SpyGlass, VC Formal and `--collect` for the sram
+item 13 (queued 2026-12-18): release versions for the tags `timer-v1.0.0`, `sram-v2.0.0` and
+`fifo-v1.0.0` (`STD_VERSION` changed in all three; full csun.edu regressions, DC and sram gate
+level before tagging; the standard-host full runs passed 2026-12-19). Item 12 (queued 2026-12-18): SpyGlass, VC Formal and `--collect` for the sram
 `sram_macro_dp_altera` `clock1` fix (standard-host half done). The IP/common csun.edu
 regression passed 2419/2419 on 2026-12-12; after the 2026-12-18 `verify_comp.py` change and
 the 2026-12-17 `mst_if` system-bench change, ecc, fifo_sync, if_err, std_regs and mst_if are

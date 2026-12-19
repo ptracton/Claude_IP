@@ -1,6 +1,6 @@
 # sram IP — Specification
 
-Status: **final, Step 11 (2026-11-25); side-band retrofit 2026-12-16 (version 1.0.0).**
+Status: **final, Step 11 (2026-11-25); side-band retrofit 2026-12-16 (version 2.0.0 from 2026-12-18).**
 Requirements agreed 2026-10-15 (see `.agents/project_sram_plan.md`); RTL implemented
 2026-10-15 (Step 3). Decisions and results added by later steps are marked *[Step N]*.
 Verification and implementation results are in the [README](../README.md).
@@ -70,7 +70,7 @@ Access errors (`STD_CTRL.ERR_EN` = 1):
 
 ### Standard block contents
 
-- `STD_ID` = `0x0002_0000` (type code `sram`, `claude_ip_types.yaml`); `STD_VERSION` 1.0.0.
+- `STD_ID` = `0x0002_0000` (type code `sram`, `claude_ip_types.yaml`); `STD_VERSION` 2.0.0 (the side-band retrofit changed the ports; tag `sram-v2.0.0`).
 - `STD_PARAMS` = `0x0004_0100`: `IRQ_W` = 1, 4 event outputs. Its `PWR_GATE` bit is 0:
   that bit means Q-channel ports, and the sram's power modes use `pwr_mode_req_i` /
   `pwr_mode_ack_o` instead (corrected 2026-12-16 during the RTL).

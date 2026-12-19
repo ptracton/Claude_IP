@@ -436,7 +436,7 @@
     int unsigned c;
     cur = {iname(i), " regs"};
     reg_chk(i, 12'hFC0, 32'h0002_0000);                     // STD_ID
-    reg_chk(i, 12'hFC4, 32'h0001_0000);                     // STD_VERSION
+    reg_chk(i, 12'hFC4, 32'h0002_0000);                     // STD_VERSION
     reg_chk(i, 12'hFC8, 32'h0004_0100);                     // STD_PARAMS
     reg_chk(i, 12'hFE0, 32'h0000_000F);                     // EVT_EN (set after reset)
     reg_chk(i, 12'hFD0, (i == I_BASE) ? 32'h0 : 32'h8);     // CLR_DONE: ECC reset pass

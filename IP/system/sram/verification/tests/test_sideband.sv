@@ -2,7 +2,7 @@
 // doc/spec.md "Side-band retrofit", .agents/IP_SPEC_sideband.md, IP_SPEC_event.md).
 //
 //   S1: identity and reset values on every instance: STD_ID 0x0002_0000, STD_VERSION
-//       1.0.0, STD_PARAMS 0x0004_0100, STD_CTRL 0x9, CTRL / STATUS / IRQ_ENABLE /
+//       2.0.0, STD_PARAMS 0x0004_0100, STD_CTRL 0x9, CTRL / STATUS / IRQ_ENABLE /
 //       BIST_FAIL_ADDR 0, IRQ_STATUS 0 (CLR_DONE on ECC instances: reset clear pass),
 //       PWR_ACK = pwr_mode_ack_o; unused standard
 //       registers read 0 and take writes without an error
@@ -126,7 +126,7 @@ task automatic test_sideband();
   // ==== S1: identity and reset values ====
   for (int i = 0; i < NSB; i++) begin
     reg_chk(i, R_STD_ID,    32'h0002_0000, "STD_ID");
-    reg_chk(i, R_STD_VER,   32'h0001_0000, "STD_VERSION");
+    reg_chk(i, R_STD_VER,   32'h0002_0000, "STD_VERSION");
     reg_chk(i, R_STD_PAR,   32'h0004_0100, "STD_PARAMS");
     reg_chk(i, R_STD_CTRL,  32'h0000_0009, "STD_CTRL");
     reg_chk(i, R_CTRL,      32'd0,         "CTRL");
