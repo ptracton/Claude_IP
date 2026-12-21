@@ -41,7 +41,12 @@ module tb_claude_ecc_pipe;
   logic         single_o;
   logic         double_o;
 
-  always #5 clk = ~clk;
+  // Clock starts at 30 ns, first edge at 35 ns: a gate-level netlist settles from its time-0 X
+  // state first (.agents/directed_tests.md, "Write SV testbenches").
+  initial begin : p_clk_start
+    #30;
+    forever #5 clk = ~clk;
+  end
 
 `ifdef CLAUDE_POSTSYN
   `CLAUDE_DUT u_dut (

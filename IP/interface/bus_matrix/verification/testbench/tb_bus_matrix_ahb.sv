@@ -23,8 +23,13 @@ module tb_bus_matrix_ahb;
   logic clk;
   logic rst_n;
 
-  initial clk = 1'b0;
-  always #5 clk = ~clk; // 100 MHz
+  // Clock starts at 30 ns, first edge at 35 ns: a gate-level netlist settles from its time-0 X
+  // state first (.agents/directed_tests.md, "Write SV testbenches").
+  initial begin : p_clk_start
+    clk = 1'b0;
+    #30;
+    forever #5 clk = ~clk; // 100 MHz
+  end
 
   // -------------------------------------------------------------------------
   // DUT ports (flat-packed)

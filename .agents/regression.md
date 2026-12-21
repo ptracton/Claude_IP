@@ -37,6 +37,22 @@ source globs). Run it last on each host, after any re-run.
   `if_err` left `ecc` and `fifo_sync` out of date. A temporary edit to `claude_uvm_bus_pkg.sv`
   was reverted to HEAD and its time restored to its sibling's, which brought five other
   components back.)
+- **Formal re-runs only when design RTL changes (user 2026-12-21).** Formal reads no
+  testbench, so a testbench, task, UVM or runner-script change does not make formal results
+  stale. Formal is out of date only when a design RTL file it elaborates, or one of its own
+  inputs (checkers, bind files, waivers), is newer than its results. Stale-guard source lists
+  for the formal step must hold only those files (fifo `regression_fifo.py` is the reference).
+  When a release or retrofit re-verification re-runs formal anyway and a job that passed
+  before fails only on run-time limits (inconclusive depth on a loaded host) while its RTL
+  cone is unchanged, do not re-run it: record the earlier pass (date, lane) with the new
+  result in the README. Done 2026-12-21: fifo 4 ECC jobs (54/54 on 12-11), sram `dp_sync`
+  sv/vhdl + `dp_async` vhdl (26/26 on 12-17, lane AI), IP/common if_err
+  `claude_apb_if_err_syn_default_vhdl` (vcf hung in analyze; formal pass 12-12, lane X).
+  IP/common: `regression_common.py` judges formal entries against `formal_sources()` (design
+  RTL, the component's formal/ and synth/ files, shared checkers) and their own time (a
+  `# formal-run:` line in `results.log`); a component run whose formal entries all PASS and
+  are not stale starts its runner without `--formal` and keeps them (`--rerun-formal` forces
+  formal). Applied 2026-12-21 after lane AW.
 - Components on 2026-12-04: `skid_buffer`, `mst_if`, `mem_if`, `ecc`, `fifo_sync`,
   `if_err`. `if_err` needs `--uvm` and `--mutants` on both hosts.
 

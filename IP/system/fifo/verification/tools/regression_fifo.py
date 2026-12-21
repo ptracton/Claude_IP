@@ -74,6 +74,9 @@ WORK = os.path.join(VER, "work")
 STEPS = ["sim", "sim-mutants", "lint", "uvm", "uvm-mutants", "formal", "formal-mutants",
          "firmware"]
 STEP_TIMEOUT = 6 * 3600
+# VC Formal: 54 jobs of 30 min to 1 h (formal_fifo_vcf.CFG_MAX_TIME), run --jobs at a time;
+# serial they take about 19 h, so the formal step gets its own limit.
+FORMAL_TIMEOUT = 20 * 3600
 SIMS = sf.CSUN_SIMS if ON_CSUN else sf.STD_SIMS
 SV_ONLY = {"icarus", "verilator"}             # no mixed language: SV tops only
 UVM_SIM = "vcs" if ON_CSUN else "xsim"
@@ -103,10 +106,11 @@ def step_commands(jobs):
 
 def run_step(label, cmd):
     print(f"\n{'=' * 78}\n  {label}\n  {' '.join(cmd)}\n{'=' * 78}", flush=True)
+    limit = FORMAL_TIMEOUT if label == "formal" else STEP_TIMEOUT
     try:
-        return subprocess.run(cmd, timeout=STEP_TIMEOUT).returncode
+        return subprocess.run(cmd, timeout=limit).returncode
     except subprocess.TimeoutExpired:
-        print(f"ERROR: {label} timed out after {STEP_TIMEOUT} s")
+        print(f"ERROR: {label} timed out after {limit} s")
         return 124
 
 
@@ -142,16 +146,18 @@ def step_sources(step):
                  os.path.join(FIFO, "design", "behavioral", "*"),
                  os.path.join(TOOLS, "uvm_fifo.py"), os.path.join(TOOLS, "sim_fifo.py"),
                  os.path.join(vt, "verify_comp.py"))
+    # Formal re-runs only when the design RTL (rtl_sources) or formal's own inputs change:
+    # checkers, bind files, waivers (user 2026-12-21). Formal reads no testbench, and a runner
+    # script change does not alter a completed proof, so neither makes the results stale.
     formal = _files(os.path.join(VER, "formal", "fifo_core_fv.sv"),
-                    os.path.join(VER, "formal", "fifo_regfile_fv.sv"),
-                    os.path.join(TOOLS, "formal_fifo.py"), os.path.join(TOOLS, "sim_fifo.py"))
+                    os.path.join(VER, "formal", "fifo_regfile_fv.sv"))
     if ON_CSUN:
         formal += _files(os.path.join(VER, "formal", "vcf", "*.sv"),
                          os.path.join(VER, "formal", "vcf", "*.svh"),
                          os.path.join(VER, "formal", "vcf", "*.txt"),
-                         os.path.join(TOOLS, "formal_fifo_vcf.py"),
-                         os.path.join(COMMON, "verification", "formal", "*.sv"),
-                         os.path.join(vt, "claude_vcf.py"))
+                         os.path.join(COMMON, "verification", "formal", "*.sv"))
+    # Formal mutants: the mutant definitions (RTL edits) live in sim_fifo.MUTANTS.
+    formal_mut = formal + _files(os.path.join(TOOLS, "sim_fifo.py"))
     lint = _files(os.path.join(TOOLS, "lint_fifo.py"), os.path.join(VER, "lint", "*.md"),
                   os.path.join(vt, "verify_comp.py"))
     if step == "firmware":                      # tested against the register model, not RTL
@@ -163,7 +169,7 @@ def step_sources(step):
                       os.path.join(FIFO, "firmware", "build.sh"),
                       os.path.join(TOOLS, "fw_fifo.py"))
     by_step = {"sim": sim, "sim-mutants": sim, "uvm": uvm, "uvm-mutants": uvm,
-               "formal": formal, "formal-mutants": formal, "lint": lint}
+               "formal": formal, "formal-mutants": formal_mut, "lint": lint}
     return rtl_sources() + by_step[step]
 
 

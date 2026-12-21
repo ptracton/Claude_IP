@@ -1,4 +1,112 @@
-# Handoff — updated 2026-12-19 (standard host: full timer / sram / fifo regressions at the release versions 118/118, 552/552, 1311/1311; timer `run_regression.py` summary fix; csun item 13 standard-host half done). Earlier: 2026-12-18 evening (standard host: sram `clock1` RTL fix + csun queue item 12; `verify_comp.fpga_flow` keys + `quartus_sv.py` moved to IP/common; fifo `--fpga` 64/64, fifo regression 1311/1311, sram regression 552/552, IP/common 2143/2143; tool scratch cleaned; all uncommitted since cc44b48). Earlier: 2026-12-17 evening (open-source sets re-run on csun.edu for timer / sram / bus_matrix; ip_meta v1.3 + sram.ip.yaml; all uncommitted since c29e60a). Earlier: 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-21 (csun.edu: queue items 12 + 13 done, see the first section). Earlier: 2026-12-19 (standard host: full timer / sram / fifo regressions at the release versions 118/118, 552/552, 1311/1311; timer `run_regression.py` summary fix; csun item 13 standard-host half done). Earlier: 2026-12-18 evening (standard host: sram `clock1` RTL fix + csun queue item 12; `verify_comp.fpga_flow` keys + `quartus_sv.py` moved to IP/common; fifo `--fpga` 64/64, fifo regression 1311/1311, sram regression 552/552, IP/common 2143/2143; tool scratch cleaned; all uncommitted since cc44b48). Earlier: 2026-12-17 evening (open-source sets re-run on csun.edu for timer / sram / bus_matrix; ip_meta v1.3 + sram.ip.yaml; all uncommitted since c29e60a). Earlier: 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+
+## csun.edu session 2026-12-19 / 21 (done 2026-12-21; uncommitted on top of 044c148) — read first
+**Result (2026-12-21):** csun queue items 12 + 13 done (removed from the queue below). Final
+reports: timer PASS (lanes AS / AU / AV); sram `--collect` 2836/2844; fifo 1658/1662;
+IP/common 3178/3179; bus_matrix 124/124 + GLS 16/16 + power 16/16. Every FAIL left is one of:
+- formal not re-run (user rule 2026-12-21; earlier passes noted in the READMEs): fifo 4 ECC
+  jobs (54/54 2026-12-11), sram `dp_sync` sv/vhdl + `dp_async` vhdl (26/26 2026-12-17, lane AI),
+  if_err `claude_apb_if_err_syn_default_vhdl` (2026-12-12, lane X);
+- **open for the user:** fifo PT SKY130 ss_100C `fifo_sync_axi4l_sram` setup -0.000 ns (1
+  violator); sram UVM coverage `sram_axi4l` VHDL 89.56 < 90;
+- fifo DC SAED32 `fifo_sync_apb_opts_vhdl` "dft_drc report unreadable": DC could not start
+  `tmax64` on the loaded host (TEST-1311). User 2026-12-21: record as a tool failure, no re-run
+  (`fifo/synthesis/known_issues.md`); a full quiet-host `run_vendor_synth.py --dc` clears it.
+Lane AY (09:21-09:24): sram SAED14 DC 24/24 (meets timing + dft_drc) + PT PASS. Lane AW
+(09:24-10:35): fifo sims 718/718 + GLS 128/128, sram GLS 24/24 + 8 SAED90 known + power 36/36 +
+4 SAED90 skipped, bus_matrix regression 124/124 + GLS 16/16 + power 16/16; its fifo power run
+used `--cg --no-dc` after the ungated netlists (`work/power/nocg`) had been cleaned -> 32
+power-nocg FAIL "netlist / SDF not found"; **lane BA** (11:32-12:32) re-ran the signed-off
+`run_primepower.py --cg --jobs 3`: 131/131 PASS. Lane AZ (10:35): vcf wall-clock limit and the
+IP/common formal-keep patch applied, IP/common `--collect` 3178/3179. Standard host owes
+ModelSim / xsim / Icarus runs of the benches changed to the 30 ns clock start (timer, fifo,
+sram postsyn body, bus_matrix, IP/common gate-level benches).
+
+**Work-folder cleanup (user, 2026-12-21 afternoon; disk 6 GB -> 35 GB free).** Deleted whole,
+nothing tracked in them: fifo `verification/work` + `synthesis/work`; sram `verification/work`,
+`synthesis/designcompiler/work`, `synthesis/primetime/work`; bus_matrix `verification/work`,
+`verification/formal/work`, `synthesis/yosys/work`; timer `verification/work`,
+`synthesis/yosys/work`; IP/common `verification/{stream,ecc,fifo,if_err,std_regs,mem_if,mst_if}/work`.
+This was a whole-folder delete, not the scratch-only cleanup of `cleanup.md` (which keeps the
+`results.log` files inside `work/`), so the per-run logs that some `--collect`s read are gone:
+- **IP/common: unaffected.** `--collect` still gives 3178/3179 (component `results.log` files sit
+  outside `work/`).
+- **fifo:** `--collect` now 630/654: sim, sim mutants, UVM, UVM mutants "results missing"; lint,
+  formal, formal mutants, firmware still read. DC / PT / GLS / power `results.log` files are
+  outside `work/` and kept, but the netlists are gone (`synthesis/work/dc`).
+- **sram:** `--collect` now 189/1239: sim, UVM, mutants and coverage logs were in
+  `verification/work`; formal, lint, firmware kept. DC netlists gone (GLS / power need DC first).
+- **bus_matrix, timer:** their regression runners read per-run logs from `verification/work`
+  (not tried); DC / PT outputs are not in `work/` folders and are kept.
+The tracked `report.md` files (checked by test collects, then restored byte-for-byte) and the
+READMEs hold the 2026-12-21 results. **Do not run `--collect` for fifo / sram / bus_matrix /
+timer to refresh a report before those steps are re-run**: it would overwrite the record with
+"results missing". The next full regression of each IP restores normal `--collect` use.
+
+Lanes (`~/claude_ip_logs/lane{AS,AT,AU,AV}.sh`, progress in `csun_queue.log`, disk watchdog
+`diskwatch.sh` deletes only regenerable build trees under 5 GB free):
+- **AS** (queue items 13 + 12): timer PASS (VCS / Xcelium 24/24, `run_regression.py` 137/137,
+  VC Formal 8/8, lint, DC / PT / GLS / power as lane AG, ip_meta 46/46); then fifo
+  (regression, DC, PT, GLS, power `--cg`, ip_meta), then sram (regression split per step,
+  DC, PT, GLS, power, ip_meta, `--collect`). Running. fifo regression 1662/1663: the one FAIL
+  is `formal/stale`, because VC Formal moved to lane AX (below); firmware 167/167, formal
+  mutants 11/11.
+- **AX** (user: "split it out ... sped up"): fifo VC Formal, 54 jobs. It had run serially in
+  `regression_fifo.py` (8 PASS in 4 h, about 19 h more). The runner is now faster:
+  `formal_fifo.py --tool vcf` honours `--jobs` and has `--resume` (keeps a passing earlier run
+  newer than its RTL / checker files). `regression_fifo.py` gives the formal step its own
+  `FORMAL_TIMEOUT` of 20 h; it was the 6 h `STEP_TIMEOUT`. Pass 1 `--jobs 2 --resume`, pass 2
+  `--jobs 1 --resume` (re-runs jobs that missed the ECC depth floor of 20 on the loaded
+  host), then `regression_fifo.py --collect`. Pass 1 40/53 (13 ECC jobs at depth 18-19); pass 2
+  ran alongside lane AT's fifo_sync VC Formal (load 14), so some still fail.
+- **AY** (user 2026-12-20; after AT + AX, before AW, which now waits for it): sram SAED14 DC
+  `sram_axi4l` (DC could not start `tmax64` for dft_drc in lane AS) + PT SAED14; sram VC Formal
+  `dp_sync` sv/vhdl + `dp_async` vhdl (one inconclusive, unwaived assertion each at depth 78-84,
+  loaded host; queue item 12); fifo VC Formal pass 3 `--resume --jobs 1`; sram + fifo `--collect`.
+  2026-12-21: AY also re-runs IP/common if_err first (lane AT's VC Formal job
+  `claude_apb_if_err_syn_default_vhdl` hung 19 h in analyze, `vhdlan` defunct; stopped).
+- **AZ** (user 2026-12-21; after AW): `claude_vcf.run_job` wall-clock limit, 2 x `FV_MAX_TIME`
+  + 30 min, with vcf in its own session and the whole process group killed. Result: FAIL
+  "vcf did not complete (wall-clock limit ...)". Applied by `~/claude_ip_logs/apply_vcf_timeout.py`,
+  tested on a copy with a fake hanging vcf. **User decision: it does NOT invalidate earlier
+  results**, so the file keeps its 2026-12-06 07:06 mtime (`regression_fifo.py` lists
+  `claude_vcf.py` as a formal stale source). Rule for later edits: a change that cannot alter a
+  completed run may keep the mtime only with the user's say-so.
+- **Formal rule (user 2026-12-21): formal re-runs only on design RTL changes** (`regression.md`).
+  Lane AY now only does sram SAED14 DC/PT + sram/fifo `--collect`; dropped: sram `dp_sync` sv/vhdl
+  + `dp_async` vhdl formal, fifo VC Formal pass 3, IP/common if_err re-run. Their RTL is unchanged
+  since the earlier passes (fifo 54/54 2026-12-11; sram 26/26 2026-12-17 lane AI; if_err formal
+  2026-12-12 lane X): 12-19/20 RTL edits were version constants (fifo/sram, checked and proven in
+  every fifo job) and the sram Altera macro (not elaborated by formal, TECH_GENERIC). The reports
+  keep those 8 FAIL entries (fifo 4, sram 3, if_err 1); **when recording, note the earlier passes
+  in the fifo / sram / IP/common READMEs.** `regression_fifo.py` formal stale sources: RTL +
+  checkers / binds / waivers only (no runner scripts). IP/common (user 2026-12-21, lane AZ after
+  AW, `~/claude_ip_logs/apply_common_formal_keep.py`, tested on a mirror): `regression_common.py`
+  judges formal entries against `formal_sources()` (design RTL, component formal/ + synth/,
+  shared checkers) and their own time; a run whose formal entries all PASS and are not stale
+  drops `--formal` and appends them under `# formal-run: <time> (kept ...)`; `--rerun-formal`.
+  if_err keeps its hung-job FAIL, so its next run re-runs formal.
+  Open for later (user): fifo `fifo_sync_axi4l_sram` SKY130 ss_100C setup -0.000 ns (1 violator);
+  sram UVM coverage `sram_axi4l` VHDL 89.56 < 90 (was 90.05).
+- **AT** (user: other stale IP blocks): IP/common mst_if, ecc, fifo_sync, if_err, std_regs,
+  skid_buffer via `regression_common.py --comp`, then `--collect`; starts after AS.
+- **Bench clock start 30 ns (user 2026-12-19, now a standard for every IP: `directed_tests.md`
+  "Write SV testbenches", `synthesis.md` gate-level bench rules).** The 12 IP/common gate-level
+  benches were patched before lane AT (so AT covers them); fifo (4), sram
+  `sram_tb_postsyn_body.svh`, bus_matrix (4) are patched by **lane AW** after AS + AT
+  (`~/claude_ip_logs/apply_clock_start.py system`), which re-runs fifo sims / mutants / GLS /
+  power `--cg --no-dc` / collect, sram postsyn / power / collect, bus_matrix sims + lint +
+  collect / GLS / power. Cross-IP check: every other SAED90 GLS KNOWN netlist also misses STA
+  (fifo note in `fifo/synthesis/known_issues.md`), so no other "known" result changes cause.
+  Standard host owes ModelSim / xsim / Icarus runs of the changed benches.
+- **Timer SAED90 GLS fixed (user decisions 2026-12-19, lanes AU + AV, PASS):** `synth.tcl`
+  `IO_DELAY` 30 % (reason in timer `synthesis/known_issues.md`; bus_matrix / sram got the same
+  reason section), `set_max_fanout 16`, `set_ideal_network -no_propagate`; SV benches start the
+  clock at 30 ns; `sim_timer.py --no-sdf` (new), `POSTSYN_KNOWN_FAILURES` empty;
+  `run_regression.py` formal timeout 5 h + lint re-run. GLS 16/16 (SAED90 included), power
+  16/16, PT SAED90 -2.18 ns (accepted, I/O paths now timed), SAED14 +0.010, SKY130 ss 0.000.
+  Timer README + known_issues updated. **Standard host owes:** ModelSim / xsim SV directed (bench
+  clock change), Yosys / Vivado / Quartus unaffected (DC-only SDC change).
 
 ## Current state (2026-12-18 evening) — read first
 Committed up to `cc44b48`. Uncommitted on top (the user commits), 2026-12-18 on the standard
@@ -142,69 +250,13 @@ model, `IP/system/sram/synthesis/known_issues.md`. The fifo gated-clock / TE SDF
 not apply: the sram netlists have no clock gating; every SAED90 failure is in the `opts` / `dp`
 netlists, which miss 100 MHz by 1.3-41 ns (accepted timing failure).)
 
-**12. sram `sram_macro_dp_altera` `clock1` fix (queued 2026-12-18, standard host; uncommitted).**
-Found by the fifo `--fpga` run (queue item 6): with `COMMON_CLK = 1` both wrappers connected
-`clock1 = b_clk` while every port B register uses CLOCK0, so Quartus stops with 272006 ("connected
-clock1 port ... is unused"), then 287078 / 12152. The sram FPGA matrix only builds `COMMON_CLK = 0`,
-so it never showed. Fix: `clock1` tied to its default `1'b1` / `'1'` with `COMMON_CLK`, `b_clk`
-otherwise (SV `.clock1 (COMMON_CLK ? 1'b1 : b_clk)`; VHDL new signal `clkb`), header comments
-updated. `COMMON_CLK = 0` is unchanged. Standard-host checks 2026-12-18: each leaf alone in
-Quartus 23.1 (32 x 256, 4 lanes) SV + VHDL, `COMMON_CLK = 1` 0 errors / 0 critical (was 272006),
-`COMMON_CLK = 0` 0 errors + the known 15003 only; fifo SV sram `TECH = ALTERA` netlist 0 errors in
-scratch; Verilator lint / GHDL compile messages same as before.
-On csun.edu run: SpyGlass lint 24/24 (every project reads `sram_macro_dp_altera.sv`; the
-`*_altera` ones elaborate it), VC Formal (the leaf is in `formal_sram.py` SRAM_RTL), then
-`regression_sram.py --collect` and update `sram/README.md` + `verification/regression/report.md`.
-Not affected: DC / PrimeTime / gate level / power (ASIC TECHs never elaborate the leaf), VCS /
-Xcelium sims (FPGA TECHs are xsim only). Standard-host half: ~~`sim_sram.py --sim xsim --tech altera`~~
-**done 2026-12-18: 8/8 PASS, 13 tests each, totals identical per bus / language to the 2026-12-17
-GENERIC / XILINX runs (sram README, xsim section)**; ~~Quartus `run_vendor_synth.py` 24/24~~
-**done 2026-12-18: 24/24 PASS, `report.txt` identical apart from the date (the matrix is
-`COMMON_CLK = 0` only), 0 errors, 104 x 15003 per dp log as before**; sram regression `--collect` run
-2026-12-18 13:05: 548/552, FAIL only on the 4 `sim/verilator/*_sv_generic/test_sideband` entries:
-this host's Verilator results are pre-retrofit (2026-12-01 / 12-07, 12 tests, no `test_sideband`
-line). A fresh run writes the bench's `test_sideband` SKIPPED row (`test_done`), which the collector
-accepts. ~~Verilator `--tech generic` re-run here~~ **done 2026-12-18 13:07-14:51 (`--jobs 1`):
-4/4 PASS, counts identical to lane AR (AXI4-Lite build 1 h 10 min here); `--collect` 14:51:
-552/552 PASS, `report_standard_host.md` PASS; sram README updated.** Standard-host half of
-item 12 complete; csun.edu half (SpyGlass, VC Formal, `--collect`) still open. Lint re-run
-2026-12-18 13:11 (`lint_sram.py --lang all --cfg all`, 13 s): PASS, Verilator 5.043 SV 20/20 +
-4 CDC SKIPPED (csun only), GHDL VHDL 49/49 (was 41 on 2026-12-01; same as csun lane AP);
-`sram_macro_dp_altera.vhd` PASS, 2 waived as before.
-
-**13. Release versions for the tags (queued 2026-12-18, standard host; uncommitted).** User
-2026-12-18: tags `timer-v1.0.0`, `sram-v2.0.0`, `fifo-v1.0.0` (the repo tag `v1.0.0` is the
-pre-retrofit sram release of 2026-11-26). `claude_ip_version` bumped, so `STD_VERSION` changes:
-timer 0.1.0 -> 1.0.0 (`0x0001_0000`), sram 1.0.0 -> 2.0.0 (`0x0002_0000`), fifo 0.1.0 -> 1.0.0
-(`0x0001_0000`). Edited by hand in step with the .rdl (no generator re-run): `<ip>.rdl`,
-`<ip>.ip.yaml` `version:`, `<ip>_reg_pkg.sv` / `.vhd` `*_VERSION_MAJOR / MINOR`, firmware
-`<ip>_regs.h`, models (`timer_model.sv` `STD_VER_VAL`, `fifo_model_defs.svh` `EXP_STD_VER`),
-benches (timer `test_reset.sv`; sram `test_sideband.sv`, `sram_tb_postsyn_body.svh`), formal
-(`timer_regfile_fv.sv`, `vcf/timer_regmap_fv.sv`, `vcf/sram_regmap_fv.sv`,
-`vcf/fifo_regmap_fv.sv`), `doc/<ip>_regs.html`, README / spec. The `ip.yaml` register
-`reset: 0x00000000` stays (as the generated packages; the value comes from the regfile).
-Standard host 2026-12-18: lint timer / sram (Verilator 20 + GHDL 49) / fifo 337/337 PASS;
-timer Icarus 4/4 + GHDL 4/4 (`STD_VERSION 0x00010000` PASS); fifo Icarus default 4/4;
-firmware timer ARM + RISC-V build, sram 167/167, fifo 173/173; sram xsim `--test sideband`
---tech generic 8/8 PASS (SV + VHDL tops, all buses). On csun.edu, for all three, before tagging: full regressions (`regression_timer.py`,
-`regression_sram.py`, `regression_fifo.py`: VCS + Xcelium sims, UVM, mutants, SpyGlass, VC
-Formal with the updated regmap harnesses, firmware), DC (constant change in the regfile), gate
-level (sram postsyn body checks `STD_VERSION`); sram also item 12. On csun, timer
-`run_regression.py` totals will be lower than before: its summary now counts the tests each
-log reports (see below), not a fixed five-name list. **Standard-host half DONE 2026-12-18/19
-(full runs, one at a time, everything re-run):** timer `run_regression.py` 20:37-20:40
-**118/118** (Icarus SV 4 + GHDL 4 + ModelSim 8 + xsim 8 runs: 6 tests per SV run incl.
-`test_sideband`, 3 per VHDL run; SymbiYosys 8/8, xsim UVM, lint; `STD_VERSION 0x00010000` in all
-12 SV runs); sram `regression_sram.py --jobs 2` 20:40-22:33 **552/552** (sim 312, lint 1,
-firmware 167, synth 72; uvm / mutants / formal csun-only); fifo `regression_fifo.py --jobs 2`
-22:33-00:59 **1311/1311** (sim 390, sim mutants 44, lint 337, UVM 270 + 40, formal 46 + 11,
-firmware 173). Timer summary fix (flow, uncommitted): `run_regression.py`
-`parse_per_test_results` matched exact `test_x: PASS` lines for a fixed list of five names, so
-`test_sideband` was never counted, ModelSim's `# `-prefixed lines missed, and VHDL logs (lines
-carry `(N checks)`) fell back to crediting all five names; the same run summed 130/130. Now a
-regex takes every `[# ]test_x: PASS|FAIL` line, a FAIL wins, a first-line FAIL is never hidden,
-and a log without per-test lines gives one `(overall)` entry. Re-collected with every
-`--skip-*` flag (no re-run). Then: csun half, then tag (user).
+(Items 12 and 13 done 2026-12-19 / 21, lanes AS / AX / AY / AW / BA (session section at the
+top): sram `clock1` fix (SpyGlass 24/24 incl. the `*_altera` projects, VC Formal, `--collect`) and
+the release versions timer 1.0.0 / sram 2.0.0 / fifo 1.0.0, every csun.edu flow re-run. Timer PASS;
+sram 2836/2844 and fifo 1658/1662, FAIL only on formal jobs not re-run (no RTL change since their
+earlier passes, user rule 2026-12-21) plus the open items listed at the top. Records: timer / sram /
+fifo READMEs, `IP_PHASE_CHECKLIST.md` retrofit + fifo rows. Standard-host details of both items
+are in the sram / timer / fifo READMEs. Next: user commit, then tags.)
 
 (Timer csun.edu re-verification 2026-12-13, lane Y, `~/claude_ip_logs/laneY.sh`, logs
 `timer_y_*.log`; RTL unchanged since 2026-10-03: VCS 8/8, Xcelium 8/8, SpyGlass 4/4 (VHDL

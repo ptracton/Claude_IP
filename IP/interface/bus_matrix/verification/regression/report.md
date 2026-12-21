@@ -8,6 +8,11 @@ This re-verifies the RTL after the 2026-11-28 DRV fixes and the shared AHB
 checker change. Previous csun regression: 2026-11-15, 108/108, same results.
 First csun regression: 2026-10-10.
 
+Re-run 2026-12-21 on `dcd159.csun.edu` (lane AW) after the directed benches moved
+their first clock edge to 30 ns: `run_regression.py --skip-uvm --skip-formal`, 124/124
+PASS (`verification/work/regression_results.log`; UVM and VC Formal entries from lane AL,
+2026-12-17). The tables below are from 2026-12-13.
+
 **Overall: PASS**: 108/108 collected results pass.
 
 ## Summary

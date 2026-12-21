@@ -115,6 +115,15 @@ Components `apb`, `ahb`, `axi4l`, `wb`; sets `default` (DATA_W 32 / ADDR_W 4), `
 
 ## Results
 
+### csun.edu (2026-12-20 / 21, lane AT: gate-level benches start the clock at 30 ns)
+
+`regression_common.py --comp if_err`: **777/778**. Every simulation, coverage, UVM, mutant,
+lint, DC, PrimeTime and gate-level entry passes. The FAIL is VC Formal
+`claude_apb_if_err_syn_default_vhdl`, "vcf did not complete (rc=-15)": the job hung in analyze
+from 2026-12-20 13:48 (`vhdlan` defunct) until it was stopped on 2026-12-21. It passed on
+2026-12-12 (lane X); the if_err RTL is unchanged since, so it was not re-run (user 2026-12-21:
+formal re-runs only on design RTL changes). `claude_vcf.py` now has a wall-clock limit.
+
 ### csun.edu (2026-12-05 / 06, first run)
 
 Full run `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta --gls

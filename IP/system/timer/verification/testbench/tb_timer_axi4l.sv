@@ -14,8 +14,16 @@ module tb_timer_axi4l;
   logic clk;
   logic rst_n;
 
-  initial clk = 1'b0;
-  always #5 clk = ~clk;
+  // First edge at 35 ns, not 5 ns (2026-12-19): with SDF delays a gate-level netlist's nets
+  // are X from time 0 until they settle (SAED90: past 5 ns). A flop that captures X at the
+  // first edge can stay X under reset, because SAED90's MUX21X1 model outputs X on an X
+  // select even when both inputs are equal (count bits mux on their own Q). See
+  // synthesis/known_issues.md.
+  initial begin
+    clk = 1'b0;
+    #30;
+    forever #5 clk = ~clk;
+  end
 
   // -------------------------------------------------------------------------
   // AXI4-Lite bus signals

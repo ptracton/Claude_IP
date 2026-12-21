@@ -31,6 +31,7 @@ Usage (source IP/system/fifo/setup.sh first):
   python3 formal_fifo.py --proto apb --task bmc --cfg both
   python3 formal_fifo.py --mutants --jobs 2
   python3 formal_fifo.py --tool vcf --rejudge           # earlier VC Formal runs, current waivers
+  python3 formal_fifo.py --tool vcf --jobs 2 --resume   # parallel; keep passing up-to-date runs
   python3 formal_fifo.py --list
   python3 formal_fifo.py --clean
 """
@@ -324,6 +325,8 @@ def main() -> int:
     ap.add_argument("--trace", action="store_true", help="vcf only: FSDB per failure")
     ap.add_argument("--rejudge", action="store_true",
                     help="vcf only: judge the earlier runs again with the current waivers")
+    ap.add_argument("--resume", action="store_true",
+                    help="vcf only: keep earlier passing runs newer than their sources")
     ap.add_argument("--mutants", action="store_true", help="RTL mutants (sby BMC)")
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--list", action="store_true")

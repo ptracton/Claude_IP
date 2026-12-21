@@ -2,7 +2,7 @@
 Design Compiler Synthesis Report — timer IP
 Target PDK    : SAED90 (90nm)
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-12-17
+Run date      : 2026-12-19
 ========================================================================
 
 STATUS: PASS — synthesis completed successfully.
@@ -10,11 +10,11 @@ STATUS: PASS — synthesis completed successfully.
 ------------------------------------------------------------------------
 Synthesis Results
 ------------------------------------------------------------------------
-  Total cells  : 970
+  Total cells  : 1092
   Flip-flops   : 198
 
 DFT (pre-scan dft_drc, test_mode_i Constant 1; synthesis.md "DFT"):
-  timer_apb            PASS  dft_drc 0 violations outside 98 floating sub-module input pins, TEST-332, 198/198 scan-ready
+  timer_apb            PASS  dft_drc 0 violations outside 99 floating sub-module input pins, TEST-332, 198/198 scan-ready
   timer_ahb            PASS  dft_drc 0 violations outside 98 floating sub-module input pins, TEST-332, 213/213 scan-ready
   timer_axi4l          PASS  dft_drc 0 violations outside 85 floating sub-module input pins, TEST-332, 294/294 scan-ready
   timer_wb             PASS  dft_drc 0 violations outside 98 floating sub-module input pins, TEST-332, 201/201 scan-ready

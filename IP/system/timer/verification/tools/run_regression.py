@@ -3,7 +3,7 @@
 
 Runs simulation (Icarus SV + GHDL VHDL + Vivado xsim UVM),
 formal verification (VC Formal where `vcf` is on PATH, e.g. csun.edu;
-SymbiYosys otherwise), and collects lint results;
+SymbiYosys otherwise) and lint (lint_timer.py, re-run each time);
 prints a consolidated pass/fail table.
 
 Usage:
@@ -45,6 +45,11 @@ def _hostname_fqdn() -> str:
 
 ON_CSUN = _hostname_fqdn().endswith(".csun.edu")
 
+STEP_TIMEOUT = 600
+# VC Formal runs 8 jobs in sequence at up to 30 minutes each (formal_timer.py --max-time
+# default); lane AG took 32 minutes. SymbiYosys takes minutes.
+FORMAL_TIMEOUT = 5 * 3600
+
 
 def get_timer_path() -> str:
     path = os.environ.get("CLAUDE_TIMER_PATH")
@@ -54,19 +59,20 @@ def get_timer_path() -> str:
     return path
 
 
-def run_step(label: str, cmd: list, cwd: str = None) -> bool:
+def run_step(label: str, cmd: list, cwd: str = None,
+             timeout: int = STEP_TIMEOUT) -> bool:
     """Run a subprocess step, returning True on success."""
     print(f"\n{'='*60}")
     print(f"  Running: {label}")
     print(f"{'='*60}")
     try:
-        result = subprocess.run(cmd, cwd=cwd, timeout=600)
+        result = subprocess.run(cmd, cwd=cwd, timeout=timeout)
         return result.returncode == 0
     except FileNotFoundError as exc:
         print(f"ERROR: {exc}")
         return False
     except subprocess.TimeoutExpired:
-        print(f"ERROR: {label} timed out after 600 s")
+        print(f"ERROR: {label} timed out after {timeout} s")
         return False
 
 
@@ -315,6 +321,7 @@ def main():
                 [sys.executable,
                  os.path.join(tools_dir, "formal_timer.py"),
                  "--tool", "vcf"],
+                timeout=FORMAL_TIMEOUT,
             )
         else:
             run_step(
@@ -322,7 +329,18 @@ def main():
                 [sys.executable,
                  os.path.join(tools_dir, "formal_timer.py"),
                  "--tool", "sby"],
+                timeout=FORMAL_TIMEOUT,
             )
+
+    # ------------------------------------------------------------------ #
+    # 2b. Lint: re-run so the collected lint_results.log is never stale
+    #     (SpyGlass + GHDL on csun.edu, Verilator + GHDL elsewhere)
+    # ------------------------------------------------------------------ #
+    if not args.skip_lint:
+        run_step("Lint (all languages)",
+                 [sys.executable,
+                  os.path.join(tools_dir, "lint_timer.py"),
+                  "--lang", "all"])
 
     # ------------------------------------------------------------------ #
     # 3. Collect all results

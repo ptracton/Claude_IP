@@ -53,11 +53,12 @@ module tb_claude_skid_buffer #(
   // inputs 3 ns after the edge, and SAED90's reset fan-out needs ~7 ns (a
   // falling-edge reset left only 5 ns, 2026-11-29).
   // The clock starts at 0 (an X -> 1 at time 0 would count as a rising edge) and
-  // rises first at CLK_PERIOD.
+  // rises first at 35 ns: a gate-level netlist settles from its time-0 X state first
+  // (.agents/directed_tests.md, "Write SV testbenches").
   logic clk = 1'b0;
   logic rst_n;
   initial begin : p_clk
-    #(CLK_PERIOD / 2);
+    #30;
     forever #(CLK_PERIOD / 2) clk = ~clk;
   end
 

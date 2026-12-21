@@ -128,10 +128,27 @@ analyze -format vhdl {claude_std_regs_pkg.vhd claude_std_regs.vhd}
 analyze -format vhdl {timer_reg_pkg.vhd timer_regfile.vhd timer_core.vhd}
 
 # =========================================================================
+# Timing constraints (shared by every variant; same as bus_matrix / sram / IP/common;
+# 30 % instead of synthesis.md's new-IP 40 %: reason in synthesis/known_issues.md)
+# =========================================================================
+
+# The bus master on one side of every port is budgeted 30 % of the 10 ns period.
+# Without input / output delays DC left input-driven nets unconstrained and
+# unbuffered (SAED90 wire-load INTERCONNECT of 10-230 ns in the SDF: AXI4-Lite
+# WVALID decode fan-out 37, APB address decode fan-out 19, WB ADR_I[2]) and
+# PrimeTime did not time those paths, so SAED90 gate level failed while STA
+# reported MET (found 2026-12-19, synthesis/known_issues.md).
+set IO_DELAY [expr {0.3 * 10.0}]
+
+# Maximum fan-out per net (design-rule fixing buffers the wider nets).
+set MAX_FANOUT 16
+
+# =========================================================================
 # Helper: compile one design and write reports + netlist
 # =========================================================================
 
 proc synth_variant { variant clk_port reset_port rpt_dir net_dir suffix } {
+    global IO_DELAY MAX_FANOUT
     puts "\n=========================================="
     puts "Synthesizing: $variant$suffix"
     puts "=========================================="
@@ -142,6 +159,12 @@ proc synth_variant { variant clk_port reset_port rpt_dir net_dir suffix } {
     create_clock -period 10 $clk_port
     set_clock_transition 0.1 $clk_port
     set_clock_latency    0.2 $clk_port
+
+    # Port budgets (IO_DELAY above); the reset keeps its input delay like any input.
+    set data_in [remove_from_collection [all_inputs] [get_ports $clk_port]]
+    set_input_delay  $IO_DELAY -clock [get_clocks $clk_port] $data_in
+    set_output_delay $IO_DELAY -clock [get_clocks $clk_port] [all_outputs]
+    set_max_fanout   $MAX_FANOUT [current_design]
 
     # Mark the clock and synchronous reset ports as ideal networks.
     # Both fan out to every DFF (CLK and reset-mux inputs respectively),
@@ -158,8 +181,12 @@ proc synth_variant { variant clk_port reset_port rpt_dir net_dir suffix } {
     # or hung, since those genuinely need a clock edge to be captured).
     # set_ideal_network zeroes the wire-load for these ports only, leaving
     # all other data/control port delays unaffected.
-    set_ideal_network [get_ports $clk_port]
-    set_ideal_network [get_ports $reset_port]
+    # -no_propagate (2026-12-19, as bus_matrix / IP/common since 2026-11-28): only the port
+    # nets. By default the ideal attribute also propagates through combinational logic, so
+    # nets derived from the reset become ideal and DC leaves them unbuffered (found on the
+    # master adapters, IP/common/synthesis/mst_if).
+    set_ideal_network -no_propagate [get_ports $clk_port]
+    set_ideal_network -no_propagate [get_ports $reset_port]
 
     # Functional-mode constraints: test_mode_i / scan_en_i held at 0 (synthesis.md "DFT"),
     # so the SDC below gives PrimeTime functional STA.

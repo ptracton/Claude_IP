@@ -62,14 +62,25 @@
   logic rst_a_n;
   logic rst_b_n;
 
+  // Clock starts at 30 ns, first edge at 35 ns: a gate-level netlist settles from its time-0 X
+  // state first (.agents/directed_tests.md, "Write SV testbenches").
   if (DP_CC) begin : g_one_clk
-    always #5 begin
-      clk_a = ~clk_a;
-      clk_b = ~clk_b;
+    initial begin : p_clk_start
+      #30;
+      forever #5 begin
+        clk_a = ~clk_a;
+        clk_b = ~clk_b;
+      end
     end
   end else begin : g_two_clk
-    always #5 clk_a = ~clk_a;
-    always #6.85 clk_b = ~clk_b;
+    initial begin : p_clk_a_start
+      #30;
+      forever #5 clk_a = ~clk_a;
+    end
+    initial begin : p_clk_b_start
+      #30;
+      forever #6.85 clk_b = ~clk_b;
+    end
   end
 
   // -------------------------------------------------------------------------

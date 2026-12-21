@@ -157,6 +157,21 @@ Each SV testbench:
   `${IP_COMMON_PATH}/verification/tasks/`.
 - Calls the shared test tasks from `verification/tests/`.
 - Calls `$finish(1)` on any assertion failure.
+- **Starts the clock at 30 ns, first rising edge at 35 ns (standard, user 2026-12-19):**
+  ```systemverilog
+  initial begin
+    clk = 1'b0;
+    #30;
+    forever #5 clk = ~clk;
+  end
+  ```
+  (with the IP's half period in place of 5). The bench is also the gate-level bench, and with
+  SDF a netlist's nets are X from time 0 until they settle (SAED90: longer than 5 ns). A flop
+  that captures X at an early edge can stay X through a synchronous reset: SAED90's MUX21X1
+  model outputs X on an X select even when both inputs are equal, and DC folds the reset into
+  mux-based next-value logic. The timer's SAED90 gate level failed this way with STA met
+  (`IP/system/timer/synthesis/known_issues.md`). Reset is asserted from time 0 and held for
+  several edges after the clock starts. Every clock of a multi-clock bench starts the same way.
 - Ties the DFT ports to 0 (`test_mode_i = 1'b0`, `scan_en_i = 1'b0`) from time 0. The VHDL
   benches do the same. Only a test that checks DFT behavior (for example test-mode reset
   gating or key clearing, `Claude_IP.md` "Design-for-Test Rule") may drive them, and it

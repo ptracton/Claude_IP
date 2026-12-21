@@ -6,6 +6,18 @@ Configuration synthesized: the `bus_matrix_pkg` defaults (2 masters, 4
 slaves, round robin), 100 MHz, 30 % of the period budgeted outside the
 matrix on each side of every port (`IO_DELAY` in `designcompiler/synth.tcl`).
 
+### I/O budget 30 % (looser than the synthesis.md new-IP rule of 40 %)
+
+`.agents/synthesis.md` asks a new IP for `set_input_delay` / `set_output_delay` of 40 % of the
+period and a reason here for anything looser. **Reasons (user decision 2026-12-19 to keep 30 %):**
+- Much of the matrix is combinational from one port to another (a slave's HREADY / ACK /
+  PREADY back to its master, a Wishbone / APB master's address forward to the slave). Those
+  paths pay the budget twice: 30 % on each side leaves 40 % (4 ns) inside the matrix; 40 % on
+  each side would leave 20 % (2 ns), and SAED90 already misses 100 MHz at 30 % (below).
+- The 30 % budget predates the 40 % rule (2026-10-11; rule 2026-11-27), and sram, the timer
+  and the IP/common components use the same 30 %, so a SoC sees one budget on these blocks
+  (fifo is the only IP at 40 %).
+
 ### Accepted: SAED90 fails timing at 100 MHz (worst WNS -0.81 ns since 2026-11-28; was -0.56 ns)
 
 **2026-11-28, accepted (user decision 2026-11-28):** after `set_ideal_network -no_propagate`

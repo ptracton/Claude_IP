@@ -101,12 +101,31 @@ Parameters: `DATA_W` (32 only, checked at elaboration) and `RST_POL`.
 > (Icarus, GHDL, Verilator, Yosys, SymbiYosys) was re-run on csun.edu with the OSS CAD Suite on
 > 2026-12-17 (lanes AN / AO). ModelSim, xsim directed, xsim UVM, Vivado and Quartus were re-run
 > on a standard host on 2026-12-17 (below).
+> **Version 1.0.0 (2026-12-19).** The csun.edu set was re-run at the release version
+> (`STD_VERSION 0x0001_0000`, commit 044c148) on 2026-12-19 (lane AS): same results as lane AG.
+> The same day the SAED90 gate-level failure was root-caused and fixed (lanes AU / AV):
+> `synth.tcl` got I/O delays, `set_max_fanout` and `set_ideal_network -no_propagate`, and the SV
+> benches start the clock at 30 ns. DC, PrimeTime, gate level and power below are from lane AU /
+> AV; SAED90 gate level now passes and its power is measured.
+>
+> **2026-12-21: `work/` folders deleted (user, disk space):** `verification/work` (per-run sim,
+> formal and regression logs) and `synthesis/yosys/work`. DC / PrimeTime outputs are kept. This
+> README holds the latest results; re-run `run_regression.py` before relying on its logs.
 
 **After the retrofit (2026-12-16, csun.edu, `sim_timer.py`):** VCS and Xcelium, all four
 protocols, `--lang sv`, `vhdl` and `vhdl_sv` (VHDL RTL under the SV bench): 24/24 PASS. The
 SV benches add `test_sideband` (IRQ_SET, IRQ_OVF, access errors and `ERR_EN`, debug freeze,
 soft reset, `idle_o`); the VHDL benches check the standard block, `irq_o` and the error
 responses.
+
+**Version 1.0.0 (2026-12-19, csun.edu, lane AS):** VCS and Xcelium `--proto all --lang all`
+24/24 PASS (`STD_VERSION 0x0001_0000`). `run_regression.py` (VCS + Xcelium 120 directed
+tests, VC Formal 8, SymbiYosys 8 from lane AN, lint re-run by the regression) **137/137
+PASS**. `run_regression.py` changes the same day: the formal step gets 5 h
+(`FORMAL_TIMEOUT`; it was 600 s like every step, too short for VC Formal's 8 jobs at up to
+30 min each) and lint is re-run each time instead of only read. After the bench clock change
+(first edge at 35 ns, lane AV, same day): VCS 12/12, Xcelium 12/12, Icarus SV 4/4 PASS,
+`run_regression.py` 137/137 PASS.
 
 **After the retrofit (2026-12-17, standard host, `sim_timer.py --proto all --lang all`):**
 ModelSim Intel FPGA Starter 2021.1 and Vivado xsim 2023.2, all four protocols, `sv` and
@@ -314,7 +333,8 @@ ERROR checks that were waived before the retrofit are now proven and covered.
 
 Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-12-16 (lane AG), on the retrofitted
 RTL with the shared block checkers `verification/formal/timer_regfile_fv.sv` and
-`timer_core_fv.sv`; 8/8 PASS. Earlier runs (2026-09-26, 2026-12-13) were on the
+`timer_core_fv.sv`; 8/8 PASS. Re-run 2026-12-19 (lane AS) at version 1.0.0: 8/8 PASS, same
+counts. Earlier runs (2026-09-26, 2026-12-13) were on the
 pre-retrofit RTL.
 
 ### SymbiYosys (standard hosts) — SV
@@ -380,6 +400,7 @@ and register map; the part below its "generated sections" line is written by
 |-----------------------|--------|
 | `ip_meta.py --check` (2026-12-16, after the side-band retrofit) | PARAMS PASS 46/46, 0 warnings |
 | `ip_meta.py --check` (2026-12-17, after the VHDL `params_ok` argument rename, lane AO) | PARAMS PASS 46/46, 0 warnings; VCS / Xcelium / GHDL VHDL sims 12/12 PASS |
+| `ip_meta.py --check` (2026-12-19, version 1.0.0, lane AS) | PARAMS PASS 46/46, 0 warnings; `generate_timer.py --check` PASS |
 
 ## Lint Results
 
@@ -408,7 +429,8 @@ with the per-user OSS CAD Suite, and VHDL lint uses its GHDL — see
 | VHDL     | —        | —             | —        | —       | SKIPPED |
 
 Results generated: 2026-10-03; re-run 2026-12-13; re-run 2026-12-16 on the retrofitted RTL
-(lane AG), 4/4 PASS, 0 findings, both waivers in place. SpyGlass has no
+(lane AG), 4/4 PASS, 0 findings, both waivers in place; re-run 2026-12-19 at version 1.0.0
+(lane AS), PASS. SpyGlass has no
 supported way to lint this repo's VHDL-2008 RTL; since 2026-12-14 the VHDL row runs GHDL
 from the per-user OSS CAD Suite when it is installed (above). SV waivers: `timer_core.sv` (`STARC05-2.11.3.1`,
 accepted style deviation) and the shared `claude_apb_if_err.sv` (`W240`, unused
@@ -575,13 +597,18 @@ variants synthesized per PDK.
 
 | PDK | Corner (synthesis target) | Total cells | Flip-flops | Result |
 |-----|---------------------------|-------------|------------|--------|
-| SAED90 (90nm)  | `saed90nm_max`              | 970 | 198 | PASS |
-| SAED32 (32nm)  | SS 0.95V 125°C              | 784 | 198 | PASS |
-| SAED14 (14nm)  | SS 0.72V 125°C              | 871 | 198 | PASS |
-| SKY130 (130nm) | `ss_100C_1v60` (worst-case) | 828 | 198 | PASS |
+| SAED90 (90nm)  | `saed90nm_max`              | 1092 | 198 | PASS |
+| SAED32 (32nm)  | SS 0.95V 125°C              | 782 | 198 | PASS |
+| SAED14 (14nm)  | SS 0.72V 125°C              | 881 | 198 | PASS |
+| SKY130 (130nm) | `ss_100C_1v60` (worst-case) | 842 | 198 | PASS |
 
-Results generated: 2026-12-16 (lane AG), on the retrofitted RTL (`timer_apb`, the variant
-the report counts). Before the retrofit: 838/675/655/737 cells, 191 flops (2026-10-03,
+Results generated: 2026-12-19 (lane AU), version 1.0.0, with the I/O constraints added that day
+(`IO_DELAY` 30 % of the period on every input but the clock and on every output,
+`set_max_fanout 16`, `set_ideal_network -no_propagate` on clock and reset; the 30 % budget's
+reason is in `synthesis/known_issues.md`). `timer_apb` is the variant the report counts; DFT
+32/32 PASS. SAED90 grows by 121 cells (buffering of input-driven and reset-derived nets).
+Lane AS the same morning, without I/O constraints: 971/783/867/830; lane AG (2026-12-16,
+version 0.1.0): 970/784/871/828. Before the retrofit: 838/675/655/737 cells, 191 flops (2026-10-03,
 re-run 2026-12-13). The retrofit adds the standard register block (`claude_std_regs`), the
 error-response bridges and the side-band logic.
 **DFT check (2026-12-17, lane AL):** `synth.tcl` now sets `set_case_analysis 0` on
@@ -591,7 +618,7 @@ Constant 1; shared `IP/common/synthesis/designcompiler/claude_dft.tcl`, judged b
 TEST-332 floating input pins on sub-module boundaries (`-no_autoungroup`, no loads), which
 the judge accepts. Each `report_<pdk>.txt` has a DFT section; area and timing unchanged.
 PrimeTime, gate-level simulation and PrimePower re-run the same day: unchanged (SAED90 GLS
-still the accepted known failure).
+then still a known failure; fixed 2026-12-19, see Gate-Level Simulation).
 Tool: Design Compiler (`dc_shell`)
 Y-2026.03-SP1. SKY130's synthesis target was retuned from the typical to
 the worst-case corner to close its STA violation (see PrimeTime STA
@@ -620,14 +647,22 @@ Clock: 100 MHz (10 ns), across all 8 variants (4 SV + 4 VHDL) per target.
 
 | Target | Corner / Voltage / Temp | Worst-case WNS | Total TNS | Result |
 |--------|--------------------------|-----------------|-----------|--------|
-| SAED90 (90nm)               | `saed90nm_max` (single corner)  | -0.080 ns |   -1.290 ns | VIOLATED |
-| SAED32 (32nm)               | SS 0.95V 125°C (single corner)  | +7.950 ns |    0.000 ns | MET      |
-| SAED14 (14nm)               | SS 0.72V 125°C (single corner)  | +4.830 ns |    0.000 ns | MET      |
-| SKY130 `ss_100C_1v60` (worst-case) | 1.60 V, 100 °C            | +0.020 ns |    0.000 ns | MET      |
-| SKY130 `tt_025C_1v80` (typical)    | 1.80 V, 25 °C             | +4.910 ns |    0.000 ns | MET      |
-| SKY130 `ff_n40C_1v95` (best-case)  | 1.95 V, -40 °C            | +6.800 ns |    0.000 ns | MET      |
+| SAED90 (90nm)               | `saed90nm_max` (single corner)  | -2.180 ns | -213.780 ns | VIOLATED |
+| SAED32 (32nm)               | SS 0.95V 125°C (single corner)  | +3.480 ns |    0.000 ns | MET      |
+| SAED14 (14nm)               | SS 0.72V 125°C (single corner)  | +0.010 ns |    0.000 ns | MET      |
+| SKY130 `ss_100C_1v60` (worst-case) | 1.60 V, 100 °C            |  0.000 ns |    0.000 ns | MET      |
+| SKY130 `tt_025C_1v80` (typical)    | 1.80 V, 25 °C             | +3.050 ns |    0.000 ns | MET      |
+| SKY130 `ff_n40C_1v95` (best-case)  | 1.95 V, -40 °C            | +3.380 ns |    0.000 ns | MET      |
 
-Results generated: 2026-12-16 (lane AG), on the retrofitted RTL. Tool: PrimeTime (`pt_shell`)
+Results generated: 2026-12-19 (lane AU), version 1.0.0, with the I/O constraints (see Design
+Compiler above). **Input and output paths are timed for the first time**: each input arrives
+3 ns into the cycle and each output is due 3 ns before the next edge, so every margin shrank.
+SAED90's worst paths start at bus inputs: `timer_apb_vhdl` -2.18 ns (`PRESETn` to
+`u_regfile/capture_q_reg`: the synchronous reset now carries real load after `-no_propagate`),
+`timer_apb` -0.34 ns (`PADDR` to `load_q_reg`), `timer_wb` / `_vhdl` -0.07 ns (`RST_I`); AHB and
+AXI4-Lite meet. **SAED14 (+0.010 ns) and SKY130 ss (0.000 ns) meet with no margin.** Lane AS the
+same morning, without I/O constraints (reg-to-reg only): SAED90 0.000, SAED32 +7.950, SAED14
++4.830, SKY130 ss/tt/ff +0.020/+4.910/+6.800 ns; lane AG -0.080 ns on SAED90. Tool: PrimeTime (`pt_shell`)
 Y-2026.03-SP1. Before the retrofit (2026-10-03, re-run 2026-12-13): SAED90 -0.400 ns /
 -25.540 ns TNS, SAED32 +7.810, SAED14 +4.920, SKY130 ss/tt/ff +1.390/+5.640/+7.230 ns.
 **SKY130 at its slow corner now meets 100 MHz by only +0.02 ns** (was +1.39 ns); the
@@ -635,15 +670,15 @@ worst SAED90 path is the core's prescaler-to-counter path.
 SKY130 was retuned to synthesize directly to its worst-case corner and now
 meets 100 MHz at all three PVT corners.
 
-**SAED90 violates 100 MHz (-0.08 ns after the retrofit, -0.40 ns before) and this is accepted, not fixed** —
+**SAED90 violates 100 MHz (-2.18 ns with I/O paths timed since 2026-12-19; -0.08 ns
+reg-to-reg after the retrofit, -0.40 ns before) and this is accepted, not fixed** —
 see `synthesis/known_issues.md` for the full writeup. This repo's DC flow
 is flat, pre-layout synthesis with a generic wire-load model (no
 floorplan, no clock-tree synthesis); a margin this small would plausibly
 close under a real place-and-route flow, which this project doesn't run.
-A direct, confirmed consequence: SAED90's post-synthesis gate-level
-simulation is unreliable as a result (see below) — this is the same
-violation surfacing as functional incorrectness instead of a timing
-report, not a second bug. See
+Its gate-level simulation was once attributed to this violation; that was
+wrong (root cause and fix under Gate-Level Simulation below), and SAED90
+gate level passes since 2026-12-19. See
 `synthesis/primetime/report_sta_<target>.txt` and
 `synthesis/primetime/reports/<target>/` for per-variant detail.
 
@@ -658,21 +693,31 @@ RTL language was synthesized).
 
 | PDK | APB | AHB | AXI4-Lite | Wishbone |
 |-----|-----|-----|-----------|----------|
-| SAED90 (90nm) | FAIL (known) | FAIL (known) | FAIL (known) | FAIL (known) |
+| SAED90 (90nm) | PASS | PASS | PASS | PASS |
 | SAED32 (32nm) | PASS | PASS | PASS | PASS |
 | SAED14 (14nm) | PASS | PASS | PASS | PASS |
 | SKY130 (130nm) | PASS | PASS | PASS | PASS |
 
-Results generated: 2026-10-03 (SKY130: 2026-10-09); re-run 2026-12-13; re-run 2026-12-16 on
-the retrofitted RTL (lane AG), same results. The suite now includes `test_sideband`.
-Tool: VCS (`vcs`) Y-2026.03-SP1.
-**SAED90's failures are the accepted timing violation above surfacing
-functionally** (`COUNT` reads back `X` — confirmed via a real `$setuphold`
-violation on `u_core/count_q_reg` at reset release when timing checks are
-enabled; the normal flow suppresses them to evaluate function independent
-of PVT-matched clock period, which is what turns the violation into silent
-`X` instead of a reported error) — not a tool, script, or RTL bug. See
-`synthesis/known_issues.md`. SAED14 required adding its `*_udp.v` companion
+Results generated: 2026-12-19 (lane AV), version 1.0.0: **16/16 PASS, SAED90 included** (it
+was a known failure from 2026-10-03 to the lane AS run that morning). Zero-delay runs
+(`sim_timer.py --postsyn --no-sdf`, new 2026-12-19: no SDF, `+delay_mode_zero`) 16/16 PASS.
+The suite includes `test_sideband`. Tool: VCS (`vcs`) Y-2026.03-SP1.
+**SAED90 gate level, root cause (2026-12-19).** Not the reg-to-reg timing violation (as
+believed since 2026-10-03; at version 1.0.0 SAED90 met reg-to-reg timing and still failed),
+and not a cell-model bug: the zero-delay run passed 4/4. Two causes, both fixed:
+1. `synth.tcl` had no `set_input_delay` / `set_output_delay` / `set_max_fanout`, so DC left
+   input-driven nets unconstrained and unbuffered and SAED90's wire-load model gave them SDF
+   INTERCONNECT delays beyond the clock period (AXI4-Lite 230 ns, NOR2X2 with `WVALID`,
+   fan-out 37; APB 40 ns, INVX0 in the regfile address decode, fan-out 19; WB 10 ns on port
+   `ADR_I[2]`); PrimeTime did not time those paths. Fix (lane AU): the bus_matrix constraints.
+   After it every bus failed the same way: `COUNT` read X after reset.
+2. The benches' first clock edge came at 5 ns, before the SAED90 netlist had settled from its
+   X state at time 0, so some `u_core/count_q_reg` bits captured X. Reset did not clear them:
+   DC folds the synchronous reset into the data path, and each count bit's next value comes
+   through a MUX21X1 selected by its own Q, and SAED90's MUX21X1 model outputs X on an X select
+   even when both data inputs are 0 (real silicon would give 0). Fix (lane AV): the four SV
+   benches start the clock at 30 ns (first edge 35 ns).
+SAED14 required adding its `*_udp.v` companion
 model files (each cell's primitive body lives in a separate file from its
 timing-check wrapper) to `sim_timer.py`'s file list — also documented
 there.
@@ -699,10 +744,10 @@ Total power, in mW, at 100 MHz:
 
 | PDK (corner) | APB | AHB | AXI4-Lite | Wishbone |
 |--------------|-----|-----|-----------|----------|
-| SAED90 (typ) | SKIP | SKIP | SKIP | SKIP |
-| SAED32 (tt 1.05 V 25 °C) | 0.464 | 0.509 | 0.677 | 0.482 |
-| SAED14 (tt 0.8 V 25 °C) | 0.052 | 0.055 | 0.074 | 0.049 |
-| SKY130 (tt 1.8 V 25 °C) | 0.845 | 0.913 | 1.245 | 0.853 |
+| SAED90 (typ) | 0.124 | 0.130 | 0.172 | 0.114 |
+| SAED32 (tt 1.05 V 25 °C) | 0.464 | 0.506 | 0.676 | 0.481 |
+| SAED14 (tt 0.8 V 25 °C) | 0.051 | 0.054 | 0.074 | 0.048 |
+| SKY130 (tt 1.8 V 25 °C) | 0.842 | 0.912 | 1.243 | 0.850 |
 
 Breakdown for the APB variant (mW):
 
@@ -712,7 +757,9 @@ Breakdown for the APB variant (mW):
 | SAED14 | 0.036 | 0.016 | 0.0001 | 0.034 | 0.034 | 0.018 | 0.0004 |
 | SKY130 | 0.814 | 0.030 | 0.000003 | 0.789 | 0.625 | 0.218 | 0.002 |
 
-Results generated: 2026-12-16 (lane AG), on the retrofitted RTL. `u_regfile` includes the
+Totals: 2026-12-19 (lane AV), version 1.0.0, I/O-constrained netlists; SAED90 measured for
+the first time. Breakdown rows: 2026-12-16 (lane AG), on the retrofitted RTL; the lane AV
+totals are within 0.003 mW of lane AG on SAED32 / SAED14 / SKY130. `u_regfile` includes the
 standard register block `u_std` (about 5 % of total). Before the retrofit (2026-12-13)
 the totals were SAED32 0.432/0.457/0.615/0.443, SAED14 0.054/0.051/0.074/0.047 and SKY130
 0.810/0.840/1.160/0.806 mW; the retrofit adds about 7 % on SAED32 and SKY130. Tool: PrimePower (`pt_shell`) Y-2026.03-SP1.
@@ -736,11 +783,10 @@ How to read these numbers:
 - **No clock tree is included.** The flow is pre-layout: DC marks the clock
   ideal and uses wire-load models, so clock-buffer and real wire power are
   absent. Post-CTS power will be higher.
-- **SAED90 is skipped, not measured.** Its gate-level simulation fails
-  (accepted timing violation, see above), and activity from a failing,
-  X-filled simulation would yield plausible-looking but meaningless
-  numbers, so `--power` skips any PDK/protocol whose post-syn sim did not
-  pass.
+- **`--power` skips any PDK/protocol whose post-syn sim did not pass**:
+  activity from a failing, X-filled simulation would yield plausible-looking
+  but meaningless numbers. SAED90 was skipped this way until 2026-12-19
+  (its gate level now passes).
 
 Reports per run, in `verification/work/postsyn/<pdk>/<proto>/power/`:
 `power_overall.rpt` (by power group), `power_hierarchy.rpt` (by block),

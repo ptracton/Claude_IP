@@ -271,6 +271,17 @@ std_regs 226; `verification/regression/report.md`); standard host 2026-12-18 **P
 2143/2143** (`report_standard_host.md`; ecc, fifo_sync, if_err, std_regs and mst_if re-run that
 day, skid_buffer and mem_if from 2026-12-07; 2141 on 2026-12-07).
 
+csun.edu 2026-12-20 / 21 (lane AT, after the gate-level benches moved their first clock edge
+to 30 ns; `--collect` 2026-12-21 10:35): **3178/3179** — mst_if 643, ecc 471, fifo_sync 616,
+std_regs 309, skid_buffer 205 re-run, mem_if 157 kept (no gate level), if_err 777/778. The
+one FAIL is if_err's VC Formal job `claude_apb_if_err_syn_default_vhdl`, which hung 19 h in
+analyze (`vhdlan` defunct) and was stopped; it passed on 2026-12-12 (lane X) and the if_err
+RTL has not changed since, so it was not re-run (user 2026-12-21: formal re-runs only on
+design RTL changes). Since 2026-12-21 `claude_vcf.py` kills a job after 2 x `FV_MAX_TIME` +
+30 min, and `regression_common.py` keeps a component's passing formal results unless its
+design RTL or formal inputs change (`--rerun-formal` forces a re-run; if_err's next run
+re-runs formal because of this FAIL).
+
 Shared infrastructure that IP benches also use:
 
 | Path | Purpose |

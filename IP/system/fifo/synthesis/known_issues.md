@@ -102,6 +102,16 @@ buffering (same day), DC WNS over the four buses and SV / VHDL; PrimeTime agrees
      `test_sideband.sv`.
   With both, `fifo_sync_ahb` (SV and VHDL netlists) on SAED90 passes with SDF.
 
+**Checked 2026-12-19 (timer first-edge X lock, `IP/system/timer/synthesis/known_issues.md`):**
+the benches' first clock edge at 5 ns can capture X before an SDF netlist settles, and SAED90's
+X-pessimistic MUX21X1 model can then hold it through reset. That made the timer's SAED90 gate
+level fail while STA met. Here every SAED90 gate-level KNOWN netlist also misses STA (setup
+-3.56 to -49.31 ns), so the acceptance stands. A diagnostic run (scratch copy of
+`tb_fifo_sync_apb.sv` with the first edge at 35 ns, not a record) of `fifo_sync_apb_push` /
+`_opts` / `_sram` on SAED90: all three still fail, now all the same way (`STATUS` reads 0, not 5,
+during the reset checks). `_push`'s recorded "an output is X ... at 41000" is the first-edge
+artefact; the timing failure behind it is real.
+
 ## SKY130 input-port fanout through the bus bridge (fixed, 2026-12-09)
 
 First run: `fifo_sync_apb` on SKY130 failed with 9 `max_fanout` violators on `PWDATA[3..13]`
@@ -195,3 +205,15 @@ sram IP's `sram_macro_dp` dispatcher (`TECH` set per PDK by `verify_comp.dc_flow
 sram IP (`IP/system/sram/synthesis/known_issues.md`), the macros have no test model: each is
 one `dft_drc` TEST-451 black box, which the judge does not count when every such cell is a
 macro instance. Design-rule rows on macro pins are vendor limits, left to physical design.
+
+## SAED32 `fifo_sync_apb_opts_vhdl`: dft_drc did not run (tool failure, 2026-12-19)
+
+The version 1.0.0 Design Compiler run (csun.edu, lane AS, 2026-12-19 16:50) reports
+`FAIL: dc saed32 fifo_sync_apb_opts_vhdl ... (dft_drc report unreadable)`. The report holds
+`Error: Could not run .../tmax64` and `Could not perform design rule checking. (TEST-1311)`:
+DC could not start TetraMAX for `dft_drc` while the host was loaded. The netlist meets timing
+(WNS +0.000 ns) and its RTL and constraints are unchanged since it passed `dft_drc` in Step 10.
+The same failure hit sram `sram_axi4l` on SAED14 the next day; its re-run on a quiet host
+passed. User decision 2026-12-21: record as a tool failure, no re-run (the runner rewrites
+`designcompiler/results.log` on every invocation, so one netlist cannot be re-run alone).
+A full `run_vendor_synth.py --dc` on a quiet host clears it.

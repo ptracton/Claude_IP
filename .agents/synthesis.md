@@ -185,6 +185,11 @@ Key requirements:
     `fifo_tb_common.svh`; drivers at posedge + 3 ns.
     Test mode is not functional in a clock-gated netlist (the test enable holds the gates
     open), so benches put their test-mode checks under `` `ifndef CLAUDE_POSTSYN ``.
+  - **Bench clock start (every IP, user 2026-12-19):** the gate-level bench's first clock edge
+    comes after the netlist has settled: clock held low until 30 ns, first edge at 35 ns
+    (`directed_tests.md`, "Write SV testbenches"). An earlier edge can capture X that an
+    X-pessimistic cell model (SAED90 MUX21X1) keeps through reset; a gate-level failure with
+    STA met is checked for this first (`--no-sdf` passes, the first X appears at an early edge).
 - **Power intent (new IP with `PWR_GATE` = 1):** load `design/upf/<ip>_<pdk>.upf` (which
   sources `<ip>_power.upf`) before compile, as the sram does (see "IPs with SRAM macros, power
   domains or several configurations" below); run VC LP static checks on the netlist; zero

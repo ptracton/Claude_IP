@@ -1,10 +1,10 @@
-PASS
+FAIL
 
 # IP/common Regression Report
 
-**Generated:** 2026-12-12 16:37 on csun.edu (ran skid_buffer, mst_if, mem_if, ecc, fifo_sync, if_err, std_regs), 456 min
+**Generated:** 2026-12-21 10:35 on csun.edu (collect only: no runner was started), 0 min
 
-**Overall Result:** PASS — 2419/2419 entries pass
+**Overall Result:** FAIL — 3178/3179 entries pass
 
 Required flows on this host, stale-result guard and entry format: `verification/tools/regression_common.py`. SKIPPED entries (tool not on this host) are listed, not counted.
 
@@ -12,44 +12,47 @@ Required flows on this host, stale-result guard and entry format: `verification/
 
 | Component | Entries | Pass | Result | Flows (pass/run) | Source (time) |
 |---|---|---|---|---|---|
-| skid_buffer | 171 | 171 | PASS | lint 5/5 (+11 skipped), synth 0/0 (+5 skipped), param-check 7/7, dc 16/16, sta 24/24, gls 16/16, sim 25/25 (+5 skipped), coverage 12/12, uvm 50/50 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 10/10, mutant 3/3 | `verification/stream/results.log` (2026-12-12 09:14) |
-| mst_if | 566 | 566 | PASS | lint 4/4 (+12 skipped), param-check 18/18, synth 0/0 (+4 skipped), dc 32/32, sta 48/48, gls 32/32, sys 32/32 (+4 skipped), uvm 120/120 (+1 skipped), uvm-mutant 5/5 (+1 skipped), sim 171/171 (+5 skipped), coverage 84/84, formal 20/20 | `verification/mst_if/results.log` (2026-12-12 09:51) |
+| skid_buffer | 205 | 205 | PASS | lint 15/15, synth 10/10, param-check 6/6, dc 16/16, sta 24/24, gls 16/16, sim 40/40 (+2 skipped), coverage 12/12, uvm 50/50 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 10/10, mutant 3/3 | `verification/stream/results.log` (2026-12-21 09:20) |
+| mst_if | 643 | 643 | PASS | lint 12/12, param-check 14/14, synth 8/8, dc 32/32, sta 48/48, gls 32/32, sys 40/40 (+2 skipped), uvm 120/120 (+1 skipped), uvm-mutant 5/5 (+1 skipped), sim 228/228 (+2 skipped), coverage 84/84, formal 20/20 | `verification/mst_if/results.log` (2026-12-20 05:46) |
 | mem_if | 157 | 157 | PASS | lint 4/4 (+8 skipped), synth 0/0 (+4 skipped), sim 20/20 (+4 skipped), uvm 120/120 (+1 skipped), uvm-mutant 5/5 (+1 skipped), formal 8/8 | `verification/mem_if/results.log` (2026-12-12 10:07) |
-| ecc | 306 | 306 | PASS | lint 32/32 (+67 skipped), synth 0/0 (+32 skipped), param-check 7/7, dc 16/16, sta 24/24, gls 16/16, sim 86/86 (+5 skipped), coverage 70/70, uvm 40/40 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 6/6, mutant 6/6 | `verification/ecc/results.log` (2026-12-12 10:38) |
-| fifo_sync | 435 | 435 | PASS | lint 26/26 (+53 skipped), synth 0/0 (+26 skipped), param-check 13/13, dc 34/34, sta 54/54, gls 34/34, sim 130/130 (+5 skipped), coverage 54/54, uvm 70/70 (+1 skipped), uvm-mutant 4/4 (+1 skipped), formal 12/12, mutant 4/4 | `verification/fifo/results.log` (2026-12-12 15:42) |
-| if_err | 558 | 558 | PASS | lint 32/32 (+68 skipped), synth 0/0 (+32 skipped), param-check 16/16, dc 32/32, sta 48/48, gls 32/32, sim 160/160 (+5 skipped), coverage 72/72, uvm 128/128 (+1 skipped), uvm-mutant 11/11 (+1 skipped), formal 16/16, mutant 11/11 | `verification/if_err/results.log` (2026-12-12 16:20) |
-| std_regs | 226 | 226 | PASS | lint 12/12 (+25 skipped), synth 0/0 (+12 skipped), param-check 8/8, dc 16/16, sta 24/24, gls 16/16, sim 60/60 (+5 skipped), coverage 26/26, uvm 40/40 (+1 skipped), uvm-mutant 8/8 (+1 skipped), formal 8/8, mutant 8/8 | `verification/std_regs/results.log` (2026-12-12 16:37) |
+| ecc | 471 | 471 | PASS | lint 96/96, synth 56/56 (+4 skipped), param-check 4/4, dc 16/16, sta 24/24, gls 16/16, sim 134/134 (+4 skipped), coverage 70/70, uvm 40/40 (+1 skipped), uvm-mutant 3/3 (+1 skipped), formal 6/6, mutant 6/6 | `verification/ecc/results.log` (2026-12-20 06:48) |
+| fifo_sync | 616 | 616 | PASS | lint 78/78, synth 52/52, param-check 12/12, dc 34/34, sta 54/54, gls 34/34, sim 208/208 (+2 skipped), coverage 54/54, uvm 70/70 (+1 skipped), uvm-mutant 4/4 (+1 skipped), formal 12/12, mutant 4/4 | `verification/fifo/results.log` (2026-12-20 12:52) |
+| if_err | 778 | 777 | FAIL | lint 96/96, synth 64/64, param-check 12/12, dc 32/32, sta 48/48, gls 32/32, sim 256/256 (+2 skipped), coverage 72/72, uvm 128/128 (+1 skipped), uvm-mutant 11/11 (+1 skipped), formal 15/16, mutant 11/11 | `verification/if_err/results.log` (2026-12-21 08:47) |
+| std_regs | 309 | 309 | PASS | lint 36/36, synth 24/24, param-check 7/7, dc 16/16, sta 24/24, gls 16/16, sim 96/96 (+2 skipped), coverage 26/26, uvm 40/40 (+1 skipped), uvm-mutant 8/8 (+1 skipped), formal 8/8, mutant 8/8 | `verification/std_regs/results.log` (2026-12-21 09:07) |
 
 ## All Entries
 
 ### skid_buffer
 
-Run: `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 09:14)`
+Run: `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-21 09:20)`
 
 | Entry | Result |
 |---|---|
-| lint verilator claude_skid_buffer/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_skid_buffer/default  (not in PATH) | SKIPPED |
-| synth yosys claude_skid_buffer/default  (not in PATH) | SKIPPED |
+| lint verilator claude_skid_buffer/default | PASS |
+| lint ghdl claude_skid_buffer/default | PASS |
+| synth yosys claude_skid_buffer/default (sv) | PASS |
+| synth yosys+ghdl claude_skid_buffer/default (vhdl) | PASS |
 | lint spyglass claude_skid_buffer_default  (0 finding(s)) | PASS |
-| lint verilator claude_skid_buffer/dw1_uw0  (not in PATH) | SKIPPED |
-| lint ghdl claude_skid_buffer/dw1_uw0  (not in PATH) | SKIPPED |
-| synth yosys claude_skid_buffer/dw1_uw0  (not in PATH) | SKIPPED |
+| lint verilator claude_skid_buffer/dw1_uw0 | PASS |
+| lint ghdl claude_skid_buffer/dw1_uw0 | PASS |
+| synth yosys claude_skid_buffer/dw1_uw0 (sv) | PASS |
+| synth yosys+ghdl claude_skid_buffer/dw1_uw0 (vhdl) | PASS |
 | lint spyglass claude_skid_buffer_dw1_uw0  (0 finding(s)) | PASS |
-| lint verilator claude_skid_buffer/keep  (not in PATH) | SKIPPED |
-| lint ghdl claude_skid_buffer/keep  (not in PATH) | SKIPPED |
-| synth yosys claude_skid_buffer/keep  (not in PATH) | SKIPPED |
+| lint verilator claude_skid_buffer/keep | PASS |
+| lint ghdl claude_skid_buffer/keep | PASS |
+| synth yosys claude_skid_buffer/keep (sv) | PASS |
+| synth yosys+ghdl claude_skid_buffer/keep (vhdl) | PASS |
 | lint spyglass claude_skid_buffer_keep  (0 finding(s)) | PASS |
-| lint verilator claude_skid_buffer/dw128  (not in PATH) | SKIPPED |
-| lint ghdl claude_skid_buffer/dw128  (not in PATH) | SKIPPED |
-| synth yosys claude_skid_buffer/dw128  (not in PATH) | SKIPPED |
+| lint verilator claude_skid_buffer/dw128 | PASS |
+| lint ghdl claude_skid_buffer/dw128 | PASS |
+| synth yosys claude_skid_buffer/dw128 (sv) | PASS |
+| synth yosys+ghdl claude_skid_buffer/dw128 (vhdl) | PASS |
 | lint spyglass claude_skid_buffer_dw128  (0 finding(s)) | PASS |
-| lint verilator claude_skid_buffer/reg0  (not in PATH) | SKIPPED |
-| lint ghdl claude_skid_buffer/reg0  (not in PATH) | SKIPPED |
-| synth yosys claude_skid_buffer/reg0  (not in PATH) | SKIPPED |
+| lint verilator claude_skid_buffer/reg0 | PASS |
+| lint ghdl claude_skid_buffer/reg0 | PASS |
+| synth yosys claude_skid_buffer/reg0 (sv) | PASS |
+| synth yosys+ghdl claude_skid_buffer/reg0 (vhdl) | PASS |
 | lint spyglass claude_skid_buffer_reg0  (0 finding(s)) | PASS |
-| lint claude_skid_buffer (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_skid_buffer defaults accepted (control, vcs) | PASS |
 | param-check claude_skid_buffer DW=4097 | PASS |
 | param-check claude_skid_buffer UW=65 | PASS |
 | param-check claude_skid_buffer IW=17 | PASS |
@@ -112,9 +115,21 @@ Run: `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta
 | gls sky130 claude_skid_buffer_dw128  (7346 beats) | PASS |
 | gls sky130 claude_skid_buffer_vhdl  (6898 beats) | PASS |
 | gls sky130 claude_skid_buffer_dw128_vhdl  (7346 beats) | PASS |
-| sim icarus  (iverilog not in PATH) | SKIPPED |
-| sim verilator  (verilator not in PATH) | SKIPPED |
-| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim icarus/skid_buffer/sv-sv/default  (tests + vectors) | PASS |
+| sim icarus/skid_buffer/sv-sv/dw1_uw0  (tests + vectors) | PASS |
+| sim icarus/skid_buffer/sv-sv/keep  (tests + vectors) | PASS |
+| sim icarus/skid_buffer/sv-sv/dw128  (tests + vectors) | PASS |
+| sim icarus/skid_buffer/sv-sv/reg0  (tests + vectors) | PASS |
+| sim verilator/skid_buffer/sv-sv/default  (tests + vectors) | PASS |
+| sim verilator/skid_buffer/sv-sv/dw1_uw0  (tests + vectors) | PASS |
+| sim verilator/skid_buffer/sv-sv/keep  (tests + vectors) | PASS |
+| sim verilator/skid_buffer/sv-sv/dw128  (tests + vectors) | PASS |
+| sim verilator/skid_buffer/sv-sv/reg0  (tests + vectors) | PASS |
+| sim ghdl/skid_buffer/vhdl-vhdl/default  (tests + vectors) | PASS |
+| sim ghdl/skid_buffer/vhdl-vhdl/dw1_uw0  (tests + vectors) | PASS |
+| sim ghdl/skid_buffer/vhdl-vhdl/keep  (tests + vectors) | PASS |
+| sim ghdl/skid_buffer/vhdl-vhdl/dw128  (tests + vectors) | PASS |
+| sim ghdl/skid_buffer/vhdl-vhdl/reg0  (tests + vectors) | PASS |
 | sim xsim  (xvlog not in PATH) | SKIPPED |
 | sim modelsim  (vsim not in PATH) | SKIPPED |
 | sim vcs/skid_buffer/sv-sv/default  (tests + vectors) | PASS |
@@ -219,54 +234,50 @@ Run: `verify_stream.py --sim all --coverage --lint --formal --mutants --dc --sta
 | formal claude_skid_buffer_dw32_iw4_has_keep1_vhdl  asserts 9/10 proven, covers 14/14 covered, 1 waived, 0 failing | PASS |
 | formal claude_skid_buffer_has_ready0_sv  asserts 7/9 proven, covers 9/12 covered, 5 waived, 0 failing | PASS |
 | formal claude_skid_buffer_has_ready0_vhdl  asserts 7/9 proven, covers 9/12 covered, 5 waived, 0 failing | PASS |
-| mutant skid_buffer/ready_decode  (formal killed (a_data, a_held_max, a_ready_exact); sim killed (FAIL [monitor] t=20000: in reset m_data_tvalid = 0, s_data_tready = 1)) | PASS |
-| mutant skid_buffer/skid_not_first  (formal killed (a_data); sim killed (FAIL [tasks_stream] t=2260000: beat 201 got 0x8373, expected 0x26a14)) | PASS |
-| mutant skid_buffer/tlast_wrong_entry  (formal killed (a_data, p_hold); sim killed (FAIL [tasks_stream] t=150000: beat 6 got 0x473dc, expected 0x573dc)) | PASS |
+| mutant skid_buffer/ready_decode  (formal killed (a_data, a_held_max, a_ready_exact); sim killed (FAIL [monitor] t=45000: in reset m_data_tvalid = 0, s_data_tready = 1)) | PASS |
+| mutant skid_buffer/skid_not_first  (formal killed (a_data); sim killed (FAIL [tasks_stream] t=2285000: beat 201 got 0x8373, expected 0x26a14)) | PASS |
+| mutant skid_buffer/tlast_wrong_entry  (formal killed (a_data, p_hold); sim killed (FAIL [tasks_stream] t=175000: beat 6 got 0x473dc, expected 0x573dc)) | PASS |
 
 ### mst_if
 
-Run: `verify_mst_if.py --sim all --coverage --lint --formal --dc --sta --gls --sys --uvm --jobs 3  (2026-12-12 09:51)`
+Run: `verify_mst_if.py --sim all --coverage --lint --formal --dc --sta --gls --sys --uvm --jobs 3  (2026-12-20 05:46)`
 
 | Entry | Result |
 |---|---|
-| lint verilator claude_apb_mst_if  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_mst_if  (not in PATH) | SKIPPED |
-| param-check claude_apb_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| lint verilator claude_apb_mst_if | PASS |
+| lint ghdl claude_apb_mst_if | PASS |
 | param-check claude_apb_mst_if DATA_W=12 | PASS |
 | param-check claude_apb_mst_if DATA_W=64 | PASS |
 | param-check claude_apb_mst_if ADDR_W=33 | PASS |
-| synth yosys claude_apb_mst_if  (not in PATH) | SKIPPED |
+| synth yosys claude_apb_mst_if (sv) | PASS |
+| synth yosys+ghdl claude_apb_mst_if (vhdl) | PASS |
 | lint spyglass claude_apb_mst_if  (0 finding(s)) | PASS |
-| lint claude_apb_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| lint verilator claude_ahb_mst_if  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_mst_if  (not in PATH) | SKIPPED |
-| param-check claude_ahb_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| lint verilator claude_ahb_mst_if | PASS |
+| lint ghdl claude_ahb_mst_if | PASS |
 | param-check claude_ahb_mst_if DATA_W=24 | PASS |
 | param-check claude_ahb_mst_if DATA_W=2048 | PASS |
 | param-check claude_ahb_mst_if ADDR_W=65 | PASS |
 | param-check claude_ahb_mst_if HAS_HWSTRB=2 | PASS |
-| synth yosys claude_ahb_mst_if  (not in PATH) | SKIPPED |
+| synth yosys claude_ahb_mst_if (sv) | PASS |
+| synth yosys+ghdl claude_ahb_mst_if (vhdl) | PASS |
 | lint spyglass claude_ahb_mst_if  (0 finding(s)) | PASS |
-| lint claude_ahb_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| lint verilator claude_axi4l_mst_if  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_mst_if  (not in PATH) | SKIPPED |
-| param-check claude_axi4l_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| lint verilator claude_axi4l_mst_if | PASS |
+| lint ghdl claude_axi4l_mst_if | PASS |
 | param-check claude_axi4l_mst_if DATA_W=16 | PASS |
 | param-check claude_axi4l_mst_if DATA_W=128 | PASS |
 | param-check claude_axi4l_mst_if ADDR_W=65 | PASS |
-| synth yosys claude_axi4l_mst_if  (not in PATH) | SKIPPED |
+| synth yosys claude_axi4l_mst_if (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_mst_if (vhdl) | PASS |
 | lint spyglass claude_axi4l_mst_if  (0 finding(s)) | PASS |
-| lint claude_axi4l_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| lint verilator claude_wb_mst_if  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_mst_if  (not in PATH) | SKIPPED |
-| param-check claude_wb_mst_if DATA_W=32 accepted (control, vcs) | PASS |
+| lint verilator claude_wb_mst_if | PASS |
+| lint ghdl claude_wb_mst_if | PASS |
 | param-check claude_wb_mst_if DATA_W=24 | PASS |
 | param-check claude_wb_mst_if DATA_W=128 | PASS |
 | param-check claude_wb_mst_if ADDR_W=65 | PASS |
 | param-check claude_wb_mst_if MAX_RETRY=256 | PASS |
-| synth yosys claude_wb_mst_if  (not in PATH) | SKIPPED |
+| synth yosys claude_wb_mst_if (sv) | PASS |
+| synth yosys+ghdl claude_wb_mst_if (vhdl) | PASS |
 | lint spyglass claude_wb_mst_if  (0 finding(s)) | PASS |
-| lint claude_wb_mst_if (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
 | dc saed90 claude_apb_mst_if  cells 275, FFs 111, area 4382.207937, WNS +0.020 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
 | dc saed90 claude_ahb_mst_if  cells 305, FFs 111, area 4596.019140, WNS +0.050 ns, dft_drc 0 violations, 111/111 scan-ready | PASS |
 | dc saed90 claude_axi4l_mst_if  cells 386, FFs 148, area 5988.556720, WNS +0.000 ns, dft_drc 0 violations, 148/148 scan-ready | PASS |
@@ -379,10 +390,16 @@ Run: `verify_mst_if.py --sim all --coverage --lint --formal --dc --sta --gls --s
 | gls sky130 claude_ahb_mst_if_vhdl  (1245 requests, 136 errors) | PASS |
 | gls sky130 claude_axi4l_mst_if_vhdl  (1245 requests, 134 errors) | PASS |
 | gls sky130 claude_wb_mst_if_vhdl  (1262 requests, 139 errors) | PASS |
-| sys icarus  (iverilog not in PATH) | SKIPPED |
-| sys verilator  (verilator not in PATH) | SKIPPED |
 | sys xsim  (xvlog not in PATH) | SKIPPED |
 | sys modelsim  (vsim not in PATH) | SKIPPED |
+| sys icarus/apb/adapters-sv_bus_matrix-sv | PASS |
+| sys icarus/ahb/adapters-sv_bus_matrix-sv | PASS |
+| sys icarus/axi4l/adapters-sv_bus_matrix-sv | PASS |
+| sys icarus/wb/adapters-sv_bus_matrix-sv | PASS |
+| sys verilator/apb/adapters-sv_bus_matrix-sv | PASS |
+| sys verilator/ahb/adapters-sv_bus_matrix-sv | PASS |
+| sys verilator/axi4l/adapters-sv_bus_matrix-sv | PASS |
+| sys verilator/wb/adapters-sv_bus_matrix-sv | PASS |
 | sys vcs/apb/adapters-sv_bus_matrix-sv | PASS |
 | sys vcs/apb/adapters-vhdl_bus_matrix-vhdl | PASS |
 | sys vcs/apb/adapters-sv_bus_matrix-vhdl | PASS |
@@ -542,9 +559,63 @@ Run: `verify_mst_if.py --sim all --coverage --lint --formal --dc --sta --gls --s
 | uvm-mutant vcs/mst_if/ahb_rule8_removed  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
 | uvm-mutant vcs/mst_if/axi4l_err_from_rresp0  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
 | uvm-mutant vcs/mst_if/wb_err_dropped  (killed by mst_random_test, mst_error_test, mst_stall_test, mst_b2b_test) | PASS |
-| sim icarus  (iverilog not in PATH) | SKIPPED |
-| sim verilator  (verilator not in PATH) | SKIPPED |
-| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim icarus/apb/sv-sv/w32 | PASS |
+| sim icarus/apb/sv-sv/w16 | PASS |
+| sim icarus/apb/sv-sv/w8 | PASS |
+| sim icarus/ahb/sv-sv/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim icarus/ahb/sv-sv/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim icarus/ahb/sv-sv/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim icarus/ahb/sv-sv/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim icarus/ahb/sv-sv/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim icarus/ahb/sv-sv/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim icarus/axi4l/sv-sv/w32 | PASS |
+| sim icarus/axi4l/sv-sv/w64 | PASS |
+| sim icarus/wb/sv-sv/w32_max_retry4 | PASS |
+| sim icarus/wb/sv-sv/w16_max_retry4 | PASS |
+| sim icarus/wb/sv-sv/w8_max_retry4 | PASS |
+| sim icarus/wb/sv-sv/w64_max_retry4 | PASS |
+| sim icarus/wb/sv-sv/w32_max_retry0 | PASS |
+| sim icarus/wb/sv-sv/w16_max_retry0 | PASS |
+| sim icarus/wb/sv-sv/w8_max_retry0 | PASS |
+| sim icarus/wb/sv-sv/w64_max_retry0 | PASS |
+| sim verilator/apb/sv-sv/w32 | PASS |
+| sim verilator/apb/sv-sv/w16 | PASS |
+| sim verilator/apb/sv-sv/w8 | PASS |
+| sim verilator/ahb/sv-sv/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim verilator/ahb/sv-sv/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim verilator/ahb/sv-sv/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim verilator/ahb/sv-sv/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim verilator/ahb/sv-sv/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim verilator/ahb/sv-sv/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim verilator/axi4l/sv-sv/w32 | PASS |
+| sim verilator/axi4l/sv-sv/w64 | PASS |
+| sim verilator/wb/sv-sv/w32_max_retry4 | PASS |
+| sim verilator/wb/sv-sv/w16_max_retry4 | PASS |
+| sim verilator/wb/sv-sv/w8_max_retry4 | PASS |
+| sim verilator/wb/sv-sv/w64_max_retry4 | PASS |
+| sim verilator/wb/sv-sv/w32_max_retry0 | PASS |
+| sim verilator/wb/sv-sv/w16_max_retry0 | PASS |
+| sim verilator/wb/sv-sv/w8_max_retry0 | PASS |
+| sim verilator/wb/sv-sv/w64_max_retry0 | PASS |
+| sim ghdl/apb/vhdl-vhdl/w32 | PASS |
+| sim ghdl/apb/vhdl-vhdl/w16 | PASS |
+| sim ghdl/apb/vhdl-vhdl/w8 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/w32_has_hwstrb1_has_hnonsec1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/w16_has_hwstrb1_has_hnonsec1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/w8_has_hwstrb1_has_hnonsec1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/w32_has_hwstrb0_has_hnonsec0 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/w16_has_hwstrb0_has_hnonsec0 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/w8_has_hwstrb0_has_hnonsec0 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/w32 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/w64 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w32_max_retry4 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w16_max_retry4 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w8_max_retry4 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w64_max_retry4 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w32_max_retry0 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w16_max_retry0 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w8_max_retry0 | PASS |
+| sim ghdl/wb/vhdl-vhdl/w64_max_retry0 | PASS |
 | sim xsim  (xvlog not in PATH) | SKIPPED |
 | sim modelsim  (vsim not in PATH) | SKIPPED |
 | sim vcs/apb/sv-sv/w32 | PASS |
@@ -1007,148 +1078,170 @@ Run: `verify_mem_if.py --sim all --formal --lint --uvm  (2026-12-12 10:07)`
 
 ### ecc
 
-Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 10:38)`
+Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-20 06:48)`
 
 | Entry | Result |
 |---|---|
-| lint verilator claude_ecc_enc/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/default  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/default  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/default | PASS |
+| lint ghdl claude_ecc_enc/default | PASS |
+| synth yosys claude_ecc_enc/default (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/default (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_default  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k1  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k1  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k1  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k1 | PASS |
+| lint ghdl claude_ecc_enc/k1 | PASS |
+| synth yosys claude_ecc_enc/k1 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k1 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k1  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k2  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k2  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k2  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k2 | PASS |
+| lint ghdl claude_ecc_enc/k2 | PASS |
+| synth yosys claude_ecc_enc/k2 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k2 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k2  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k4  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k4  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k4  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k4 | PASS |
+| lint ghdl claude_ecc_enc/k4 | PASS |
+| synth yosys claude_ecc_enc/k4 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k4 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k4  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k8  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k8  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k8  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k8 | PASS |
+| lint ghdl claude_ecc_enc/k8 | PASS |
+| synth yosys claude_ecc_enc/k8 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k8 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k8  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k11  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k11  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k11  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k11 | PASS |
+| lint ghdl claude_ecc_enc/k11 | PASS |
+| synth yosys claude_ecc_enc/k11 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k11 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k11  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k26  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k26  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k26  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k26 | PASS |
+| lint ghdl claude_ecc_enc/k26 | PASS |
+| synth yosys claude_ecc_enc/k26 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k26 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k26  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k57  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k57  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k57  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k57 | PASS |
+| lint ghdl claude_ecc_enc/k57 | PASS |
+| synth yosys claude_ecc_enc/k57 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k57 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k57  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k64  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k64  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k64  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k64 | PASS |
+| lint ghdl claude_ecc_enc/k64 | PASS |
+| synth yosys claude_ecc_enc/k64 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k64 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k64  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k120  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k120  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k120  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k120 | PASS |
+| lint ghdl claude_ecc_enc/k120 | PASS |
+| synth yosys claude_ecc_enc/k120 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k120 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k120  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k128  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k128  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k128  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k128 | PASS |
+| lint ghdl claude_ecc_enc/k128 | PASS |
+| synth yosys claude_ecc_enc/k128 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k128 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k128  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k247  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k247  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_enc/k247  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k247 | PASS |
+| lint ghdl claude_ecc_enc/k247 | PASS |
+| synth yosys claude_ecc_enc/k247 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_enc/k247 (vhdl) | PASS |
 | lint spyglass claude_ecc_enc_k247  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k1024  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k1024  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k1024 | PASS |
+| lint ghdl claude_ecc_enc/k1024 | PASS |
 | synth yosys claude_ecc_enc/k1024  (heavy set) | SKIPPED |
 | lint spyglass claude_ecc_enc_k1024  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_enc/k4096  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_enc/k4096  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_enc/k4096 | PASS |
+| lint ghdl claude_ecc_enc/k4096 | PASS |
 | synth yosys claude_ecc_enc/k4096  (heavy set) | SKIPPED |
 | lint spyglass claude_ecc_enc_k4096  (0 finding(s)) | PASS |
-| lint claude_ecc_enc (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_ecc_enc defaults accepted (control, vcs) | PASS |
 | param-check claude_ecc_enc K=0 | PASS |
 | param-check claude_ecc_enc K=4097 | PASS |
-| lint verilator claude_ecc_dec/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/default  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/default  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/default | PASS |
+| lint ghdl claude_ecc_dec/default | PASS |
+| synth yosys claude_ecc_dec/default (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/default (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_default  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k1  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k1  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k1  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k1 | PASS |
+| lint ghdl claude_ecc_dec/k1 | PASS |
+| synth yosys claude_ecc_dec/k1 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k1 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k1  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k2  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k2  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k2  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k2 | PASS |
+| lint ghdl claude_ecc_dec/k2 | PASS |
+| synth yosys claude_ecc_dec/k2 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k2 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k2  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k4  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k4  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k4  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k4 | PASS |
+| lint ghdl claude_ecc_dec/k4 | PASS |
+| synth yosys claude_ecc_dec/k4 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k4 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k4  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k8  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k8  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k8  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k8 | PASS |
+| lint ghdl claude_ecc_dec/k8 | PASS |
+| synth yosys claude_ecc_dec/k8 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k8 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k8  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k11  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k11  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k11  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k11 | PASS |
+| lint ghdl claude_ecc_dec/k11 | PASS |
+| synth yosys claude_ecc_dec/k11 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k11 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k11  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k26  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k26  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k26  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k26 | PASS |
+| lint ghdl claude_ecc_dec/k26 | PASS |
+| synth yosys claude_ecc_dec/k26 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k26 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k26  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k57  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k57  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k57  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k57 | PASS |
+| lint ghdl claude_ecc_dec/k57 | PASS |
+| synth yosys claude_ecc_dec/k57 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k57 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k57  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k64  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k64  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k64  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k64 | PASS |
+| lint ghdl claude_ecc_dec/k64 | PASS |
+| synth yosys claude_ecc_dec/k64 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k64 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k64  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k120  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k120  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k120  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k120 | PASS |
+| lint ghdl claude_ecc_dec/k120 | PASS |
+| synth yosys claude_ecc_dec/k120 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k120 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k120  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k128  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k128  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k128  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k128 | PASS |
+| lint ghdl claude_ecc_dec/k128 | PASS |
+| synth yosys claude_ecc_dec/k128 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k128 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k128  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k247  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k247  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_dec/k247  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k247 | PASS |
+| lint ghdl claude_ecc_dec/k247 | PASS |
+| synth yosys claude_ecc_dec/k247 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_dec/k247 (vhdl) | PASS |
 | lint spyglass claude_ecc_dec_k247  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k1024  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k1024  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k1024 | PASS |
+| lint ghdl claude_ecc_dec/k1024 | PASS |
 | synth yosys claude_ecc_dec/k1024  (heavy set) | SKIPPED |
 | lint spyglass claude_ecc_dec_k1024  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_dec/k4096  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_dec/k4096  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_dec/k4096 | PASS |
+| lint ghdl claude_ecc_dec/k4096 | PASS |
 | synth yosys claude_ecc_dec/k4096  (heavy set) | SKIPPED |
 | lint spyglass claude_ecc_dec_k4096  (0 finding(s)) | PASS |
-| lint claude_ecc_dec (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_ecc_dec defaults accepted (control, vcs) | PASS |
 | param-check claude_ecc_dec K=0 | PASS |
 | param-check claude_ecc_dec K=4097 | PASS |
-| lint verilator claude_ecc_pipe/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_pipe/default  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_pipe/default  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_pipe/default | PASS |
+| lint ghdl claude_ecc_pipe/default | PASS |
+| synth yosys claude_ecc_pipe/default (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/default (vhdl) | PASS |
 | lint spyglass claude_ecc_pipe_default  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_pipe/k1  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_pipe/k1  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_pipe/k1  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_pipe/k1 | PASS |
+| lint ghdl claude_ecc_pipe/k1 | PASS |
+| synth yosys claude_ecc_pipe/k1 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/k1 (vhdl) | PASS |
 | lint spyglass claude_ecc_pipe_k1  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_pipe/k8  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_pipe/k8  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_pipe/k8  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_pipe/k8 | PASS |
+| lint ghdl claude_ecc_pipe/k8 | PASS |
+| synth yosys claude_ecc_pipe/k8 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/k8 (vhdl) | PASS |
 | lint spyglass claude_ecc_pipe_k8  (0 finding(s)) | PASS |
-| lint verilator claude_ecc_pipe/k64  (not in PATH) | SKIPPED |
-| lint ghdl claude_ecc_pipe/k64  (not in PATH) | SKIPPED |
-| synth yosys claude_ecc_pipe/k64  (not in PATH) | SKIPPED |
+| lint verilator claude_ecc_pipe/k64 | PASS |
+| lint ghdl claude_ecc_pipe/k64 | PASS |
+| synth yosys claude_ecc_pipe/k64 (sv) | PASS |
+| synth yosys+ghdl claude_ecc_pipe/k64 (vhdl) | PASS |
 | lint spyglass claude_ecc_pipe_k64  (0 finding(s)) | PASS |
-| lint claude_ecc_pipe (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_ecc_pipe defaults accepted (control, vcs) | PASS |
 | dc saed90 claude_ecc_pipe_k32  cells 584, FFs 144, area 7931.289621, WNS +0.000 ns, dft_drc 0 violations, 144/144 scan-ready | PASS |
 | dc saed90 claude_ecc_pipe_k64  cells 1146, FFs 274, area 15473.664049, WNS +0.000 ns, dft_drc 0 violations, 274/274 scan-ready | PASS |
 | dc saed90 claude_ecc_pipe_k32_vhdl  cells 582, FFs 144, area 7945.113624, WNS +0.000 ns, dft_drc 0 violations, 144/144 scan-ready | PASS |
@@ -1205,9 +1298,56 @@ Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --
 | gls sky130 claude_ecc_pipe_k64 | PASS |
 | gls sky130 claude_ecc_pipe_k32_vhdl | PASS |
 | gls sky130 claude_ecc_pipe_k64_vhdl | PASS |
-| sim icarus  (iverilog not in PATH) | SKIPPED |
-| sim verilator  (verilator not in PATH) | SKIPPED |
-| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim icarus/ecc/sv-sv/default | PASS |
+| sim icarus/ecc/sv-sv/k1 | PASS |
+| sim icarus/ecc/sv-sv/k2 | PASS |
+| sim icarus/ecc/sv-sv/k4 | PASS |
+| sim icarus/ecc/sv-sv/k8 | PASS |
+| sim icarus/ecc/sv-sv/k11 | PASS |
+| sim icarus/ecc/sv-sv/k26 | PASS |
+| sim icarus/ecc/sv-sv/k57 | PASS |
+| sim icarus/ecc/sv-sv/k64 | PASS |
+| sim icarus/ecc/sv-sv/k120 | PASS |
+| sim icarus/ecc/sv-sv/k128 | PASS |
+| sim icarus/ecc/sv-sv/k247 | PASS |
+| sim icarus/ecc/sv-sv/k1024 | PASS |
+| sim icarus/ecc/sv-sv/k4096 | PASS |
+| sim icarus/ecc_pipe/sv-sv/default | PASS |
+| sim icarus/ecc_pipe/sv-sv/k1 | PASS |
+| sim icarus/ecc_pipe/sv-sv/k8 | PASS |
+| sim icarus/ecc_pipe/sv-sv/k64 | PASS |
+| sim verilator/ecc/sv-sv/k1024  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim verilator/ecc/sv-sv/k4096  (heavy set: Icarus / GHDL / VCS only) | SKIPPED |
+| sim verilator/ecc/sv-sv/default | PASS |
+| sim verilator/ecc/sv-sv/k1 | PASS |
+| sim verilator/ecc/sv-sv/k2 | PASS |
+| sim verilator/ecc/sv-sv/k4 | PASS |
+| sim verilator/ecc/sv-sv/k8 | PASS |
+| sim verilator/ecc/sv-sv/k11 | PASS |
+| sim verilator/ecc/sv-sv/k26 | PASS |
+| sim verilator/ecc/sv-sv/k57 | PASS |
+| sim verilator/ecc/sv-sv/k64 | PASS |
+| sim verilator/ecc/sv-sv/k120 | PASS |
+| sim verilator/ecc/sv-sv/k128 | PASS |
+| sim verilator/ecc/sv-sv/k247 | PASS |
+| sim verilator/ecc_pipe/sv-sv/default | PASS |
+| sim verilator/ecc_pipe/sv-sv/k1 | PASS |
+| sim verilator/ecc_pipe/sv-sv/k8 | PASS |
+| sim verilator/ecc_pipe/sv-sv/k64 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/default | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k1 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k2 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k4 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k8 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k11 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k26 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k57 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k64 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k120 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k128 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k247 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k1024 | PASS |
+| sim ghdl/ecc/vhdl-vhdl/k4096 | PASS |
 | sim xsim  (xvlog not in PATH) | SKIPPED |
 | sim modelsim  (vsim not in PATH) | SKIPPED |
 | sim vcs/ecc/sv-sv/default | PASS |
@@ -1420,122 +1560,146 @@ Run: `verify_ecc.py --sim all --coverage --lint --formal --mutants --dc --sta --
 | mutant ecc/cover_mask_bit  (sim vcs killed (FAIL [tb] clean decode (data ffffffff err 0000000000))) | PASS |
 | mutant ecc/parity_omitted  (sim vcs killed (FAIL [tb] clean decode (data aaaaaaaa err 0000000000))) | PASS |
 | mutant ecc/correct_on_double  (sim vcs killed (FAIL [tb] double not flagged / data changed (data 9ae0e5bb err 0000000003))) | PASS |
-| mutant ecc_pipe/cover_mask_bit  (formal killed (a_clean, a_code, a_double); sim vcs killed (FAIL [tb] codeword 3e9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
-| mutant ecc_pipe/parity_omitted  (formal killed (a_clean, a_code, a_double); sim vcs killed (FAIL [tb] codeword 3f9a45e71d exp 7f9a45e71d (data 9a45e71d) at 70000)) | PASS |
-| mutant ecc_pipe/correct_on_double  (formal killed (a_double, a_sram); sim vcs killed (FAIL [tb] decode at 460000)) | PASS |
+| mutant ecc_pipe/cover_mask_bit  (formal killed (a_clean, a_code, a_double); sim vcs killed (FAIL [tb] codeword 3e9a45e71d exp 7f9a45e71d (data 9a45e71d) at 100000)) | PASS |
+| mutant ecc_pipe/parity_omitted  (formal killed (a_clean, a_code, a_double); sim vcs killed (FAIL [tb] codeword 3f9a45e71d exp 7f9a45e71d (data 9a45e71d) at 100000)) | PASS |
+| mutant ecc_pipe/correct_on_double  (formal killed (a_double, a_sram); sim vcs killed (FAIL [tb] decode at 490000)) | PASS |
 
 ### fifo_sync
 
-Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 15:42)`
+Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-20 12:52)`
 
 | Entry | Result |
 |---|---|
-| lint verilator claude_fifo_sync/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/default  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/default  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/default | PASS |
+| lint ghdl claude_fifo_sync/default | PASS |
+| synth yosys claude_fifo_sync/default (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/default (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_default  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/d1  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/d1  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/d1  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/d1 | PASS |
+| lint ghdl claude_fifo_sync/d1 | PASS |
+| synth yosys claude_fifo_sync/d1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d1 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_d1  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/d2  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/d2  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/d2  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/d2 | PASS |
+| lint ghdl claude_fifo_sync/d2 | PASS |
+| synth yosys claude_fifo_sync/d2 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d2 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_d2  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/d3  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/d3  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/d3  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/d3 | PASS |
+| lint ghdl claude_fifo_sync/d3 | PASS |
+| synth yosys claude_fifo_sync/d3 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d3 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_d3  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/d17  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/d17  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/d17  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/d17 | PASS |
+| lint ghdl claude_fifo_sync/d17 | PASS |
+| synth yosys claude_fifo_sync/d17 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d17 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_d17  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/d1000_ram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/d1000_ram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/d1000_ram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/d1000_ram | PASS |
+| lint ghdl claude_fifo_sync/d1000_ram | PASS |
+| synth yosys claude_fifo_sync/d1000_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/d1000_ram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_d1000_ram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/w1  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/w1  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/w1  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/w1 | PASS |
+| lint ghdl claude_fifo_sync/w1 | PASS |
+| synth yosys claude_fifo_sync/w1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w1 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_w1  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/w8  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/w8  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/w8  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/w8 | PASS |
+| lint ghdl claude_fifo_sync/w8 | PASS |
+| synth yosys claude_fifo_sync/w8 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w8 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_w8  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/w32  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/w32  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/w32  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/w32 | PASS |
+| lint ghdl claude_fifo_sync/w32 | PASS |
+| synth yosys claude_fifo_sync/w32 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w32 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_w32  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/w129_d17  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/w129_d17  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/w129_d17  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/w129_d17 | PASS |
+| lint ghdl claude_fifo_sync/w129_d17 | PASS |
+| synth yosys claude_fifo_sync/w129_d17 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w129_d17 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_w129_d17  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/w1024_d4  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/w1024_d4  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/w1024_d4  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/w1024_d4 | PASS |
+| lint ghdl claude_fifo_sync/w1024_d4 | PASS |
+| synth yosys claude_fifo_sync/w1024_d4 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/w1024_d4 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_w1024_d4  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/fwft  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/fwft  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/fwft  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/fwft | PASS |
+| lint ghdl claude_fifo_sync/fwft | PASS |
+| synth yosys claude_fifo_sync/fwft (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_fwft  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/fwft_d1  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/fwft_d1  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/fwft_d1  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/fwft_d1 | PASS |
+| lint ghdl claude_fifo_sync/fwft_d1 | PASS |
+| synth yosys claude_fifo_sync/fwft_d1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_d1 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_fwft_d1  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ram | PASS |
+| lint ghdl claude_fifo_sync/ram | PASS |
+| synth yosys claude_fifo_sync/ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/fwft_ram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/fwft_ram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/fwft_ram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/fwft_ram | PASS |
+| lint ghdl claude_fifo_sync/fwft_ram | PASS |
+| synth yosys claude_fifo_sync/fwft_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_ram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_fwft_ram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/fwft_ram_d3  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/fwft_ram_d3  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/fwft_ram_d3  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/fwft_ram_d3 | PASS |
+| lint ghdl claude_fifo_sync/fwft_ram_d3 | PASS |
+| synth yosys claude_fifo_sync/fwft_ram_d3 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_ram_d3 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_fwft_ram_d3  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/sram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/sram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/sram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/sram | PASS |
+| lint ghdl claude_fifo_sync/sram | PASS |
+| synth yosys claude_fifo_sync/sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/sram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_sram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/fwft_sram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/fwft_sram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/fwft_sram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/fwft_sram | PASS |
+| lint ghdl claude_fifo_sync/fwft_sram | PASS |
+| synth yosys claude_fifo_sync/fwft_sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/fwft_sram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_fwft_sram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc | PASS |
+| lint ghdl claude_fifo_sync/ecc | PASS |
+| synth yosys claude_fifo_sync/ecc (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_fwft  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_fwft  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_fwft  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_fwft | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_fwft  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_ram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_ram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_ram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_ram | PASS |
+| lint ghdl claude_fifo_sync/ecc_ram | PASS |
+| synth yosys claude_fifo_sync/ecc_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_ram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_ram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_fwft_ram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_fwft_ram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_fwft_ram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_fwft_ram | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_ram | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_ram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_ram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_fwft_ram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_sram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_sram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_sram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_sram | PASS |
+| lint ghdl claude_fifo_sync/ecc_sram | PASS |
+| synth yosys claude_fifo_sync/ecc_sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_sram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_sram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_fwft_sram  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_fwft_sram  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_fwft_sram  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_fwft_sram | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_sram | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_sram (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_sram (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_fwft_sram  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_w1  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_w1  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_w1  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_w1 | PASS |
+| lint ghdl claude_fifo_sync/ecc_w1 | PASS |
+| synth yosys claude_fifo_sync/ecc_w1 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_w1 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_w1  (0 finding(s)) | PASS |
-| lint verilator claude_fifo_sync/ecc_fwft_ram_d4  (not in PATH) | SKIPPED |
-| lint ghdl claude_fifo_sync/ecc_fwft_ram_d4  (not in PATH) | SKIPPED |
-| synth yosys claude_fifo_sync/ecc_fwft_ram_d4  (not in PATH) | SKIPPED |
+| lint verilator claude_fifo_sync/ecc_fwft_ram_d4 | PASS |
+| lint ghdl claude_fifo_sync/ecc_fwft_ram_d4 | PASS |
+| synth yosys claude_fifo_sync/ecc_fwft_ram_d4 (sv) | PASS |
+| synth yosys+ghdl claude_fifo_sync/ecc_fwft_ram_d4 (vhdl) | PASS |
 | lint spyglass claude_fifo_sync_ecc_fwft_ram_d4  (0 finding(s)) | PASS |
-| lint claude_fifo_sync (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_fifo_sync defaults accepted (control, vcs) | PASS |
 | param-check claude_fifo_sync W=0 | PASS |
 | param-check claude_fifo_sync W=65537 | PASS |
 | param-check claude_fifo_sync DEPTH=0 | PASS |
@@ -1670,9 +1834,84 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | gls sky130 claude_fifo_sync_w32d16_ecc_vhdl | PASS |
 | gls sky130 claude_fifo_sync_w32d17_ecc_vhdl | PASS |
 | gls sky130 claude_fifo_sync_sram_w32d256_ecc_vhdl | PASS |
-| sim icarus  (iverilog not in PATH) | SKIPPED |
-| sim verilator  (verilator not in PATH) | SKIPPED |
-| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim icarus/fifo_sync/sv-sv/default | PASS |
+| sim icarus/fifo_sync/sv-sv/d1 | PASS |
+| sim icarus/fifo_sync/sv-sv/d2 | PASS |
+| sim icarus/fifo_sync/sv-sv/d3 | PASS |
+| sim icarus/fifo_sync/sv-sv/d17 | PASS |
+| sim icarus/fifo_sync/sv-sv/d1000_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/w1 | PASS |
+| sim icarus/fifo_sync/sv-sv/w8 | PASS |
+| sim icarus/fifo_sync/sv-sv/w32 | PASS |
+| sim icarus/fifo_sync/sv-sv/w129_d17 | PASS |
+| sim icarus/fifo_sync/sv-sv/w1024_d4 | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_d1 | PASS |
+| sim icarus/fifo_sync/sv-sv/ram | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_ram_d3 | PASS |
+| sim icarus/fifo_sync/sv-sv/sram | PASS |
+| sim icarus/fifo_sync/sv-sv/fwft_sram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_ram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_sram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_w1 | PASS |
+| sim icarus/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
+| sim verilator/fifo_sync/sv-sv/default | PASS |
+| sim verilator/fifo_sync/sv-sv/d1 | PASS |
+| sim verilator/fifo_sync/sv-sv/d2 | PASS |
+| sim verilator/fifo_sync/sv-sv/d3 | PASS |
+| sim verilator/fifo_sync/sv-sv/d17 | PASS |
+| sim verilator/fifo_sync/sv-sv/d1000_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/w1 | PASS |
+| sim verilator/fifo_sync/sv-sv/w8 | PASS |
+| sim verilator/fifo_sync/sv-sv/w32 | PASS |
+| sim verilator/fifo_sync/sv-sv/w129_d17 | PASS |
+| sim verilator/fifo_sync/sv-sv/w1024_d4 | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_d1 | PASS |
+| sim verilator/fifo_sync/sv-sv/ram | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_ram_d3 | PASS |
+| sim verilator/fifo_sync/sv-sv/sram | PASS |
+| sim verilator/fifo_sync/sv-sv/fwft_sram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_ram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_sram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_sram | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_w1 | PASS |
+| sim verilator/fifo_sync/sv-sv/ecc_fwft_ram_d4 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/default | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d2 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d3 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d17 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/d1000_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w8 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w32 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w129_d17 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/w1024_d4 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_d1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_ram_d3 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/fwft_sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_ram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_sram | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_w1 | PASS |
+| sim ghdl/fifo_sync/vhdl-vhdl/ecc_fwft_ram_d4 | PASS |
 | sim xsim  (xvlog not in PATH) | SKIPPED |
 | sim modelsim  (vsim not in PATH) | SKIPPED |
 | sim vcs/fifo_sync/sv-sv/default | PASS |
@@ -1947,162 +2186,186 @@ Run: `verify_fifo.py --sim all --coverage --lint --formal --mutants --dc --sta -
 | formal claude_fifo_sync_w8_depth4_fwft1_vhdl  asserts 13/13 proven, covers 3/3 covered, 0 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_sv  asserts 12/13 proven, covers 3/3 covered, 1 waived, 0 failing | PASS |
 | formal claude_fifo_sync_w8_depth5_fwft1_mem_style1_vhdl  asserts 12/13 proven, covers 3/3 covered, 1 waived, 0 failing | PASS |
-| mutant fifo_sync/wrap_off_by_one  (formal killed (a_order); sim vcs killed (FAIL [tb] 290000: rd_data ea8a, model 4619)) | PASS |
-| mutant fifo_sync/full_from_pointers  (formal killed (a_full, a_not_both, a_order); sim vcs killed (FAIL [tb] 220000: full 0 at size 16)) | PASS |
-| mutant fifo_sync/prefetch_not_counted  (formal killed (a_order); sim vcs killed (FAIL [tb] 110000: head 8f3a, model 4619)) | PASS |
-| mutant fifo_sync/decoder_bypassed  (formal killed (a_order); sim vcs killed (FAIL [tb] 4700000: rd_data 5679, model 5678)) | PASS |
+| mutant fifo_sync/wrap_off_by_one  (formal killed (a_order); sim vcs killed (FAIL [tb] 320000: rd_data ea8a, model 4619)) | PASS |
+| mutant fifo_sync/full_from_pointers  (formal killed (a_full, a_not_both, a_order); sim vcs killed (FAIL [tb] 250000: full 0 at size 16)) | PASS |
+| mutant fifo_sync/prefetch_not_counted  (formal killed (a_order); sim vcs killed (FAIL [tb] 140000: head 8f3a, model 4619)) | PASS |
+| mutant fifo_sync/decoder_bypassed  (formal killed (a_order); sim vcs killed (FAIL [tb] 4730000: rd_data 5679, model 5678)) | PASS |
 
 ### if_err
 
-Run: `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 16:20)`
+Run: `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-21 08:47)`
 
 | Entry | Result |
 |---|---|
-| lint verilator claude_apb_if_err/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/default  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/default  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/default | PASS |
+| lint ghdl claude_apb_if_err/default | PASS |
+| synth yosys claude_apb_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/default (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_default  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/a10  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/a10  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/a10 | PASS |
+| lint ghdl claude_apb_if_err/a10 | PASS |
+| synth yosys claude_apb_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/a10 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_a10  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/a1  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/a1  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/a1 | PASS |
+| lint ghdl claude_apb_if_err/a1 | PASS |
+| synth yosys claude_apb_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/a1 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_a1  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/d8  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/d8  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/d8  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/d8 | PASS |
+| lint ghdl claude_apb_if_err/d8 | PASS |
+| synth yosys claude_apb_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d8 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_d8  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/d16  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/d16  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/d16  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/d16 | PASS |
+| lint ghdl claude_apb_if_err/d16 | PASS |
+| synth yosys claude_apb_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d16 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_d16  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/d64  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/d64  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/d64  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/d64 | PASS |
+| lint ghdl claude_apb_if_err/d64 | PASS |
+| synth yosys claude_apb_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d64 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_d64  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/d8_a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/d8_a1  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/d8_a1 | PASS |
+| lint ghdl claude_apb_if_err/d8_a1 | PASS |
+| synth yosys claude_apb_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d8_a1 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_d8_a1  (0 finding(s)) | PASS |
-| lint verilator claude_apb_if_err/d64_a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_apb_if_err/d64_a10  (not in PATH) | SKIPPED |
-| synth yosys claude_apb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint verilator claude_apb_if_err/d64_a10 | PASS |
+| lint ghdl claude_apb_if_err/d64_a10 | PASS |
+| synth yosys claude_apb_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_apb_if_err/d64_a10 (vhdl) | PASS |
 | lint spyglass claude_apb_if_err_d64_a10  (0 finding(s)) | PASS |
-| lint claude_apb_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_apb_if_err defaults accepted (control, vcs) | PASS |
 | param-check claude_apb_if_err DATA_W=24 | PASS |
 | param-check claude_apb_if_err DATA_W=128 | PASS |
 | param-check claude_apb_if_err ADDR_W=11 | PASS |
-| lint verilator claude_ahb_if_err/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/default  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/default  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/default | PASS |
+| lint ghdl claude_ahb_if_err/default | PASS |
+| synth yosys claude_ahb_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/default (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_default  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/a10  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/a10  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/a10 | PASS |
+| lint ghdl claude_ahb_if_err/a10 | PASS |
+| synth yosys claude_ahb_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/a10 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_a10  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/a1  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/a1  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/a1 | PASS |
+| lint ghdl claude_ahb_if_err/a1 | PASS |
+| synth yosys claude_ahb_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/a1 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_a1  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/d8  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/d8  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/d8  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/d8 | PASS |
+| lint ghdl claude_ahb_if_err/d8 | PASS |
+| synth yosys claude_ahb_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d8 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_d8  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/d16  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/d16  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/d16  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/d16 | PASS |
+| lint ghdl claude_ahb_if_err/d16 | PASS |
+| synth yosys claude_ahb_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d16 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_d16  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/d64  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/d64  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/d64  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/d64 | PASS |
+| lint ghdl claude_ahb_if_err/d64 | PASS |
+| synth yosys claude_ahb_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d64 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_d64  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/d8_a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/d8_a1  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/d8_a1 | PASS |
+| lint ghdl claude_ahb_if_err/d8_a1 | PASS |
+| synth yosys claude_ahb_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d8_a1 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_d8_a1  (0 finding(s)) | PASS |
-| lint verilator claude_ahb_if_err/d64_a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_ahb_if_err/d64_a10  (not in PATH) | SKIPPED |
-| synth yosys claude_ahb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint verilator claude_ahb_if_err/d64_a10 | PASS |
+| lint ghdl claude_ahb_if_err/d64_a10 | PASS |
+| synth yosys claude_ahb_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_ahb_if_err/d64_a10 (vhdl) | PASS |
 | lint spyglass claude_ahb_if_err_d64_a10  (0 finding(s)) | PASS |
-| lint claude_ahb_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_ahb_if_err defaults accepted (control, vcs) | PASS |
 | param-check claude_ahb_if_err DATA_W=24 | PASS |
 | param-check claude_ahb_if_err DATA_W=128 | PASS |
 | param-check claude_ahb_if_err ADDR_W=11 | PASS |
-| lint verilator claude_axi4l_if_err/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/default  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/default  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/default | PASS |
+| lint ghdl claude_axi4l_if_err/default | PASS |
+| synth yosys claude_axi4l_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/default (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_default  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/a10  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/a10  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/a10 | PASS |
+| lint ghdl claude_axi4l_if_err/a10 | PASS |
+| synth yosys claude_axi4l_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/a10 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_a10  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/a1  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/a1  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/a1 | PASS |
+| lint ghdl claude_axi4l_if_err/a1 | PASS |
+| synth yosys claude_axi4l_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/a1 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_a1  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/d8  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/d8  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/d8  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/d8 | PASS |
+| lint ghdl claude_axi4l_if_err/d8 | PASS |
+| synth yosys claude_axi4l_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d8 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_d8  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/d16  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/d16  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/d16  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/d16 | PASS |
+| lint ghdl claude_axi4l_if_err/d16 | PASS |
+| synth yosys claude_axi4l_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d16 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_d16  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/d64  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/d64  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/d64  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/d64 | PASS |
+| lint ghdl claude_axi4l_if_err/d64 | PASS |
+| synth yosys claude_axi4l_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d64 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_d64  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/d8_a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/d8_a1  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/d8_a1 | PASS |
+| lint ghdl claude_axi4l_if_err/d8_a1 | PASS |
+| synth yosys claude_axi4l_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d8_a1 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_d8_a1  (0 finding(s)) | PASS |
-| lint verilator claude_axi4l_if_err/d64_a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_axi4l_if_err/d64_a10  (not in PATH) | SKIPPED |
-| synth yosys claude_axi4l_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint verilator claude_axi4l_if_err/d64_a10 | PASS |
+| lint ghdl claude_axi4l_if_err/d64_a10 | PASS |
+| synth yosys claude_axi4l_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_axi4l_if_err/d64_a10 (vhdl) | PASS |
 | lint spyglass claude_axi4l_if_err_d64_a10  (0 finding(s)) | PASS |
-| lint claude_axi4l_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_axi4l_if_err defaults accepted (control, vcs) | PASS |
 | param-check claude_axi4l_if_err DATA_W=24 | PASS |
 | param-check claude_axi4l_if_err DATA_W=128 | PASS |
 | param-check claude_axi4l_if_err ADDR_W=11 | PASS |
-| lint verilator claude_wb_if_err/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/default  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/default  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/default | PASS |
+| lint ghdl claude_wb_if_err/default | PASS |
+| synth yosys claude_wb_if_err/default (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/default (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_default  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/a10  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/a10  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/a10 | PASS |
+| lint ghdl claude_wb_if_err/a10 | PASS |
+| synth yosys claude_wb_if_err/a10 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/a10 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_a10  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/a1  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/a1  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/a1 | PASS |
+| lint ghdl claude_wb_if_err/a1 | PASS |
+| synth yosys claude_wb_if_err/a1 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/a1 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_a1  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/d8  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/d8  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/d8  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/d8 | PASS |
+| lint ghdl claude_wb_if_err/d8 | PASS |
+| synth yosys claude_wb_if_err/d8 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d8 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_d8  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/d16  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/d16  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/d16  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/d16 | PASS |
+| lint ghdl claude_wb_if_err/d16 | PASS |
+| synth yosys claude_wb_if_err/d16 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d16 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_d16  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/d64  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/d64  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/d64  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/d64 | PASS |
+| lint ghdl claude_wb_if_err/d64 | PASS |
+| synth yosys claude_wb_if_err/d64 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d64 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_d64  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/d8_a1  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/d8_a1  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/d8_a1  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/d8_a1 | PASS |
+| lint ghdl claude_wb_if_err/d8_a1 | PASS |
+| synth yosys claude_wb_if_err/d8_a1 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d8_a1 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_d8_a1  (0 finding(s)) | PASS |
-| lint verilator claude_wb_if_err/d64_a10  (not in PATH) | SKIPPED |
-| lint ghdl claude_wb_if_err/d64_a10  (not in PATH) | SKIPPED |
-| synth yosys claude_wb_if_err/d64_a10  (not in PATH) | SKIPPED |
+| lint verilator claude_wb_if_err/d64_a10 | PASS |
+| lint ghdl claude_wb_if_err/d64_a10 | PASS |
+| synth yosys claude_wb_if_err/d64_a10 (sv) | PASS |
+| synth yosys+ghdl claude_wb_if_err/d64_a10 (vhdl) | PASS |
 | lint spyglass claude_wb_if_err_d64_a10  (0 finding(s)) | PASS |
-| lint claude_wb_if_err (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_wb_if_err defaults accepted (control, vcs) | PASS |
 | param-check claude_wb_if_err DATA_W=24 | PASS |
 | param-check claude_wb_if_err DATA_W=128 | PASS |
 | param-check claude_wb_if_err ADDR_W=11 | PASS |
@@ -2218,9 +2481,102 @@ Run: `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta
 | gls sky130 claude_axi4l_if_err_syn_d32a10_vhdl | PASS |
 | gls sky130 claude_wb_if_err_syn_d32a10 | PASS |
 | gls sky130 claude_wb_if_err_syn_d32a10_vhdl | PASS |
-| sim icarus  (iverilog not in PATH) | SKIPPED |
-| sim verilator  (verilator not in PATH) | SKIPPED |
-| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim icarus/apb/sv-sv/default | PASS |
+| sim icarus/apb/sv-sv/a10 | PASS |
+| sim icarus/apb/sv-sv/a1 | PASS |
+| sim icarus/apb/sv-sv/d8 | PASS |
+| sim icarus/apb/sv-sv/d16 | PASS |
+| sim icarus/apb/sv-sv/d64 | PASS |
+| sim icarus/apb/sv-sv/d8_a1 | PASS |
+| sim icarus/apb/sv-sv/d64_a10 | PASS |
+| sim icarus/ahb/sv-sv/default | PASS |
+| sim icarus/ahb/sv-sv/a10 | PASS |
+| sim icarus/ahb/sv-sv/a1 | PASS |
+| sim icarus/ahb/sv-sv/d8 | PASS |
+| sim icarus/ahb/sv-sv/d16 | PASS |
+| sim icarus/ahb/sv-sv/d64 | PASS |
+| sim icarus/ahb/sv-sv/d8_a1 | PASS |
+| sim icarus/ahb/sv-sv/d64_a10 | PASS |
+| sim icarus/axi4l/sv-sv/default | PASS |
+| sim icarus/axi4l/sv-sv/a10 | PASS |
+| sim icarus/axi4l/sv-sv/a1 | PASS |
+| sim icarus/axi4l/sv-sv/d8 | PASS |
+| sim icarus/axi4l/sv-sv/d16 | PASS |
+| sim icarus/axi4l/sv-sv/d64 | PASS |
+| sim icarus/axi4l/sv-sv/d8_a1 | PASS |
+| sim icarus/axi4l/sv-sv/d64_a10 | PASS |
+| sim icarus/wb/sv-sv/default | PASS |
+| sim icarus/wb/sv-sv/a10 | PASS |
+| sim icarus/wb/sv-sv/a1 | PASS |
+| sim icarus/wb/sv-sv/d8 | PASS |
+| sim icarus/wb/sv-sv/d16 | PASS |
+| sim icarus/wb/sv-sv/d64 | PASS |
+| sim icarus/wb/sv-sv/d8_a1 | PASS |
+| sim icarus/wb/sv-sv/d64_a10 | PASS |
+| sim verilator/apb/sv-sv/default | PASS |
+| sim verilator/apb/sv-sv/a10 | PASS |
+| sim verilator/apb/sv-sv/a1 | PASS |
+| sim verilator/apb/sv-sv/d8 | PASS |
+| sim verilator/apb/sv-sv/d16 | PASS |
+| sim verilator/apb/sv-sv/d64 | PASS |
+| sim verilator/apb/sv-sv/d8_a1 | PASS |
+| sim verilator/apb/sv-sv/d64_a10 | PASS |
+| sim verilator/ahb/sv-sv/default | PASS |
+| sim verilator/ahb/sv-sv/a10 | PASS |
+| sim verilator/ahb/sv-sv/a1 | PASS |
+| sim verilator/ahb/sv-sv/d8 | PASS |
+| sim verilator/ahb/sv-sv/d16 | PASS |
+| sim verilator/ahb/sv-sv/d64 | PASS |
+| sim verilator/ahb/sv-sv/d8_a1 | PASS |
+| sim verilator/ahb/sv-sv/d64_a10 | PASS |
+| sim verilator/axi4l/sv-sv/default | PASS |
+| sim verilator/axi4l/sv-sv/a10 | PASS |
+| sim verilator/axi4l/sv-sv/a1 | PASS |
+| sim verilator/axi4l/sv-sv/d8 | PASS |
+| sim verilator/axi4l/sv-sv/d16 | PASS |
+| sim verilator/axi4l/sv-sv/d64 | PASS |
+| sim verilator/axi4l/sv-sv/d8_a1 | PASS |
+| sim verilator/axi4l/sv-sv/d64_a10 | PASS |
+| sim verilator/wb/sv-sv/default | PASS |
+| sim verilator/wb/sv-sv/a10 | PASS |
+| sim verilator/wb/sv-sv/a1 | PASS |
+| sim verilator/wb/sv-sv/d8 | PASS |
+| sim verilator/wb/sv-sv/d16 | PASS |
+| sim verilator/wb/sv-sv/d64 | PASS |
+| sim verilator/wb/sv-sv/d8_a1 | PASS |
+| sim verilator/wb/sv-sv/d64_a10 | PASS |
+| sim ghdl/apb/vhdl-vhdl/default | PASS |
+| sim ghdl/apb/vhdl-vhdl/a10 | PASS |
+| sim ghdl/apb/vhdl-vhdl/a1 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d8 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d16 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d64 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/apb/vhdl-vhdl/d64_a10 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/default | PASS |
+| sim ghdl/ahb/vhdl-vhdl/a10 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/a1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d8 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d16 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d64 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/ahb/vhdl-vhdl/d64_a10 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/default | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/a10 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/a1 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d8 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d16 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d64 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/axi4l/vhdl-vhdl/d64_a10 | PASS |
+| sim ghdl/wb/vhdl-vhdl/default | PASS |
+| sim ghdl/wb/vhdl-vhdl/a10 | PASS |
+| sim ghdl/wb/vhdl-vhdl/a1 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d8 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d16 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d64 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d8_a1 | PASS |
+| sim ghdl/wb/vhdl-vhdl/d64_a10 | PASS |
 | sim xsim  (xvlog not in PATH) | SKIPPED |
 | sim modelsim  (vsim not in PATH) | SKIPPED |
 | sim vcs/apb/sv-sv/default | PASS |
@@ -2599,7 +2955,7 @@ Run: `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta
 | formal claude_apb_if_err_syn_data_w8_addr_w2_sv  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
 | formal claude_apb_if_err_syn_data_w8_addr_w2_vhdl  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
 | formal claude_apb_if_err_syn_default_sv  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
-| formal claude_apb_if_err_syn_default_vhdl  asserts 15/15 proven, covers 9/9 covered, 0 waived, 0 failing | PASS |
+| formal claude_apb_if_err_syn_default_vhdl  (vcf did not complete (rc=-15)) | FAIL |
 | formal claude_ahb_if_err_syn_data_w8_addr_w2_sv  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
 | formal claude_ahb_if_err_syn_data_w8_addr_w2_vhdl  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
 | formal claude_ahb_if_err_syn_default_sv  asserts 18/18 proven, covers 10/10 covered, 0 waived, 0 failing | PASS |
@@ -2619,67 +2975,77 @@ Run: `verify_if_err.py --sim all --coverage --lint --formal --mutants --dc --sta
 | mutant ahb/error_one_cycle  (formal killed (s_error_two_cycle, s_idle_okay, a_err_r_first); sim vcs killed (FAIL [err_unmapped] ERROR response: HRESP = 1 with HREADY = 1 without the HREADY)) | PASS |
 | mutant axi4l/wr_err_ignored  (formal killed (a_wr_resp, c_wr_error); sim vcs killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
 | mutant axi4l/rd_err_ignored  (formal killed (a_rd_resp, c_rd_error); sim vcs killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
-| mutant axi4l/rresp_from_wr_err  (formal killed (a_equiv, a_rd_resp); sim vcs killed (FAIL [okay_rw] RRESP x0 (only OKAY / SLVERR) at 80000)) | PASS |
+| mutant axi4l/rresp_from_wr_err  (formal killed (a_equiv, a_rd_resp); sim vcs killed (FAIL [okay_rw] RRESP x0 (only OKAY / SLVERR) at 110000)) | PASS |
 | mutant wb/wr_err_ignored  (formal killed (a_wr_resp, c_wr_error); sim vcs killed (FAIL [err_unmapped] write word 1 (map 11, err_en 1): response OKAY, expected ERR)) | PASS |
 | mutant wb/rd_err_ignored  (formal killed (a_rd_resp, c_rd_error); sim vcs killed (FAIL [err_unmapped] read word 1 (map 11, err_en 1): response OKAY, expected ERRO)) | PASS |
-| mutant wb/ack_with_err  (formal killed (s_ack_err_excl); sim vcs killed (FAIL [err_unmapped] ACK_O and ERR_O together at 2410000)) | PASS |
+| mutant wb/ack_with_err  (formal killed (s_ack_err_excl); sim vcs killed (FAIL [err_unmapped] ACK_O and ERR_O together at 2440000)) | PASS |
 
 ### std_regs
 
-Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-12 16:37)`
+Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --sta --gls --uvm --jobs 3  (2026-12-21 09:07)`
 
 | Entry | Result |
 |---|---|
-| lint verilator claude_std_regs_syn/default  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/default  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/default  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/default | PASS |
+| lint ghdl claude_std_regs_syn/default | PASS |
+| synth yosys claude_std_regs_syn/default (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/default (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_default  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/full  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/full  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/full  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/full | PASS |
+| lint ghdl claude_std_regs_syn/full | PASS |
+| synth yosys claude_std_regs_syn/full (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/full (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_full  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/nodma  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/nodma  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/nodma  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/nodma | PASS |
+| lint ghdl claude_std_regs_syn/nodma | PASS |
+| synth yosys claude_std_regs_syn/nodma (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/nodma (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_nodma  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/irq1_level  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/irq1_level  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/irq1_level  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/irq1_level | PASS |
+| lint ghdl claude_std_regs_syn/irq1_level | PASS |
+| synth yosys claude_std_regs_syn/irq1_level (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq1_level (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_irq1_level  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/irq1_sticky  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/irq1_sticky  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/irq1_sticky  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/irq1_sticky | PASS |
+| lint ghdl claude_std_regs_syn/irq1_sticky | PASS |
+| synth yosys claude_std_regs_syn/irq1_sticky (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq1_sticky (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_irq1_sticky  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/irq32_sticky  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/irq32_sticky  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/irq32_sticky  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/irq32_sticky | PASS |
+| lint ghdl claude_std_regs_syn/irq32_sticky | PASS |
+| synth yosys claude_std_regs_syn/irq32_sticky (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq32_sticky (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_irq32_sticky  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/irq32_level  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/irq32_level  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/irq32_level  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/irq32_level | PASS |
+| lint ghdl claude_std_regs_syn/irq32_level | PASS |
+| synth yosys claude_std_regs_syn/irq32_level (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq32_level (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_irq32_level  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/irq32_mixed  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/irq32_mixed  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/irq32_mixed  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/irq32_mixed | PASS |
+| lint ghdl claude_std_regs_syn/irq32_mixed | PASS |
+| synth yosys claude_std_regs_syn/irq32_mixed (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/irq32_mixed (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_irq32_mixed  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/fa  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/fa  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/fa  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/fa | PASS |
+| lint ghdl claude_std_regs_syn/fa | PASS |
+| synth yosys claude_std_regs_syn/fa (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/fa (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_fa  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/halt_fe  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/halt_fe  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/halt_fe  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/halt_fe | PASS |
+| lint ghdl claude_std_regs_syn/halt_fe | PASS |
+| synth yosys claude_std_regs_syn/halt_fe (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/halt_fe (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_halt_fe  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/evt5  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/evt5  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/evt5  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/evt5 | PASS |
+| lint ghdl claude_std_regs_syn/evt5 | PASS |
+| synth yosys claude_std_regs_syn/evt5 (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/evt5 (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_evt5  (0 finding(s)) | PASS |
-| lint verilator claude_std_regs_syn/evt32_miss_hi  (not in PATH) | SKIPPED |
-| lint ghdl claude_std_regs_syn/evt32_miss_hi  (not in PATH) | SKIPPED |
-| synth yosys claude_std_regs_syn/evt32_miss_hi  (not in PATH) | SKIPPED |
+| lint verilator claude_std_regs_syn/evt32_miss_hi | PASS |
+| lint ghdl claude_std_regs_syn/evt32_miss_hi | PASS |
+| synth yosys claude_std_regs_syn/evt32_miss_hi (sv) | PASS |
+| synth yosys+ghdl claude_std_regs_syn/evt32_miss_hi (vhdl) | PASS |
 | lint spyglass claude_std_regs_syn_evt32_miss_hi  (0 finding(s)) | PASS |
-| lint claude_std_regs_syn (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) | SKIPPED |
-| param-check claude_std_regs_syn defaults accepted (control, vcs) | PASS |
 | param-check claude_std_regs_syn IRQ_N=0 | PASS |
 | param-check claude_std_regs_syn IRQ_N=33 | PASS |
 | param-check claude_std_regs_syn EVT_N=33 | PASS |
@@ -2743,9 +3109,42 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | gls sky130 claude_std_regs_syn_full | PASS |
 | gls sky130 claude_std_regs_syn_fifo_vhdl | PASS |
 | gls sky130 claude_std_regs_syn_full_vhdl | PASS |
-| sim icarus  (iverilog not in PATH) | SKIPPED |
-| sim verilator  (verilator not in PATH) | SKIPPED |
-| sim ghdl  (ghdl not in PATH) | SKIPPED |
+| sim icarus/std_regs/sv-sv/default | PASS |
+| sim icarus/std_regs/sv-sv/full | PASS |
+| sim icarus/std_regs/sv-sv/nodma | PASS |
+| sim icarus/std_regs/sv-sv/irq1_level | PASS |
+| sim icarus/std_regs/sv-sv/irq1_sticky | PASS |
+| sim icarus/std_regs/sv-sv/irq32_sticky | PASS |
+| sim icarus/std_regs/sv-sv/irq32_level | PASS |
+| sim icarus/std_regs/sv-sv/irq32_mixed | PASS |
+| sim icarus/std_regs/sv-sv/fa | PASS |
+| sim icarus/std_regs/sv-sv/halt_fe | PASS |
+| sim icarus/std_regs/sv-sv/evt5 | PASS |
+| sim icarus/std_regs/sv-sv/evt32_miss_hi | PASS |
+| sim verilator/std_regs/sv-sv/default | PASS |
+| sim verilator/std_regs/sv-sv/full | PASS |
+| sim verilator/std_regs/sv-sv/nodma | PASS |
+| sim verilator/std_regs/sv-sv/irq1_level | PASS |
+| sim verilator/std_regs/sv-sv/irq1_sticky | PASS |
+| sim verilator/std_regs/sv-sv/irq32_sticky | PASS |
+| sim verilator/std_regs/sv-sv/irq32_level | PASS |
+| sim verilator/std_regs/sv-sv/irq32_mixed | PASS |
+| sim verilator/std_regs/sv-sv/fa | PASS |
+| sim verilator/std_regs/sv-sv/halt_fe | PASS |
+| sim verilator/std_regs/sv-sv/evt5 | PASS |
+| sim verilator/std_regs/sv-sv/evt32_miss_hi | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/default | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/full | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/nodma | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq1_level | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq1_sticky | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq32_sticky | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq32_level | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/irq32_mixed | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/fa | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/halt_fe | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/evt5 | PASS |
+| sim ghdl/std_regs/vhdl-vhdl/evt32_miss_hi | PASS |
 | sim xsim  (xvlog not in PATH) | SKIPPED |
 | sim modelsim  (vsim not in PATH) | SKIPPED |
 | sim vcs/std_regs/sv-sv/default | PASS |
@@ -2892,11 +3291,11 @@ Run: `verify_std_regs.py --sim all --coverage --lint --formal --mutants --dc --s
 | formal claude_std_regs_syn_irq_n1_sticky_lo0_vhdl  asserts 17/17 proven, covers 2/2 covered, 0 waived, 0 failing | PASS |
 | formal claude_std_regs_syn_has_dma0_evt_n5_miss_lo3_sv  asserts 23/23 proven, covers 5/5 covered, 0 waived, 0 failing | PASS |
 | formal claude_std_regs_syn_has_dma0_evt_n5_miss_lo3_vhdl  asserts 23/23 proven, covers 5/5 covered, 0 waived, 0 failing | PASS |
-| mutant std_regs/clear_wins  (formal killed (a_irq, a_rd_val, a_set_wins); sim vcs killed (FAIL [tb] 1160000: rd_val @3f4 = 00000000, model 00000008)) | PASS |
-| mutant std_regs/ovf_not_pending  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 18280000: rd_val @3f7 = 00000078, model 00000058)) | PASS |
-| mutant std_regs/soft_in_test_mode  (formal killed (a_irq, a_rd_val, a_soft); sim vcs killed (FAIL [tb] 1490000: soft_rst_o 1)) | PASS |
-| mutant std_regs/params_writable_ok  (formal killed (a_wr_bad); sim vcs killed (FAIL [tb] 380000: wr_bad 0 @3f2)) | PASS |
-| mutant std_regs/strobes_ignored  (formal killed (a_dma, a_err_en, a_freeze); sim vcs killed (FAIL [tb] 990000: dma_tx_en_o)) | PASS |
-| mutant std_regs/evt_mask_ignored  (formal killed (a_evt_en, a_rd_val); sim vcs killed (FAIL [tb] 1840000: evt_en_o ffffffff, model 00000000)) | PASS |
-| mutant std_regs/miss_clear_wins  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 1910000: rd_val @3f9 = 00000000, model ffffffff)) | PASS |
-| mutant std_regs/irq_unregistered_en  (formal killed (a_irq); sim vcs killed (FAIL [tb] 2740000: irq_o 1, model 0)) | PASS |
+| mutant std_regs/clear_wins  (formal killed (a_irq, a_rd_val, a_set_wins); sim vcs killed (FAIL [tb] 1190000: rd_val @3f4 = 00000000, model 00000008)) | PASS |
+| mutant std_regs/ovf_not_pending  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 18310000: rd_val @3f7 = 00000078, model 00000058)) | PASS |
+| mutant std_regs/soft_in_test_mode  (formal killed (a_irq, a_rd_val, a_soft); sim vcs killed (FAIL [tb] 1520000: soft_rst_o 1)) | PASS |
+| mutant std_regs/params_writable_ok  (formal killed (a_wr_bad); sim vcs killed (FAIL [tb] 410000: wr_bad 0 @3f2)) | PASS |
+| mutant std_regs/strobes_ignored  (formal killed (a_dma, a_err_en, a_freeze); sim vcs killed (FAIL [tb] 1020000: dma_tx_en_o)) | PASS |
+| mutant std_regs/evt_mask_ignored  (formal killed (a_evt_en, a_rd_val); sim vcs killed (FAIL [tb] 1870000: evt_en_o ffffffff, model 00000000)) | PASS |
+| mutant std_regs/miss_clear_wins  (formal killed (a_rd_val); sim vcs killed (FAIL [tb] 1940000: rd_val @3f9 = 00000000, model ffffffff)) | PASS |
+| mutant std_regs/irq_unregistered_en  (formal killed (a_irq); sim vcs killed (FAIL [tb] 2770000: irq_o 1, model 0)) | PASS |

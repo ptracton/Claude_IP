@@ -2,29 +2,31 @@ FAIL
 
 # fifo_sync_<proto> Regression Report
 
-**Generated:** 2026-12-12 08:44 on csun.edu (collect only: no step was run)
+**Generated:** 2026-12-21 12:32 on csun.edu (collect only: no step was run)
 
-**Overall Result:** FAIL - 1395/1397 entries pass, 206 skipped entries listed
+**Overall Result:** FAIL - 1658/1662 entries pass, 7 skipped entries listed
 
 ## Steps
 
 | Step | Entries | Pass | Result | Results written |
 |---|---|---|---|---|
-| sim | 674 | 674 | PASS | 2026-12-12 07:35 |
-| sim-mutants | 44 | 44 | PASS | 2026-12-12 07:36 |
-| lint | 147 | 146 | FAIL | 2026-12-11 07:26 |
-| uvm | 270 | 270 | PASS | 2026-12-12 08:40 |
-| uvm-mutants | 40 | 40 | PASS | 2026-12-12 08:44 |
-| formal | 55 | 54 | FAIL | 2026-12-10 17:56 |
-| firmware | 167 | 167 | PASS | 2026-12-11 06:51 |
-| formal-mutants | - | - | SKIP | not run on this host |
+| sim | 674 | 674 | PASS | 2026-12-21 09:30 |
+| sim-mutants | 44 | 44 | PASS | 2026-12-21 09:30 |
+| lint | 402 | 402 | PASS | 2026-12-19 10:08 |
+| uvm | 270 | 270 | PASS | 2026-12-19 10:12 |
+| uvm-mutants | 40 | 40 | PASS | 2026-12-19 10:15 |
+| formal | 54 | 50 | FAIL | 2026-12-20 14:58 |
+| formal-mutants | 11 | 11 | PASS | 2026-12-19 14:31 |
+| firmware | 167 | 167 | PASS | 2026-12-19 14:31 |
 
 ## Failures
 
 | Entry | Note |
 |---|---|
-| lint/stale | ../common/verification/tools/verify_comp.py (2026-12-11 07:36) is newer than the oldest result (2026-12-11 07:26): re-run the step |
-| formal/stale | fifo/verification/tools/sim_fifo.py (2026-12-11 18:51) is newer than the oldest result (2026-12-10 17:56): re-run the step |
+| formal/fifo_sync_ahb_push_std_sv | asserts 96/99 proven, covers 70/70 covered, 0 waived, 3 failing |
+| formal/fifo_sync_ahb_push_std_vhdl | asserts 96/99 proven, covers 70/70 covered, 1 waived, 2 failing |
+| formal/fifo_sync_ahb_w64_vhdl | asserts 99/102 proven, covers 76/76 covered, 1 waived, 2 failing |
+| formal/fifo_sync_axi4l_push_std_vhdl | asserts 47/105 proven, covers 65/71 covered, 0 waived, 64 failing |
 
 ## All Entries
 
@@ -760,63 +762,76 @@ FAIL
 
 | Entry | Result | Note |
 |---|---|---|
-| lint/verilator | SKIPPED | fifo_sync_apb/default  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/default  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/default  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/dma  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/dma  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/dma  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/d1  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/d1  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/d1  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/d4_ram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/d4_ram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/d4_ram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/push  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/push  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/push  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/push_fwft  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/push_fwft  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/push_fwft  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/push_fwft_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/push_fwft_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/push_fwft_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/push_ecc_d5  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/push_ecc_d5  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/push_ecc_d5  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/pop  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/pop  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/pop  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/pop_d2  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/pop_d2  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/pop_d2  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/pop_ecc_d17  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/pop_ecc_d17  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/pop_ecc_d17  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/sram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/sram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/sram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/push_sram  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/push_sram  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/push_sram  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_apb/ram_d100  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_apb/ram_d100  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_apb/ram_d100  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/fifo_sync_apb | SKIPPED | (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) |
 | param-check/fifo_sync_apb | PASS |  |
 | param-check/fifo_sync_apb | PASS |  |
 | param-check/fifo_sync_apb | PASS |  |
@@ -831,76 +846,91 @@ FAIL
 | param-check/fifo_sync_apb | PASS |  |
 | param-check/fifo_sync_apb | PASS |  |
 | param-check/fifo_sync_apb | PASS |  |
-| param-check/fifo_sync_apb | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/default  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/default  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/default  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/dma  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/dma  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/dma  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/d1  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/d1  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/d1  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/d4_ram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/d4_ram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/d4_ram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/push  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/push  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/push  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/push_fwft  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/push_fwft  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/push_fwft  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/push_fwft_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/push_fwft_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/push_fwft_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/push_ecc_d5  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/push_ecc_d5  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/push_ecc_d5  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/pop  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/pop  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/pop  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/pop_d2  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/pop_d2  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/pop_d2  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/pop_ecc_d17  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/pop_ecc_d17  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/pop_ecc_d17  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/sram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/sram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/sram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/push_sram  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/push_sram  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/push_sram  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/ram_d100  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/ram_d100  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/ram_d100  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/w64  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/w64  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/w64  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/w64_push_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/w64_push_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/w64_push_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_ahb/w64_pop_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_ahb/w64_pop_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_ahb/w64_pop_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/fifo_sync_ahb | SKIPPED | (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) |
 | param-check/fifo_sync_ahb | PASS |  |
 | param-check/fifo_sync_ahb | PASS |  |
 | param-check/fifo_sync_ahb | PASS |  |
@@ -914,76 +944,91 @@ FAIL
 | param-check/fifo_sync_ahb | PASS |  |
 | param-check/fifo_sync_ahb | PASS |  |
 | param-check/fifo_sync_ahb | PASS |  |
-| param-check/fifo_sync_ahb | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/default  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/default  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/default  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/dma  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/dma  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/dma  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/d1  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/d1  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/d1  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/d4_ram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/d4_ram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/d4_ram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/push  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/push  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/push  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/push_fwft  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/push_fwft  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/push_fwft  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/push_fwft_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/push_fwft_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/push_fwft_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/push_ecc_d5  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/push_ecc_d5  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/push_ecc_d5  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/pop  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/pop  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/pop  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/pop_d2  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/pop_d2  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/pop_d2  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/pop_ecc_d17  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/pop_ecc_d17  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/pop_ecc_d17  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/sram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/sram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/sram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/push_sram  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/push_sram  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/push_sram  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/ram_d100  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/ram_d100  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/ram_d100  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/w64  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/w64  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/w64  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/w64_push_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/w64_push_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/w64_push_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_axi4l/w64_pop_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_axi4l/w64_pop_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_axi4l/w64_pop_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/fifo_sync_axi4l | SKIPPED | (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) |
 | param-check/fifo_sync_axi4l | PASS |  |
 | param-check/fifo_sync_axi4l | PASS |  |
 | param-check/fifo_sync_axi4l | PASS |  |
@@ -997,77 +1042,91 @@ FAIL
 | param-check/fifo_sync_axi4l | PASS |  |
 | param-check/fifo_sync_axi4l | PASS |  |
 | param-check/fifo_sync_axi4l | PASS |  |
-| param-check/fifo_sync_axi4l | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/default  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/default  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/default  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/dma  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/dma  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/dma  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/d1  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/d1  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/d1  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/d4_ram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/d4_ram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/d4_ram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/push  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/push  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/push  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/push_fwft  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/push_fwft  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/push_fwft  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/push_fwft_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/push_fwft_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/push_fwft_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/push_ecc_d5  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/push_ecc_d5  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/push_ecc_d5  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/pop  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/pop  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/pop  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/pop_d2  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/pop_d2  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/pop_d2  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/pop_ecc_d17  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/pop_ecc_d17  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/pop_ecc_d17  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/sram_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/sram_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/sram_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/push_sram  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/push_sram  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/push_sram  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/ram_d100  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/ram_d100  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/ram_d100  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/w64  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/w64  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/w64  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/w64_push_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/w64_push_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/w64_push_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/verilator | SKIPPED | fifo_sync_wb/w64_pop_ecc  (not in PATH) |
-| lint/ghdl | SKIPPED | fifo_sync_wb/w64_pop_ecc  (not in PATH) |
-| synth/yosys | SKIPPED | fifo_sync_wb/w64_pop_ecc  (not in PATH) |
+| lint/verilator | PASS |  |
+| lint/ghdl | PASS |  |
+| synth/yosys | PASS |  |
+| synth/yosys+ghdl | PASS |  |
 | lint/spyglass | PASS |  |
-| lint/fifo_sync_wb | SKIPPED | (vhdl)  (csun.edu: no GHDL, and SpyGlass has no VHDL-2008 mode) |
-| param-check/fifo_sync_wb | PASS |  |
 | param-check/fifo_sync_wb | PASS |  |
 | param-check/fifo_sync_wb | PASS |  |
 | param-check/fifo_sync_wb | PASS |  |
@@ -1106,7 +1165,6 @@ FAIL
 | params/every | PASS |  |
 | params/out-of-range | PASS |  |
 | params/ip_meta.py | SKIPPED | --check  (ip_meta.py not written yet; no fifo.ip.yaml) |
-| lint/stale | FAIL | ../common/verification/tools/verify_comp.py (2026-12-11 07:36) is newer than the oldest result (2026-12-11 07:26): re-run the step |
 
 ### uvm
 
@@ -1450,12 +1508,12 @@ FAIL
 | formal/fifo_sync_ahb_d1_vhdl | PASS |  |
 | formal/fifo_sync_ahb_push_sv | PASS |  |
 | formal/fifo_sync_ahb_push_vhdl | PASS |  |
-| formal/fifo_sync_ahb_push_std_sv | PASS |  |
-| formal/fifo_sync_ahb_push_std_vhdl | PASS |  |
+| formal/fifo_sync_ahb_push_std_sv | FAIL | asserts 96/99 proven, covers 70/70 covered, 0 waived, 3 failing |
+| formal/fifo_sync_ahb_push_std_vhdl | FAIL | asserts 96/99 proven, covers 70/70 covered, 1 waived, 2 failing |
 | formal/fifo_sync_ahb_pop_sv | PASS |  |
 | formal/fifo_sync_ahb_pop_vhdl | PASS |  |
 | formal/fifo_sync_ahb_w64_sv | PASS |  |
-| formal/fifo_sync_ahb_w64_vhdl | PASS |  |
+| formal/fifo_sync_ahb_w64_vhdl | FAIL | asserts 99/102 proven, covers 76/76 covered, 1 waived, 2 failing |
 | formal/fifo_sync_ahb_sram_sv | PASS |  |
 | formal/fifo_sync_ahb_sram_vhdl | PASS |  |
 | formal/fifo_sync_axi4l_both_sv | PASS |  |
@@ -1465,7 +1523,7 @@ FAIL
 | formal/fifo_sync_axi4l_push_sv | PASS |  |
 | formal/fifo_sync_axi4l_push_vhdl | PASS |  |
 | formal/fifo_sync_axi4l_push_std_sv | PASS |  |
-| formal/fifo_sync_axi4l_push_std_vhdl | PASS |  |
+| formal/fifo_sync_axi4l_push_std_vhdl | FAIL | asserts 47/105 proven, covers 65/71 covered, 0 waived, 64 failing |
 | formal/fifo_sync_axi4l_pop_sv | PASS |  |
 | formal/fifo_sync_axi4l_pop_vhdl | PASS |  |
 | formal/fifo_sync_axi4l_w64_sv | PASS |  |
@@ -1486,7 +1544,22 @@ FAIL
 | formal/fifo_sync_wb_w64_vhdl | PASS |  |
 | formal/fifo_sync_wb_sram_sv | PASS |  |
 | formal/fifo_sync_wb_sram_vhdl | PASS |  |
-| formal/stale | FAIL | fifo/verification/tools/sim_fifo.py (2026-12-11 18:51) is newer than the oldest result (2026-12-10 17:56): re-run the step |
+
+### formal-mutants
+
+| Entry | Result | Note |
+|---|---|---|
+| mutant/freeze_ignored | PASS |  |
+| mutant/af_reset | PASS |  |
+| mutant/status_strobes_ignored | PASS |  |
+| mutant/err_en_ignored | PASS |  |
+| mutant/ovf_unf_swapped | PASS |  |
+| mutant/ecc_irq_swapped | PASS |  |
+| mutant/idle_early | PASS |  |
+| mutant/rx_burst_ignored | PASS |  |
+| mutant/head_hidden | PASS |  |
+| mutant/native_unc_lost | PASS |  |
+| mutant/clr_in_test_mode | PASS |  |
 
 ### firmware
 

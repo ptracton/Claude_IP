@@ -2,7 +2,7 @@
 Design Compiler Synthesis Report — timer IP
 Target PDK    : SAED32 (32nm)
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-12-17
+Run date      : 2026-12-19
 ========================================================================
 
 STATUS: PASS — synthesis completed successfully.
@@ -10,7 +10,7 @@ STATUS: PASS — synthesis completed successfully.
 ------------------------------------------------------------------------
 Synthesis Results
 ------------------------------------------------------------------------
-  Total cells  : 784
+  Total cells  : 782
   Flip-flops   : 198
 
 DFT (pre-scan dft_drc, test_mode_i Constant 1; synthesis.md "DFT"):

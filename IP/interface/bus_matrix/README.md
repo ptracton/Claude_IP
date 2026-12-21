@@ -17,6 +17,16 @@
 > AHB-Lite included). `bus_matrix.ip.yaml` (v1.1.0)
 > passes `ip_meta.py --check`: 163 pass, 8 with warnings (an SV `NUM_MASTERS` /
 > `NUM_SLAVES` of 0 is rejected by a VCS port-width error before the range check runs).
+>
+> **2026-12-21 (csun.edu, lane AW): directed benches start the clock at 30 ns** (new standard,
+> `.agents/directed_tests.md`; avoids a first-edge X lock in SDF netlists). Re-run with the
+> changed benches: `run_regression.py --skip-uvm --skip-formal` 124/124 PASS (VCS + Xcelium
+> 16 runs, 113 checks each, SpyGlass lint; UVM and VC Formal kept from lane AL: neither reads
+> these benches), gate level 16/16 PASS (SAED90 included), PrimePower 16/16 PASS. RTL unchanged.
+> Standard host owes Icarus / ModelSim / xsim runs of the changed benches.
+>
+> **2026-12-21: `work/` folders deleted (user, disk space).** The per-run simulation logs and `regression_results.log` were in `verification/work`; DC / PrimeTime outputs are kept. `verification/regression/report.md`
+> and this README hold the latest results; re-run the regression before relying on `--collect`.
 
 ## Overview
 

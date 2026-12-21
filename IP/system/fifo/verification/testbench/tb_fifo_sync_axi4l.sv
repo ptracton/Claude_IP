@@ -28,7 +28,12 @@ module tb_fifo_sync_axi4l #(
 
   logic clk = 1'b0;
   logic rst_n = 1'b0;
-  always #5 clk = ~clk;
+  // Clock starts at 30 ns, first edge at 35 ns: a gate-level netlist settles from its time-0 X
+  // state first (.agents/directed_tests.md, "Write SV testbenches").
+  initial begin : p_clk_start
+    #30;
+    forever #5 clk = ~clk;
+  end
 
   // AXI4-Lite
   logic              AWVALID = 1'b0, WVALID = 1'b0, BREADY = 1'b0, ARVALID = 1'b0, RREADY = 1'b0;

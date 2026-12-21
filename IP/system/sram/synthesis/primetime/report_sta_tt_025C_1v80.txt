@@ -5,7 +5,7 @@ SRAM macros   : OpenRAM sky130_sram_* at TT 1.8 V 25 C at every corner (only cor
 Constraints   : DC's .sdc per netlist (100 MHz, 3.0 ns I/O delay; dp port B on clk_b);
                 ideal clocks; DC's wire-load model per netlist (no parasitics)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-12-17
+Run date      : 2026-12-20
 ========================================================================================================
 
 STATUS: PASS — 24/24 netlists meet setup and hold with no design-rule violators.
@@ -30,7 +30,7 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   sram_ahb_opts             Small        -     +2.916      0.000     0    +0.442     0.000     0     0     0  MET
   sram_axi4l_opts           Small        -     +2.916      0.000     0    +0.442     0.000     0     0     0  MET
   sram_wb_opts              Small        -     +2.916      0.000     0    +0.442     0.000     0     0     0  MET
-  sram_apb_opts_vhdl        Small        -     +2.941      0.000     0    +0.442     0.000     0     0     0  MET
+  sram_apb_opts_vhdl        Small        -     +2.945      0.000     0    +0.442     0.000     0     0     0  MET
   sram_ahb_opts_vhdl        Small        -     +3.015      0.000     0    +0.442     0.000     0     0     0  MET
   sram_axi4l_opts_vhdl      Small        -     +3.015      0.000     0    +0.442     0.000     0     0     0  MET
   sram_wb_opts_vhdl         Small        -     +3.015      0.000     0    +0.442     0.000     0     0     0  MET
@@ -38,14 +38,14 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
 Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
-  sram_apb_dp               Small        -     +2.355      0.000     0    +0.434     0.000     0     0    16  MET
-  sram_ahb_dp               Small        -     +2.527      0.000     0    +0.434     0.000     0     0   153  MET
-  sram_axi4l_dp             Small        -     +2.527      0.000     0    +0.434     0.000     0     0    25  MET
-  sram_wb_dp                Small        -     +2.570      0.000     0    +0.436     0.000     0     0     5  MET
-  sram_apb_dp_vhdl          Small        -     +2.723      0.000     0    +0.428     0.000     0     0     4  MET
+  sram_apb_dp               Small        -     +2.355      0.000     0    +0.434     0.000     0     0    14  MET
+  sram_ahb_dp               Small        -     +2.527      0.000     0    +0.434     0.000     0     0   152  MET
+  sram_axi4l_dp             Small        -     +2.527      0.000     0    +0.434     0.000     0     0     9  MET
+  sram_wb_dp                Small        -     +2.570      0.000     0    +0.436     0.000     0     0     4  MET
+  sram_apb_dp_vhdl          Small        -     +2.715      0.000     0    +0.428     0.000     0     0     4  MET
   sram_ahb_dp_vhdl          Small        -     +2.715      0.000     0    +0.428     0.000     0     0   154  MET
-  sram_axi4l_dp_vhdl        Small        -     +2.723      0.000     0    +0.428     0.000     0     0     8  MET
-  sram_wb_dp_vhdl           Small        -     +2.715      0.000     0    +0.430     0.000     0     0     4  MET
+  sram_axi4l_dp_vhdl        Small        -     +2.715      0.000     0    +0.428     0.000     0     0     8  MET
+  sram_wb_dp_vhdl           Small        -     +2.487      0.000     0    +0.430     0.000     0     0     4  MET
 
 WNS / TNS in ns; NVP = violating endpoints. DC WNS = Design Compiler's worst slack for the
 same netlist (synthesis corner only), for correlation. DRV = design-rule violators

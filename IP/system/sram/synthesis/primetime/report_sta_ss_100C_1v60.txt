@@ -5,7 +5,7 @@ SRAM macros   : OpenRAM sky130_sram_* at TT 1.8 V 25 C at every corner (only cor
 Constraints   : DC's .sdc per netlist (100 MHz, 3.0 ns I/O delay; dp port B on clk_b);
                 ideal clocks; DC's wire-load model per netlist (no parasitics)
 Tool version  : PrimeTime (pt_shell)
-Run date      : 2026-12-17
+Run date      : 2026-12-20
 ========================================================================================================
 
 STATUS: PASS — 24/24 netlists meet setup and hold with no design-rule violators.
@@ -26,10 +26,10 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
   sram_apb_opts             Small    +0.00     +0.202      0.000     0    +0.843     0.000     0     0   141  MET
-  sram_ahb_opts             Small    +0.00     +0.200      0.000     0    +0.843     0.000     0     0   144  MET
-  sram_axi4l_opts           Small    +0.02     +0.218      0.000     0    +0.843     0.000     0     0   144  MET
-  sram_wb_opts              Small    +0.01     +0.212      0.000     0    +0.843     0.000     0     0   144  MET
-  sram_apb_opts_vhdl        Small    +0.02     +0.216      0.000     0    +0.843     0.000     0     0   144  MET
+  sram_ahb_opts             Small    +0.01     +0.206      0.000     0    +0.843     0.000     0     0   144  MET
+  sram_axi4l_opts           Small    +0.01     +0.213      0.000     0    +0.843     0.000     0     0   144  MET
+  sram_wb_opts              Small    +0.02     +0.218      0.000     0    +0.843     0.000     0     0   144  MET
+  sram_apb_opts_vhdl        Small    +0.02     +0.221      0.000     0    +0.843     0.000     0     0   144  MET
   sram_ahb_opts_vhdl        Small    +0.05     +0.247      0.000     0    +0.843     0.000     0     0   144  MET
   sram_axi4l_opts_vhdl      Small    +0.01     +0.211      0.000     0    +0.843     0.000     0     0   144  MET
   sram_wb_opts_vhdl         Small    +0.02     +0.221      0.000     0    +0.843     0.000     0     0   144  MET
@@ -37,14 +37,14 @@ Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
 Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                     WLM   DC WNS  Setup WNS        TNS   NVP  Hold WNS       TNS   NVP   DRV  mDRV  Result
   ----------------------------------------------------------------------------------------------------
-  sram_apb_dp               Small    +0.14     +0.341      0.000     0    +0.843     0.000     0     0   318  MET
+  sram_apb_dp               Small    +0.10     +0.300      0.000     0    +0.843     0.000     0     0   318  MET
   sram_ahb_dp               Small    +0.14     +0.341      0.000     0    +0.843     0.000     0     0   318  MET
   sram_axi4l_dp             Small    +0.14     +0.341      0.000     0    +0.843     0.000     0     0   318  MET
   sram_wb_dp                Small    +0.03     +0.227      0.000     0    +0.843     0.000     0     0   318  MET
-  sram_apb_dp_vhdl          Small    +0.70     +0.900      0.000     0    +0.843     0.000     0     0   318  MET
+  sram_apb_dp_vhdl          Small    +0.68     +0.880      0.000     0    +0.843     0.000     0     0   318  MET
   sram_ahb_dp_vhdl          Small    +0.68     +0.880      0.000     0    +0.843     0.000     0     0   318  MET
-  sram_axi4l_dp_vhdl        Small    +0.70     +0.900      0.000     0    +0.843     0.000     0     0   318  MET
-  sram_wb_dp_vhdl           Small    +0.68     +0.880      0.000     0    +0.843     0.000     0     0   318  MET
+  sram_axi4l_dp_vhdl        Small    +0.68     +0.880      0.000     0    +0.843     0.000     0     0   318  MET
+  sram_wb_dp_vhdl           Small    +0.08     +0.282      0.000     0    +0.843     0.000     0     0   318  MET
 
 WNS / TNS in ns; NVP = violating endpoints. DC WNS = Design Compiler's worst slack for the
 same netlist (synthesis corner only), for correlation. DRV = design-rule violators

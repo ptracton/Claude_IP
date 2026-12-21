@@ -7,7 +7,7 @@ Constraints   : 100 MHz bus clock(s); 3.0 ns input and output delay on every por
                 compiled with a 0.2 ns setup margin (clock uncertainty, not in the .sdc):
                 WNS below includes it; synthesis/primetime/report_sta_*.txt has the real slack
 Tool version  : Design Compiler (dc_shell)
-Run date      : 2026-12-17
+Run date      : 2026-12-20
 ================================================================================================
 
 STATUS: FAIL — 2/24 netlists meet timing with SRAM macros and pass dft_drc.
@@ -16,64 +16,64 @@ STATUS: FAIL — 2/24 netlists meet timing with SRAM macros and pass dft_drc.
 Configuration base: WIDTH 32, DEPTH 1024, BYTE_EN, PWR_GATE
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
-  sram_apb                     725    105      4 580567.500000 587614.975192     -0.68  VIOLATED
-  sram_ahb                     892    156      4 580567.500000 589855.384768     -0.67  VIOLATED
-  sram_axi4l                  1240    289      4 580567.500000 595589.579900     +0.01  MET
-  sram_wb                      762    108      4 580567.500000 587859.199199     -0.68  VIOLATED
-  sram_apb_vhdl                710    105      4 580567.500000 587512.677591     -0.68  VIOLATED
-  sram_ahb_vhdl                878    156      4 580567.500000 589785.343166     -0.67  VIOLATED
-  sram_axi4l_vhdl             1191    289      4 580567.500000 595300.197499     +0.01  MET
-  sram_wb_vhdl                 729    108      4 580567.500000 587674.879197     -0.68  VIOLATED
+  sram_apb                     709    104      4 580567.500000 587508.991190     -0.68  VIOLATED
+  sram_ahb                     884    155      4 580567.500000 589762.303168     -0.67  VIOLATED
+  sram_axi4l                  1236    287      4 580567.500000 595455.026304     +0.10  MET
+  sram_wb                      744    107      4 580567.500000 587706.213599     -0.68  VIOLATED
+  sram_apb_vhdl                735    104      4 580567.500000 587612.210397     -0.68  VIOLATED
+  sram_ahb_vhdl                869    155      4 580567.500000 589686.731966     -0.67  VIOLATED
+  sram_axi4l_vhdl             1199    287      4 580567.500000 595269.784698     +0.01  MET
+  sram_wb_vhdl                 730    107      4 580567.500000 587673.957598     -0.68  VIOLATED
 
 Configuration opts: base + ECC_EN, BANK_PG (2 banks), BIST_EN, READ_LATENCY 2
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
-  sram_apb_opts               1995    320     10 813625.312500 836138.157260     -2.16  VIOLATED
-  sram_ahb_opts               2208    371     10 813625.312500 838598.829242     -1.58  VIOLATED
-  sram_axi4l_opts             2505    508     10 813625.312500 844073.133162     -1.92  VIOLATED
-  sram_wb_opts                2049    323     10 813625.312500 836517.856454     -1.52  VIOLATED
-  sram_apb_opts_vhdl          2048    320     10 813625.312500 836583.290056     -1.52  VIOLATED
-  sram_ahb_opts_vhdl          2184    371     10 813625.312500 838540.768432     -1.44  VIOLATED
-  sram_axi4l_opts_vhdl        2545    508     10 813625.312500 844207.686768     -1.87  VIOLATED
-  sram_wb_opts_vhdl           2048    323     10 813625.312500 836554.720459     -1.79  VIOLATED
+  sram_apb_opts               2048    319     10 813625.312500 836447.814850     -1.79  VIOLATED
+  sram_ahb_opts               2254    370     10 813625.312500 838966.547652     -1.33  VIOLATED
+  sram_axi4l_opts             2533    506     10 813625.312500 844231.648364     -1.65  VIOLATED
+  sram_wb_opts                1993    322     10 813625.312500 836145.530061     -2.34  VIOLATED
+  sram_apb_opts_vhdl          2020    319     10 813625.312500 836313.261266     -1.72  VIOLATED
+  sram_ahb_opts_vhdl          2149    370     10 813625.312500 838312.211627     -1.65  VIOLATED
+  sram_axi4l_opts_vhdl        2556    506     10 813625.312500 844207.686767     -1.85  VIOLATED
+  sram_wb_opts_vhdl           2035    322     10 813625.312500 836493.894855     -1.85  VIOLATED
 
 Configuration dp: opts + WIDTH_B 8, COMMON_CLK 0 (SAED14: 1)
   Netlist                    Cells    FFs Macros   Macro area   Total area  WNS (ns)  Timing
   --------------------------------------------------------------------------------------------
-  sram_apb_dp                 3223    363     64 2032957.250000 2066501.647029     -1.83  VIOLATED
-  sram_ahb_dp                 4311    449     64 2032957.250000 2078404.110986    -26.69  VIOLATED
-  sram_axi4l_dp               4783    642     64 2032957.250000 2085006.453341    -35.57  VIOLATED
-  sram_wb_dp                  3235    366     64 2032957.250000 2066814.069420     -1.55  VIOLATED
-  sram_apb_dp_vhdl            3304    363     64 2032957.250000 2067156.904628     -1.54  VIOLATED
-  sram_ahb_dp_vhdl            3959    449     64 2032957.250000 2075382.184585    -36.47  VIOLATED
-  sram_axi4l_dp_vhdl          4692    642     64 2032957.250000 2084888.488529    -36.77  VIOLATED
-  sram_wb_dp_vhdl             3297    366     64 2032957.250000 2066984.565455     -1.46  VIOLATED
+  sram_apb_dp                 3201    362     64 2032957.250000 2066414.095028     -1.82  VIOLATED
+  sram_ahb_dp                 3943    448     64 2032957.250000 2074677.160595    -37.57  VIOLATED
+  sram_axi4l_dp               4591    640     64 2032957.250000 2082838.850157    -41.45  VIOLATED
+  sram_wb_dp                  3254    365     64 2032957.250000 2066686.888636     -1.76  VIOLATED
+  sram_apb_dp_vhdl            3346    362     64 2032957.250000 2067244.456653     -1.46  VIOLATED
+  sram_ahb_dp_vhdl            4244    448     64 2032957.250000 2077887.093408    -29.99  VIOLATED
+  sram_axi4l_dp_vhdl          4697    640     64 2032957.250000 2085202.754117    -34.02  VIOLATED
+  sram_wb_dp_vhdl             3314    365     64 2032957.250000 2067325.557433     -1.79  VIOLATED
 
 DFT (pre-scan dft_drc, test_mode_i Constant 1, no scan inserted; synthesis.md "DFT"):
-  sram_apb                 PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 105/105 scan-ready
-  sram_ahb                 PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 156/156 scan-ready
-  sram_axi4l               PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 289/289 scan-ready
-  sram_wb                  PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 108/108 scan-ready
-  sram_apb_vhdl            PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 105/105 scan-ready
-  sram_ahb_vhdl            PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 156/156 scan-ready
-  sram_axi4l_vhdl          PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 289/289 scan-ready
-  sram_wb_vhdl             PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 108/108 scan-ready
-  sram_apb_opts            PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 320/320 scan-ready
-  sram_ahb_opts            PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 371/371 scan-ready
-  sram_axi4l_opts          PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 508/508 scan-ready
-  sram_wb_opts             PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 323/323 scan-ready
-  sram_apb_opts_vhdl       PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 320/320 scan-ready
-  sram_ahb_opts_vhdl       PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 371/371 scan-ready
-  sram_axi4l_opts_vhdl     PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 508/508 scan-ready
-  sram_wb_opts_vhdl        PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 323/323 scan-ready
-  sram_apb_dp              PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 242 floating sub-module input pins, TEST-332, 363/363 scan-ready
-  sram_ahb_dp              PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 243 floating sub-module input pins, TEST-332, 449/449 scan-ready
-  sram_axi4l_dp            PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 200 floating sub-module input pins, TEST-332, 642/642 scan-ready
-  sram_wb_dp               PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 240 floating sub-module input pins, TEST-332, 366/366 scan-ready
-  sram_apb_dp_vhdl         PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 242 floating sub-module input pins, TEST-332, 363/363 scan-ready
-  sram_ahb_dp_vhdl         PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 243 floating sub-module input pins, TEST-332, 449/449 scan-ready
-  sram_axi4l_dp_vhdl       PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 200 floating sub-module input pins, TEST-332, 642/642 scan-ready
-  sram_wb_dp_vhdl          PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 240 floating sub-module input pins, TEST-332, 366/366 scan-ready
+  sram_apb                 PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 104/104 scan-ready
+  sram_ahb                 PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 155/155 scan-ready
+  sram_axi4l               PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 287/287 scan-ready
+  sram_wb                  PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 107/107 scan-ready
+  sram_apb_vhdl            PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 104/104 scan-ready
+  sram_ahb_vhdl            PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 155/155 scan-ready
+  sram_axi4l_vhdl          PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 287/287 scan-ready
+  sram_wb_vhdl             PASS  dft_drc 0 violations outside 4 SRAM macros, TEST-451, 107/107 scan-ready
+  sram_apb_opts            PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 319/319 scan-ready
+  sram_ahb_opts            PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 370/370 scan-ready
+  sram_axi4l_opts          PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 506/506 scan-ready
+  sram_wb_opts             PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 322/322 scan-ready
+  sram_apb_opts_vhdl       PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 319/319 scan-ready
+  sram_ahb_opts_vhdl       PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 370/370 scan-ready
+  sram_axi4l_opts_vhdl     PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 506/506 scan-ready
+  sram_wb_opts_vhdl        PASS  dft_drc 0 violations outside 10 SRAM macros, TEST-451, 322/322 scan-ready
+  sram_apb_dp              PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 243 floating sub-module input pins, TEST-332, 362/362 scan-ready
+  sram_ahb_dp              PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 244 floating sub-module input pins, TEST-332, 448/448 scan-ready
+  sram_axi4l_dp            PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 201 floating sub-module input pins, TEST-332, 640/640 scan-ready
+  sram_wb_dp               PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 241 floating sub-module input pins, TEST-332, 365/365 scan-ready
+  sram_apb_dp_vhdl         PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 243 floating sub-module input pins, TEST-332, 362/362 scan-ready
+  sram_ahb_dp_vhdl         PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 244 floating sub-module input pins, TEST-332, 448/448 scan-ready
+  sram_axi4l_dp_vhdl       PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 201 floating sub-module input pins, TEST-332, 640/640 scan-ready
+  sram_wb_dp_vhdl          PASS  dft_drc 0 violations outside 64 SRAM macros, TEST-451; 241 floating sub-module input pins, TEST-332, 365/365 scan-ready
 
 Area is in the library's units (um^2 for SAED32/14 and SKY130). Total area includes the macros.
 Macros = SRAM macro instances counted in the netlist; 0 would mean the array was not mapped to macros.

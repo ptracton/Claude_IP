@@ -14,8 +14,31 @@
 > **2026-12-18: `sram_macro_dp_altera` `clock1` fix (SV and VHDL; RTL change).** With
 > `COMMON_CLK = 1`, `clock1` is tied to its default instead of `b_clk` (Quartus error 272006;
 > "Bugs found by these tests"). Standard host re-verified the same day (xsim ALTERA 8/8,
-> Quartus 24/24, lint, Verilator 4/4, regression `--collect` 552/552); csun.edu SpyGlass and
-> VC Formal re-runs are queued (`.agents/handoff.md`, csun item 12).
+> Quartus 24/24, lint, Verilator 4/4, regression `--collect` 552/552); csun.edu half done
+> 2026-12-19 / 21 (next note).
+>
+> **csun.edu re-verification at version 2.0.0 with the `clock1` fix (lanes AS, AY, AW,
+> 2026-12-19 / 21; csun queue items 12 + 13): every flow re-run.** Regression `--collect`
+> 2026-12-21 10:27: **2836/2844** (`verification/regression/report.md`): simulation 1040/1040
+> (VCS + Xcelium, `test_sideband` checks `STD_VERSION 0x0002_0000`), UVM 1440/1440, mutants
+> 9/9, lint 1/1 (SpyGlass 24 SV configurations incl. the 4 `*_altera`, GHDL 49), firmware
+> 165/165, formal 23/26, coverage 158/163. ip_meta PARAMS PASS 356/356 (107 WARN, as
+> 2026-12-17). The 8 FAIL entries:
+> - **Formal `dp_sync` SV + VHDL and `dp_async` VHDL** (run 2026-12-19 on a loaded host, 30-minute
+>   budget): one unwaived inconclusive assertion each, no counterexample (`dp_sync`:
+>   `u_mem_b ... t_gnt_bounded` to depth 84 / 80; `dp_async` VHDL: `g_eng_b.a_eng_no_b_access`
+>   to depth 78). Not re-run (user 2026-12-21: formal re-runs only on design RTL changes). The
+>   only RTL changes since these jobs passed 26/26 on 2026-12-17 (lane AI) are the version
+>   constants in the regfile (not in the `sram_core` these jobs check) and the
+>   `sram_macro_dp_altera` leaf (not elaborated: TECH_GENERIC), so the 2026-12-17 result stands.
+> - **UVM code coverage `sram_axi4l` (VHDL) 89.56 < 90** in the 5 `axi4l_vhdl_*_base` builds
+>   (2026-12-17: 90.05). Open, for the user.
+> Design Compiler (2026-12-20, SAED14 re-run 2026-12-21 lane AY): every PDK PASS except the
+> accepted SAED90 timing; the first SAED14 run failed `sram_axi4l` because DC could not start
+> `tmax64` for `dft_drc` on the loaded host (TEST-1311), the re-run: 24/24 meet timing and pass
+> `dft_drc`. PrimeTime: 5 targets PASS, SAED90 accepted. Gate level (lane AW, benches now start
+> the clock at 30 ns): 24/24 PASS + 8 SAED90 known. Power: 36/36 PASS + 4 SAED90 skipped (as
+> lane AS).
 >
 > **csun.edu re-verification of the retrofit (lanes AI + AJ, 2026-12-16 / 17): PASS.**
 > Regression **2844/2844** (`verification/regression/report.md`): simulation 1040, UVM 1440,
@@ -916,6 +939,15 @@ read-modify-writes on a shared word.
 
 Tool: VC Formal Y-2026.03-SP1. Results generated: 2026-11-15.
 
+**2026-12-19 (csun.edu, lane AS, version 2.0.0): 23/26.** `dp_sync` SV + VHDL and `dp_async`
+VHDL each left one unwaived assertion inconclusive within the 30-minute budget on a loaded
+host (no counterexample): `u_mem_b ... t_gnt_bounded` (depth 84 / 80) and
+`g_eng_b.a_eng_no_b_access` (depth 78). All 26 jobs passed on 2026-12-17 (lane AI). Since
+then the RTL these jobs check has not changed (the 2.0.0 version constants live in the
+regfile; the `sram_macro_dp_altera` `clock1` fix is not elaborated under TECH_GENERIC), so per
+the user's rule of 2026-12-21 (formal re-runs only on design RTL changes) they were not
+re-run and the 2026-12-17 result stands.
+
 ## UVM Verification Results
 
 Constrained-random UVM bench (Step 6), `verification/tasks/uvm/`, VCS Y-2026.03-SP1
@@ -1045,6 +1077,15 @@ Full standard-host regression at version 2.0.0 (2026-12-18 20:40-22:33,
 (Verilator 4 + xsim 20 runs; `test_sideband` checks `STD_VERSION` against `0x0002_0000`), lint
 1/1, firmware 167/167, synth 72/72 (Vivado, Quartus, Yosys). UVM, mutants and formal SKIP
 (csun.edu flows). Report: `verification/regression/report_standard_host.md`.
+
+csun.edu at version 2.0.0 (lanes AS / AY / AW, 2026-12-19 / 21, `--collect` 2026-12-21 10:27):
+**2836/2844**, `verification/regression/report.md`. FAIL only on 3 formal jobs (inconclusive,
+not re-run: no RTL change since their 2026-12-17 pass, see Formal Verification Results) and the
+UVM coverage of `sram_axi4l` (VHDL) 89.56 < 90 in 5 builds (open). Details in the note at the top.
+
+**2026-12-21: `work/` folders deleted (user, disk space).** The sim, UVM, mutant and coverage logs and the DC netlists were in them, so `--collect` now gives 189/1239 (formal, lint, firmware still read); gate level / power need DC first. `report.md` and this README
+hold the latest results; do not regenerate `report.md` with `--collect` until those steps are
+re-run (it would record them as missing).
 
 ## Lint Results
 

@@ -29,6 +29,7 @@ import fnmatch
 import os
 import re
 import shutil
+import signal
 import subprocess
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
@@ -284,6 +285,14 @@ def judge(result: JobResult, waivers: List[Tuple[str, str]]) -> None:
 # Running
 # ---------------------------------------------------------------------------
 
+def wall_limit(max_time: str) -> int:
+    """Wall-clock limit (s) of one vcf run: 2 x FV_MAX_TIME ("30M", "1H", "90S") + 30 min.
+    A run past it hangs outside the proof engines (seen: vhdlan defunct in analyze, 19 h)."""
+    m = re.fullmatch(r"\s*(\d+)\s*([SMH]?)\s*", str(max_time).upper())
+    secs = int(m.group(1)) * {"S": 1, "M": 60, "H": 3600, "": 60}[m.group(2)] if m else 3600
+    return 2 * secs + 1800
+
+
 def run_job(job: VcfJob, run_dir: str, waivers: List[Tuple[str, str]],
             traces: bool = False, vcf: str = VCF_BIN) -> JobResult:
     """Run one job in *run_dir* (created/cleaned) and judge the results."""
@@ -316,9 +325,27 @@ def run_job(job: VcfJob, run_dir: str, waivers: List[Tuple[str, str]],
     })
     tcl = os.path.join(common_formal_dir(), "vcf", "claude_vcf_fpv.tcl")
 
+    limit = wall_limit(job.max_time)
+    timed_out = False
     with open(log, "w") as fh:
-        rc = subprocess.run([vcf, "-f", tcl, "-batch"], cwd=run_dir, env=env,
-                            stdout=fh, stderr=subprocess.STDOUT).returncode
+        # Own session: on a hang the whole tree (vc_static_shell, svi, vhdlan, tw_*) is killed.
+        proc = subprocess.Popen([vcf, "-f", tcl, "-batch"], cwd=run_dir, env=env,
+                                stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            rc = proc.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(proc.pid, sig)
+                except ProcessLookupError:
+                    break
+                try:
+                    proc.wait(timeout=30)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            rc = proc.returncode
 
     result = JobResult(job=job, ran=False, log_path=log, report_path=report)
     with open(log, errors="replace") as fh:
@@ -327,6 +354,9 @@ def run_job(job: VcfJob, run_dir: str, waivers: List[Tuple[str, str]],
         errs = [l for l in log_text.splitlines()
                 if re.search(r"\bError-|\bERROR\b|CLAUDE_VCF_ERROR", l)
                 and not re.match(r"\s*puts\b", l)]   # echoed Tcl source
+        if timed_out:
+            result.message = f"vcf did not complete (wall-clock limit {limit} s, killed)"
+            return result
         result.message = (f"vcf did not complete (rc={rc})" +
                           (": " + errs[0].strip() if errs else ""))
         return result

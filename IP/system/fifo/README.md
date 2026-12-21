@@ -398,6 +398,17 @@ Two flows share the block checkers `verification/formal/fifo_core_fv.sv` and
   `a_order` / ECC proofs are waived only above a depth floor (`fifo_fv_waivers.txt`: ECC
   configurations >= 20, others >= 32; user decisions 2026-12-09). Three AHB jobs that stopped
   at depth 19 with other jobs in parallel passed run alone; record built by `--rejudge`.
+  csun.edu, 2026-12-19 / 20 (version 1.0.0, lane AX, `--jobs 2 --resume`, then a `--jobs 1`
+  pass while other lanes loaded the host): **50/54**. Four ECC jobs stayed below the depth
+  floor of 20 (no counterexample): `fifo_sync_ahb_push_std` SV + VHDL and `fifo_sync_ahb_w64`
+  VHDL at depth 18-19, `fifo_sync_axi4l_push_std` VHDL starved to depth 6. They were not
+  re-run (user 2026-12-21: formal re-runs only on design RTL changes; it reads no bench).
+  The only RTL change since all 54 passed on 2026-12-10 / 11 is the 1.0.0 version constant,
+  which every job checks (the regmap harness proves `STD_VERSION`), so the 2026-12-11
+  result stands for these four. `formal_fifo.py --tool vcf` now honours `--jobs` and
+  `--resume` (keeps a passing run newer than its RTL / checker files); `regression_fifo.py`
+  gives formal its own 20 h timeout and judges it stale only against RTL, checkers, binds and
+  waivers.
 
 ```bash
 source IP/system/fifo/setup.sh
@@ -510,6 +521,7 @@ gave bitwuzla 244 s against boolector 261 s; yices was slower. Not worth a devia
 | csun.edu | 2026-12-11 19:18 (`--collect` after the `fifo_model` refactor) | **FAIL as reported, accepted** 1395/1397: every entry passes; lint and formal are only flagged stale (see below) | sim 674 + sim mutants 44 + UVM 270 + UVM mutants 40 re-run 19:01-19:18 on the shared model; gate level 128/128; lint, formal, firmware results kept | lane U, 27 min |
 | csun.edu | 2026-12-12 07:45 (`--collect` after the UVM scoreboard moved onto `fifo_model`) | **FAIL as reported, accepted** 1395/1397: every entry passes; only the same lint / formal stale flags | gate level 128/128, sim 674 + sim mutants 44, UVM 270 + UVM mutants 40 re-run 07:20-07:45 (lane V); lint, formal, firmware results kept | 25 min |
 | csun.edu | 2026-12-12 08:44 (`--collect` after the `uvm_fifo.py` xsim include fix) | **FAIL as reported, accepted** 1395/1397: every entry passes; only the same lint / formal stale flags | UVM 270 + UVM mutants 40 re-run 08:34-08:44 on VCS (lane W; VCS command line unchanged); other results kept | 10 min |
+| csun.edu | 2026-12-21 12:32 (version 1.0.0, csun queue item 13; lanes AS / AX / AW / BA, `--collect`) | **FAIL as reported** 1658/1662: only 4 VC Formal ECC jobs, inconclusive below the depth floor on a loaded host and not re-run (no design RTL change since their 2026-12-11 pass; user rule 2026-12-21, see Formal Verification Results) | everything re-run: sim 674 + sim mutants 44 (2026-12-21, benches start the clock at 30 ns), SpyGlass + Verilator + GHDL lint 402, UVM 270 + UVM mutants 40, VC Formal 54 (50 PASS, `--jobs 2 --resume`), formal mutants 11, firmware 167; ip_meta PARAMS PASS 235/235 (16 WARN, as 2026-12-15) | 2026-12-19 / 21 |
 
 Report: `verification/regression/report_standard_host.md`. A step fails when its log is
 missing, partial (fewer entries than its runner's lists give), contradicts its own verdict line,
@@ -518,6 +530,10 @@ four such stale steps: sim and sim mutants older than the Step 5 RTL range check
 (run 09:02) older than the 09:18 `fifo_uvm_pkg.sv` edit, formal older than a runner fix. The
 full run refreshed all four with no change in result (1126/1126, 137 min). The run in the
 table is the re-run after the D-F11 parameter rule changed `claude_fifo_sync`.
+
+**2026-12-21: `work/` folders deleted (user, disk space).** The sim, sim-mutant, UVM and UVM-mutant logs and the DC netlists were in them, so `--collect` now gives 630/654 (lint, formal, formal mutants, firmware still read; synthesis `results.log` files kept). `report.md` and this README
+hold the latest results; do not regenerate `report.md` with `--collect` until those steps are
+re-run (it would record them as missing).
 
 The 2026-12-11 19:18 collect (after the bench model moved into `design/behavioral/fifo_model.sv`)
 reports two stale steps and no failed entry: lint (results 07:26, older than the 07:36 edit of
@@ -709,10 +725,21 @@ Findings:
   the benches sampled outputs at 5 ns, earlier than the 6 ns the SDC allows (now a 6 ns
   sample point, `smp_ev`).
 
+**Version 1.0.0 re-run (csun.edu, lanes AS / AW, 2026-12-19 / 21).** Design Compiler 127/128:
+every result as Step 10 except `fifo_sync_apb_opts_vhdl` on SAED32, FAIL "dft_drc report
+unreadable": DC could not start `tmax64` for `dft_drc` on the loaded host (TEST-1311; the
+netlist meets timing, WNS +0.000 ns). Recorded as a tool failure, not re-run (user 2026-12-21;
+`synthesis/known_issues.md`). PrimeTime 191/192: new FAIL `fifo_sync_axi4l_sram` at SKY130
+ss_100C_1v60, setup -0.000 ns with 1 violator (open, for the user). Gate level 128/128
+(2026-12-21, benches start the clock at 30 ns; SAED90 24 known as before).
+
 ## Power Analysis
 
 Step 11, csun.edu, 2026-12-11: `synthesis/run_primepower.py --cg --jobs 3`, 130/130 PASS
-(`synthesis/power/results.log`; 1 h). PrimePower Y-2026.03-SP1, averaged mode, at 100 MHz and
+(`synthesis/power/results.log`; 1 h). Re-run 2026-12-21 (version 1.0.0, 30 ns bench clock
+start, lane BA): 131/131 PASS, 1 h; lane AW's run with `--no-dc` failed the 32 ungated runs
+because their netlists (`work/power/nocg`) had been cleaned, so `--cg` without `--no-dc` is
+the command to use after a cleanup. PrimePower Y-2026.03-SP1, averaged mode, at 100 MHz and
 the typical corner (SAED90 typ, SAED32 tt 1.05 V 25 °C, SAED14 tt 0.8 V 25 °C, SKY130
 tt 1.8 V 25 °C; SRAM macros at typical too), on the Step 10 netlists with DC's wire-load model.
 Every run annotates ≥ 99.9 % of nets from the SAIF.

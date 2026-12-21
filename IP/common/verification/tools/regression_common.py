@@ -27,12 +27,20 @@ results.log is newer than every source it checks (RTL, benches, UVM, shared task
 runner); otherwise the entry "stale" FAILs and the component must be re-run. SKIPPED
 entries (a tool not on this host) are listed, not counted.
 
+Formal re-runs only when design RTL changes (user 2026-12-21): formal entries are stale only
+when a file of formal_sources() (the component's design RTL, its formal/ and synth/ files, the
+shared checkers) is newer than them, not for bench, UVM, task or runner-script changes. A run
+whose earlier formal entries all PASS and are not stale starts the runner without --formal and
+appends those entries to the new results.log under "# formal-run: <time> (kept ...)";
+--rerun-formal runs formal anyway.
+
 Requires IP_COMMON_PATH (source any IP's setup.sh).
 
 Usage:
   python3 regression_common.py                 # run everything for this host, then report
   python3 regression_common.py --collect       # report from the existing results.log files
   python3 regression_common.py --comp mst_if   # one component (others collected)
+  python3 regression_common.py --comp ecc --rerun-formal   # formal even if not stale
 """
 
 import argparse
@@ -170,10 +178,52 @@ def read_results(path):
     return header, entries
 
 
+FORMAL_RUN_TAG = "# formal-run: "
+
+
+def formal_sources(c):
+    """Files whose change makes formal results stale: design RTL, the component's formal
+    checkers / binds / waivers and synth wrappers, the shared checkers (user 2026-12-21)."""
+    return ([g for g in c["sources"] if g.startswith("design/rtl/")] +
+            [f"verification/{c['dir']}/formal/**/*", f"verification/{c['dir']}/synth/*",
+             "verification/formal/*.sv", "verification/formal/*.svh"])
+
+
+def formal_time(path):
+    """Time of the formal entries of *path*: the "# formal-run:" line of kept entries, else
+    the results.log time."""
+    with open(path, errors="replace") as fh:
+        for line in fh:
+            if line.startswith(FORMAL_RUN_TAG):
+                stamp_txt = line[len(FORMAL_RUN_TAG):].split()[0]
+                try:
+                    return datetime.datetime.fromisoformat(stamp_txt).timestamp()
+                except ValueError:
+                    break
+    return os.path.getmtime(path)
+
+
+def keepable_formal(common, c):
+    """(formal result lines, their time) when every formal entry of the component PASSes and
+    no formal source is newer; else None (formal must run)."""
+    res = os.path.join(common, "verification", c["dir"], "results.log")
+    if not os.path.isfile(res):
+        return None
+    _, entries = read_results(res)
+    formal = [e for e in entries if e[1] == "formal" and e[0] != "SKIPPED"]
+    if not formal or any(st != "PASS" for st, _, _ in formal):
+        return None
+    t = formal_time(res)
+    if newest_source(common, formal_sources(c))[0] > t:
+        return None
+    lines = [f"{st}: {text}" for st, f, text in entries if f == "formal"]
+    return lines, t
+
+
 def newest_source(common, globs):
     newest, name = 0.0, ""
     for g in globs:
-        for f in glob.glob(os.path.join(common, g)):
+        for f in glob.glob(os.path.join(common, g), recursive=True):
             if os.path.isfile(f) and os.path.getmtime(f) > newest:
                 newest, name = os.path.getmtime(f), os.path.relpath(f, common)
     return newest, name
@@ -190,6 +240,8 @@ def main() -> int:
     ap.add_argument("--collect", action="store_true", help="only read the results.log files")
     ap.add_argument("--comp", choices=list(COMPONENTS) + ["all"], default="all",
                     help="component(s) to run (the others are collected)")
+    ap.add_argument("--rerun-formal", action="store_true",
+                    help="run formal even when its results are not stale")
     args = ap.parse_args()
     host = "csun.edu" if ON_CSUN else "standard host"
     t0 = time.time()
@@ -197,9 +249,24 @@ def main() -> int:
     for name, c in COMPONENTS.items():
         if args.collect or args.comp not in ("all", name):
             continue
-        cmd = [sys.executable, os.path.join(HERE, c["runner"])] + (c["csun"] if ON_CSUN else c["std"])
+        flags = list(c["csun"] if ON_CSUN else c["std"])
+        keep = None
+        if "--formal" in flags and not args.rerun_formal:
+            keep = keepable_formal(common, c)
+            if keep:
+                flags.remove("--formal")
+        cmd = [sys.executable, os.path.join(HERE, c["runner"])] + flags
         print(f"=== {name}: {' '.join(cmd[1:])}", flush=True)
+        if keep:
+            print(f"    formal kept: {len(keep[0])} PASS entries of {stamp(keep[1])}, "
+                  f"no design RTL / formal input newer (--rerun-formal to run it)", flush=True)
         subprocess.run(cmd, cwd=HERE)
+        if keep:
+            res = os.path.join(common, "verification", c["dir"], "results.log")
+            with open(res, "a") as fh:
+                fh.write(f"{FORMAL_RUN_TAG}{datetime.datetime.fromtimestamp(keep[1]).isoformat(timespec='seconds')}"
+                         f"  (kept by regression_common.py: no design RTL / formal input newer)\n")
+                fh.write("\n".join(keep[0]) + "\n")
         ran.append(name)
 
     rows, sections, total, n_pass = [], [], 0, 0
@@ -218,6 +285,12 @@ def main() -> int:
             src_t, src_f = newest_source(common, c["sources"])
             if src_t > os.path.getmtime(res):
                 extra.append(("FAIL", "stale", f"results older than {src_f} ({stamp(src_t)}): re-run"))
+            if "formal" in flows:
+                f_t = formal_time(res)
+                fs_t, fs_f = newest_source(common, formal_sources(c))
+                if fs_t > f_t:
+                    extra.append(("FAIL", "stale", f"formal results ({stamp(f_t)}) older than "
+                                  f"{fs_f} ({stamp(fs_t)}): re-run formal"))
         all_e = entries + extra
         counted = [e for e in all_e if e[0] != "SKIPPED"]
         ok_n = sum(1 for e in counted if e[0] == "PASS")

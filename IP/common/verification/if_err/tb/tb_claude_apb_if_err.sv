@@ -24,7 +24,12 @@ module tb_claude_apb_if_err #(
 
   logic clk = 1'b0;
   logic rst_n = 1'b0;
-  always #5 clk = ~clk;
+  // Clock starts at 30 ns, first edge at 35 ns: a gate-level netlist settles from its time-0 X
+  // state first (.agents/directed_tests.md, "Write SV testbenches").
+  initial begin : p_clk_start
+    #30;
+    forever #5 clk = ~clk;
+  end
 
   // APB4 (driver -> both bridges)
   logic              PSEL = 1'b0, PENABLE = 1'b0, PWRITE = 1'b0;

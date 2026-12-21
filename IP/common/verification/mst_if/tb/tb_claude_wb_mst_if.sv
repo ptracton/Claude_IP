@@ -40,7 +40,12 @@ module tb_claude_wb_mst_if #(
   logic clk = 1'b0;
   logic rst_n;
   logic rst;
-  always #(CLK_PERIOD / 2) clk = ~clk;
+  // Clock starts at 30 ns, first edge at 35 ns: a gate-level netlist settles from its time-0 X
+  // state first (.agents/directed_tests.md, "Write SV testbenches").
+  initial begin : p_clk_start
+    #30;
+    forever #(CLK_PERIOD / 2) clk = ~clk;
+  end
   assign rst = ~rst_n;
 
   // mem_* between the BFM and the DUT

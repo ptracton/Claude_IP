@@ -14,6 +14,17 @@ Configurations synthesized (24 netlists per PDK, `designcompiler/synth.tcl`):
 on every port; port B pins of `dp` are timed on `clk_b`, asynchronous to
 `clk_a`.
 
+### I/O budget 30 % (looser than the synthesis.md new-IP rule of 40 %)
+
+`.agents/synthesis.md` asks a new IP for `set_input_delay` / `set_output_delay` of 40 % of the
+period and a reason here for anything looser. **Reason (user decision 2026-12-19 to keep 30 %):**
+the sram is a bus slave beside bus_matrix, the timer and the IP/common bus bridges, which all
+use 30 % (`IO_DELAY` in `designcompiler/synth.tcl`, "as the bus_matrix"), so a SoC sees one
+budget on these blocks (fifo is the only IP at 40 %). The budget was set in Step 10
+(2026-11-25), before the 40 % rule (2026-11-27). Not evaluated at 40 %: the SAED90 `opts` /
+`dp` netlists already miss 100 MHz at 30 % (accepted, below), and 40 % would take another
+1 ns from every port path.
+
 ### 0.2 ns synthesis setup margin (user decision 2026-11-25)
 
 The first PrimeTime run (below) failed 5 SKY130 `opts` netlists at the SS

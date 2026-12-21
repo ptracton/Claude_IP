@@ -181,15 +181,13 @@ POSTSYN_PDK_CONFIGS = {
 
 SUPPORTED_PDKS = list(POSTSYN_PDK_CONFIGS.keys())
 
-# SAED90 has a real, accepted timing violation (WNS -0.40 ns at 100 MHz,
-# confirmed via $setuphold violations on u_core/count_q_reg under full
-# timing checks — see synthesis/known_issues.md). The normal post-syn flow
-# compiles with +notimingcheck, so instead of a reported violation this
-# shows up as silent X-propagation / wrong functional results. Accepted
-# rather than chased further in this synthesis flow (no real place-and-
-# route here, just flat wire-load-model DC synthesis); documented as a
-# known, expected failure rather than a mystery to re-debug.
-POSTSYN_KNOWN_FAILURES = {"saed90"}
+# Netlists whose gate-level simulation is a known, accepted failure. Empty since
+# 2026-12-19: SAED90 used to fail (accepted 2026-10-03 as its timing violation surfacing),
+# but the causes were synth.tcl without I/O constraints (input-driven nets with 10-230 ns
+# wire-load delays) and the benches' first clock edge at 5 ns (X captured before the
+# netlist settled, then held by SAED90's X-pessimistic MUX21X1 model). Both fixed; see
+# synthesis/known_issues.md.
+POSTSYN_KNOWN_FAILURES: set = set()
 
 # ---------------------------------------------------------------------------
 # Tool paths
@@ -969,7 +967,8 @@ def run_vcs(proto: str, lang: str, timer_path: str, work_dir: str) -> bool:
 # Post-synthesis VCS runner (csun.edu only — requires DC netlists + PDK cell models)
 # ---------------------------------------------------------------------------
 
-def run_vcs_postsyn(proto: str, pdk: str, timer_path: str, work_dir: str) -> bool:
+def run_vcs_postsyn(proto: str, pdk: str, timer_path: str, work_dir: str,
+                    sdf: bool = True) -> bool:
     """Gate-level simulation with VCS using a DC netlist and SDF back-annotation.
 
     The gate-level netlist (always Verilog) and SDF are taken from:
@@ -981,6 +980,9 @@ def run_vcs_postsyn(proto: str, pdk: str, timer_path: str, work_dir: str) -> boo
     SDF back-annotation uses the typical corner.  +notimingcheck suppresses
     setup/hold violations so functional correctness can be evaluated without
     the testbench needing a PVT-matched clock period.
+
+    sdf=False (--no-sdf): no SDF and +delay_mode_zero (zero-delay gates), to tell a
+    timing failure from a functional one (netlist or cell-model bug).
     """
     os.makedirs(work_dir, exist_ok=True)
     log_path = os.path.join(work_dir, "sim.log")
@@ -1049,7 +1051,10 @@ def run_vcs_postsyn(proto: str, pdk: str, timer_path: str, work_dir: str) -> boo
         "+vcs+initreg+random", # enable initreg so +vcs+initreg+0 works at runtime
         incflag,
     ]
-    if os.path.isfile(sdf_file):
+    if not sdf:
+        compile_cmd += ["+delay_mode_zero"]
+        print(f"  [{tag}] Compiling zero-delay, no SDF (--no-sdf) ...")
+    elif os.path.isfile(sdf_file):
         compile_cmd += ["-sdf", f"typ:{tb_top}.u_dut:{sdf_file}"]
         print(f"  [{tag}] Compiling with SDF back-annotation ({pdk}) ...")
     else:
@@ -1544,7 +1549,16 @@ def main() -> None:
              "Implies --postsyn. Reports overall power, top 10 worst cells, top 10 "
              "worst nets. csun.edu only; requires pt_shell and the PDK liberty DB files.",
     )
+    parser.add_argument(
+        "--no-sdf",
+        action="store_true",
+        default=False,
+        help="With --postsyn: no SDF, +delay_mode_zero (zero-delay gates), results in "
+             "work/postsyn_nosdf/; tells a timing failure from a functional one.",
+    )
     args = parser.parse_args()
+    if args.no_sdf and args.power:
+        parser.error("--no-sdf is for --postsyn only (power needs the SDF-annotated run)")
 
     # Apply csun.edu restrictions before expanding 'all'
     sim_arg = args.sim
@@ -1610,16 +1624,17 @@ def main() -> None:
             pdks = SUPPORTED_PDKS if args.pdk == "all" else [args.pdk]
             for pdk in pdks:
                 for proto in protos:
-                    work_dir = os.path.join(work_base, "postsyn", pdk, proto)
-                    ok = run_vcs_postsyn(proto, pdk, timer_path, work_dir)
-                    label = f"postsyn-vcs/{proto}/{pdk}"
+                    sub = "postsyn_nosdf" if args.no_sdf else "postsyn"
+                    work_dir = os.path.join(work_base, sub, pdk, proto)
+                    ok = run_vcs_postsyn(proto, pdk, timer_path, work_dir,
+                                         sdf=not args.no_sdf)
+                    label = f"{sub}-vcs/{proto}/{pdk}"
                     if ok:
                         status = "PASS"
-                    elif pdk in POSTSYN_KNOWN_FAILURES:
+                    elif pdk in POSTSYN_KNOWN_FAILURES and not args.no_sdf:
                         status = "FAIL (known)"
-                        print(f"  [{label}] Known failure — SAED90 has a real "
-                              f"timing violation at 100 MHz (not a tool/script "
-                              f"bug); see synthesis/known_issues.md.")
+                        print(f"  [{label}] Known failure; see "
+                              f"synthesis/known_issues.md.")
                     else:
                         status = "FAIL"
                     results_summary.append((label, status))

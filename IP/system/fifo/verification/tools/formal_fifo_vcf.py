@@ -17,11 +17,19 @@ Configurations: formal_fifo.CFGS (the SymbiYosys set) plus "sram" (MEM_STYLE 2, 
 two-port macro with its generic model), which Yosys does not read.
 
 Logs: verification/work/vcf/<job>/; summary: verification/formal/vcf/results.log.
+
+--jobs N runs N VC Formal jobs at once (default 1). The ECC configurations' bounded proofs are
+judged on the depth they reach in a wall-clock limit (CFG_MAX_TIME), so parallel jobs on a
+loaded host can fall short of the floor of 20: re-run those with --resume --jobs 1.
+--resume keeps a completed earlier run of a job when it passes with the current waivers and
+is newer than the job's RTL and checker files; every other job runs again. The summary still
+lists every job.
 """
 
 import datetime
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import formal_fifo as ff
 import sim_fifo as sf
@@ -112,6 +120,18 @@ def rejudge_job(cv, job):
     return r
 
 
+def resumable(cv, job):
+    """--resume: the earlier run of *job*, re-judged, when it passes and is newer than the
+    job's RTL and checker files; else None (run it again)."""
+    r = rejudge_job(cv, job)
+    if not r.passed:
+        return None
+    srcs = [f for f in list(job.rtl_files) + list(job.sva_files) if os.path.isfile(f)]
+    if srcs and max(os.path.getmtime(f) for f in srcs) > os.path.getmtime(r.log_path):
+        return None
+    return r
+
+
 def main(args):
     cv = import_claude_vcf()
     rejudge = getattr(args, "rejudge", False)
@@ -128,21 +148,31 @@ def main(args):
     results_log = os.path.join(VCF_DIR, "results.log")
     version = "re-judged earlier runs" if rejudge else cv.vcf_version(vcf)
     print(f"=== formal (vcf, {version}) ===")
-    results = []
-    for job in jobs_of(cv, protos, langs, cfgs, args.max_time):
+    resume = getattr(args, "resume", False) and not rejudge
+    jobs = jobs_of(cv, protos, langs, cfgs, args.max_time)
+
+    def one(job):
         if rejudge:
             r = rejudge_job(cv, job)
         else:
-            print(f"[vcf] Running {job.name} ...", flush=True)
-            r = cv.run_job(job, os.path.join(VCF_WORK, job.name), waivers,
-                           traces=args.trace, vcf=vcf)
-        results.append(r)
-        print(f"[vcf] {cv.summary_line(r)}")
-        for p, why in r.failures:
-            print(f"        {why:<24} {p.name}")
+            r = resumable(cv, job) if resume else None
+            if r is not None:
+                print(f"[vcf] Kept {job.name} (earlier run, newer than its sources)", flush=True)
+            else:
+                print(f"[vcf] Running {job.name} ...", flush=True)
+                r = cv.run_job(job, os.path.join(VCF_WORK, job.name), waivers,
+                               traces=args.trace, vcf=vcf)
+        msg = [f"[vcf] {cv.summary_line(r)}"]
+        msg += [f"        {why:<24} {p.name}" for p, why in r.failures]
+        print("\n".join(msg), flush=True)
         os.makedirs(os.path.join(VCF_WORK, job.name), exist_ok=True)
         with open(os.path.join(VCF_WORK, job.name, "results.log"), "w") as fh:
             fh.write(("PASS" if r.passed else "FAIL") + "\n")
+        return r
+
+    n_par = 1 if rejudge else max(1, getattr(args, "jobs", 1))
+    with ThreadPoolExecutor(max_workers=n_par) as ex:
+        results = list(ex.map(one, jobs))            # in job order
 
     overall = "PASS" if results and all(r.passed for r in results) else "FAIL"
     lines = [f"# formal_fifo.py --tool vcf{' --rejudge' if rejudge else ''}  "

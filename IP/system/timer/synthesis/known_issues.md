@@ -1,5 +1,15 @@
 # Timer IP Synthesis — Known Issues
 
+## I/O budget 30 % (looser than the synthesis.md new-IP rule of 40 %)
+
+Since 2026-12-19 `designcompiler/synth.tcl` sets `set_input_delay` / `set_output_delay` of
+30 % of the 10 ns period (`IO_DELAY` 3 ns) on every port but the clock, plus
+`set_max_fanout 16` (before that it set no I/O constraints at all: see the SAED90 entry
+below). `.agents/synthesis.md` asks a new IP for 40 % and a reason for anything looser.
+**Reason (user decision 2026-12-19):** the timer keeps the 30 % budget of the IPs it is
+used beside, bus_matrix, sram and the IP/common components (`claude_<proto>_if_err`,
+`claude_std_regs`), so a SoC sees one budget on these blocks; fifo is the only IP at 40 %.
+
 ## Yosys Synthesis (all variants)
 
 Log files:
@@ -89,13 +99,64 @@ SAED90 worse (-0.99 ns) for no SKY130 benefit and was reverted.
 The same `compile_ultra` retune applies to every PDK (shared `synth.tcl`),
 which is what exposed the SAED90 issues below.
 
-### Accepted: SAED90 fails timing at 100 MHz (WNS -0.40 ns), and its post-syn gate-level simulation is unreliable as a direct result
+### SAED90 gate-level simulation: FIXED 2026-12-19 (root cause was not the timing violation)
+
+SAED90 gate level was a known failure from 2026-10-03, put down to the timing violation in the
+next section. That was wrong. At version 1.0.0 (lane AS, 2026-12-19) SAED90 met reg-to-reg
+timing and its gate level still failed, and `sim_timer.py --postsyn --no-sdf` (new option:
+no SDF, `+delay_mode_zero`) passed 4/4: the netlists and the cell models are functionally
+correct. Two causes, both found and fixed that day:
+
+1. **No I/O constraints in `designcompiler/synth.tcl`.** Input-driven nets were left
+   unconstrained and unbuffered, and SAED90's wire-load model gave them SDF INTERCONNECT
+   delays beyond the 10 ns period (AXI4-Lite 230 ns, NOR2X2 with `WVALID`, fan-out 37; APB
+   40 ns, INVX0 in the regfile address decode, fan-out 19; WB 10 ns on port `ADR_I[2]`).
+   PrimeTime does not time an input path without an input delay. Fix (lane AU): `IO_DELAY` 30 %
+   (section at the top), `set_max_fanout 16`, `set_ideal_network -no_propagate`, as
+   bus_matrix / sram / IP/common. Afterwards every bus failed one way: `COUNT` read X.
+2. **First clock edge before the netlist settled.** The SV benches clocked at 5 ns; with SDF
+   delays some `u_core` nets were still X from time 0, so `count_q_reg` bits captured X. Reset
+   did not clear them: DC folds the synchronous reset into the data path, each count bit's
+   next value passes a MUX21X1 selected by its own Q, and SAED90's MUX21X1 model outputs X on
+   an X select even with both data inputs 0 (silicon would give 0). Fix (lane AV): the four
+   SV benches start the clock at 30 ns (first edge 35 ns).
+
+Lane AV: gate level 16/16 PASS (SAED90 4/4), zero-delay 16/16, power 16/16 (SAED90 measured
+for the first time). `sim_timer.py` `POSTSYN_KNOWN_FAILURES` is now empty. Diagnosis tools:
+`--no-sdf`; a VCD of the SDF run traced from `count_q_reg` D back through the cone.
+
+### Accepted: SAED90 fails timing at 100 MHz (WNS -2.18 ns since 2026-12-19; -0.40 ns originally)
+
+**Update 2026-12-19 (lane AU, I/O constraints added):** with input and output paths timed,
+SAED90's worst slack is -2.18 ns, TNS -213.78 ns: `timer_apb_vhdl` `PRESETn` to
+`u_regfile/capture_q_reg` (the synchronous reset carries real load after `-no_propagate`, as
+bus_matrix on 2026-11-28), `timer_apb` -0.34 ns (`PADDR` to `load_q_reg`), `timer_wb` /
+`_vhdl` -0.07 ns (`RST_I`); AHB and AXI4-Lite meet. Still accepted under the 2026-10-03
+decision below (flat wire-load synthesis, no P&R). SAED14 (+0.010 ns) and SKY130 `ss_100C_1v60`
+(0.000 ns) meet with no margin. The gate-level text in the updates below is superseded by the
+section above.
 
 **Update 2026-12-16 (side-band retrofit, lane AG):** after the retrofit SAED90 still
 violates, now by WNS -0.080 ns, TNS -1.290 ns (worst path `u_core/prescale_cnt_q` to
 `u_core/count_q` in `timer_ahb`). Its gate-level simulation still fails on all four
 protocols, so PrimePower still skips it. SKY130 `ss_100C_1v60` now meets by only +0.020 ns.
 The text below describes the pre-retrofit run.
+
+**Update 2026-12-19 (version 1.0.0, lane AS):** SAED90 now meets 100 MHz with zero margin
+(WNS 0.000 ns, TNS 0.000 ns; lane AL 2026-12-17 had -0.110 ns), after the version-constant
+change in the regfile re-mapped a few cells (971 cells). Its gate-level simulation still fails
+on all four protocols (COUNT / CAPTURE reset values read X, STD_ID / STD_PARAMS read wrong),
+so PrimePower still skips it. With timing met, the timing violation alone no longer explains
+the failure. **Root cause found the same day:** `sim_timer.py --postsyn --no-sdf --pdk saed90` (new option,
+zero-delay gates, no SDF) passes 4/4, so the netlists and the cell models are functionally
+correct (the vendor SSR-flop bug is not involved). The SAED90 SDFs hold wire-load INTERCONNECT
+delays beyond the 10 ns period on nets driven from bus inputs: AXI4-Lite 230 ns (NOR2X2 with
+`WVALID`, fan-out 37), APB 40 ns (INVX0 in the regfile address decode, fan-out 19), WB 10 ns
+(port `ADR_I[2]`). `synth.tcl` sets no `set_input_delay` / `set_output_delay` /
+`set_max_fanout` (bus_matrix, sram and the IP/common components set `IO_DELAY` = 30 % of the
+period and `MAX_FANOUT` 16), so DC does not buffer these nets and PrimeTime does not time input
+paths. The text below that attributes the GLS failure to the reg-to-reg violation is superseded.
+Fixed the same day (section above).
 
 After the retune above, SAED90 — previously right at the edge even under
 the old settings (WNS -0.01 ns) — now violates 100 MHz by **-0.40 ns**
