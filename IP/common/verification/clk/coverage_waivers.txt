@@ -1,4 +1,4 @@
-# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_clk_* (groups 1, 3, 4).
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_clk_* (groups 1, 3, 4, 5).
 #
 # Used by verify_clk.py --coverage (verify_comp.py; same format and matching as
 # IP/common/verification/fifo/coverage_waivers.txt):
@@ -61,3 +61,24 @@ clk_mux2/sv-vhdl/{default,jitter,r13_3,r1_7,ss4} branch if rising_edge(clk0_i) t
 clk_mux2/sv-vhdl/ss3_rst1 branch if rst0_n = '1' then | 0 1   # p_req: RST_SEL = 1 constant, the RST_SEL = 0 arm is unreachable (the other sets cover it)
 clk_mux2/sv-vhdl/ss3_rst1 branch if rst1_n = '1' then | 0 0   # p_req: RST_SEL = 1 constant, side 1 in reset always takes the RST_SEL = 1 arm
 clk_mux2/sv-vhdl/ss3_rst1 branch if rising_edge(clk1_i) then | 1 1 *   # p_side1: the clearing reset arm needs RST_SEL /= 1, constant 1 in this set (the other sets cover it)
+
+# --- claude_clk_pll VHDL wrapper (group 5, reviewed 2026-12-22): range checks and their
+# elaboration-time functions. The wrapper has no run-time logic besides the leaf instance.
+clk_pll/sv-vhdl/* cond ((nout >= 1) and (nout <= 4)) | *   # generic range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((clkin_period_ps >= 1000) and (clkin_period_ps <= 1000000)) | *   # generic range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((sim_lock_cycles >= 1) and (sim_lock_cycles <= 65535)) | *   # generic range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((fin_khz >= fin_min) and (fin_khz <= fin_max)) | *   # clk_i range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((mult >= mult_min) and (mult <= mult_max)) | *   # MULT range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((divin >= 1) and (divin <= divin_max)) | *   # DIVIN range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((pfd_khz >= pfd_min) and (pfd_khz <= pfd_max)) | *   # PFD range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((vco_khz >= vco_min) and (vco_khz <= vco_max)) | *   # VCO range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond (dout_ok(0,divout0,divout_max) and dout_ok(1,divout1,divout_max) and dout_ok(2,divout2,divout_max) and dout_ok(3,divout3,divout_max)) | *   # DIVOUT range check: elaboration-time constant: out-of-range generics stop elaboration (param-check covers them)
+clk_pll/sv-vhdl/* cond ((k >= nout) or ((v >= 1) and (v <= max))) | *   # dout_ok(): elaboration-time constant function of the DIVOUT range check
+clk_pll/sv-vhdl/* cond ((v >= 1) and (v <= max)) | *   # dout_ok(): elaboration-time constant function of the DIVOUT range check
+clk_pll/sv-vhdl/* line if v < 1 then / return 1;   # nz(): elaboration-time constant function; a zero divider only in rows the range checks stop
+clk_pll/sv-vhdl/* branch if v < 1 then | 1   # nz(): as the line above
+clk_pll/sv-vhdl/* line if f > 0 and m > integer'high / f then / return integer'high;   # vco_of(): elaboration-time constant function; saturates only for products the range checks stop
+clk_pll/sv-vhdl/* cond ((f > 0) and (m > (2147483647 / f))) | *   # vco_of(): as the line above
+clk_pll/sv-vhdl/* branch if f > 0 and m > integer'high / f then | 1   # vco_of(): as the line above
+clk_pll/sv-vhdl/* branch if tech = tech_xilinx_c then | *   # lim(): elaboration-time constant function; TECH is constant per run, the vendor TECH values are checked by the lint param-checks (the sims run the generic model)
+clk_pll/sv-vhdl/* branch if tech = tech_altera_c then | *   # lim(): as the line above

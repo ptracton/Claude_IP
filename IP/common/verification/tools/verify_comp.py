@@ -50,6 +50,14 @@ GROUP keys: name, dir (IP/common/verification/<dir>), title, components. Compone
   dc_dft_ok: [(class, cell regex)]              optional: dft_drc findings accepted by a user
                                                 decision (e.g. D14 on claude_clk_div's
                                                 half-period copy b_q_reg)
+  dc_no_paths: bool                             optional: the netlist has no timing path
+                                                (claude_clk_pll: the PLL macro's pin model);
+                                                DC / PrimeTime pass without slacks, every
+                                                other check (DRV, check_timing, dft) stays
+  gls: bool                                     optional, default True: False = no gate-level
+                                                simulation of the component
+  lint_params: {param: value}                   optional: parameter overrides of the lint
+                                                runs (Verilator, GHDL, Yosys, SpyGlass)
   dc_in2out_ok: [(input glob, output glob)]     intended combinational input-to-output
                                                 paths, not counted by the IN2OUT gate
   dc_tech: bool                                 optional: every DC variant gets TECH = the
@@ -705,8 +713,11 @@ def lint_flow(paths, group, comps):
         for top, files_fn in c["lint"]:
             log = os.path.join(wroot, f"{top}.log")
             for s, over in c["sets"].items():
-                p = params_of(c, s)
-                ov = {k: v for k, v in over.items() if k in c["params"]}
+                # lint_params: overrides for lint / Yosys / SpyGlass only (claude_clk_pll:
+                # TECH = SAED32, the generic model is simulation only).
+                p = dict(params_of(c, s), **c.get("lint_params", {}))
+                ov = dict({k: v for k, v in over.items() if k in c["params"]},
+                          **c.get("lint_params", {}))
                 sv, vhd = files_fn("sv", p), files_fn("vhdl", p)
                 if shutil.which("verilator"):
                     rc, out = run(["verilator"] + verilator_flags(paths)
@@ -1107,7 +1118,9 @@ def dc_flow(paths, group, comps, pdks, jobs):
                                           *((MACRO_NET_RE, MACRO_CELL_RE)
                                             if has_macros(group, comp, p) else ("", "")),
                                           dft_ok=group["components"][comp].get("dc_dft_ok",
-                                                                               ())))
+                                                                               ()),
+                                          no_paths=group["components"][comp].get(
+                                              "dc_no_paths", False)))
                  for n, comp, _, p in variants]
         for ok, line in lines:
             print("  " + line, flush=True)
@@ -1143,7 +1156,9 @@ def sta_flow(paths, group, comps, pdks, jobs):
         done = "PrimeTime STA complete" in text
         lines = [accept_known(group, comp, "sta", pdk, n,
                               vm.judge_sta(out, target, n, done,
-                                           MACRO_PIN_RE if has_macros(group, comp, p) else ""))
+                                           MACRO_PIN_RE if has_macros(group, comp, p) else "",
+                                           no_paths=group["components"][comp].get(
+                                               "dc_no_paths", False)))
                  for n, comp, _, p in variants]
         for ok, line in lines:
             print("  " + line, flush=True)
@@ -1244,7 +1259,10 @@ def run_gls(paths, group, name, comp, params, pdk, sdf, wdir):
 def gls_flow(paths, group, comps, pdks, jobs, sdf=True):
     if not shutil.which("vcs"):
         return [(False, "FAIL: gls  (vcs not in PATH: gate-level simulation runs on csun.edu)")]
-    runs = [(pdk, n, c, p) for pdk in pdks for n, c, _, p in dc_variants(group, comps)]
+    # A component with "gls": False has no gate-level bench (claude_clk_pll: the netlist is
+    # the wrapper around the PLL macro's pin model, nothing to simulate).
+    runs = [(pdk, n, c, p) for pdk in pdks for n, c, _, p in dc_variants(group, comps)
+            if group["components"][c].get("gls", True)]
 
     def one(r):
         pdk, name, comp, p = r

@@ -1,6 +1,6 @@
-# `claude_clk_*` — clock cells and clock-enable generators — v1.3 2026-12-22
+# `claude_clk_*` — clock cells and clock-enable generators — v1.4 2026-12-22
 
-Spec version: **1.3** (1.0 approved 2026-12-21; 1.1 / 1.2 / 1.3 = user decisions and corrections of groups 2 / 3 / 4, see "Change log").
+Spec version: **1.4** (1.0 approved 2026-12-21; 1.1 / 1.2 / 1.3 / 1.4 = user decisions and corrections of groups 2 / 3 / 4 / 5, see "Change log").
 
 Location: `.agents/IP_SPEC_clk.md` (all interface specs live in `.agents/`; the RTL headers
 point here).
@@ -199,23 +199,68 @@ clk_o`. DFT: odd `N`'s `b_q` is not scannable (`dft_drc` D14, accepted by the us
 |---|---|---|---|
 | `TECH` | 0 | 0 … 6 | leaf |
 | `NOUT` | 1 | 1 … 4 | output clocks |
-| `CLKIN_PERIOD_PS` | 10000 | 1000 … 1000000 | input period |
-| `MULT`, `DIVIN`, `DIVOUT0` … `DIVOUT3` | 8, 1, 8, … | vendor ranges | VCO = `CLKIN * MULT / DIVIN`, `clk_o[k]` = VCO / `DIVOUT<k>` (D-C4) |
+| `CLKIN_PERIOD_PS` | 10000 | 1000 … 1000000 (and the leaf's input range, below) | reference period |
+| `MULT` | 8 | per leaf | feedback multiplier: VCO = f(`clk_i`) × `MULT` / `DIVIN` (D-C4) |
+| `DIVIN` | 1 | per leaf | reference divider |
+| `DIVOUT0` … `DIVOUT3` | 8 | per leaf | `clk_o[k]` = VCO / `DIVOUT<k>`; only `k < NOUT` is checked and used |
+| `SIM_LOCK_CYCLES` | 64 | 1 … 65535 | generic model only: good reference periods before `locked_o` |
+
+Elaboration checks per leaf (user decision 2026-12-22: per-`TECH` ranges). Frequencies are
+computed in integer kHz (f(`clk_i`) = 10⁹ / `CLKIN_PERIOD_PS`, truncated), the same in both
+languages; a message names the value and its range.
+
+| `TECH` | `clk_i` | PFD (f(`clk_i`) / `DIVIN`) | VCO | `MULT` | `DIVIN` | `DIVOUT<k>` |
+|---|---|---|---|---|---|---|
+| `TECH_XILINX` (7-series `MMCME2_ADV`, -1 grade) | 10 … 800 MHz | 10 … 450 MHz | 600 … 1200 MHz | 2 … 64 | 1 … 106 | 1 … 128 |
+| `TECH_ALTERA` (Cyclone V `altera_pll`) | 5 … 800 MHz | 5 … 325 MHz | 600 … 1300 MHz | 1 … 512 | 1 … 512 | 1 … 512 |
+| generic and ASIC (sanity; the hard macro's own limits are the SoC's) | any in range | — | 100 … 5000 MHz | 1 … 256 | 1 … 128 | 1 … 256 |
 
 | Port | Dir | Meaning |
 |---|---|---|
 | `clk_i` | in | reference clock |
 | `rst_i` | in | active-high PLL reset (vendor convention; asynchronous) |
-| `pwrdn_i` | in | power down (ASIC macro; ignored where the vendor has none) |
+| `pwrdn_i` | in | power down (active high; Xilinx `PWRDWN`; Altera has none: OR-ed into `rst`) |
 | `clk_o[NOUT-1:0]` | out | output clocks |
 | `locked_o` | out | lock indicator (asynchronous: synchronize before use) |
 
-Leaves: generic = behavioral model (simulation only, not synthesizable: ideal clocks of the
-computed periods, `locked_o` after a fixed delay); Xilinx `MMCME2_ADV`; Altera `altera_pll`;
-ASIC (SAED / SKY130): a black-box module `claude_clk_pll_asic` with the same ports, for a
-hard PLL macro the SoC provides (no PLL in these kits); synthesis keeps it as a black box. No
-test-mode port: in test the SoC muxes a test clock after the PLL (`claude_clk_mux2`). SDC: the
-wrapper's per-leaf `create_generated_clock` from the parameters (FPGA tools derive their own).
+Leaves:
+
+- **Generic** `claude_clk_pll_generic` — behavioral model, simulation only (not
+  synthesizable; user decision 2026-12-22: the model measures `clk_i`). Each rising edge of
+  `clk_i` is timed against the last one; a period within 1 % of `CLKIN_PERIOD_PS` is good.
+  `locked_o` rises at the rising edge of `clk_i` that completes `SIM_LOCK_CYCLES` good
+  periods in a row with `rst_i` and `pwrdn_i` low. It falls at once when `rst_i` or `pwrdn_i`
+  rises, at a rising edge ending a bad period, or when `clk_i` has no rising edge for 2
+  nominal periods. Outputs: low while unlocked; from the locking edge on, `clk_o[k]` rises at
+  that edge and runs at period `CLKIN_PERIOD_PS` × `DIVIN` × `DIVOUT<k>` / `MULT` with a 50 %
+  duty cycle, each edge placed from the locking edge (no accumulated rounding: edge n at
+  t0 + n × half period, to the simulator's resolution). After locked_o falls an output ends
+  its current phase and stays low (at most half its period).
+- **Xilinx** `claude_clk_pll_xilinx` — `MMCME2_ADV`: `CLKFBOUT_MULT_F` = `MULT`,
+  `DIVCLK_DIVIDE` = `DIVIN`, `CLKOUT0_DIVIDE_F` / `CLKOUT1..3_DIVIDE` = `DIVOUT<k>`,
+  `CLKIN1_PERIOD` from `CLKIN_PERIOD_PS`, `BANDWIDTH` "OPTIMIZED", `COMPENSATION` "ZHOLD";
+  feedback `CLKFBOUT` → `BUFG` → `CLKFBIN`; each used output through a `BUFG`.
+- **Altera** `claude_clk_pll_altera` — `altera_pll` (`operation_mode` "normal",
+  `number_of_clocks` = `NOUT`), reference and output frequencies passed as "MMMM.ffffff MHz"
+  strings computed from the parameters (Quartus derives its own counters); `rst` =
+  `rst_i | pwrdn_i`.
+- **ASIC** (SAED90 / SAED32 / SAED14 / SKY130): `claude_clk_pll_asic`, the SoC's hard PLL
+  macro (no PLL in these kits), with fixed ports `clk_i`, `rst_i`, `pwrdn_i`, `mult_i[8:0]`,
+  `divin_i[7:0]`, `divout0_i[8:0]` … `divout3_i[8:0]` (the parameters as constant pins, in
+  binary), `clk_o[3:0]`, `locked_o`. The SoC provides the module (a wrapper of its macro);
+  this IP ships no RTL for it. For the standalone DC / PrimeTime runs (user decision
+  2026-12-22) it is the pin-only Liberty model `IP/common/synthesis/clk/claude_clk_pll_asic.lib`
+  (compiled with `lc_shell`; arcs `clk_i` → `clk_o[k]` only, so the generated clocks reach
+  the outputs; no area, no data timing).
+
+No test-mode port: in test the SoC muxes a test clock after the PLL (`claude_clk_mux2`). SDC
+(`IP/common/synthesis/clk/claude_clk_pll.sdc`, ASIC): `clk_i` at `CLKIN_PERIOD_PS`, one
+clock per output on the leaf's pin `clk_o[k]`: `create_generated_clock -source clk_i` with
+`-divide_by` (DIVIN × DIVOUT<k>) / MULT or `-multiply_by` MULT / (DIVIN × DIVOUT<k>) when that is
+an integer (DC / PT take only one of the two), else `create_clock` at the exact period
+(`CLKIN_PERIOD_PS` × DIVIN × DIVOUT<k> / MULT; DC refuses `create_clock` on an output port),
+`rst_i` / `pwrdn_i` / `locked_o` asynchronous (false paths),
+`clk_o` false path as data; FPGA tools derive their own clocks from the primitive.
 
 ---
 
@@ -296,7 +341,7 @@ wrong period / duty (`claude_clk_div`) or a wrong source after a switch.
 | `clk_gate` | enable toggled at random phases (incl. while `clk_i` = 1): no glitch, gated count = enabled cycles; `te_i` forces on; `CLK_GATE_EN = 0` |
 | `clk_mux2` | switches at random times and clock ratios (1:1, 1:7, 13:3, unrelated with jitter): no glitch, `clk_o` = new clock after the documented latency; `sel_o`; test mode; reset in either state |
 | `clk_div` | `N` = 1, 2, 3, 4, 5, 7, 16, 255: period, 50 % duty, phase after reset; test bypass |
-| `clk_pll` | generic model only: periods, `locked_o` (vendor leaves: FPGA tools on the standard host) |
+| `clk_pll` | generic model only: periods, duty, phase to `clk_i` at lock, outputs low before lock, `locked_o` after `SIM_LOCK_CYCLES`; loss of lock on `rst_i`, `pwrdn_i`, a stopped `clk_i`, a period 2 % off; jitter within 1 % keeps the lock (vendor leaves: FPGA tools on the standard host). Lint / Yosys / SpyGlass at `TECH` = SAED32 with a black-box stub of the ASIC leaf (the generic model is not synthesizable); no formal; DC + PrimeTime on the Liberty pin model (no timing paths: clocks, `check_timing`, design rules, `dft_drc`); no gate level |
 | `clk_en_div` | pulse spacing for N = 0 … 5, 1000, max; `div_i` change mid-count; `en_i` |
 | `clk_en_frac` | over `den` cycles exactly `num` pulses, max spacing ≤ ceil(den/num), random num / den |
 | `clk_en_tick` | `CLK_HZ` = 1 MHz, 100 MHz, 33.333 MHz (non-integer): µs count over 1 ms exact, ms = 1000 µs |
@@ -335,3 +380,4 @@ Yosys on the standard host (`--fpga`).
 | 1.1 | 2026-12-21 | Group 2 (user decisions): ICG pre-control (`gclk = clk & latch(en | te)`), SAED90 / SAED32 leaves `CGLPPRX2` / `CGLPPRX2_RVT` (SAED90 links `saed90nm_max_cg`); FPGA leaves vendor clock buffers (Xilinx `BUFGCE` / `BUFGMUX_CTRL`, Altera `altclkctrl` `ena` / `clkselect`), `or_cell` generic logic on FPGA. Corrections: SKY130 `mux2_1` (no `clkmux2_1` in hd); SKY130 leaves SV only; VHDL component instantiation + leaf black boxes; package names qualified; `clk_o` false path |
 | 1.2 | 2026-12-22 | Group 3 (`claude_clk_div`). Corrections: odd `N` — `a_q` high `floor(N/2)` cycles, not `(N+1)/2` (the OR with the half-period copy adds the half period; `(N+1)/2` gave `N/2 + 1`); SDC `-edges {1 N+1 2N+1}` for every `N` (no `-divide_by` / `-edge_shift`); behaviour after reset, `N = 1` ignores `rst_n` / `test_mode_i`. User decision: `dft_drc` D14 on odd `N`'s falling-edge copy `b_q` accepted. Formal also checks the test bypass (`test_mode_i` free) |
 | 1.3 | 2026-12-22 | Group 4 (`claude_clk_mux2`, user decisions): enable chains all rising-edge (the ICG latch holds the enable; no D14); the `RST_SEL` clock runs in reset. Design: one `busy` flop per side, sampled by the other side (no multi-bit cross-domain compare; covers the in-flight chain and the trailing cycle); reset through the same handshake (no overlap when the other side was on; resets in any order); `sel_o` = side 1's enable; the gates' `te_i` = `test_mode_i` (DFT). Formal: handshake invariants on the side state (bound by name) |
+| 1.4 | 2026-12-22 | Group 5 (`claude_clk_pll`, user decisions): per-`TECH` parameter / frequency ranges (Xilinx 7-series MMCM, Cyclone V, generic / ASIC sanity), integer kHz checks; the generic model measures `clk_i` (lock after `SIM_LOCK_CYCLES` good periods, loss of lock on reset, power-down, a stopped or off-frequency reference); ASIC leaf with the parameters as constant pins, DC + PrimeTime on a pin-only Liberty model, no gate level. New parameter `SIM_LOCK_CYCLES`; `pwrdn_i` active high (OR-ed into Altera's `rst`); SDC clocks on the leaf's `clk_o` pins |

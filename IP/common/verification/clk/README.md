@@ -5,10 +5,10 @@ Status (2026-12-22): group 1 (enable generators `claude_clk_en_div`, `claude_clk
 (`claude_tech_pkg`, the primitives `claude_clk_{icg,mux_cell,or_cell}` with their technology
 leaves, `claude_clk_gate`) signed off on csun.edu (lane CD, 2026-12-21). Group 3
 (`claude_clk_div`) signed off on csun.edu (lane CE, 2026-12-22). Group 4 (`claude_clk_mux2`)
-signed off on csun.edu (lane CF, 2026-12-22). Group 5 (`claude_clk_pll`) is not written
-yet (spec decision D-C7).
+signed off on csun.edu (lane CF, 2026-12-22; groups 1-4 committed f1d130d). Group 5
+(`claude_clk_pll`) signed off on csun.edu (lane CG, 2026-12-22).
 
-Spec: `.agents/IP_SPEC_clk.md` (v1.3; 1.0 approved 2026-12-21, 1.1 / 1.2 / 1.3 = groups 2-4).
+Spec: `.agents/IP_SPEC_clk.md` (v1.4; 1.0 approved 2026-12-21, 1.1 … 1.4 = groups 2-5).
 The cells are glue logic: no bus interface, no `claude_std_regs`, no firmware.
 
 ## Layout
@@ -21,13 +21,16 @@ The cells are glue logic: no bus interface, no `claude_std_regs`, no firmware.
 | `IP/common/design/rtl/{verilog,vhdl}/claude_clk_gate.*` | the clock gate |
 | `IP/common/design/rtl/{verilog,vhdl}/claude_clk_div.*` | the integer clock divider |
 | `IP/common/design/rtl/{verilog,vhdl}/claude_clk_mux2.*` | the glitch-free clock mux |
-| `IP/common/synthesis/clk/claude_clk_{gate,div,mux2}.sdc` | the cells' DC / PT constraints (generated clock, gating check / case analysis, dont_touch) |
+| `IP/common/design/rtl/{verilog,vhdl}/claude_clk_pll{,_generic,_xilinx,_altera}.*` | the PLL wrapper, its behavioral model (simulation only) and the vendor leaves (the ASIC leaf is the SoC's macro: no RTL) |
+| `IP/common/synthesis/clk/claude_clk_{gate,div,mux2,pll}.sdc` | the cells' DC / PT constraints (generated clock, gating check / case analysis, dont_touch) |
+| `IP/common/synthesis/clk/claude_clk_pll_asic.lib` | pin-only Liberty model of the PLL macro (standalone DC / PT only; compiled into `clk/work/pll_lib`) |
 | `IP/common/verification/tools/verify_clk.py` | the runner (group description; flows in `verify_comp.py`) |
 | `clk/tb/tb_claude_clk_*.{sv,vhd}` | SV bench (RTL and gate level) and pure-VHDL bench per cell |
 | `clk/tb/claude_clk_checker.{sv,vhd}` | shared clock checker: runt high / low phases, X / Z, rising-edge count |
 | `clk/formal/claude_clk_{en_*,div,mux2}_fv{,_bind}.sv` | VC Formal harnesses, bound into the cell (SV and VHDL) |
 | `clk/lint/verilator.flags`, `clk/lint/waivers.md` | Verilator lint flags; lint waivers |
 | `clk/lint/blackbox/claude_clk_leaf_stubs.vhd` | port-only VHDL black boxes of the vendor / ASIC leaves (sim and lint only) |
+| `clk/lint/blackbox/claude_clk_pll_{asic,xilinx,altera}.sv` | port-only SV stubs of the PLL's non-generic leaves (lint and parameter checks only) |
 | `IP/common/synthesis/comp/{designcompiler/synth.tcl, primetime/sta.tcl}` | shared DC / PT scripts of the `verify_comp.py` groups |
 
 ## Running
@@ -56,6 +59,7 @@ Components and parameter sets:
 | `clk_gate` | `CLK_GATE_EN` 1 (default), 0 (`pass`) |
 | `clk_div` | `N` 2 (default), 1, 3, 4, 5, 7, 16, 255 |
 | `clk_mux2` | `SYNC_STAGES` / `RST_SEL` 2 / 0 (default), 3 / 1 (`ss3_rst1`), 4 (`ss4`); bench clocks (`T0_PS` / `T1_PS` / `JIT_PS`): 10 / 10 ns, 10 / 70 ns (`r1_7`), 13 / 3 ns (`r13_3`), 10 / 7.3 ns ± 0.8 ns jitter (`jitter`), 7 / 11 ns (`ss3_rst1`), 4 / 9 ns ± 0.5 ns (`ss4`) |
+| `clk_pll` | reference / `MULT` / `DIVIN` / `DIVOUT<k>` / `SIM_LOCK_CYCLES`: 10 ns / 8 / 1 / 8 / 64 (default); 4 outputs 8, 3, 5, 16 (`n4`: 100, 266.7, 160, 50 MHz); 8 ns / 7 / 2 / 3, lock 1 (`frac`: 145.8 MHz); 100 ns / 64 / 1 / 64, 5, lock 16 (`slow`); 1 ns / 4 / 1 / 2, 3, 7, lock 100 (`fast`: 2 GHz, 1.33 GHz, 571 MHz); 10 ns / 10 / 1 / 10, 4, 5, 20 (`xil`, MMCM-like) |
 
 Every bench drives the inputs at the falling edge and runs a cycle model written from the spec
 at the rising edge. At every falling edge the outputs must equal the model. The spec's checks
@@ -206,7 +210,59 @@ Group 4, `clk_mux2` (simulation, lint and coverage on the generic leaves):
   reported as library clock-gating cells (`te_i` = `test_mode_i`). Gate level: the SV bench (10 / 10 ns clocks) on the
   netlist with SDF. Vivado (`BUFGMUX_CTRL`) / Quartus (`altclkctrl`) on the standard host.
 
+Group 5, `clk_pll` (the generic model; the vendor leaves build on the standard host):
+
+- **Bench** (`tb_claude_clk_pll`, SV and VHDL): the bench drives `clk_i` itself. Lock:
+  `locked_o` rises at a rising edge of `clk_i`, exactly the (`SIM_LOCK_CYCLES` + 1)-th since
+  the reference became good (reset or power-down released, or `clk_i` restarted), and every
+  output rises at that instant. Outputs: every period `CLKIN_PERIOD_PS` × `DIVIN` ×
+  `DIVOUT<k>` / `MULT` and every high phase half of it (± 2 ps); no rising edge while
+  `locked_o` = 0; low half a period after `locked_o` falls; the clock checker. Loss of lock:
+  at the instant `rst_i` or `pwrdn_i` rises (at a random phase of `clk_i`); 2 nominal periods
+  after the last rising edge of a stopped `clk_i`; at a rising edge within 3 periods of a
+  +2 % and a −2 % frequency step, and no lock while the step lasts; never under 0.4 %
+  per-edge jitter (200 periods). 7 locks per run. The VHDL bench ends by event starvation;
+  VCS-MX runs it at `TIME_RESOLUTION` 1 PS.
+- **No formal:** the generic leaf is a simulation model (spec).
+- **Mutants** (simulation): lock one period early, 5 % tolerance (a 2 % step unnoticed), no
+  stopped-clock watchdog, output half periods 0.1 % off, reset acting only at a clock edge,
+  outputs running after unlock.
+- **Lint:** the wrapper at `TECH` = SAED32 with the port-only stub of the ASIC leaf
+  (Verilator, GHDL, Yosys, SpyGlass; the generic model is not synthesizable). Parameter
+  checks: the generic / ASIC limits (`TECH` 4) one by one, `TECH` 7, and the Xilinx
+  (`TECH` 1: VCO low / high, `DIVOUT` 129, `clk_i` below 10 MHz) and Altera (`TECH` 2: VCO
+  high, PFD above 325 MHz) limits through the vendor-leaf stubs.
+- **Synthesis** (user decision 2026-12-22): the wrapper (default and `_n4`, SV and VHDL, 4
+  PDKs) with `claude_clk_pll_asic` linked as the pin-only Liberty model; constant
+  configuration pins; one clock per output on the leaf pin `clk_o[k]`: a generated clock of
+  `clk_i` (`-divide_by` or `-multiply_by`) when the ratio is an integer either way, else a
+  clock at the exact period (`_n4` has all three kinds). No timing paths: judged on design
+  rules, `check_timing`, `dft_drc`, and no SDC command error in the DC log (with no slack, a
+  clock that failed to take would pass silently: the first SDC hit UID-251). No gate level. Vivado (`MMCME2_ADV`) / Quartus (`altera_pll`) on the standard
+  host.
+
 ## Results
+
+**csun.edu, 2026-12-22 (group 5: `claude_clk_pll`), PASS.**
+
+Lane CG (`--sim all --coverage --lint --mutants --dc --sta --gls --jobs 3`, whole group, no
+formal: the PLL has none and the group 1-4 RTL is unchanged): 1036/1036, 2 skipped (xsim,
+ModelSim not installed). Record copy `~/claude_ip_logs/cg_clk_results.log`. Groups 1-4 came
+out as in lane CF (863: CF's 869 less `clk_mux2`'s 6 formal jobs; the same accepted SAED90
+`en_frac` lines). The `clk_pll` share, 173:
+
+| Step | Result |
+|------|--------|
+| Simulation | 48/48 (generic model, sets default / n4 / frac / slow / fast / xil): Icarus 6, Verilator 6, GHDL 6, VCS 12 (SV and VHDL DUT), VCS-MX 6 (1 PS resolution), Xcelium 12 |
+| Coverage | 28/28 (wrapper and model, 12 runs and 4 merged); the model 100 %; VHDL wrapper range checks and their constant functions waived |
+| Lint | Verilator, GHDL, SpyGlass 18/18 (wrapper at `TECH` 4 with the leaf stubs); parameter checks 21/21 (generic / ASIC, Xilinx and Altera ranges, each failing on its own message); Yosys 12/12 |
+| Mutants | 6/6, killed by the VCS simulation (lock edge, tolerance, watchdog, output period, reset, outputs while unlocked) |
+| DC | 16/16 (default and `_n4`, SV and VHDL, 4 PDKs) on the pin-only Liberty model: no timing paths, every output clock created (generated `-divide_by` / `-multiply_by` and own-period), no SDC command error, `dft_drc` no sequential cells |
+| PrimeTime | 24/24 (no paths; `check_timing` clean) |
+| Gate level | none (user decision: black-box macro) |
+
+Open: Vivado (`MMCME2_ADV`) / Quartus (`altera_pll`) builds of the vendor leaves, xsim and
+ModelSim on the standard host.
 
 **csun.edu, 2026-12-22 (group 4: `claude_clk_mux2`), PASS.**
 

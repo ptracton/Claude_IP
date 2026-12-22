@@ -1,0 +1,137 @@
+/*
+ * claude_clk_pll_asic.lib - pin-only Liberty model of claude_clk_pll_asic, the SoC's hard PLL
+ * macro (the ASIC leaf of claude_clk_pll; .agents/IP_SPEC_clk.md "claude_clk_pll").
+ *
+ * The SAED / SKY130 kits have no PLL; the SoC provides the macro (and a module of this name
+ * wrapping it). This model exists only so that the standalone Design Compiler and PrimeTime
+ * runs of claude_clk_pll (verify_clk.py --dc / --sta, user decision 2026-12-22) can link the
+ * leaf as a cell: ports and directions as the wrapper connects them, the configuration pins
+ * as constant inputs, and arcs clk_i -> clk_o[k] only, so that the generated clocks of
+ * IP/common/synthesis/clk/claude_clk_pll.sdc reach the outputs. No area, no data timing, no
+ * function: not a model of any real PLL. verify_clk.py compiles it with lc_shell
+ * (read_lib / write_lib) into the clk work directory.
+ */
+library (claude_clk_pll_asic) {
+  delay_model             : table_lookup;
+  time_unit               : "1ns";
+  voltage_unit            : "1V";
+  current_unit            : "1mA";
+  pulling_resistance_unit : "1kohm";
+  leakage_power_unit      : "1nW";
+  capacitive_load_unit (1, pf);
+  nom_process             : 1.0;
+  nom_temperature         : 25.0;
+  nom_voltage             : 1.0;
+  operating_conditions (typical) {
+    process     : 1.0;
+    temperature : 25.0;
+    voltage     : 1.0;
+  }
+  default_operating_conditions : typical;
+  default_inout_pin_cap        : 0.001;
+  default_input_pin_cap        : 0.001;
+  default_output_pin_cap       : 0.0;
+  default_fanout_load          : 1.0;
+  default_max_transition       : 1.0;
+  input_threshold_pct_rise     : 50.0;
+  input_threshold_pct_fall     : 50.0;
+  output_threshold_pct_rise    : 50.0;
+  output_threshold_pct_fall    : 50.0;
+  slew_lower_threshold_pct_rise : 20.0;
+  slew_lower_threshold_pct_fall : 20.0;
+  slew_upper_threshold_pct_rise : 80.0;
+  slew_upper_threshold_pct_fall : 80.0;
+
+  type (bus4) {
+    base_type : array;
+    data_type : bit;
+    bit_width : 4;
+    bit_from  : 3;
+    bit_to    : 0;
+    downto    : true;
+  }
+  type (bus8) {
+    base_type : array;
+    data_type : bit;
+    bit_width : 8;
+    bit_from  : 7;
+    bit_to    : 0;
+    downto    : true;
+  }
+  type (bus9) {
+    base_type : array;
+    data_type : bit;
+    bit_width : 9;
+    bit_from  : 8;
+    bit_to    : 0;
+    downto    : true;
+  }
+
+  cell (claude_clk_pll_asic) {
+    area      : 0.0;
+    dont_use  : true;
+    dont_touch : true;
+
+    pin (clk_i) {
+      direction   : input;
+      clock       : true;
+      capacitance : 0.002;
+    }
+    pin (rst_i) {
+      direction   : input;
+      capacitance : 0.001;
+    }
+    pin (pwrdn_i) {
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (mult_i) {
+      bus_type    : bus9;
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (divin_i) {
+      bus_type    : bus8;
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (divout0_i) {
+      bus_type    : bus9;
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (divout1_i) {
+      bus_type    : bus9;
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (divout2_i) {
+      bus_type    : bus9;
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (divout3_i) {
+      bus_type    : bus9;
+      direction   : input;
+      capacitance : 0.001;
+    }
+    bus (clk_o) {
+      bus_type        : bus4;
+      direction       : output;
+      max_capacitance : 0.5;
+      timing () {
+        related_pin  : "clk_i";
+        timing_sense : positive_unate;
+        timing_type  : combinational;
+        cell_rise (scalar)       { values ("0.2"); }
+        cell_fall (scalar)       { values ("0.2"); }
+        rise_transition (scalar) { values ("0.05"); }
+        fall_transition (scalar) { values ("0.05"); }
+      }
+    }
+    pin (locked_o) {
+      direction       : output;
+      max_capacitance : 0.5;
+    }
+  }
+}

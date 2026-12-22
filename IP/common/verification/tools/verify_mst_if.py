@@ -1157,12 +1157,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from drv_check import DRV_SECTIONS, count_drv_violations  # noqa: E402,F401
 
 
-def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re="", dft_ok=()):
+def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re="", dft_ok=(),
+             no_paths=False):
     """macro_net_re / macro_cell_re (component SRAM variants, verify_comp.py): design-rule
     rows on nets driven by vendor SRAM macro pins, and dft_drc TEST-451 black boxes that are
     SRAM macros, are not counted (the sram rule: macro-pin limits are left to physical
     design, IP/system/sram/synthesis/known_issues.md). dft_ok: accepted dft_drc findings,
-    see judge_dft_drc."""
+    see judge_dft_drc. no_paths: a netlist without timing paths (claude_clk_pll, the PLL
+    macro's pin model) passes timing with no slack reported (DC: "No paths."), but fails on
+    any SDC command error (UID / CMD / SEL / UIO) in the DC log."""
     rpt = lambda kind: os.path.join(out, "reports", f"{name}_{kind}.rpt")  # noqa: E731
     netlist = os.path.join(out, "netlists", f"{name}.v")
     if not done or not os.path.isfile(netlist) or not os.path.isfile(rpt("checks")):
@@ -1179,7 +1182,7 @@ def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re="", 
     cells = re.search(r"Number of cells:\s*(\d+)", area_text)
     ffs = re.search(r"Number of sequential cells:\s*(\d+)", area_text)
     wns = min(s for _, s in slacks) if slacks else None
-    met = bool(slacks) and all(m == "MET" for m, _ in slacks)
+    met = (bool(slacks) or no_paths) and all(m == "MET" for m, _ in slacks)
     latches, in2out = int(checks.get("LATCHES", -1)), int(checks.get("IN2OUT", -1))
     with open(rpt("constraint")) as fh:
         drv_text = fh.read()
@@ -1191,13 +1194,20 @@ def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re="", 
                                 + [f"^{re.escape(n)}$" for n in nets])
     drv = count_drv_violations(drv_text, macro_net_re)
     dft_bad, dft_note = judge_dft_drc(rpt("dft_drc"), macro_cell_re, dft_ok)
-    ok = met and latches == 0 and in2out == 0 and drv == 0 and not dft_bad
-    why = [] if ok else [w for w, bad in (("timing VIOLATED", not met),
+    # With no timing paths, no slack exposes a constraint that did not take: any SDC
+    # command error in the log fails (claude_clk_pll, UID-251 seen 2026-12-22).
+    sdc_errs = ([l.strip() for l in log_text.splitlines()
+                 if re.match(r"Error: .*\((UID|CMD|SEL|UIO)-\d+\)", l)] if no_paths else [])
+    ok = (met and latches == 0 and in2out == 0 and drv == 0 and not dft_bad
+          and not sdc_errs)
+    why = [] if ok else [w for w, bad in ((f"SDC error: {sdc_errs[0] if sdc_errs else ''}",
+                                           bool(sdc_errs)),
+                                          ("timing VIOLATED", not met),
                                           (f"{drv} constraint violators", drv != 0),
                                           (f"{latches} latches", latches != 0),
                                           (f"{in2out} input-to-output paths", in2out != 0),
                                           (dft_note, dft_bad)) if bad]
-    return _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note)
+    return _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note, no_paths)
 
 
 def judge_dft_drc(path, macro_cell_re="", dft_ok=()):
@@ -1304,9 +1314,9 @@ def judge_dft_drc(path, macro_cell_re="", dft_ok=()):
     return False, f"dft_drc 0 violations, {nseq}/{nseq} scan-ready{cg_note}"
 
 
-def _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note=""):
+def _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note="", no_paths=False):
     g = lambda m: m.group(1) if m else "?"  # noqa: E731
-    w = f"{wns:+.3f}" if wns is not None else "?"
+    w = f"{wns:+.3f}" if wns is not None else ("none" if no_paths else "?")
     dft = f", {dft_note}" if dft_note and ok else ""
     return (ok, f"{'PASS' if ok else 'FAIL'}: dc {pdk} {name}  cells {g(cells)}, FFs {g(ffs)}, "
                 f"area {g(area)}, WNS {w} ns{dft}" + (f"  ({', '.join(why)})" if why else ""))
@@ -1373,9 +1383,11 @@ def count_violated(text, exclude=""):
     return n, x
 
 
-def judge_sta(out, target, name, done, macro_pin_re=""):
+def judge_sta(out, target, name, done, macro_pin_re="", no_paths=False):
     """macro_pin_re (component SRAM variants, verify_comp.py): violators on vendor SRAM
-    macro pins are not counted (the sram rule, column mDRV of its STA report)."""
+    macro pins are not counted (the sram rule, column mDRV of its STA report). no_paths: a
+    netlist without timing paths (claude_clk_pll) passes with no setup / hold group; the
+    violator count and check_timing still apply."""
     rdir = os.path.join(out, "reports")
     qor_p = os.path.join(rdir, f"{name}_qor.rpt")
     if not done or not os.path.isfile(qor_p):
@@ -1405,10 +1417,11 @@ def judge_sta(out, target, name, done, macro_pin_re=""):
     # Any check_timing warning fails (unconstrained endpoints, no clock, missing
     # input delays, loops, ...); a clean run prints only Information lines.
     ct_warn = sum(1 for l in ct.splitlines() if l.lstrip().startswith("Warning:"))
-    ok = (setup is not None and setup >= 0 and hold is not None and hold >= 0
-          and viol == 0 and ct_warn == 0)
-    f = lambda v: f"{v:+.3f}" if v is not None else "?"  # noqa: E731
-    why = [w for w, bad in (("setup", setup is None or setup < 0), ("hold", hold is None or hold < 0),
+    s_bad = setup is None and not no_paths or setup is not None and setup < 0
+    h_bad = hold is None and not no_paths or hold is not None and hold < 0
+    ok = not s_bad and not h_bad and viol == 0 and ct_warn == 0
+    f = lambda v: f"{v:+.3f}" if v is not None else ("none" if no_paths else "?")  # noqa: E731
+    why = [w for w, bad in (("setup", s_bad), ("hold", h_bad),
                             (f"{viol} violators", viol != 0),
                             (f"{ct_warn} check_timing warnings", ct_warn != 0)) if bad]
     return (ok, f"{'PASS' if ok else 'FAIL'}: sta {target} {name}  setup {f(setup)} ns, "

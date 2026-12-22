@@ -61,6 +61,29 @@ clears only after its trailing cycle), sel_o, the test bypass. Mutants: formal a
 reset mutant: VCS only). DC / PrimeTime / gate level: default and SYNC_STAGES 3 / RST_SEL 1,
 constraints IP/common/synthesis/clk/claude_clk_mux2.sdc.
 
+Group 5 (PLL / MMCM wrapper):
+
+  clk_pll      claude_clk_pll: generic leaf a behavioral model (simulation only, measures
+               clk_i: lock after SIM_LOCK_CYCLES good periods, loss of lock on reset,
+               power-down, a stopped or 1 %-off reference); Xilinx MMCME2_ADV, Altera
+               altera_pll; ASIC claude_clk_pll_asic = the SoC's hard PLL macro
+               sets default (100 MHz from 100 MHz), n4 (4 outputs, non-integer periods),
+               frac (MULT 7 / DIVIN 2 / DIVOUT 3, lock after 1 period), slow (10 MHz
+               reference), fast (1 GHz reference, 3 outputs), xil (MMCM-like, 4 outputs)
+
+Benches tb_claude_clk_pll.{sv,vhd}: the exact locking edge, outputs phase-aligned at lock,
+every period and high phase (+-2 ps), no output edge while unlocked, unlock at reset /
+power-down / 2 periods after a stopped reference / a 2 % step, lock kept under 0.4 %
+jitter; the clock checker. No formal (simulation model). Lint, Yosys, SpyGlass and the
+parameter checks elaborate the wrapper with port-only SV stubs of the non-generic leaves
+(clk/lint/blackbox/claude_clk_pll_{asic,xilinx,altera}.sv; lint at TECH = SAED32, the
+Xilinx / Altera
+range checks with TECH 1 / 2). DC / PrimeTime (user 2026-12-22): the wrapper with the
+leaf linked as the pin-only Liberty model IP/common/synthesis/clk/claude_clk_pll_asic.lib
+(compiled with lc_shell into clk/work/pll_lib); no timing paths (dc_no_paths: clocks,
+check_timing, design rules, dft_drc); constraints IP/common/synthesis/clk/
+claude_clk_pll.sdc; no gate level. Vivado / Quartus with the vendor leaves.
+
 Flows and options: verify_comp.py (the shared runner core), e.g.
 
   python3 verify_clk.py --sim icarus      # standard host: one simulator per run, --jobs 1
@@ -229,6 +252,57 @@ ICG_GENERIC_SV = os.path.join(RSV, "claude_clk_icg_generic.sv")
 GATE_SV = os.path.join(RSV, "claude_clk_gate.sv")
 DIV_SV = os.path.join(RSV, "claude_clk_div.sv")
 MUX2_SV = os.path.join(RSV, "claude_clk_mux2.sv")
+PLL_GEN_SV = os.path.join(RSV, "claude_clk_pll_generic.sv")
+PLL_LIB = os.path.join(COMMON, "synthesis", "clk", "claude_clk_pll_asic.lib")
+# Port-only SV stubs of the non-generic leaves (lint and parameter checks), named after
+# their modules.
+PLL_STUB = os.path.join(CDIR, "lint", "blackbox", "claude_clk_pll_{}.sv")
+
+
+def pll_rtl(kind):
+    """Files of claude_clk_pll per language and TECH. kind "sim": the generic model;
+    "lint": port-only SV stubs for every other leaf (lint / parameter checks); "dc": the
+    wrapper only (the ASIC leaf links as the Liberty cell); "fpga": the vendor leaf.
+    VHDL always carries the leaf black boxes (except DC / FPGA) and the generic model, so
+    that every component of the wrapper is bound."""
+    def files(lang, p=None):
+        tech = TECHS.get((p or {}).get("TECH", 0), "generic")  # out of range: param-check
+        leaf = "asic" if tech in ("saed90", "saed32", "saed14", "sky130") else tech
+        if lang == "sv":
+            out = [os.path.join(RSV, "claude_tech_pkg.sv")]
+            if kind == "sim" or (kind == "lint" and leaf == "generic"):
+                out.append(PLL_GEN_SV)
+            elif kind == "lint":
+                out.append(PLL_STUB.format(leaf))
+            elif kind == "fpga" and leaf in ("xilinx", "altera"):
+                out.append(os.path.join(RSV, f"claude_clk_pll_{leaf}.sv"))
+            return out + [os.path.join(RSV, "claude_clk_pll.sv")]
+        out = [os.path.join(RVH, "claude_tech_pkg.vhd")]
+        if kind in ("sim", "lint"):
+            out += [LEAF_STUBS, os.path.join(RVH, "claude_clk_pll_generic.vhd")]
+        elif kind == "fpga" and leaf in ("xilinx", "altera"):
+            out.append(os.path.join(RVH, f"claude_clk_pll_{leaf}.vhd"))
+        return out + [os.path.join(RVH, "claude_clk_pll.vhd")]
+    return files
+
+
+def pll_db():
+    """The PLL pin model as a .db (lc_shell read_lib / write_lib on first use and after a
+    change of the .lib), or None without lc_shell."""
+    import shutil
+    out = os.path.join(CDIR, "work", "pll_lib")
+    db = os.path.join(out, "claude_clk_pll_asic.db")
+    if os.path.isfile(db) and os.path.getmtime(db) >= os.path.getmtime(PLL_LIB):
+        return db
+    if not shutil.which("lc_shell"):
+        return None
+    os.makedirs(out, exist_ok=True)
+    tcl = os.path.join(out, "compile.tcl")
+    with open(tcl, "w") as fh:
+        fh.write(f"read_lib {PLL_LIB}\n"
+                 f"write_lib claude_clk_pll_asic -format db -output {db}\nquit\n")
+    vc.run(["lc_shell", "-f", tcl], out, os.path.join(out, "lc.log"))
+    return db if os.path.isfile(db) else None
 
 # Mutants: each must fail formal (the configuration given) and the VCS simulation of the
 # SV bench (the set given).
@@ -309,6 +383,28 @@ MUX2_MUTANTS = [
      MUX2_SV, "      assign req0 = (rst0_n ? !sel_i : (RST_SEL == 0)) && !busy1_q;",
      "      assign req0 = rst0_n ? (!sel_i && !busy1_q) : (RST_SEL == 0);",
      {"set": "ss4", "formal": None}),
+]
+
+# Mutants of the PLL model (no formal: killed by the simulation of the SV bench).
+PLL_MUTANTS = [
+    ("lock_early",          # locks one good period early
+     PLL_GEN_SV, "      if (!lock_q && good >= SIM_LOCK_CYCLES) begin",
+     "      if (!lock_q && good + 1 >= SIM_LOCK_CYCLES) begin", {"set": "default"}),
+    ("tolerance_5pct",      # a 2 % frequency step goes unnoticed
+     PLL_GEN_SV, "  localparam realtime TOL = TIN / 100.0;",
+     "  localparam realtime TOL = TIN / 20.0; ", {"set": "default"}),
+    ("no_watchdog",         # a stopped reference keeps the lock
+     PLL_GEN_SV, "      stall_q = 1'b1;", "      stall_q = 1'b0;", {"set": "default"}),
+    ("period_off",          # output half periods 0.1 % long
+     PLL_GEN_SV, "    localparam real HDEN = 2.0 * real'(MULT) * 1000.0;",
+     "    localparam real HDEN = 2.0 * real'(MULT) * 999.0;", {"set": "n4"}),
+    ("reset_sync",          # rst_i / pwrdn_i act only at a clk_i edge
+     PLL_GEN_SV, "  always @(posedge clk_i or posedge rst_i or posedge pwrdn_i) begin : p_ref",
+     "  always @(posedge clk_i) begin : p_ref", {"set": "default"}),
+    ("run_unlocked",        # outputs keep running after locked_o falls
+     PLL_GEN_SV,
+     "          if (lock_q !== 1'b1 || lock_gen != gen || ($realtime - t_clk) >= 2.0 * TIN) break;",
+     "          if (lock_gen != gen) break;", {"set": "default"}),
 ]
 
 GROUP = {
@@ -392,6 +488,56 @@ GROUP = {
             vhdl_generates=lambda p: {"g_gen": True, "g_xilinx": False},
             # The VHDL bench clocks are in ps (VCS-MX default resolution 1 NS hangs it).
             extra={"vcs_vhdl_time_res": "1 PS"}),
+        "clk_pll": clock_cell(
+            "claude_clk_pll", [],
+            ["NOUT", "CLKIN_PERIOD_PS", "MULT", "DIVIN", "DIVOUT0", "DIVOUT1", "DIVOUT2",
+             "DIVOUT3", "SIM_LOCK_CYCLES"],
+            {"NOUT": 1, "CLKIN_PERIOD_PS": 10000, "MULT": 8, "DIVIN": 1, "DIVOUT0": 8,
+             "DIVOUT1": 8, "DIVOUT2": 8, "DIVOUT3": 8, "SIM_LOCK_CYCLES": 64},
+            {"default": {},
+             "n4": {"NOUT": 4, "DIVOUT1": 3, "DIVOUT2": 5, "DIVOUT3": 16},
+             "frac": {"CLKIN_PERIOD_PS": 8000, "MULT": 7, "DIVIN": 2, "DIVOUT0": 3,
+                      "SIM_LOCK_CYCLES": 1},
+             "slow": {"NOUT": 2, "CLKIN_PERIOD_PS": 100000, "MULT": 64, "DIVOUT0": 64,
+                      "DIVOUT1": 5, "SIM_LOCK_CYCLES": 16},
+             "fast": {"NOUT": 3, "CLKIN_PERIOD_PS": 1000, "MULT": 4, "DIVOUT0": 2,
+                      "DIVOUT1": 3, "DIVOUT2": 7, "SIM_LOCK_CYCLES": 100},
+             "xil": {"NOUT": 4, "MULT": 10, "DIVOUT0": 10, "DIVOUT1": 4, "DIVOUT2": 5,
+                     "DIVOUT3": 20}},
+            # Generic / ASIC ranges (TECH 4: the generic model is simulation only), then
+            # Xilinx (TECH 1) and Altera (TECH 2), all through the lint stubs: each set breaks
+            # one limit.
+            [dict(b, TECH=4) for b in (
+                {"NOUT": 0}, {"NOUT": 5}, {"CLKIN_PERIOD_PS": 999},
+                {"CLKIN_PERIOD_PS": 1000001}, {"MULT": 0}, {"MULT": 257}, {"DIVIN": 0},
+                {"DIVIN": 129}, {"DIVOUT0": 0}, {"DIVOUT0": 257}, {"NOUT": 2, "DIVOUT1": 0},
+                {"CLKIN_PERIOD_PS": 20000, "MULT": 1}, {"CLKIN_PERIOD_PS": 1000, "MULT": 6},
+                {"SIM_LOCK_CYCLES": 0})] + [{"TECH": 7},
+             {"TECH": 1, "MULT": 5}, {"TECH": 1, "MULT": 13}, {"TECH": 1, "DIVOUT0": 129},
+             {"TECH": 1, "CLKIN_PERIOD_PS": 120000, "MULT": 64},
+             {"TECH": 2, "MULT": 14}, {"TECH": 2, "CLKIN_PERIOD_PS": 2500, "MULT": 3}],
+            [("", {}), ("_n4", {"NOUT": 4, "MULT": 10, "DIVOUT0": 10, "DIVOUT1": 4,
+                                "DIVOUT2": 5, "DIVOUT3": 20})],
+            PLL_MUTANTS, {"NOUT": 2, "MULT": 10, "DIVOUT0": 10, "DIVOUT1": 5},
+            [],
+            vhdl_generates=lambda p: {},
+            extra={
+                "rtl": pll_rtl("sim"),
+                "lint": [("claude_clk_pll", pll_rtl("lint"))],
+                "lint_params": {"TECH": 4},
+                "dc_rtl": pll_rtl("dc"),
+                "dc_link_libs": lambda pdk: [db for db in [pll_db()] if db],
+                "dc_no_paths": True,
+                "gls": False,
+                "fpga": [("claude_clk_pll", "claude_clk_pll", pll_rtl("fpga"),
+                          {"NOUT": 2, "MULT": 10, "DIVOUT0": 10, "DIVOUT1": 5}, None)],
+                "cov_duts": ["claude_clk_pll", "claude_clk_pll_generic"],
+                "vhdl_gen_src": {"claude_clk_pll": os.path.join(RVH, "claude_clk_pll.vhd")},
+                "vhdl_generates": lambda p, dut: {"g_generic": True, "g_xilinx": False,
+                                                  "g_altera": False, "g_asic": False},
+                # The VHDL bench clocks are in ps (VCS-MX default resolution 1 NS).
+                "vcs_vhdl_time_res": "1 PS",
+            }),
     },
 }
 
