@@ -1222,6 +1222,18 @@ def judge_dft_drc(path, macro_cell_re=""):
         if classes <= {"D8"}:
             return False, "dft_drc n/a (no sequential cells; D8 only)"
         return True, f"dft_drc violations {sorted(classes)} in a design without flops"
+    # A clock cell (claude_clk_*, 2026-12-21): its only sequential cells are library
+    # integrated clock-gating cells, nothing to scan ("N out of N sequential cell(s)
+    # has / have violations", each listed as "is a clock gating cell"). As the purely
+    # combinational case: D8 "clock cannot capture data" is the only finding allowed.
+    cg = re.search(r"(\d+) out of (\d+) sequential cells? (?:has|have) violations", text)
+    n_cg = len(re.findall(r"is a clock gating cell", text))
+    if viol and not seq and cg and int(cg.group(1)) == int(cg.group(2)) and n_cg > 0:
+        classes = set(re.findall(r"^\s*\d+ .*\((\w+)\)\s*$", text.split("DRC Report", 1)[-1]
+                                 .split("Sequential Cell Report", 1)[0], re.MULTILINE))
+        if classes <= {"D8"}:
+            return False, "dft_drc n/a (clock-gating cells only; D8 only)"
+        return True, f"dft_drc violations {sorted(classes)} in a clock cell"
     if not viol or not seq:
         return True, "dft_drc report unreadable"
     nv, nbad, nseq = int(viol.group(1)), int(seq.group(1)), int(seq.group(2))

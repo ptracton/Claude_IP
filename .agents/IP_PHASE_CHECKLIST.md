@@ -173,6 +173,8 @@ Quartus 2), after Icarus and Verilator fixes in the shared bench include `tasks_
 
 ¹² Clock enable generators, group 1 (`IP/common/verification/clk/README.md`; glue logic, no bus, no UVM). csun.edu 2026-12-21: lane CB (first run, `--formal`) VC Formal 20/20, every assertion proven and every cover reached; lane CC (after a gate-level bench clock fix, `wide` toggle tests and coverage waivers; RTL unchanged) 426/426: sim 128 (Icarus, Verilator, GHDL, VCS, VCS-MX, Xcelium), coverage 38/38 (≥ 90 % per run, merged 97.67-100 %), lint 48 + parameter checks 6 + Yosys 32, mutants 6/6, DC 48, PrimeTime 72, gate level 48. SAED90 `claude_clk_en_frac` timing accepted (user 2026-12-21, `IP/common/synthesis/comp/known_issues.md`). Open: Vivado / Quartus, xsim / ModelSim on the standard host; `claude_clk_en_frac` Python model.
 
+¹³ Clock gate, group 2 (`claude_tech_pkg`, primitives `claude_clk_{icg,mux_cell,or_cell}` with per-technology leaves, `claude_clk_gate`; `IP/common/verification/clk/README.md`). User 2026-12-21: FPGA leaves = vendor clock buffers, ICG pre-control (`clk & latch(en | te)`), spec v1.1. csun.edu 2026-12-21 lane CD (whole clock group, no `--formal`) 492/492; `clk_gate` share: sim 16 (Icarus, Verilator, GHDL, VCS, VCS-MX, Xcelium), coverage 6/6 (100 %), lint 6 + parameter checks 2 + Yosys 4, mutants 4/4 (simulation), DC 8, PrimeTime 12, gate level 8 (library clock-gating cells on SAED90 / 32 / 14, SKY130). No formal (spec). Group 1 reproduced unchanged in the same lane. Open: Vivado / Quartus (`BUFGCE`, `altclkctrl`), xsim / ModelSim on the standard host.
+
 ### 0.3 Verification infrastructure
 
 - [ ] Formal checkers: ~~master-role use of `claude_<proto>_fv`~~ (done 2026-11-28 for all four protocols: `MASTER_IS_ENV=0` + `claude_mst_xfer_fv`, `mst_if/formal/`; `claude_ahb_fv` gained `IDLE_STALL`, `claude_wb_fv` is given `ACK | RTY`); ~~`claude_stream_fv`~~ (done 2026-11-29 with `claude_skid_buffer`, `SRC_IS_ENV` role switch); `claude_ctl_fv`; `claude_evt_fv`; `claude_sideband_fv`; `claude_qch_fv` (Q-channel); `claude_tdr_fv` (TDR front ends); FIFO and Gray-code properties
@@ -233,7 +235,7 @@ Clock technology cells (common, per-technology leaves like the sram macros; plan
 
 | Cell | Spec | SV | VHDL | Sim | Lint | Formal | Leaves (generic / SAED / SKY130 / Xilinx / Altera) | SDC | Doc |
 |---|---|---|---|---|---|---|---|---|---|
-| `claude_clk_gate` (ICG, test enable, `CLK_GATE_EN` pass-through, FPGA `BUFGCE` / `ALTCLKCTRL` mapping) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `claude_clk_gate` (ICG, test enable, `CLK_GATE_EN` pass-through, FPGA `BUFGCE` / `ALTCLKCTRL` mapping; `.agents/IP_SPEC_clk.md` v1.1) | ☑ | ☑ | ☑ | ☑c¹³ | ☑c¹³ | — | ☑c¹³ generic / SAED / SKY130, ☐ Xilinx / Altera (standard host) | ☑c¹³ | ☑ |
 | `claude_clk_mux2` (glitch-free, test select) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `claude_clk_div` (integer N, odd 50 %, test bypass) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `claude_clk_pll` wrapper | ☐ | ☐ | ☐ | ☐ | — | — | ☐ | ☐ | ☐ |

@@ -159,10 +159,11 @@ COMPONENTS = {
         need_std=["sim", "lint", "param-check", "synth", "mutant"],
         need_csun=["sim", "coverage", "lint", "param-check", "formal", "mutant", "dc", "sta",
                    "gls"],
-        sources=["design/rtl/*/claude_clk_*", "verification/clk/tb/*",
-                 "verification/clk/formal/*", "verification/clk/lint/*",
+        sources=["design/rtl/*/claude_clk_*", "design/rtl/*/claude_tech_pkg.*",
+                 "verification/clk/tb/*", "verification/clk/formal/*",
+                 "verification/clk/lint/*", "verification/clk/lint/blackbox/*",
                  "verification/tools/verify_clk.py", "verification/tools/verify_comp.py",
-                 "synthesis/comp/*/*"]),
+                 "synthesis/comp/*/*", "synthesis/clk/*"]),
 }
 
 

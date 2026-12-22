@@ -43,6 +43,17 @@ GROUP keys: name, dir (IP/common/verification/<dir>), title, components. Compone
                                                 while setup is violated (synth.tcl)
   dc_in2out_ok: [(input glob, output glob)]     intended combinational input-to-output
                                                 paths, not counted by the IN2OUT gate
+  dc_tech: bool                                 optional: every DC variant gets TECH = the
+                                                PDK's claude_tech_pkg value (clock cells:
+                                                the technology leaf), no SRAM macros
+  dc_sdc: path                                  optional: the cell's own constraint file,
+                                                sourced by synth.tcl in place of the default
+                                                clock / IO constraints (COMP_SDC)
+  dc_link_libs: fn(pdk) -> [.db]                optional: extra link libraries for DC and
+                                                PrimeTime (e.g. SAED14's cg cells)
+  ghdl_synth_flags: [flag]                      optional: extra flags of the GHDL synthesis
+                                                checks (lint, yosys+ghdl, param-check), e.g.
+                                                --latches for the clock cells' generic ICG
   known_failures: [{pdks, flows, variants, why}] accepted timing failures (dc / sta / gls),
                                                 see accept_known(); lines read "KNOWN:"
   incdirs: [dir]                                extra SV include directories of the benches
@@ -698,6 +709,7 @@ def lint_flow(paths, group, comps):
                         rc, o = run(["ghdl", "-a", "--std=08", f"--workdir={gw}", f], wroot, log)
                         ok, outs = ok and rc == 0, outs + o
                     rc, o = run(["ghdl", "--synth", "--std=08", f"--workdir={gw}"]
+                                + c.get("ghdl_synth_flags", [])
                                 + [f"-g{k}={v}" for k, v in ov.items()] + [top], wroot, log)
                     ok = ok and rc == 0 and "warning" not in (outs + o).lower()
                     results.append((ok, f"{'PASS' if ok else 'FAIL'}: lint ghdl {top}/{s}"))
@@ -714,7 +726,8 @@ def lint_flow(paths, group, comps):
                                              f"{top}/{s} (sv)"))
                     gg = " ".join(f"-g{k}={v}" for k, v in ov.items())
                     rc, _ = run(["yosys", "-m", "ghdl", "-q", "-p",
-                                 f"ghdl --std=08 {gg} {' '.join(vhd)} -e {top}; synth -top {top}"],
+                                 f"ghdl --std=08 {' '.join(c.get('ghdl_synth_flags', []))} {gg} "
+                                 f"{' '.join(vhd)} -e {top}; synth -top {top}"],
                                 wroot, log)
                     results.append((rc == 0, f"{'PASS' if rc == 0 else 'FAIL'}: synth yosys+ghdl "
                                              f"{top}/{s} (vhdl)"))
@@ -747,6 +760,7 @@ def lint_flow(paths, group, comps):
                     for f in files_fn("vhdl", p):
                         run(["ghdl", "-a", "--std=08", f"--workdir={gw}", f], wroot, log)
                     rc, _ = run(["ghdl", "--synth", "--std=08", f"--workdir={gw}"]
+                                + c.get("ghdl_synth_flags", [])
                                 + [f"-g{k}={v}" for k, v in over.items()] + [top], wroot, log)
                     caught.append(rc != 0)
                 if not caught and use_vcs:
@@ -971,6 +985,17 @@ MACRO_CELL_RE = r"u_leaf/(?:.*\.)?u_prim[^/]*$"
 MACRO_PIN_RE = r"u_leaf/(?:.*\.)?u_prim[^/]*/[^/]+$"
 
 
+def link_extra(group, comps, pdk):
+    """Extra link libraries of a PDK for the components run ("dc_link_libs")."""
+    out = []
+    for comp in comps:
+        fn = group["components"][comp].get("dc_link_libs")
+        for db in (fn(pdk) if fn else []):
+            if db not in out:
+                out.append(db)
+    return out
+
+
 def has_macros(group, comp, p):
     c = group["components"][comp]
     return bool(c.get("macros") and c["macros"](dict(c["defaults"], **dict(p))))
@@ -1019,6 +1044,8 @@ def dc_flow(paths, group, comps, pdks, jobs):
             if c.get("macros") and c["macros"](dict(c["defaults"], **pp)):
                 pp["TECH"] = TECH_OF[pdk]
                 need_macros = True
+            if c.get("dc_tech"):
+                pp["TECH"] = TECH_OF[pdk]
             files = c["dc_rtl"](lang, dict(c["defaults"], **pp))
             out.append(f"{n}|{c['dc_top']}|{lang}|"
                        + (",".join(f"{k}={v}" for k, v in pp.items()) or "-") + "|"
@@ -1045,9 +1072,14 @@ def dc_flow(paths, group, comps, pdks, jobs):
         t_passes = " ".join(
             f"{n}|{group['components'][comp]['dc_timing_passes']}"
             for n, comp, _, _ in variants if group["components"][comp].get("dc_timing_passes"))
+        # Optional per-cell constraint files ("dc_sdc") and extra link libraries
+        # ("dc_link_libs"); absent for every component but the clock cells.
+        sdcs = " ".join(f"{n}|{group['components'][comp]['dc_sdc']}"
+                        for n, comp, _, _ in variants if group["components"][comp].get("dc_sdc"))
         env = dict(os.environ, COMP_PDK=pdk, COMP_LIB=libs[pdk], COMP_OUT_DIR=out,
                    COMP_VARIANTS=sp, COMP_MACROS=" ".join(macros), IP_COMMON_PATH=paths.common,
-                   COMP_IN2OUT_OK=ok_pairs, COMP_TIMING_PASSES=t_passes)
+                   COMP_IN2OUT_OK=ok_pairs, COMP_TIMING_PASSES=t_passes, COMP_SDC=sdcs,
+                   COMP_LINK_EXTRA=" ".join(link_extra(group, comps, pdk)))
         print(f"  [dc/{pdk}] running ...", flush=True)
         rc, text = run(["dc_shell", "-f", tcl], run_dir, log, timeout=vm.DC_TIMEOUT_S, env=env)
         done = rc == 0 and "Synthesis complete" in text
@@ -1081,6 +1113,7 @@ def sta_flow(paths, group, comps, pdks, jobs):
             return [(False, f"FAIL: sta {target}  (library not found: {lib})")]
         macros = macro_dbs(paths, pdk) if need else []
         env = dict(os.environ, PT_TARGET=target, PT_LIB=lib, PT_MACROS=" ".join(macros),
+                   PT_LINK_EXTRA=" ".join(link_extra(group, comps, pdk)),
                    PT_NET_DIR=os.path.join(paths.work, "dc", pdk, "netlists"),
                    PT_RPT_DIR=os.path.join(out, "reports"), PT_VARIANTS=" ".join(names))
         print(f"  [sta/{target}] running ...", flush=True)

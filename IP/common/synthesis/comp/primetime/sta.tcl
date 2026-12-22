@@ -11,6 +11,8 @@
 #   PT_VARIANTS  netlist names (the netlist module is the variant name)
 #   PT_MACROS    optional: SRAM macro .db files (netlists with sram macros), linked
 #                after the standard cells (as the sram IP's sta.tcl)
+#   PT_LINK_EXTRA optional: extra .db files linked after the standard cells (cells outside
+#                the main library, e.g. SAED14's clock-gating cells in saed14rvt_cg_*)
 #
 # Per variant: <name>_setup.rpt, _hold.rpt, _qor.rpt, _constraint.rpt
 # (report_constraint -all_violators) and _check_timing.rpt.
@@ -32,11 +34,12 @@ if { ! [file exists $LIB] } {
     exit 1
 }
 set MACROS [expr {[info exists env(PT_MACROS)] ? $env(PT_MACROS) : ""}]
+set LINK_EXTRA [expr {[info exists env(PT_LINK_EXTRA)] ? $env(PT_LINK_EXTRA) : ""}]
 puts "PrimeTime STA: IP/common components ($TARGET)"
 puts "  Library : $LIB"
 puts "  Macros  : [llength $MACROS] .db"
 
-set_app_var link_path [concat [list * $LIB] $MACROS]
+set_app_var link_path [concat [list * $LIB] $MACROS $LINK_EXTRA]
 suppress_message "WARNI*"
 suppress_message "INFOI*"
 file mkdir $RPT_DIR

@@ -1,4 +1,4 @@
-# Handoff — updated 2026-12-21 evening (csun.edu: clock cells group 1 PASS, lanes CB + CC; sram coverage waiver re-run lane CA PASS; uncommitted). Earlier 2026-12-21 (csun.edu: queue items 12 + 13 done, committed 17cebbf, tags timer-v1.0.0 / sram-v2.0.0 / fifo-v1.0.0 pushed; see the first section). Earlier: 2026-12-19 (standard host: full timer / sram / fifo regressions at the release versions 118/118, 552/552, 1311/1311; timer `run_regression.py` summary fix; csun item 13 standard-host half done). Earlier: 2026-12-18 evening (standard host: sram `clock1` RTL fix + csun queue item 12; `verify_comp.fpga_flow` keys + `quartus_sv.py` moved to IP/common; fifo `--fpga` 64/64, fifo regression 1311/1311, sram regression 552/552, IP/common 2143/2143; tool scratch cleaned; all uncommitted since cc44b48). Earlier: 2026-12-17 evening (open-source sets re-run on csun.edu for timer / sram / bus_matrix; ip_meta v1.3 + sram.ip.yaml; all uncommitted since c29e60a). Earlier: 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
+# Handoff — updated 2026-12-21 night (csun.edu: clock cells group 2 PASS, lane CD 492/492; uncommitted). Earlier 2026-12-21 evening (csun.edu: clock cells group 1 PASS, lanes CB + CC; sram coverage waiver re-run lane CA PASS; committed 67a5757). Earlier 2026-12-21 (csun.edu: queue items 12 + 13 done, committed 17cebbf, tags timer-v1.0.0 / sram-v2.0.0 / fifo-v1.0.0 pushed; see the first section). Earlier: 2026-12-19 (standard host: full timer / sram / fifo regressions at the release versions 118/118, 552/552, 1311/1311; timer `run_regression.py` summary fix; csun item 13 standard-host half done). Earlier: 2026-12-18 evening (standard host: sram `clock1` RTL fix + csun queue item 12; `verify_comp.fpga_flow` keys + `quartus_sv.py` moved to IP/common; fifo `--fpga` 64/64, fifo regression 1311/1311, sram regression 552/552, IP/common 2143/2143; tool scratch cleaned; all uncommitted since cc44b48). Earlier: 2026-12-17 evening (open-source sets re-run on csun.edu for timer / sram / bus_matrix; ip_meta v1.3 + sram.ip.yaml; all uncommitted since c29e60a). Earlier: 2026-12-17 (bus_matrix side-band retrofit + ip_meta v1.2 + shared DC DFT steps, csun lane AL PASS, uncommitted; sram side-band retrofit: code done, csun.edu re-verification PASS lanes AI + AJ, regression 2844/2844, uncommitted; timer side-band retrofit, csun lane AG PASS; timer retrofit: rule-6 checks + SystemRDL, timer.ip.yaml PARAMS PASS, lane AF stopped;  ip_meta.py + fifo.ip.yaml, PARAMS PASS with 16 warnings; OSS CAD Suite allowed on csun.edu, timer open-source set PASS lane AE; bus_matrix csun.edu re-verification PASS, lane Z 2026-12-13; timer csun.edu re-verification PASS, lane Y; IP/common csun.edu regression 2419/2419 PASS, lane X 2026-12-12; standard-host rules review of the fifo model: uvm_fifo.py xsim include fix, csun lane W UVM PASS; fifo UVM scoreboard moved onto fifo_model, csun lane V PASS; behavioural model done on csun: lane U PASS, lint + formal stale flags accepted; uncommitted); fifo Step 11 power done; csun queue empty: items 9, 10 done); 2026-12-10 (fifo Step 10 done on csun); 2026-12-08 (fifo_sync_<proto> Steps 1-9); 2026-12-07 (standard-host re-run queue cleared); 2026-11-29 (standard host: mst_if + skid buffer; csun.edu queue); master adapters 2026-11-28; SRAM sections below from 2026-11-25
 
 ## csun.edu session 2026-12-19 / 21 (done 2026-12-21; committed 17cebbf; tagged timer-v1.0.0, sram-v2.0.0, fifo-v1.0.0) — read first
 **Result (2026-12-21):** csun queue items 12 + 13 done (removed from the queue below). Final
@@ -15,7 +15,7 @@ IP/common 3178/3179; bus_matrix 124/124 + GLS 16/16 + power 16/16. Every FAIL le
   mutants 9/9, coverage 163/163, `--collect` 2841/2844 (FAIL only the 3 sram formal jobs above;
   recorded in the sram README, `report.md`, the checklist).
 - **Clock cells (user 2026-12-21):** spec `.agents/IP_SPEC_clk.md` v1.0 approved (D-C1 … D-C7;
-  glue logic, no bus / std_regs / firmware). Group 1 (enable generators) written, uncommitted:
+  glue logic, no bus / std_regs / firmware). Group 1 (enable generators) committed 67a5757:
   RTL `claude_clk_en_{div,frac,tick}.{sv,vhd}`, benches + formal harnesses in
   `IP/common/verification/clk/`, runner `verify_clk.py` (verify_comp group `clk`, joined
   `regression_common.py` as `clk`), `clk/README.md`, `clk/coverage_waivers.txt`. **csun.edu
@@ -26,7 +26,26 @@ IP/common 3178/3179; bus_matrix 124/124 + GLS 16/16 + power 16/16. Every FAIL le
   by the user (`known_failures`, `IP/common/synthesis/comp/known_issues.md`). Lane CC (no
   `--formal`, RTL unchanged): 426/426 (`clk/README.md` Results; checklist footnote 12). Open:
   Vivado / Quartus + xsim / ModelSim on the standard host (`verify_clk.py --sim local --lint
-  --fpga --mutants`). Next: group 2 (`claude_tech_pkg`, primitives, `claude_clk_gate`).
+  --fpga --mutants`).
+- **Clock cells group 2 (2026-12-21, uncommitted):** `claude_tech_pkg`, primitives
+  `claude_clk_{icg,mux_cell,or_cell}` (wrapper + leaf per TECH; SKY130 leaves SV only),
+  `claude_clk_gate`, `synthesis/clk/claude_clk_gate.sdc`, bench + shared clock checker
+  `clk/tb/claude_clk_checker.*`, `clk/lint/blackbox/claude_clk_leaf_stubs.vhd`,
+  `clk/lint/waivers.md`. User decisions: FPGA leaves = vendor clock buffers (`BUFGCE` /
+  `BUFGMUX_CTRL`, `altclkctrl`), ICG pre-control (`clk & latch(en | te)`; SAED90/32
+  `CGLPPRX2` / `CGLPPRX2_RVT`) -> spec v1.1. Shared runner edits (opt-in keys, other
+  components unaffected): `verify_comp.py` (`dc_tech`, `dc_sdc`, `dc_link_libs`,
+  `ghdl_synth_flags`), DC `synth.tcl` (`COMP_SDC`, `COMP_LINK_EXTRA`, `SCAN_CLK`, `ICG_OK`),
+  PT `sta.tcl` (`PT_LINK_EXTRA`), `verify_mst_if.judge_dft_drc` (clock-gating-cell-only D8 =
+  n/a). Pre-runs `--comp clk_gate`: 38/38 (sims, coverage 100 %, lint, mutants 4/4) and
+  DC / STA / GLS 28/28. **Record run: lane CD PASS 492/492** (`~/claude_ip_logs/laneCD.sh`, whole
+  group, no `--formal`; results copy `cd_clk_results.log`; group 1 unchanged); recorded in
+  `clk/README.md` Results and checklist footnote 13. Open: Vivado / Quartus, xsim / ModelSim
+  (standard host). Next: groups 3-5 (`clk_div`, `clk_mux2`, `clk_pll`).
+  User 2026-12-21: keep the shared-script mtimes; re-run later the IP/common components they
+  make stale in `regression_common.py`: `mst_if` (`verify_mst_if.py`), `ecc`, `fifo_sync`,
+  `if_err`, `std_regs` (`verify_comp.py`, `synthesis/comp/*`). Runner-only change: no
+  `--formal` re-run needed (earlier formal passes stand).
 - fifo DC SAED32 `fifo_sync_apb_opts_vhdl` "dft_drc report unreadable": DC could not start
   `tmax64` on the loaded host (TEST-1311). User 2026-12-21: record as a tool failure, no re-run
   (`fifo/synthesis/known_issues.md`); a full quiet-host `run_vendor_synth.py --dc` clears it.

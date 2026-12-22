@@ -1,6 +1,6 @@
-# `claude_clk_*` — clock cells and clock-enable generators — v1.0 2026-12-21
+# `claude_clk_*` — clock cells and clock-enable generators — v1.1 2026-12-21
 
-Spec version: **1.0** (approved 2026-12-21; see "Decisions").
+Spec version: **1.1** (1.0 approved 2026-12-21; 1.1 = user decisions of group 2, see "Change log").
 
 Location: `.agents/IP_SPEC_clk.md` (all interface specs live in `.agents/`; the RTL headers
 point here).
@@ -43,17 +43,27 @@ New shared package `claude_tech_pkg` (`IP/common/design/rtl/verilog/claude_tech_
 | Constant | Value | Leaf |
 |---|---|---|
 | `TECH_GENERIC` | 0 | behavioral (simulation, formal, Yosys; synthesizes to plain gates + a latch) |
-| `TECH_XILINX` | 1 | `BUFGCE`, `BUFGMUX_CTRL`, `MMCME2_ADV` / `PLLE2_ADV` (7-series; UltraScale names alike) |
-| `TECH_ALTERA` | 2 | `altclkctrl` (clock control block), `altera_pll` |
-| `TECH_SAED90` | 3 | `CGLPPSX2`, `MUX21X1`, `OR2X1` (`saed90nm`) |
-| `TECH_SAED32` | 4 | `CGLPPSX2_RVT`, `MUX21X1_RVT`, `OR2X1_RVT` |
+| `TECH_XILINX` | 1 | `BUFGCE`, `BUFGMUX_CTRL` (`mux_cell`; `or_cell` = generic logic), `MMCME2_ADV` / `PLLE2_ADV` (7-series; UltraScale names alike) |
+| `TECH_ALTERA` | 2 | `altclkctrl` (clock control block: `ena` for the ICG, `clkselect` for `mux_cell`; `or_cell` = generic logic), `altera_pll` |
+| `TECH_SAED90` | 3 | `CGLPPRX2` (library `saed90nm_max_cg`, linked in addition), `MUX21X1`, `OR2X1` (`saed90nm`) |
+| `TECH_SAED32` | 4 | `CGLPPRX2_RVT`, `MUX21X1_RVT`, `OR2X1_RVT` |
 | `TECH_SAED14` | 5 | `SAEDRVT14_CKGTPLT_V5_1` (library `saed14rvt_cg_*`, linked in addition to `base`), `SAEDRVT14_MUX2_1`, `SAEDRVT14_OR2_1` |
-| `TECH_SKY130` | 6 | `sky130_fd_sc_hd__sdlclkp_1`, `sky130_fd_sc_hd__clkmux2_1`, `sky130_fd_sc_hd__or2_1` |
+| `TECH_SKY130` | 6 | `sky130_fd_sc_hd__sdlclkp_1`, `sky130_fd_sc_hd__mux2_1` (hd has no `clkmux2`), `sky130_fd_sc_hd__or2_1` |
 
 Every clock cell has a parameter `TECH` (default `TECH_GENERIC`) and an elaboration check
 (`<cell>: TECH = <v> out of range [0, 6]`). The wrapper selects the leaf with one `if`
 generate per technology (no `else` generate: Design Compiler's VHDL-2008 subset rejects it).
 ASIC leaf cells carry `set_dont_touch` in the cell's SDC so synthesis keeps the exact cell.
+
+All ICG leaves are latch_posedge_precontrol cells (`CGLPPRX2`, `CGLPPRX2_RVT`,
+`SAEDRVT14_CKGTPLT_V5_1`, `sky130_fd_sc_hd__sdlclkp_1`); the post-control `CGLPPSX2` does not
+latch `te` and is not used. VHDL wrappers instantiate their leaves as components (GHDL binds
+entity instantiations in untaken generates too); simulation and lint add the port-only black
+boxes `IP/common/verification/clk/lint/blackbox/claude_clk_leaf_stubs.vhd` for the vendor
+leaves. The SKY130 leaves are SV only (`sky130_fd_sc_hd__*` names contain `__`, not a legal
+VHDL identifier; an extended identifier does not link in DC): VHDL builds use the SV leaf
+(mixed language). SV wrappers name the package qualified (`claude_tech_pkg::TECH_*`), no
+`import` (Yosys rejects it).
 
 ### Primitive leaves (shared by the clock cells)
 
@@ -62,7 +72,7 @@ once (D-C2):
 
 | Primitive | Function | Generic leaf |
 |---|---|---|
-| `claude_clk_icg` | `gclk = clk & (latch(en) | te)`, latch transparent while `clk` = 0 | latch + AND (the one latch allowed in the library, waived in lint) |
+| `claude_clk_icg` | `gclk = clk & latch(en | te)` (pre-control: `te` is latched too, as every library cell used), latch transparent while `clk` = 0 | latch + AND (the one latch allowed in the library, waived in lint) |
 | `claude_clk_mux_cell` | `clk_o = s ? clk1 : clk0`, combinational, **not** glitch-free (static selects only: test bypass) | `assign` |
 | `claude_clk_or_cell` | `clk_o = a | b` | `assign` |
 
@@ -93,13 +103,14 @@ public interface.
 |---|---|---|
 | `clk_i` | in | root clock |
 | `en_i` | in | functional enable, from flops on an ungated branch (sideband rule 2); sampled while `clk_i` = 0 |
-| `te_i` | in | test enable (`scan_en_i | test_mode_i`), forces the clock on |
-| `clk_o` | out | gated clock: `clk_i` when (`en_i` latched or `te_i`), else held low |
+| `te_i` | in | test enable (`scan_en_i | test_mode_i`), forces the clock on (latched like `en_i`) |
+| `clk_o` | out | gated clock: `clk_i` when `en_i | te_i` was 1 at the rising edge (latched), else held low |
 
 Glitch-free by construction (latch closed while `clk_i` = 1). FPGA: `BUFGCE` (`CE = en_i |
 te_i`) / `altclkctrl` `ena`; FPGA builds use `CLK_GATE_EN = 0` by default (sideband rule 5).
 SDC: `create_generated_clock -combinational -source clk_i clk_o`, clock-gating setup / hold
-checks on `en_i` (`set_clock_gating_check`).
+checks on `en_i` / `te_i` (`set_clock_gating_check`), `set_false_path -to clk_o` (a clock, not
+a data endpoint).
 
 ---
 
@@ -300,3 +311,4 @@ Yosys on the standard host (`--fpga`).
 |---|---|---|
 | 0.1 | 2026-12-21 | First draft |
 | 1.0 | 2026-12-21 | Approved as drafted (D-C1 … D-C7) |
+| 1.1 | 2026-12-21 | Group 2 (user decisions): ICG pre-control (`gclk = clk & latch(en | te)`), SAED90 / SAED32 leaves `CGLPPRX2` / `CGLPPRX2_RVT` (SAED90 links `saed90nm_max_cg`); FPGA leaves vendor clock buffers (Xilinx `BUFGCE` / `BUFGMUX_CTRL`, Altera `altclkctrl` `ena` / `clkselect`), `or_cell` generic logic on FPGA. Corrections: SKY130 `mux2_1` (no `clkmux2_1` in hd); SKY130 leaves SV only; VHDL component instantiation + leaf black boxes; package names qualified; `clk_o` false path |

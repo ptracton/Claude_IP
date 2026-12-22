@@ -16,6 +16,15 @@
 #                  <params> "-" = RTL defaults, comma-separated otherwise; <files> the
 #                  comma-separated source files in analysis order (absolute paths)
 #   IP_COMMON_PATH IP/common
+#   COMP_SDC       optional: space-separated <name>|<tcl file>. A variant listed here sources
+#                  its own constraint file (e.g. IP/common/synthesis/clk/claude_clk_gate.sdc)
+#                  in place of the default clock / IO constraints below; the file sets
+#                  data_in (its data inputs) and may set SCAN_CLK (the dft_drc scan clock
+#                  port, default clk) and ICG_OK (1: library integrated clock-gating cells
+#                  are not counted as latches). Variants not listed are unchanged.
+#   COMP_LINK_EXTRA optional: extra .db files linked after the standard cells (cells that
+#                  are not in the target library, e.g. SAED14's clock-gating cells in
+#                  saed14rvt_cg_*); not used for mapping.
 #
 # Each variant is elaborated with its parameters and renamed to <name>, so the
 # netlist module is <name> (the gate-level bench instantiates it by that name).
@@ -52,7 +61,8 @@ set OUT_DIR  [need_env COMP_OUT_DIR]
 set COMMON   [need_env IP_COMMON_PATH]
 set VARIANTS [need_env COMP_VARIANTS]
 set MACROS   [expr {[info exists ::env(COMP_MACROS)] ? $::env(COMP_MACROS) : ""}]
-foreach m $MACROS {
+set LINK_EXTRA [expr {[info exists ::env(COMP_LINK_EXTRA)] ? $::env(COMP_LINK_EXTRA) : ""}]
+foreach m [concat $MACROS $LINK_EXTRA] {
     if { ! [file exists $m] } {
         puts "ERROR: macro library not found: $m"
         exit 1
@@ -72,7 +82,7 @@ puts "  Variants : [llength $VARIANTS]"
 set_app_var hdlin_vhdl_std    2008
 set_app_var synthetic_library dw_foundation.sldb
 set_app_var target_library    $LIB
-set_app_var link_library      [concat [list * $LIB] $MACROS [list dw_foundation.sldb]]
+set_app_var link_library      [concat [list * $LIB] $MACROS $LINK_EXTRA [list dw_foundation.sldb]]
 set_app_var search_path [list "$COMMON/design/rtl/verilog" "$COMMON/design/rtl/vhdl"]
 
 suppress_message "WARNI*"
@@ -123,6 +133,17 @@ proc timing_passes { name } {
     return 0
 }
 
+# Own constraint file of a variant (COMP_SDC, set by verify_comp.py from the component's
+# "dc_sdc"): space-separated <name>|<file>; "" = the default constraints.
+proc variant_sdc { name } {
+    if { ! [info exists ::env(COMP_SDC)] } { return "" }
+    foreach v $::env(COMP_SDC) {
+        lassign [split $v "|"] n f
+        if { $n eq $name } { return $f }
+    }
+    return ""
+}
+
 proc synth_variant { name top lang params files } {
     global CLK_PERIOD IO_DELAY MAX_FANOUT RPT_DIR NET_DIR SAED WLM_NAMES PDK
     puts "\n=========================================="
@@ -157,16 +178,26 @@ proc synth_variant { name top lang params files } {
     }
     if { ! [link] } { puts "ERROR: link $name failed"; exit 1 }
 
-    create_clock -name clk -period $CLK_PERIOD [get_ports clk]
-    set_clock_transition 0.1 [get_clocks clk]
-    set_clock_latency    0.2 [get_clocks clk]
-    set data_in [remove_from_collection [all_inputs] [get_ports clk]]
-    set_input_delay  $IO_DELAY -clock clk $data_in
-    set_output_delay $IO_DELAY -clock clk [all_outputs]
-    # Clock and synchronous reset: ideal port nets only (-no_propagate, as the
-    # master adapters: the load enables derived from the reset stay real nets).
-    set_ideal_network -no_propagate [get_ports clk]
-    set_ideal_network -no_propagate [get_ports rst_n]
+    set SCAN_CLK clk
+    set ICG_OK   0
+    set sdc_file [variant_sdc $name]
+    if { $sdc_file ne "" } {
+        # The cell's own constraints (clock cells: generated clocks, dont_touch); it sets
+        # data_in and may set SCAN_CLK / ICG_OK (see the header).
+        puts "Constraints: $sdc_file"
+        source $sdc_file
+    } else {
+        create_clock -name clk -period $CLK_PERIOD [get_ports clk]
+        set_clock_transition 0.1 [get_clocks clk]
+        set_clock_latency    0.2 [get_clocks clk]
+        set data_in [remove_from_collection [all_inputs] [get_ports clk]]
+        set_input_delay  $IO_DELAY -clock clk $data_in
+        set_output_delay $IO_DELAY -clock clk [all_outputs]
+        # Clock and synchronous reset: ideal port nets only (-no_propagate, as the
+        # master adapters: the load enables derived from the reset stay real nets).
+        set_ideal_network -no_propagate [get_ports clk]
+        set_ideal_network -no_propagate [get_ports rst_n]
+    }
     set_max_fanout $MAX_FANOUT [current_design]
     set_cost_priority -delay
     if { $SAED } {
@@ -257,7 +288,17 @@ proc synth_variant { name top lang params files } {
     close $fh
 
     # Structural checks (see the header).
-    set latches [sizeof_collection [all_registers -level_sensitive]]
+    set lat_cells [all_registers -level_sensitive]
+    if { $ICG_OK } {
+        # Library integrated clock-gating cells (the clock cells' leaves) are not latches
+        # of the design: remove them from the count.
+        set icg [get_cells -hier -quiet -filter "is_integrated_clock_gating_cell == true"]
+        if { [sizeof_collection $icg] > 0 } {
+            set lat_cells [remove_from_collection $lat_cells $icg]
+        }
+        puts "Integrated clock-gating cells: [sizeof_collection $icg]"
+    }
+    set latches [sizeof_collection $lat_cells]
     set allow [in2out_allowed $name]
     set in2out_ok 0
     if { [llength $allow] == 0 } {
@@ -308,7 +349,7 @@ proc synth_variant { name top lang params files } {
     set dft_rpt ${RPT_DIR}/${name}_dft_drc.rpt
     if { [catch {
         set_scan_configuration -style multiplexed_flip_flop
-        set_dft_signal -view existing_dft -type ScanClock -port clk -timing {45 55}
+        set_dft_signal -view existing_dft -type ScanClock -port $SCAN_CLK -timing {45 55}
         create_test_protocol
         redirect -file $dft_rpt { dft_drc -verbose }
     } dft_err] } {
