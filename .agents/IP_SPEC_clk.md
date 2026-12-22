@@ -1,6 +1,6 @@
-# `claude_clk_*` — clock cells and clock-enable generators — v1.1 2026-12-21
+# `claude_clk_*` — clock cells and clock-enable generators — v1.3 2026-12-22
 
-Spec version: **1.1** (1.0 approved 2026-12-21; 1.1 = user decisions of group 2, see "Change log").
+Spec version: **1.3** (1.0 approved 2026-12-21; 1.1 / 1.2 / 1.3 = user decisions and corrections of groups 2 / 3 / 4, see "Change log").
 
 Location: `.agents/IP_SPEC_clk.md` (all interface specs live in `.agents/`; the RTL headers
 point here).
@@ -125,27 +125,42 @@ a data endpoint).
 | Port | Dir | Meaning |
 |---|---|---|
 | `clk0_i`, `clk1_i` | in | the two clocks (unrelated, any ratio) |
-| `rst0_n`, `rst1_n` | in | synchronous active-low resets, one per clock domain (D-C3) |
+| `rst0_n`, `rst1_n` | in | synchronous active-low resets, one per clock domain (D-C3); may be asserted in any order |
 | `sel_i` | in | 0 = `clk0_i`, 1 = `clk1_i`; asynchronous to both, a level |
 | `test_clk_i` | in | test clock (user decision 2026-12-21) |
 | `test_mode_i` | in | 1 = `clk_o = test_clk_i`, combinationally, synchronizers bypassed |
 | `clk_o` | out | selected clock |
-| `sel_o` | out | the clock actually driving `clk_o` (in `clk0` domain when 0, `clk1` when 1; for status) |
+| `sel_o` | out | 1 while `clk1_i` drives `clk_o` (= side 1's enable, a `clk1_i`-domain flop), else 0 |
 
-Behavior: the classic cross-coupled scheme. Each side has an enable synchronized into its own
-clock (`SYNC_STAGES` flops, the last on the falling edge) and only turns on after the other
-side's enable is seen off. Side outputs are `claude_clk_icg` gates; `claude_clk_or_cell`
-merges them; `claude_clk_mux_cell` selects `test_clk_i` in test mode. A switch takes up to
-`SYNC_STAGES` + 1 cycles of the old clock plus `SYNC_STAGES` + 1 of the new one, and `clk_o`
-is low in between (no pulse shorter than the shorter half period of either clock). Both
-clocks must run during a switch (a dead old clock blocks the switch: documented limitation,
-as in every glitch-free mux). In reset `clk_o` follows `RST_SEL`'s clock once that side's
-reset releases.
+Behavior: a cross-coupled handshake. Each side has an enable chain of `SYNC_STAGES` rising-edge
+flops in its own clock (user decision 2026-12-22: no falling-edge stage, the `claude_clk_icg`
+latch already holds the enable through the high phase) whose input is "`sel_i` selects this
+side and the other side is not busy". A side's `busy` flop (one flop, set from the same edge
+as the chain) is 1 while any of its chain flops is set and for one cycle after its enable
+falls, i.e. until its last gated high phase has ended; the other side samples only this flop
+(a single glitch-free bit across the domains, not a multi-bit compare). The two `busy` flops
+are never 1 together; the one remaining race is a `sel_i` change within a flop's
+metastability window of a `busy` flop rising (the same class of event as any synchronizer
+failure). Side outputs are `claude_clk_icg` gates; `claude_clk_or_cell` merges them;
+`claude_clk_mux_cell` selects `test_clk_i` in test mode, and `test_mode_i` also drives both
+gates' `te_i` (so scan can clock the side flops through them; `dft_drc` TEST-332 with `te_i`
+tied 0). A switch takes up to `SYNC_STAGES` +
+1 cycles of the old clock plus `SYNC_STAGES` + 1 of the new one, and `clk_o` is low in between
+(no pulse shorter than the shorter half period of either clock). Both clocks must run during a
+switch (a dead old clock blocks the switch: documented limitation, as in every glitch-free
+mux). Reset (user decision 2026-12-22: the `RST_SEL` clock runs in reset): a side in reset
+goes through the same handshake as a switch — the `RST_SEL` side requests (`sel_i` ignored)
+and comes on once the other side is not busy, the other side turns off — so `clk_o` runs on
+`RST_SEL`'s clock during reset without a runt pulse, whatever was on before, and the two
+resets may be asserted in any order. The side state `en0`, `en1`, `busy0_q`, `busy1_q` is
+kept at module scope under these names in both languages (the formal harness binds to it).
 
 FPGA: Xilinx `BUFGMUX_CTRL` (glitch-free in hardware; `test_mode_i` ignored, tied 0 on FPGA);
-Altera: the generic structure on `altclkctrl` enables. SDC: two generated clocks on `clk_o`
-(`-combinational`, one per source, `-add`), `set_clock_groups -physically_exclusive` between
-them, the test clock under case analysis `test_mode_i = 0` in functional mode.
+Xilinx: `rst0_n`, `rst1_n`, `test_clk_i` ignored, `sel_o = sel_i`. Altera: the generic
+structure on `altclkctrl` enables. SDC (`IP/common/synthesis/clk/claude_clk_mux2.sdc`): two
+generated clocks on `clk_o` (`-combinational`, one per source, `-add`), `set_clock_groups
+-physically_exclusive` between them, the three input clocks asynchronous, `sel_i` false path,
+the test clock under case analysis `test_mode_i = 0` in functional mode, `clk_o` false path.
 
 ---
 
@@ -159,16 +174,22 @@ them, the test clock under case analysis `test_mode_i = 0` in functional mode.
 | Port | Dir | Meaning |
 |---|---|---|
 | `clk_i` | in | source clock |
-| `rst_n` | in | synchronous active-low reset (`clk_i` domain); `clk_o` low in reset |
-| `test_mode_i` | in | 1 = `clk_o = clk_i` (bypass, DFT rule 1) through `claude_clk_mux_cell` |
+| `rst_n` | in | synchronous active-low reset (`clk_i` domain); `clk_o` low in reset (odd `N`: from the falling edge after the reset edge) |
+| `test_mode_i` | in | 1 = `clk_o = clk_i` (bypass, DFT rule 1) through `claude_clk_mux_cell`; static select |
 | `clk_o` | out | `clk_i` / `N`, 50 % duty for every `N` ≥ 2 |
 
-Even `N`: a counter toggles one flop every `N/2` cycles; `clk_o` is that flop's output.
-Odd `N`: a rising-edge flop high for `(N+1)/2` cycles and a falling-edge copy of it; `clk_o`
-is their OR (`claude_clk_or_cell`), high for exactly `N/2` source periods (the negedge-assisted
-method of the plan). The divided clock comes only from flops and library cells, never from a
-counter decode. SDC: `create_generated_clock -divide_by N` (even) or `-edges {1 N+1 2N+1}`
-with `-edge_shift` for the half-period (odd); case analysis `test_mode_i = 0`.
+A down-counter of `clk_i` cycles (period `N`) and a flop `a_q`, high in the first
+`Ha = floor(N/2)` cycles of every period (registered compare of the counter's next value).
+Even `N`: `clk_o` is `a_q`. Odd `N`: `b_q`, `a_q` taken at the falling edge (no reset: it
+follows `a_q`), and `clk_o = a_q | b_q` (`claude_clk_or_cell`), high for `Ha + 1/2 = N/2`
+source periods (the negedge-assisted method of the plan). The divided clock comes only from
+flops and library cells, never from a counter decode. The first rising edge that samples
+`rst_n = 1` starts a period (`clk_o` rises with it). `N = 1`: `clk_o = clk_i`, no flops,
+`rst_n` and `test_mode_i` ignored. SDC (`IP/common/synthesis/clk/claude_clk_div.sdc`):
+`create_generated_clock -edges {1 N+1 2N+1}` for every `N` ≥ 2 (edge `N+1` is a falling edge
+for odd `N`, no edge shift needed), case analysis `test_mode_i = 0`, `set_false_path -to
+clk_o`. DFT: odd `N`'s `b_q` is not scannable (`dft_drc` D14, accepted by the user
+2026-12-22: it only feeds the functional `clk_o` path, which test mode bypasses).
 
 ---
 
@@ -312,3 +333,5 @@ Yosys on the standard host (`--fpga`).
 | 0.1 | 2026-12-21 | First draft |
 | 1.0 | 2026-12-21 | Approved as drafted (D-C1 … D-C7) |
 | 1.1 | 2026-12-21 | Group 2 (user decisions): ICG pre-control (`gclk = clk & latch(en | te)`), SAED90 / SAED32 leaves `CGLPPRX2` / `CGLPPRX2_RVT` (SAED90 links `saed90nm_max_cg`); FPGA leaves vendor clock buffers (Xilinx `BUFGCE` / `BUFGMUX_CTRL`, Altera `altclkctrl` `ena` / `clkselect`), `or_cell` generic logic on FPGA. Corrections: SKY130 `mux2_1` (no `clkmux2_1` in hd); SKY130 leaves SV only; VHDL component instantiation + leaf black boxes; package names qualified; `clk_o` false path |
+| 1.2 | 2026-12-22 | Group 3 (`claude_clk_div`). Corrections: odd `N` — `a_q` high `floor(N/2)` cycles, not `(N+1)/2` (the OR with the half-period copy adds the half period; `(N+1)/2` gave `N/2 + 1`); SDC `-edges {1 N+1 2N+1}` for every `N` (no `-divide_by` / `-edge_shift`); behaviour after reset, `N = 1` ignores `rst_n` / `test_mode_i`. User decision: `dft_drc` D14 on odd `N`'s falling-edge copy `b_q` accepted. Formal also checks the test bypass (`test_mode_i` free) |
+| 1.3 | 2026-12-22 | Group 4 (`claude_clk_mux2`, user decisions): enable chains all rising-edge (the ICG latch holds the enable; no D14); the `RST_SEL` clock runs in reset. Design: one `busy` flop per side, sampled by the other side (no multi-bit cross-domain compare; covers the in-flight chain and the trailing cycle); reset through the same handshake (no overlap when the other side was on; resets in any order); `sel_o` = side 1's enable; the gates' `te_i` = `test_mode_i` (DFT). Formal: handshake invariants on the side state (bound by name) |

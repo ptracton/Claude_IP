@@ -20,7 +20,7 @@
 #                  its own constraint file (e.g. IP/common/synthesis/clk/claude_clk_gate.sdc)
 #                  in place of the default clock / IO constraints below; the file sets
 #                  data_in (its data inputs) and may set SCAN_CLK (the dft_drc scan clock
-#                  port, default clk) and ICG_OK (1: library integrated clock-gating cells
+#                  port or ports, a Tcl list; default clk) and ICG_OK (1: library integrated clock-gating cells
 #                  are not counted as latches). Variants not listed are unchanged.
 #   COMP_LINK_EXTRA optional: extra .db files linked after the standard cells (cells that
 #                  are not in the target library, e.g. SAED14's clock-gating cells in

@@ -175,6 +175,9 @@ Quartus 2), after Icarus and Verilator fixes in the shared bench include `tasks_
 
 ¹³ Clock gate, group 2 (`claude_tech_pkg`, primitives `claude_clk_{icg,mux_cell,or_cell}` with per-technology leaves, `claude_clk_gate`; `IP/common/verification/clk/README.md`). User 2026-12-21: FPGA leaves = vendor clock buffers, ICG pre-control (`clk & latch(en | te)`), spec v1.1. csun.edu 2026-12-21 lane CD (whole clock group, no `--formal`) 492/492; `clk_gate` share: sim 16 (Icarus, Verilator, GHDL, VCS, VCS-MX, Xcelium), coverage 6/6 (100 %), lint 6 + parameter checks 2 + Yosys 4, mutants 4/4 (simulation), DC 8, PrimeTime 12, gate level 8 (library clock-gating cells on SAED90 / 32 / 14, SKY130). No formal (spec). Group 1 reproduced unchanged in the same lane. Open: Vivado / Quartus (`BUFGCE`, `altclkctrl`), xsim / ModelSim on the standard host.
 
+¹⁴ Integer clock divider, group 3 (`IP/common/verification/clk/README.md`). csun.edu 2026-12-22 lane CE (whole clock group; formal only `claude_clk_div`) 716/716; `clk_div` share 224: sim 64 (Icarus, Verilator, GHDL, VCS, VCS-MX, Xcelium), coverage 18/18 (100 %, 3 constant VHDL items waived), lint 24 + parameter checks 3 + Yosys 16, VC Formal 10/10 (N 2, 3, 4, 5, 7; both clock edges, test mode free), mutants 5/5 (formal and simulation), DC 24, PrimeTime 36, gate level 24. Spec v1.2 corrected the odd-N count. User 2026-12-22: `dft_drc` D14 on odd N's falling-edge copy `b_q` accepted (`clk/lint/waivers.md`). Open: Vivado / Quartus, xsim / ModelSim on the standard host.
+¹⁵ Glitch-free clock mux, group 4 (`IP/common/verification/clk/README.md`). csun.edu 2026-12-22 lane CF (whole clock group; formal only `claude_clk_mux2`) 869/869; `clk_mux2` share 163: sim 48 (Icarus, Verilator, GHDL, VCS, VCS-MX at 1 PS resolution, Xcelium), coverage 14/14 (100 %, constant-generic VHDL items waived), lint 18 + parameter checks 4 + Yosys 12, VC Formal 6/6 (handshake invariants on the bound side state, `clk1_i` a random clock), mutants 5/5 (four formal and simulation, one simulation only), DC 16 (`dft_drc` 0 violations, gates' `te_i` = `test_mode_i`), PrimeTime 24, gate level 16. User decisions 2026-12-22: rising-edge enable chains, `RST_SEL` clock in reset (spec v1.3). Open: Vivado / Quartus, xsim / ModelSim on the standard host.
+
 ### 0.3 Verification infrastructure
 
 - [ ] Formal checkers: ~~master-role use of `claude_<proto>_fv`~~ (done 2026-11-28 for all four protocols: `MASTER_IS_ENV=0` + `claude_mst_xfer_fv`, `mst_if/formal/`; `claude_ahb_fv` gained `IDLE_STALL`, `claude_wb_fv` is given `ACK | RTY`); ~~`claude_stream_fv`~~ (done 2026-11-29 with `claude_skid_buffer`, `SRC_IS_ENV` role switch); `claude_ctl_fv`; `claude_evt_fv`; `claude_sideband_fv`; `claude_qch_fv` (Q-channel); `claude_tdr_fv` (TDR front ends); FIFO and Gray-code properties
@@ -236,8 +239,8 @@ Clock technology cells (common, per-technology leaves like the sram macros; plan
 | Cell | Spec | SV | VHDL | Sim | Lint | Formal | Leaves (generic / SAED / SKY130 / Xilinx / Altera) | SDC | Doc |
 |---|---|---|---|---|---|---|---|---|---|
 | `claude_clk_gate` (ICG, test enable, `CLK_GATE_EN` pass-through, FPGA `BUFGCE` / `ALTCLKCTRL` mapping; `.agents/IP_SPEC_clk.md` v1.1) | ☑ | ☑ | ☑ | ☑c¹³ | ☑c¹³ | — | ☑c¹³ generic / SAED / SKY130, ☐ Xilinx / Altera (standard host) | ☑c¹³ | ☑ |
-| `claude_clk_mux2` (glitch-free, test select) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `claude_clk_div` (integer N, odd 50 %, test bypass) | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `claude_clk_mux2` (glitch-free, test select; `.agents/IP_SPEC_clk.md` v1.3) | ☑ | ☑ | ☑ | ☑c¹⁵ | ☑c¹⁵ | ☑c¹⁵ | ☑c¹⁵ generic / SAED / SKY130, ☐ Xilinx / Altera (standard host) | ☑c¹⁵ | ☑ |
+| `claude_clk_div` (integer N, odd 50 %, test bypass; `.agents/IP_SPEC_clk.md` v1.2) | ☑ | ☑ | ☑ | ☑c¹⁴ | ☑c¹⁴ | ☑c¹⁴ | ☑c¹⁴ generic / SAED / SKY130, ☐ Xilinx / Altera (standard host) | ☑c¹⁴ | ☑ |
 | `claude_clk_pll` wrapper | ☐ | ☐ | ☐ | ☐ | — | — | ☐ | ☐ | ☐ |
 
 - [ ] Each comms IP: back-door directed test (DMA-style descriptor sequence driven by the control-stream BFM)

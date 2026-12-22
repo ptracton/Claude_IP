@@ -1,13 +1,14 @@
 # Verification of the `claude_clk_*` clock cells
 
-Status (2026-12-21): group 1 (enable generators `claude_clk_en_div`, `claude_clk_en_frac`,
+Status (2026-12-22): group 1 (enable generators `claude_clk_en_div`, `claude_clk_en_frac`,
 `claude_clk_en_tick`) signed off on csun.edu (lanes CB / CC, committed 67a5757). Group 2
 (`claude_tech_pkg`, the primitives `claude_clk_{icg,mux_cell,or_cell}` with their technology
-leaves, `claude_clk_gate`) signed off on csun.edu (lane CD, 2026-12-21). Groups 3 to 5
-(`claude_clk_div`, `claude_clk_mux2`, `claude_clk_pll`) are not written yet (spec decision
-D-C7).
+leaves, `claude_clk_gate`) signed off on csun.edu (lane CD, 2026-12-21). Group 3
+(`claude_clk_div`) signed off on csun.edu (lane CE, 2026-12-22). Group 4 (`claude_clk_mux2`)
+signed off on csun.edu (lane CF, 2026-12-22). Group 5 (`claude_clk_pll`) is not written
+yet (spec decision D-C7).
 
-Spec: `.agents/IP_SPEC_clk.md` (v1.1; 1.0 approved 2026-12-21, 1.1 = group 2 decisions).
+Spec: `.agents/IP_SPEC_clk.md` (v1.3; 1.0 approved 2026-12-21, 1.1 / 1.2 / 1.3 = groups 2-4).
 The cells are glue logic: no bus interface, no `claude_std_regs`, no firmware.
 
 ## Layout
@@ -18,11 +19,13 @@ The cells are glue logic: no bus interface, no `claude_std_regs`, no firmware.
 | `IP/common/design/rtl/{verilog,vhdl}/claude_tech_pkg.*` | `TECH_*` constants (0 generic … 6 SKY130) |
 | `IP/common/design/rtl/{verilog,vhdl}/claude_clk_{icg,mux_cell,or_cell}{,_<tech>}.*` | primitives (wrapper + one leaf per technology; SKY130 leaves SV only) |
 | `IP/common/design/rtl/{verilog,vhdl}/claude_clk_gate.*` | the clock gate |
-| `IP/common/synthesis/clk/claude_clk_gate.sdc` | the clock gate's DC / PT constraints (generated clock, gating check, dont_touch) |
+| `IP/common/design/rtl/{verilog,vhdl}/claude_clk_div.*` | the integer clock divider |
+| `IP/common/design/rtl/{verilog,vhdl}/claude_clk_mux2.*` | the glitch-free clock mux |
+| `IP/common/synthesis/clk/claude_clk_{gate,div,mux2}.sdc` | the cells' DC / PT constraints (generated clock, gating check / case analysis, dont_touch) |
 | `IP/common/verification/tools/verify_clk.py` | the runner (group description; flows in `verify_comp.py`) |
 | `clk/tb/tb_claude_clk_*.{sv,vhd}` | SV bench (RTL and gate level) and pure-VHDL bench per cell |
 | `clk/tb/claude_clk_checker.{sv,vhd}` | shared clock checker: runt high / low phases, X / Z, rising-edge count |
-| `clk/formal/claude_clk_en_*_fv{,_bind}.sv` | VC Formal harnesses, bound into the cell (SV and VHDL) |
+| `clk/formal/claude_clk_{en_*,div,mux2}_fv{,_bind}.sv` | VC Formal harnesses, bound into the cell (SV and VHDL) |
 | `clk/lint/verilator.flags`, `clk/lint/waivers.md` | Verilator lint flags; lint waivers |
 | `clk/lint/blackbox/claude_clk_leaf_stubs.vhd` | port-only VHDL black boxes of the vendor / ASIC leaves (sim and lint only) |
 | `IP/common/synthesis/comp/{designcompiler/synth.tcl, primetime/sta.tcl}` | shared DC / PT scripts of the `verify_comp.py` groups |
@@ -51,6 +54,8 @@ Components and parameter sets:
 | `clk_en_frac` | `W` 32 (default), 2, 3, 8, 48 |
 | `clk_en_tick` | `CLK_HZ` 100 MHz (default), 1 MHz, 3 MHz, 25.000001 MHz, 33.333 MHz, 2 GHz |
 | `clk_gate` | `CLK_GATE_EN` 1 (default), 0 (`pass`) |
+| `clk_div` | `N` 2 (default), 1, 3, 4, 5, 7, 16, 255 |
+| `clk_mux2` | `SYNC_STAGES` / `RST_SEL` 2 / 0 (default), 3 / 1 (`ss3_rst1`), 4 (`ss4`); bench clocks (`T0_PS` / `T1_PS` / `JIT_PS`): 10 / 10 ns, 10 / 70 ns (`r1_7`), 13 / 3 ns (`r13_3`), 10 / 7.3 ns ± 0.8 ns jitter (`jitter`), 7 / 11 ns (`ss3_rst1`), 4 / 9 ns ± 0.5 ns (`ss4`) |
 
 Every bench drives the inputs at the falling edge and runs a cycle model written from the spec
 at the rising edge. At every falling edge the outputs must equal the model. The spec's checks
@@ -137,7 +142,112 @@ Group 2, `clk_gate` (simulation, lint and coverage on the TECH_GENERIC leaf: lat
   with the checker on the netlist with SDF. Vivado (`BUFGCE`) / Quartus (`altclkctrl`) out of
   context on the standard host.
 
+Group 3, `clk_div` (simulation, lint and coverage on the generic mux / OR leaves):
+
+- **Bench** (`tb_claude_clk_div`, SV and VHDL): a model from the spec at every rising edge
+  (period counter k, 0 at the first edge after reset; `a = k < N / 2`); `clk_o` checked
+  2.5 ns after every rising edge (= `a`, or-ed with the last cycle's `a` for odd `N`) and
+  every falling edge (= `a`), so every phase has its exact length to a half period; test
+  mode: `clk_o = clk_i`; the clock checker (no phase under 4 ns, no X / Z) and the pulse
+  count. Tests: reset, a run of 6 N cycles (at least 400), reset at random points of the
+  period (50 times, 1 to 3 cycles), test mode (entered and left in reset, then with the
+  counter running), another run. rst_n changes 1 ns after a rising edge (gate level: 50 %
+  clock, odd `N` uses the falling edge).
+- **Formal** (VC Formal, `N` 2, 3, 4, 5, 7, SV and VHDL; clock `clk_i`, both edges):
+  `a_first` (sampled at the falling edge: the high half) and `a_second` (at the rising edge:
+  the low half) against the same model, `test_mode_i` free (1: `clk_o` follows `clk_i`).
+  Covers: a full period, a period start, a test-mode high half.
+- **Mutants** (formal and VCS): odd `N` without the half-period copy, the copy on the rising
+  edge, period `N + 1`, `a_q` a cycle short, the test bypass stuck off.
+- **Lint:** as group 1; out-of-range `N` = 0, 65536 and `TECH` = 7 stop elaboration.
+- **Coverage:** VCS-MX instruments the VHDL if-generates a set does not elaborate; the runner
+  drops them (`vhdl_generates`). Waived (`coverage_waivers.txt`): the generic range check and
+  the elaboration-time `clog2` / `max1` of the counter width.
+- **Synthesis:** `claude_clk_div_n2`, `_n3`, `_n255` (and `_vhdl`) on the four PDKs; the
+  generated clock `-edges {1 N+1 2N+1}`, `test_mode_i` case analysis 0, `clk_o` false path.
+  `dft_drc`: odd `N`'s falling-edge copy `b_q` is D14 (not scannable), accepted by the user
+  2026-12-22 (`lint/waivers.md`); every other flop is a scan cell. Gate level: the SV bench
+  on the netlist with SDF. Vivado / Quartus out of context (`N` 3) on the standard host.
+
+Group 4, `clk_mux2` (simulation, lint and coverage on the generic leaves):
+
+- **Bench** (`tb_claude_clk_mux2`, SV and VHDL): clk1_i's half periods move by up to the
+  jitter at random. Every high phase of `clk_o` must be one source's high phase: it rises
+  with a rising edge of `clk0_i`, `clk1_i` or `test_clk_i` (its owner) and falls with that
+  clock's next falling edge. The clock checker: no low phase shorter than the shortest half
+  period less the jitter, no X / Z. Settled (`sel_i`, the resets, `test_mode_i` unchanged for
+  one switch time with margin, (`SYNC_STAGES` + 3) × 2 slow periods): the owner is the
+  selected clock (both resets: `RST_SEL`'s; test mode: `test_clk_i`), `sel_o` the selected
+  side, and `clk_o` keeps running. Tests: both resets from time 0; 20 switches held; 30
+  switches toggled back once or twice before they complete; 12 resets (both, `rst0_n`
+  alone, `rst1_n` alone) from a settled state or mid-switch; test mode (entered and left with
+  the checks paused: a static select) with `sel_i` moving underneath; 150 random switches.
+  The VHDL bench's clocks are in ps: VCS-MX runs it at `TIME_RESOLUTION` 1 PS (component
+  key `vcs_vhdl_time_res`; at the default 1 NS its delays round and the run hangs).
+- **Coverage:** VHDL waivers for the `stages()` range guard, the generic range check and,
+  per set, the reset arms of the `RST_SEL` value the set does not use (`ss3_rst1` covers
+  `RST_SEL` 1, the others 0).
+- **Formal** (VC Formal, `SYNC_STAGES` / `RST_SEL` 2 / 0, 3 / 1, 4 / 0, SV and VHDL; `clk0_i`
+  fixed and `clk1_i` a random clock, resets `rst0_n` / `rst1_n`): the harness binds to the
+  side state (`en0`, `en1`, `busy0_q`, `busy1_q`, same names in both languages).
+  `a_excl0` / `a_excl1` (never both busy), `a_en0` / `a_en1` (enable implies busy),
+  `a_trail0` / `a_trail1` (busy clears only after its enable was 0 a cycle), `a_sel_o`,
+  `a_test0` / `a_test1` (test mode: `clk_o = test_clk_i`). Covers: a switch to `clk1_i` and
+  back, a request held off by the other side, test mode with a side on. Resets are held
+  inactive after the reset state, so reset during a run is the benches' job.
+- **Mutants:** side 1 not waiting for side 0, `busy` without the trailing cycle, `sel_o` from
+  side 0, the test bypass stuck off (formal and VCS); reset without the handshake (VCS only:
+  formal holds the resets).
+- **Lint:** as group 1; out-of-range `SYNC_STAGES` 1 / 5, `RST_SEL` 2, `TECH` 7.
+- **Synthesis:** `claude_clk_mux2` and `_ss3_rst1` (and `_vhdl`): two library clock-gating
+  cells, two generated clocks on `clk_o` (physically exclusive), the input clocks
+  asynchronous, `sel_i` false path, `test_mode_i` case analysis 0; `dft_drc` with both
+  functional clocks as scan clocks: 0 violations, every flop scan-ready, the two gates
+  reported as library clock-gating cells (`te_i` = `test_mode_i`). Gate level: the SV bench (10 / 10 ns clocks) on the
+  netlist with SDF. Vivado (`BUFGMUX_CTRL`) / Quartus (`altclkctrl`) on the standard host.
+
 ## Results
+
+**csun.edu, 2026-12-22 (group 4: `claude_clk_mux2`), PASS.**
+
+Lane CF (`--sim all --coverage --lint --formal --formal-job 'claude_clk_mux2*' --mutants --dc
+--sta --gls --jobs 3`, whole group): 869/869, 2 skipped (xsim, ModelSim not installed).
+Record copy `~/claude_ip_logs/cf_clk_results.log`. Groups 1-3 came out as in lane CE (706:
+CE's 716 less `clk_div`'s 10 formal jobs, not re-run, RTL unchanged; the same 10 accepted
+SAED90 `en_frac` lines). The `clk_mux2` share, 163:
+
+| Step | Result |
+|------|--------|
+| Simulation | 48/48: Icarus 6, Verilator 6, GHDL 6, VCS 12 (SV and VHDL DUT), VCS-MX 6 (1 PS resolution), Xcelium 12 |
+| Coverage | 14/14, 100 % per run and merged (VHDL: constant-generic items waived, see "What is checked") |
+| Lint | Verilator, GHDL, SpyGlass 18/18; parameter checks 4/4 (`SYNC_STAGES` 1, 5, `RST_SEL` 2, `TECH` 7); Yosys 12/12 |
+| Formal | 6/6 (`SYNC_STAGES` / `RST_SEL` 2 / 0, 3 / 1, 4 / 0, SV and VHDL): 9/9 assertions proven, 4/4 covers reached |
+| Mutants | 5/5: four killed by VC Formal and by the VCS simulation, `reset_no_handshake` by the VCS simulation (formal holds the resets) |
+| DC | 16/16 (default and `_ss3_rst1`, SV and VHDL, 4 PDKs); `dft_drc` 0 violations, every flop a scan cell, the two gates library clock-gating cells |
+| PrimeTime | 24/24 |
+| Gate level with SDF | 16/16 |
+
+Open: Vivado (`BUFGMUX_CTRL`) / Quartus out of context, xsim and ModelSim on the standard host.
+
+**csun.edu, 2026-12-22 (group 3: `claude_clk_div`), PASS.**
+
+Lane CE (`--sim all --coverage --lint --formal --formal-job 'claude_clk_div*' --mutants --dc
+--sta --gls --jobs 3`, whole group): 716/716, 2 skipped (xsim, ModelSim not installed).
+Record copy `~/claude_ip_logs/ce_clk_results.log`. Groups 1 and 2 came out as in lane CD
+(492; the same 10 accepted SAED90 `en_frac` lines). The `clk_div` share, 224:
+
+| Step | Result |
+|------|--------|
+| Simulation | 64/64: Icarus 8, Verilator 8, GHDL 8, VCS 16 (SV and VHDL DUT), VCS-MX 8, Xcelium 16 |
+| Coverage | 18/18, 100 % per run and merged (VHDL: 3 constant items waived in every run) |
+| Lint | Verilator, GHDL, SpyGlass 24/24; parameter checks 3/3 (`N` 0, 65536, `TECH` 7); Yosys 16/16 |
+| Formal | 10/10 (`N` 2, 3, 4, 5, 7, SV and VHDL): every assertion proven, every cover reached |
+| Mutants | 5/5, each killed by VC Formal and by the VCS simulation |
+| DC | 24/24 (`_n2`, `_n3`, `_n255`, SV and VHDL, 4 PDKs); odd `N`: `dft_drc` D14 on `b_q_reg` accepted (user 2026-12-22), every other flop a scan cell |
+| PrimeTime | 36/36 |
+| Gate level with SDF | 24/24 |
+
+Open: Vivado / Quartus out of context (`N` 3), xsim and ModelSim on the standard host.
 
 **csun.edu, 2026-12-21 (group 2: `claude_clk_gate` + primitives), PASS.**
 
@@ -157,9 +267,9 @@ Lane CD (`--sim all --coverage --lint --mutants --dc --sta --gls --jobs 3`, whol
 | Gate level with SDF | 8/8 (bench + clock checker on the netlist) |
 
 Before the record run: the post-control `CGLPPSX2` / `CGLPPSX2_RVT` failed gate level (the
-cell does not latch `te_i`, so `clk_o` follows a `te_i` change in the high phase); the user chose pre-control
-cells (spec v1.1). PrimeTime's unconstrained-endpoint warning on `clk_o` was removed with
-`set_false_path -to clk_o` (a clock, not a data endpoint).
+cell does not latch `te_i`, so `clk_o` follows a `te_i` change in the high phase); the user
+chose pre-control cells (spec v1.1). PrimeTime's unconstrained-endpoint warning on `clk_o` was
+removed with `set_false_path -to clk_o` (a clock, not a data endpoint).
 
 Open: Vivado (`BUFGCE`) / Quartus (`altclkctrl`) out of context, xsim and ModelSim on the
 standard host.

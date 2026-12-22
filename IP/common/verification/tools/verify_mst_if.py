@@ -1157,11 +1157,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from drv_check import DRV_SECTIONS, count_drv_violations  # noqa: E402,F401
 
 
-def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re=""):
+def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re="", dft_ok=()):
     """macro_net_re / macro_cell_re (component SRAM variants, verify_comp.py): design-rule
     rows on nets driven by vendor SRAM macro pins, and dft_drc TEST-451 black boxes that are
     SRAM macros, are not counted (the sram rule: macro-pin limits are left to physical
-    design, IP/system/sram/synthesis/known_issues.md)."""
+    design, IP/system/sram/synthesis/known_issues.md). dft_ok: accepted dft_drc findings,
+    see judge_dft_drc."""
     rpt = lambda kind: os.path.join(out, "reports", f"{name}_{kind}.rpt")  # noqa: E731
     netlist = os.path.join(out, "netlists", f"{name}.v")
     if not done or not os.path.isfile(netlist) or not os.path.isfile(rpt("checks")):
@@ -1189,7 +1190,7 @@ def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re=""):
         macro_net_re = "|".join([macro_net_re, r"u_prim[^/]*/[^/]+$"]
                                 + [f"^{re.escape(n)}$" for n in nets])
     drv = count_drv_violations(drv_text, macro_net_re)
-    dft_bad, dft_note = judge_dft_drc(rpt("dft_drc"), macro_cell_re)
+    dft_bad, dft_note = judge_dft_drc(rpt("dft_drc"), macro_cell_re, dft_ok)
     ok = met and latches == 0 and in2out == 0 and drv == 0 and not dft_bad
     why = [] if ok else [w for w, bad in (("timing VIOLATED", not met),
                                           (f"{drv} constraint violators", drv != 0),
@@ -1199,12 +1200,15 @@ def judge_dc(out, pdk, name, done, log_text, macro_net_re="", macro_cell_re=""):
     return _dc_line(ok, pdk, name, cells, ffs, area, wns, why, dft_note)
 
 
-def judge_dft_drc(path, macro_cell_re=""):
+def judge_dft_drc(path, macro_cell_re="", dft_ok=()):
     """(failed, note) from synth.tcl's <name>_dft_drc.rpt (pre-scan dft_drc).
 
     Gate (synthesis.md "DFT"): zero DRC violations and every flop a valid scan
     cell. No DFT Compiler license: SKIPPED, not a failure (the rule's fallback
-    is the SpyGlass DFT goal; these adapters have no test ports to check)."""
+    is the SpyGlass DFT goal; these adapters have no test ports to check).
+    dft_ok: [(class, cell regex)] accepted by a user decision (verify_comp.py "dc_dft_ok"):
+    passes when every violation is of an accepted class and every flop with a violation
+    matches that class's regex (claude_clk_div odd N: D14 on the half-period copy b_q)."""
     if not os.path.isfile(path):
         return True, "no dft_drc report"
     with open(path, errors="replace") as fh:
@@ -1212,7 +1216,9 @@ def judge_dft_drc(path, macro_cell_re=""):
     if "DFT DRC: SKIPPED" in text:
         return False, "dft_drc SKIPPED"
     viol = re.search(r"Total violations:\s*(\d+)", text)
-    seq = re.search(r"(\d+) out of (\d+) sequential cells have violations", text)
+    # "1 out of 9 sequential cells have violations" / "0 out of 1 sequential cell has
+    # violations" (a design with one flop, e.g. claude_clk_div N = 2).
+    seq = re.search(r"(\d+) out of (\d+) sequential cells? (?:has|have) violations", text)
     if viol and not seq and "There are no sequential cells in this design" in text:
         # A purely combinational design (e.g. claude_apb_if_err): nothing to scan. Its
         # only possible finding is D8 "clock cannot capture data" (no flop to capture
@@ -1226,9 +1232,8 @@ def judge_dft_drc(path, macro_cell_re=""):
     # integrated clock-gating cells, nothing to scan ("N out of N sequential cell(s)
     # has / have violations", each listed as "is a clock gating cell"). As the purely
     # combinational case: D8 "clock cannot capture data" is the only finding allowed.
-    cg = re.search(r"(\d+) out of (\d+) sequential cells? (?:has|have) violations", text)
     n_cg = len(re.findall(r"is a clock gating cell", text))
-    if viol and not seq and cg and int(cg.group(1)) == int(cg.group(2)) and n_cg > 0:
+    if viol and seq and int(seq.group(1)) == int(seq.group(2)) and n_cg > 0:
         classes = set(re.findall(r"^\s*\d+ .*\((\w+)\)\s*$", text.split("DRC Report", 1)[-1]
                                  .split("Sequential Cell Report", 1)[0], re.MULTILINE))
         if classes <= {"D8"}:
@@ -1272,6 +1277,28 @@ def judge_dft_drc(path, macro_cell_re=""):
                 and len(set(cells)) == nv and all(rx.search(c) for c in cells)):
             return False, (f"dft_drc 0 violations outside {nv} SRAM macros (TEST-451), "
                            f"{nseq}/{nseq} scan-ready{cg_note}")
+    if nv and dft_ok:
+        by_class = re.findall(r"^\s*(\d+) .*\((\w+)\)\s*$", summary, re.MULTILINE)
+        bad_cells = re.findall(r"^\s{6,}([^\s*][^\s]*)\s*$", text.split(
+            "SEQUENTIAL CELLS WITH VIOLATIONS", 1)[-1].split("SEQUENTIAL CELLS WITHOUT", 1)[0],
+            re.MULTILINE) if "SEQUENTIAL CELLS WITH VIOLATIONS" in text else []
+        allowed = dict(dft_ok)
+        if (by_class and all(k in allowed for _, k in by_class)
+                and sum(int(n) for n, _ in by_class) == nv
+                and len(bad_cells) == nbad
+                and all(any(re.search(allowed[k], c) for _, k in by_class) for c in bad_cells)):
+            kinds = ", ".join(sorted({k for _, k in by_class}))
+            return False, (f"dft_drc {nv} accepted ({kinds}: {', '.join(bad_cells)}), "
+                           f"{nseq - nbad}/{nseq} scan-ready{cg_note}")
+    if not nv and nbad:
+        # A clock cell with flops and library clock-gating cells (claude_clk_mux2,
+        # 2026-12-22): no violation, and the only "sequential cells with violations" are
+        # the gates ("2 cells are clock gating cells"): not flops to scan.
+        m = re.search(r"^\s*\*\s+(\d+) cells? (?:are|is a) clock gating cells?\s*$", text,
+                      re.MULTILINE)
+        if m and int(m.group(1)) == nbad:
+            return False, (f"dft_drc 0 violations, {nseq - nbad}/{nseq - nbad} flops "
+                           f"scan-ready, {nbad} library clock-gating cells{cg_note}")
     if nv or nbad:
         return True, f"dft_drc {nv} violations, {nbad}/{nseq} flops not scannable{cg_note}"
     return False, f"dft_drc 0 violations, {nseq}/{nseq} scan-ready{cg_note}"

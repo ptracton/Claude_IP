@@ -32,15 +32,24 @@ GROUP keys: name, dir (IP/common/verification/<dir>), title, components. Compone
   lint                                          [(top, files(lang, p))]
   formal, formal_defaults, formal_top, formal_rtl(lang, p), formal_sva(p), formal_bind,
   formal_cfg (macro prefix)                     VC Formal
+  formal_clock, formal_reset                    optional: clock and reset ports of formal_top
+                                                (default clk, rst_n; the reset active low)
+  formal_extra_clocks: [(port, period, random)]  optional: more clocks (claude_vcf VcfJob;
+  formal_extra_resets: [(port, "low"|"high")]     random = only a minimum period) and resets
   formal_assume_proven                          optional: proven lemmas become assumptions
   formal_max_time: [(job glob, time)]           optional: VC Formal time limit for matching
                                                 configurations (job name without _sv / _vhdl),
                                                 instead of --max-time
   vhdl_generates(p) / vhdl_gen_src              optional: if-generate labels of the VHDL DUT
                                                 elaborated per set (VCS-MX coverage, below)
+  vcs_vhdl_time_res: "1 PS"                     optional: VCS-MX TIME_RESOLUTION for the
+                                                pure-VHDL bench (default 1 NS rounds ps delays)
   dc: [(suffix, params)], dc_top, dc_rtl(lang, p), gls_tb, gls_files(p), macros(p)
   dc_timing_passes: n                           optional: up to n extra incremental compiles
                                                 while setup is violated (synth.tcl)
+  dc_dft_ok: [(class, cell regex)]              optional: dft_drc findings accepted by a user
+                                                decision (e.g. D14 on claude_clk_div's
+                                                half-period copy b_q_reg)
   dc_in2out_ok: [(input glob, output glob)]     intended combinational input-to-output
                                                 paths, not counted by the IN2OUT gate
   dc_tech: bool                                 optional: every DC variant gets TECH = the
@@ -148,9 +157,14 @@ def subst(files, rtl):
     return [rtl.get(f, f) for f in files] if rtl else list(files)
 
 
-def _vcs_setup(wdir):
+def _vcs_setup(wdir, time_res=None):
+    """synopsys_sim.setup for a VCS run. time_res (e.g. "1 PS") sets TIME_RESOLUTION for
+    a pure-VHDL run: VCS-MX defaults to 1 NS and rounds a bench's ps delays (component
+    key vcs_vhdl_time_res; tb_claude_clk_mux2.vhd hung at 1 NS, 2026-12-22)."""
     with open(os.path.join(wdir, "synopsys_sim.setup"), "w") as fh:
         fh.write("WORK > DEFAULT\nDEFAULT : ./work_lib\n")
+        if time_res:
+            fh.write(f"TIME_RESOLUTION = {time_res}\n")
     os.makedirs(os.path.join(wdir, "work_lib"), exist_ok=True)
 
 
@@ -245,7 +259,7 @@ def run_vcs_vhdl(paths, c, pair, p, wdir, rtl=None):
     if pair != "vhdl-vhdl" or not c.get("tb_vhdl"):
         return None, ""
     top, log = c["tb"], os.path.join(wdir, "sim.log")
-    _vcs_setup(wdir)
+    _vcs_setup(wdir, c.get("vcs_vhdl_time_res"))
     rc, _ = run(["vhdlan", "-full64", "-vhdl08"] + _uniq(vhdl_sources(c, p)), wdir, log)
     if rc != 0:
         return False, "vhdlan failed"
@@ -830,7 +844,10 @@ def formal_jobs(paths, cv, group, comps, langs, max_time, rtl=None, cfgs=None, t
                     max_time=next((t for g, t in c.get("formal_max_time", [])
                                    if fnmatch.fnmatchcase(f"{top}{formal_tag(c, over)}", g)),
                                   max_time),
-                    clock="clk", reset="rst_n", reset_sense="low",
+                    clock=c.get("formal_clock", "clk"), reset=c.get("formal_reset", "rst_n"),
+                    reset_sense="low",
+                    extra_clocks=list(c.get("formal_extra_clocks", [])),
+                    extra_resets=list(c.get("formal_extra_resets", [])),
                     assume_proven=bool(c.get("formal_assume_proven")),
                     elab_opts=" ".join(elab)))
     return jobs
@@ -901,7 +918,9 @@ def mutant_flow(paths, group, comps, max_time, n_jobs):
         c = group["components"][comp]
         for m in c.get("mutants", []):
             name, src, old, new = m[:4]
-            opt = m[4] if len(m) > 4 else {}     # {"set": sim set, "formal": formal cfg index}
+            # {"set": sim set, "formal": formal cfg index; None = simulation only, e.g. a
+            # reset mutant: formal holds the resets inactive}
+            opt = m[4] if len(m) > 4 else {}
             path = make_mutant(paths, comp, name, src, old, new)
             if path is None:
                 results.append((False, f"FAIL: mutant {comp}/{name}  (original text not found "
@@ -915,7 +934,7 @@ def mutant_flow(paths, group, comps, max_time, n_jobs):
         comp, name, rtl, opt = t
         c = group["components"][comp]
         killed = []
-        if vcf and c.get("formal"):
+        if vcf and c.get("formal") and opt.get("formal", 0) is not None:
             job = formal_jobs(paths, cv, group, [comp], ["sv"], max_time, rtl=rtl,
                               cfgs=[c["formal"][opt.get("formal", 0)]], tag=f"_mut_{name}")[0]
             r = cv.run_job(job, os.path.join(paths.work, "formal", job.name), waivers, vcf=vcf)
@@ -1086,7 +1105,9 @@ def dc_flow(paths, group, comps, pdks, jobs):
         lines = [accept_known(group, comp, "dc", pdk, n,
                               vm.judge_dc(out, pdk, n, done, text,
                                           *((MACRO_NET_RE, MACRO_CELL_RE)
-                                            if has_macros(group, comp, p) else ("", ""))))
+                                            if has_macros(group, comp, p) else ("", "")),
+                                          dft_ok=group["components"][comp].get("dc_dft_ok",
+                                                                               ())))
                  for n, comp, _, p in variants]
         for ok, line in lines:
             print("  " + line, flush=True)
