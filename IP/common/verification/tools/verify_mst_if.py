@@ -1351,6 +1351,10 @@ def judge_sta(out, target, name, done, macro_pin_re=""):
         if not m:
             continue
         v = float(m.group(1))
+        # A slack PrimeTime prints as -0.000 is negative (a violator below the print
+        # resolution); float() gives -0.0, which "< 0" would call met (2026-12-21).
+        if v == 0 and m.group(1).startswith("-"):
+            v = -1e-9
         if kind.startswith("max"):
             setup = v if setup is None else min(setup, v)
         else:

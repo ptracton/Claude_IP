@@ -18,6 +18,8 @@ results.log and the flows it must have on each host):
   fifo_sync    verify_fifo.py     fifo/results.log     (shared runner core verify_comp.py)
   if_err       verify_if_err.py   if_err/results.log   (shared runner core verify_comp.py)
   std_regs     verify_std_regs.py std_regs/results.log (shared runner core verify_comp.py)
+  clk          verify_clk.py      clk/results.log      (shared runner core verify_comp.py;
+                                                        no UVM: .agents/IP_SPEC_clk.md)
 
 Every result line of a results.log ("PASS: <flow> ...", "FAIL: ...", "SKIPPED: ...") is one
 entry; the flow is its first word (sim, sys, lint, param-check, synth, uvm, uvm-mutant,
@@ -147,6 +149,19 @@ COMPONENTS = {
                  "verification/std_regs/synth/*", "verification/std_regs/formal/*",
                  "verification/std_regs/uvm/*", "verification/std_regs/lint/*",
                  "verification/tools/verify_std_regs.py", "verification/tools/verify_comp.py",
+                 "synthesis/comp/*/*"]),
+    # Clock cells (.agents/IP_SPEC_clk.md); no UVM in their verification plan.
+    "clk": dict(
+        runner="verify_clk.py", dir="clk",
+        std=["--sim", "local", "--lint", "--fpga", "--mutants"],
+        csun=["--sim", "all", "--coverage", "--lint", "--formal", "--mutants", "--dc", "--sta",
+              "--gls", "--jobs", "3"],
+        need_std=["sim", "lint", "param-check", "synth", "mutant"],
+        need_csun=["sim", "coverage", "lint", "param-check", "formal", "mutant", "dc", "sta",
+                   "gls"],
+        sources=["design/rtl/*/claude_clk_*", "verification/clk/tb/*",
+                 "verification/clk/formal/*", "verification/clk/lint/*",
+                 "verification/tools/verify_clk.py", "verification/tools/verify_comp.py",
                  "synthesis/comp/*/*"]),
 }
 

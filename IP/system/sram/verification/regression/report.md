@@ -2,27 +2,27 @@ FAIL
 
 # sram Regression Report
 
-**Generated:** 2026-12-21 10:27 on csun.edu (collect only: no step was run), 0 min
+**Generated:** 2026-12-21 16:04 on csun.edu (collect only: no step was run), 0 min
 
-**Overall Result:** FAIL — 2836/2844 entries pass
+**Overall Result:** FAIL — 2841/2844 entries pass
 
 ## Steps
 
 | Step | Entries | Pass | Result | Source (timestamp) |
 |---|---|---|---|---|
-| sim | 1040 | 1040 | PASS | `verification/work/results.log` (2026-12-20 00:20) |
-| uvm | 1440 | 1440 | PASS | `verification/work/uvm/results.log` (2026-12-20 03:15) |
-| mutants | 9 | 9 | PASS | `verification/work/uvm/mutants/results.log` (2026-12-20 03:18) |
+| sim | 1040 | 1040 | PASS | `verification/work/results.log` (2026-12-21 14:58) |
+| uvm | 1440 | 1440 | PASS | `verification/work/uvm/results.log` (2026-12-21 16:03) |
+| mutants | 9 | 9 | PASS | `verification/work/uvm/mutants/results.log` (2026-12-21 16:04) |
 | formal | 26 | 23 | FAIL | `verification/formal/vcf/results.log` (2026-12-19 23:42) |
 | lint | 1 | 1 | PASS | `verification/lint/lint_results.log` (2026-12-19 20:56) |
 | firmware | 165 | 165 | PASS | `verification/firmware/fw_results.log` (2026-12-19 23:43) |
-| coverage | 163 | 158 | FAIL | per_run / per_build / functional |
+| coverage | 163 | 163 | PASS | per_run / per_build / functional |
 
 ## Coverage
 
-- Directed code coverage: weakest module of any run sram_array (vhdl) 92.35 (vcs/axi4l_vhdl_sky130; target 90) — 2026-12-20 00:18
-- UVM code coverage: weakest module of any build sram_axi4l (vhdl) 89.56 (vcs/axi4l_vhdl_generic_base; target 90) — 2026-12-20 03:14
-- UVM functional coverage merged per config: base 100.00, full 100.00, dp 100.00 (target 100) — 2026-12-20 03:15
+- Directed code coverage: weakest module of any run sram_array (vhdl) 92.35 (vcs/axi4l_vhdl_sky130; target 90) — 2026-12-21 14:58
+- UVM code coverage: weakest module of any build sram_axi4l (vhdl) 90.00 (vcs/axi4l_vhdl_generic_base; target 90) — 2026-12-21 16:03
+- UVM functional coverage merged per config: base 100.00, full 100.00, dp 100.00 (target 100) — 2026-12-21 16:03
 
 ## Failures
 
@@ -31,11 +31,6 @@ FAIL
 | formal/dp_sync_sv | FAIL | asserts 48/51 proven, covers 36/40 covered, 6 waived, 1 failing |
 | formal/dp_sync_vhdl | FAIL | asserts 48/51 proven, covers 36/40 covered, 6 waived, 1 failing |
 | formal/dp_async_vhdl | FAIL | asserts 44/47 proven, covers 34/36 covered, 4 waived, 1 failing |
-| coverage/uvm/vcs/axi4l_vhdl_generic_base | FAIL | sram_axi4l (vhdl) 89.56 < 90 |
-| coverage/uvm/vcs/axi4l_vhdl_saed14_base | FAIL | sram_axi4l (vhdl) 89.56 < 90 |
-| coverage/uvm/vcs/axi4l_vhdl_saed32_base | FAIL | sram_axi4l (vhdl) 89.56 < 90 |
-| coverage/uvm/vcs/axi4l_vhdl_saed90_base | FAIL | sram_axi4l (vhdl) 89.56 < 90 |
-| coverage/uvm/vcs/axi4l_vhdl_sky130_base | FAIL | sram_axi4l (vhdl) 89.56 < 90 |
 
 ## All Entries
 
@@ -2869,19 +2864,19 @@ FAIL
 | coverage/uvm/vcs/axi4l_sv_sky130_base | PASS |
 | coverage/uvm/vcs/axi4l_sv_sky130_dp | PASS |
 | coverage/uvm/vcs/axi4l_sv_sky130_full | PASS |
-| coverage/uvm/vcs/axi4l_vhdl_generic_base | FAIL |
+| coverage/uvm/vcs/axi4l_vhdl_generic_base | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_generic_dp | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_generic_full | PASS |
-| coverage/uvm/vcs/axi4l_vhdl_saed14_base | FAIL |
+| coverage/uvm/vcs/axi4l_vhdl_saed14_base | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_saed14_dp | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_saed14_full | PASS |
-| coverage/uvm/vcs/axi4l_vhdl_saed32_base | FAIL |
+| coverage/uvm/vcs/axi4l_vhdl_saed32_base | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_saed32_dp | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_saed32_full | PASS |
-| coverage/uvm/vcs/axi4l_vhdl_saed90_base | FAIL |
+| coverage/uvm/vcs/axi4l_vhdl_saed90_base | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_saed90_dp | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_saed90_full | PASS |
-| coverage/uvm/vcs/axi4l_vhdl_sky130_base | FAIL |
+| coverage/uvm/vcs/axi4l_vhdl_sky130_base | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_sky130_dp | PASS |
 | coverage/uvm/vcs/axi4l_vhdl_sky130_full | PASS |
 | coverage/uvm/vcs/wb_sv_generic_base | PASS |

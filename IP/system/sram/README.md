@@ -32,7 +32,13 @@
 >   constants in the regfile (not in the `sram_core` these jobs check) and the
 >   `sram_macro_dp_altera` leaf (not elaborated: TECH_GENERIC), so the 2026-12-17 result stands.
 > - **UVM code coverage `sram_axi4l` (VHDL) 89.56 < 90** in the 5 `axi4l_vhdl_*_base` builds
->   (2026-12-17: 90.05). Open, for the user.
+>   (2026-12-17: 90.05). Cause: version 2.0.0 moved `STD_VERSION`'s set bit from 16 to 17, so
+>   no register drives read-data bit 16 any more. Waived (user 2026-12-21; constant bit, the
+>   2026-12-17 toggle-waiver rule) in `verification/coverage_waivers.txt` for every top and the
+>   regfile; diagnostic build `axi4l_vhdl_generic_base`: 90.00. **Closed:** csun re-run of
+>   sim / UVM / mutants + `--collect`, lane CA 2026-12-21 14:46-16:04: simulation 1040/1040,
+>   UVM 1440/1440, mutants 9/9, coverage **163/163** (weakest UVM build `sram_axi4l` VHDL 90.00,
+>   weakest directed run 92.35). `--collect` 2841/2844; the 3 FAIL are the formal jobs above.
 > Design Compiler (2026-12-20, SAED14 re-run 2026-12-21 lane AY): every PDK PASS except the
 > accepted SAED90 timing; the first SAED14 run failed `sram_axi4l` because DC could not start
 > `tmax64` for `dft_drc` on the loaded host (TEST-1311), the re-run: 24/24 meet timing and pass
@@ -1081,11 +1087,14 @@ Full standard-host regression at version 2.0.0 (2026-12-18 20:40-22:33,
 csun.edu at version 2.0.0 (lanes AS / AY / AW, 2026-12-19 / 21, `--collect` 2026-12-21 10:27):
 **2836/2844**, `verification/regression/report.md`. FAIL only on 3 formal jobs (inconclusive,
 not re-run: no RTL change since their 2026-12-17 pass, see Formal Verification Results) and the
-UVM coverage of `sram_axi4l` (VHDL) 89.56 < 90 in 5 builds (open). Details in the note at the top.
+UVM coverage of `sram_axi4l` (VHDL) 89.56 < 90 in 5 builds. The coverage was waived (bit 16
+constant) and re-run in lane CA (2026-12-21 16:04): **2841/2844**, coverage 163/163; FAIL only on
+the 3 formal jobs. Details in the note at the top.
 
 **2026-12-21: `work/` folders deleted (user, disk space).** The sim, UVM, mutant and coverage logs and the DC netlists were in them, so `--collect` now gives 189/1239 (formal, lint, firmware still read); gate level / power need DC first. `report.md` and this README
 hold the latest results; do not regenerate `report.md` with `--collect` until those steps are
-re-run (it would record them as missing).
+re-run (it would record them as missing). Lane CA (2026-12-21) re-ran sim, UVM, mutants and
+coverage, and regenerated `report.md` (2841/2844).
 
 ## Lint Results
 

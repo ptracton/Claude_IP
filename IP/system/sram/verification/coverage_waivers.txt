@@ -35,10 +35,11 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 # A register read returns only these bits in any configuration: STATUS [3:0],
 # PWR_ACK [2*NPD-1:0] (NPD = BANK_PG ? NUM_BANKS : 1), BIST_FAIL_ADDR
 # [clog2(DEPTH)-1:0] with BIST, IRQ_ENABLE / IRQ_STATUS / IRQ_OVF [4:0], EVT_EN [3:0],
-# STD_CTRL [3:0], STD_STAT [3:0], STD_VERSION bit 16, STD_ID bit 17, STD_PARAMS bits
+# STD_CTRL [3:0], STD_STAT [3:0], STD_VERSION bit 17 (2.0.0 = 0x0002_0000; bit 16 under 1.x.x), STD_ID bit 17, STD_PARAMS bits
 # 18 and 8. Every other read-data bit is 0 by construction (VCS -cm_noconst does not
 # see it through the read mux).
 * sram_* tgl r_prdata[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_prdata[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_* tgl r_prdata[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_* tgl r_prdata[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_* tgl r_prdata[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -48,6 +49,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_* tgl r_prdata[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_* tgl r_prdata[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_* tgl r_hrdata[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_hrdata[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_* tgl r_hrdata[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_* tgl r_hrdata[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_* tgl r_hrdata[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -57,6 +59,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_* tgl r_hrdata[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_* tgl r_hrdata[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_* tgl r_rdata[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_rdata[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_* tgl r_rdata[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_* tgl r_rdata[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_* tgl r_rdata[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -66,6 +69,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_* tgl r_rdata[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_* tgl r_rdata[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_* tgl r_dat_o[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_dat_o[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_* tgl r_dat_o[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_* tgl r_dat_o[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_* tgl r_dat_o[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -75,6 +79,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_* tgl r_dat_o[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_* tgl r_dat_o[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_* tgl r_rd_data[31:19]   # read data: no register drives bits 31:19
+* sram_* tgl r_rd_data[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_* tgl r_rd_data[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_* tgl r_rd_data[15:12] if DEPTH <= 4096   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_* tgl r_rd_data[15:11] if DEPTH <= 2048   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -84,6 +89,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_* tgl r_rd_data[7:5] if BIST_EN == 0 && NUM_BANKS <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_* tgl r_rd_data[7:6] if BIST_EN == 0 && NUM_BANKS <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_regfile tgl rd_data[31:19]   # read data: no register drives bits 31:19
+* sram_regfile tgl rd_data[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_regfile tgl rd_data[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_regfile tgl rd_data[15:12] if IDX_W <= 12   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_regfile tgl rd_data[15:11] if IDX_W <= 11   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -92,6 +98,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_regfile tgl rd_data[7:5] if BIST_EN == 0 && NPD <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_regfile tgl rd_data[7:6] if BIST_EN == 0 && NPD <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_regfile tgl rd_q[31:19]   # read data: no register drives bits 31:19
+* sram_regfile tgl rd_q[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_regfile tgl rd_q[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_regfile tgl rd_q[15:12] if IDX_W <= 12   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_regfile tgl rd_q[15:11] if IDX_W <= 11   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -100,6 +107,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_regfile tgl rd_q[7:5] if BIST_EN == 0 && NPD <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_regfile tgl rd_q[7:6] if BIST_EN == 0 && NPD <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_regfile tgl rval[31:19]   # read data: no register drives bits 31:19
+* sram_regfile tgl rval[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_regfile tgl rval[15:9] if BIST_EN == 0   # read data: no register drives bits 15:9 without BIST (BIST_FAIL_ADDR is 0)
 * sram_regfile tgl rval[15:12] if IDX_W <= 12   # read data: no register drives bits 15:12 (BIST_FAIL_ADDR < 2**12)
 * sram_regfile tgl rval[15:11] if IDX_W <= 11   # read data: no register drives bits 15:11 (BIST_FAIL_ADDR < 2**11)
@@ -108,6 +116,7 @@ vhdl claude_ecc_dec cond ((k >= 1) and (k <= 4096)) | *   # generic range check 
 * sram_regfile tgl rval[7:5] if BIST_EN == 0 && NPD <= 2   # read data: no register drives bits 7:5 (PWR_ACK [3:0], no BIST)
 * sram_regfile tgl rval[7:6] if BIST_EN == 0 && NPD <= 3   # read data: no register drives bits 7:6 (PWR_ACK [5:0], no BIST)
 * sram_regfile tgl std_rval[31:19]   # standard block read data: no register drives bits 31:19
+* sram_regfile tgl std_rval[16]   # read data: no register drives bit 16 at version 2.0.0 (STD_VERSION 0x0002_0000; was bit 16 under 1.x.x)
 * sram_regfile tgl std_rval[15:9]    # standard block read data: no register drives bits 15:9
 * sram_regfile tgl std_rval[7:5]     # standard block read data: no register drives bits 7:5
 

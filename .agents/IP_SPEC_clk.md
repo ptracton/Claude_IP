@@ -1,0 +1,302 @@
+# `claude_clk_*` — clock cells and clock-enable generators — v1.0 2026-12-21
+
+Spec version: **1.0** (approved 2026-12-21; see "Decisions").
+
+Location: `.agents/IP_SPEC_clk.md` (all interface specs live in `.agents/`; the RTL headers
+point here).
+
+Status: approved 2026-12-21 (user: D-C1 … D-C7 as recommended; D-C3 one synchronous reset per clock; D-C4 noted "much more FPGA than ASIC"). Plan: `IP_PLAN.md` §10.3 (clock generation), §3.9 DFT rule 1,
+`IP_SPEC_sideband.md` "Clock gating" (rules 1–7), `IP_PHASE_CHECKLIST.md` Phase 1 "Clock
+technology cells". Scope approved by the user 2026-12-21: all of §10.3 in one round —
+`claude_clk_gate`, `claude_clk_mux2`, `claude_clk_div`, `claude_clk_en_div`,
+`claude_clk_en_frac`, `claude_clk_en_tick`, `claude_clk_pll`. User decisions 2026-12-21:
+`claude_clk_div` ratio is a parameter only; `claude_clk_mux2` has a dedicated test clock
+input.
+
+---
+
+## Purpose
+
+Glue logic, no bus interface, no `claude_std_regs`, no firmware: drop-in cells that other IP
+and the SoC instantiate.
+
+- **Clock-enable generators** (`claude_clk_en_*`): plain RTL, one clock domain, a one-cycle
+  enable pulse. The default way to run logic slower than its clock (UART, SPI, I2C, PWM,
+  debounce, sample strobes). They create no clock, so they need no technology cells and no
+  SDC beyond the domain's own clock.
+- **Clock cells** (`claude_clk_gate`, `claude_clk_mux2`, `claude_clk_div`, `claude_clk_pll`):
+  the only RTL allowed to gate, select, divide or generate a clock (`rtl.md` §4: "no clock
+  gating, muxing or division outside `claude_clk_*` cells"). Each has per-technology leaves,
+  the same pattern as the sram macros (`sram_macro.sv` + `sram_macro_<tech>.sv`): a generic
+  behavioral leaf for simulation / formal / Yosys, a leaf per ASIC library that instantiates
+  library cells, and FPGA leaves on vendor clock primitives. Each ships its SDC.
+
+---
+
+## Common conventions
+
+### Technology selection
+
+New shared package `claude_tech_pkg` (`IP/common/design/rtl/verilog/claude_tech_pkg.sv`,
+`vhdl/claude_tech_pkg.vhd`) with the same numbering as `sram_pkg` (D-C1):
+
+| Constant | Value | Leaf |
+|---|---|---|
+| `TECH_GENERIC` | 0 | behavioral (simulation, formal, Yosys; synthesizes to plain gates + a latch) |
+| `TECH_XILINX` | 1 | `BUFGCE`, `BUFGMUX_CTRL`, `MMCME2_ADV` / `PLLE2_ADV` (7-series; UltraScale names alike) |
+| `TECH_ALTERA` | 2 | `altclkctrl` (clock control block), `altera_pll` |
+| `TECH_SAED90` | 3 | `CGLPPSX2`, `MUX21X1`, `OR2X1` (`saed90nm`) |
+| `TECH_SAED32` | 4 | `CGLPPSX2_RVT`, `MUX21X1_RVT`, `OR2X1_RVT` |
+| `TECH_SAED14` | 5 | `SAEDRVT14_CKGTPLT_V5_1` (library `saed14rvt_cg_*`, linked in addition to `base`), `SAEDRVT14_MUX2_1`, `SAEDRVT14_OR2_1` |
+| `TECH_SKY130` | 6 | `sky130_fd_sc_hd__sdlclkp_1`, `sky130_fd_sc_hd__clkmux2_1`, `sky130_fd_sc_hd__or2_1` |
+
+Every clock cell has a parameter `TECH` (default `TECH_GENERIC`) and an elaboration check
+(`<cell>: TECH = <v> out of range [0, 6]`). The wrapper selects the leaf with one `if`
+generate per technology (no `else` generate: Design Compiler's VHDL-2008 subset rejects it).
+ASIC leaf cells carry `set_dont_touch` in the cell's SDC so synthesis keeps the exact cell.
+
+### Primitive leaves (shared by the clock cells)
+
+The clock cells are built from three technology primitives, so each technology is written
+once (D-C2):
+
+| Primitive | Function | Generic leaf |
+|---|---|---|
+| `claude_clk_icg` | `gclk = clk & (latch(en) | te)`, latch transparent while `clk` = 0 | latch + AND (the one latch allowed in the library, waived in lint) |
+| `claude_clk_mux_cell` | `clk_o = s ? clk1 : clk0`, combinational, **not** glitch-free (static selects only: test bypass) | `assign` |
+| `claude_clk_or_cell` | `clk_o = a | b` | `assign` |
+
+They are internal (not for use outside `claude_clk_*`); the four clock cells below are the
+public interface.
+
+### Ports, reset, DFT
+
+- Port names: `clk_i` (source clock), `clk_o` (generated clock), `rst_n` (synchronous
+  active-low reset of the cell's own domain, as `claude_sync`), inputs `*_i`, outputs `*_o`.
+- `test_mode_i` / `scan_en_i` (DFT rule 1): gates are forced on by `te_i = scan_en_i |
+  test_mode_i` (the caller ORs them, `IP_SPEC_sideband.md` rule 1); `claude_clk_mux2` and
+  `claude_clk_div` take `test_mode_i` and switch to a test-controlled clock while it is 1.
+- Clock-enable generators have no DFT ports (ordinary flops; rule 6).
+- Every parameter range is checked at elaboration in both languages (`rtl.md` §4f), message
+  `claude_clk_<x>: <PARAM> = <v> out of range [a, b]`.
+
+---
+
+## `claude_clk_gate` — integrated clock gate
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `TECH` | 0 | 0 … 6 | leaf |
+| `CLK_GATE_EN` | 1 | 0, 1 | 0 = pass-through (`clk_o = clk_i`, no cell; `IP_SPEC_sideband.md` rule 5) |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk_i` | in | root clock |
+| `en_i` | in | functional enable, from flops on an ungated branch (sideband rule 2); sampled while `clk_i` = 0 |
+| `te_i` | in | test enable (`scan_en_i | test_mode_i`), forces the clock on |
+| `clk_o` | out | gated clock: `clk_i` when (`en_i` latched or `te_i`), else held low |
+
+Glitch-free by construction (latch closed while `clk_i` = 1). FPGA: `BUFGCE` (`CE = en_i |
+te_i`) / `altclkctrl` `ena`; FPGA builds use `CLK_GATE_EN = 0` by default (sideband rule 5).
+SDC: `create_generated_clock -combinational -source clk_i clk_o`, clock-gating setup / hold
+checks on `en_i` (`set_clock_gating_check`).
+
+---
+
+## `claude_clk_mux2` — glitch-free 2:1 clock mux
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `TECH` | 0 | 0 … 6 | leaf |
+| `SYNC_STAGES` | 2 | 2 … 4 | synchronizer flops per side |
+| `RST_SEL` | 0 | 0, 1 | clock selected after reset |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk0_i`, `clk1_i` | in | the two clocks (unrelated, any ratio) |
+| `rst0_n`, `rst1_n` | in | synchronous active-low resets, one per clock domain (D-C3) |
+| `sel_i` | in | 0 = `clk0_i`, 1 = `clk1_i`; asynchronous to both, a level |
+| `test_clk_i` | in | test clock (user decision 2026-12-21) |
+| `test_mode_i` | in | 1 = `clk_o = test_clk_i`, combinationally, synchronizers bypassed |
+| `clk_o` | out | selected clock |
+| `sel_o` | out | the clock actually driving `clk_o` (in `clk0` domain when 0, `clk1` when 1; for status) |
+
+Behavior: the classic cross-coupled scheme. Each side has an enable synchronized into its own
+clock (`SYNC_STAGES` flops, the last on the falling edge) and only turns on after the other
+side's enable is seen off. Side outputs are `claude_clk_icg` gates; `claude_clk_or_cell`
+merges them; `claude_clk_mux_cell` selects `test_clk_i` in test mode. A switch takes up to
+`SYNC_STAGES` + 1 cycles of the old clock plus `SYNC_STAGES` + 1 of the new one, and `clk_o`
+is low in between (no pulse shorter than the shorter half period of either clock). Both
+clocks must run during a switch (a dead old clock blocks the switch: documented limitation,
+as in every glitch-free mux). In reset `clk_o` follows `RST_SEL`'s clock once that side's
+reset releases.
+
+FPGA: Xilinx `BUFGMUX_CTRL` (glitch-free in hardware; `test_mode_i` ignored, tied 0 on FPGA);
+Altera: the generic structure on `altclkctrl` enables. SDC: two generated clocks on `clk_o`
+(`-combinational`, one per source, `-add`), `set_clock_groups -physically_exclusive` between
+them, the test clock under case analysis `test_mode_i = 0` in functional mode.
+
+---
+
+## `claude_clk_div` — integer clock divider
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `TECH` | 0 | 0 … 6 | leaf |
+| `N` | 2 | 1 … 65535 | divide ratio (user decision 2026-12-21: parameter only); 1 = pass-through |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk_i` | in | source clock |
+| `rst_n` | in | synchronous active-low reset (`clk_i` domain); `clk_o` low in reset |
+| `test_mode_i` | in | 1 = `clk_o = clk_i` (bypass, DFT rule 1) through `claude_clk_mux_cell` |
+| `clk_o` | out | `clk_i` / `N`, 50 % duty for every `N` ≥ 2 |
+
+Even `N`: a counter toggles one flop every `N/2` cycles; `clk_o` is that flop's output.
+Odd `N`: a rising-edge flop high for `(N+1)/2` cycles and a falling-edge copy of it; `clk_o`
+is their OR (`claude_clk_or_cell`), high for exactly `N/2` source periods (the negedge-assisted
+method of the plan). The divided clock comes only from flops and library cells, never from a
+counter decode. SDC: `create_generated_clock -divide_by N` (even) or `-edges {1 N+1 2N+1}`
+with `-edge_shift` for the half-period (odd); case analysis `test_mode_i = 0`.
+
+---
+
+## `claude_clk_pll` — PLL / MMCM wrapper
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `TECH` | 0 | 0 … 6 | leaf |
+| `NOUT` | 1 | 1 … 4 | output clocks |
+| `CLKIN_PERIOD_PS` | 10000 | 1000 … 1000000 | input period |
+| `MULT`, `DIVIN`, `DIVOUT0` … `DIVOUT3` | 8, 1, 8, … | vendor ranges | VCO = `CLKIN * MULT / DIVIN`, `clk_o[k]` = VCO / `DIVOUT<k>` (D-C4) |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk_i` | in | reference clock |
+| `rst_i` | in | active-high PLL reset (vendor convention; asynchronous) |
+| `pwrdn_i` | in | power down (ASIC macro; ignored where the vendor has none) |
+| `clk_o[NOUT-1:0]` | out | output clocks |
+| `locked_o` | out | lock indicator (asynchronous: synchronize before use) |
+
+Leaves: generic = behavioral model (simulation only, not synthesizable: ideal clocks of the
+computed periods, `locked_o` after a fixed delay); Xilinx `MMCME2_ADV`; Altera `altera_pll`;
+ASIC (SAED / SKY130): a black-box module `claude_clk_pll_asic` with the same ports, for a
+hard PLL macro the SoC provides (no PLL in these kits); synthesis keeps it as a black box. No
+test-mode port: in test the SoC muxes a test clock after the PLL (`claude_clk_mux2`). SDC: the
+wrapper's per-leaf `create_generated_clock` from the parameters (FPGA tools derive their own).
+
+---
+
+## `claude_clk_en_div` — integer clock enable
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `W` | 16 | 1 … 32 | width of `div_i` |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk`, `rst_n` | in | clock, synchronous active-low reset |
+| `en_i` | in | 0 = hold (counter frozen, no pulse) |
+| `div_i` | in | `W` bits: N (pulse every N cycles); 0 and 1 = every cycle; run-time programmable |
+| `tick_o` | out | 1-cycle pulse, from a flop |
+
+A new `div_i` takes effect at the next pulse (the counter reloads from it), so a change never
+gives a pulse earlier than either the old or the new period.
+
+## `claude_clk_en_frac` — fractional (rational) clock enable
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `W` | 32 | 2 … 48 | accumulator width |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk`, `rst_n`, `en_i` | in | as above |
+| `num_i`, `den_i` | in | `W` bits each, `0 < num_i <= den_i`: average rate = `num_i / den_i` pulses per cycle, exact (D-C5) |
+| `tick_o` | out | 1-cycle pulse, from a flop |
+
+Accumulator: `acc += num`; when `acc >= den`, `acc -= den` and pulse. Jitter: one source
+cycle. Example: 115200 baud x 16 from 50 MHz: `num = 1843200 / gcd`, `den = 50000000 / gcd`
+→ exact. `num_i = 0` or `num_i > den_i`: no pulse / every cycle (defined, documented).
+
+## `claude_clk_en_tick` — shared µs / ms ticks
+
+| Parameter | Default | Range | Meaning |
+|---|---|---|---|
+| `CLK_HZ` | 100000000 | 1000000 … 2000000000 | clock frequency |
+
+| Port | Dir | Meaning |
+|---|---|---|
+| `clk`, `rst_n`, `en_i` | in | as above |
+| `tick_us_o` | out | one pulse per microsecond on average (exact: `claude_clk_en_frac` with `num = 1`, `den = CLK_HZ / 1e6` reduced; integer when `CLK_HZ` is a whole MHz) |
+| `tick_ms_o` | out | every 1000th `tick_us_o` (same cycle) |
+
+---
+
+## Files
+
+| File | Content |
+|---|---|
+| `IP/common/design/rtl/{verilog,vhdl}/claude_tech_pkg.*` | `TECH_*` constants |
+| `.../claude_clk_{gate,mux2,div,pll}.*` | public clock cells (wrappers) |
+| `.../claude_clk_{icg,mux_cell,or_cell}.*` | primitives (wrappers) |
+| `.../claude_clk_{icg,mux_cell,or_cell}_<tech>.*`, `claude_clk_pll_<tech>.*` | leaves |
+| `.../claude_clk_en_{div,frac,tick}.*` | enable generators |
+| `IP/common/synthesis/clk/<cell>.sdc` | per-cell constraints (generated clocks, dont_touch, gating checks) |
+
+Both languages for every file; every tool of `rtl.md` §4g builds the generic leaves; vendor
+leaves only in their own tool (as the sram macros).
+
+---
+
+## Verification plan (once, in `IP/common/verification/clk/`)
+
+Runner `verify_clk.py` on `verify_comp.py` (new group `clk`, same options: `--sim`, `--lint`,
+`--formal`, `--dc`, `--sta`, `--gls`, `--coverage`, `--fpga`, `--jobs`), joins
+`regression_common.py`.
+
+**Clock checker** (new, shared, SV + VHDL bench task): measures every high and low phase of
+`clk_o` and fails on any pulse shorter than the minimum the cell allows (glitch check), on a
+wrong period / duty (`claude_clk_div`) or a wrong source after a switch.
+
+| Cell | Tests |
+|---|---|
+| `clk_gate` | enable toggled at random phases (incl. while `clk_i` = 1): no glitch, gated count = enabled cycles; `te_i` forces on; `CLK_GATE_EN = 0` |
+| `clk_mux2` | switches at random times and clock ratios (1:1, 1:7, 13:3, unrelated with jitter): no glitch, `clk_o` = new clock after the documented latency; `sel_o`; test mode; reset in either state |
+| `clk_div` | `N` = 1, 2, 3, 4, 5, 7, 16, 255: period, 50 % duty, phase after reset; test bypass |
+| `clk_pll` | generic model only: periods, `locked_o` (vendor leaves: FPGA tools on the standard host) |
+| `clk_en_div` | pulse spacing for N = 0 … 5, 1000, max; `div_i` change mid-count; `en_i` |
+| `clk_en_frac` | over `den` cycles exactly `num` pulses, max spacing ≤ ceil(den/num), random num / den |
+| `clk_en_tick` | `CLK_HZ` = 1 MHz, 100 MHz, 33.333 MHz (non-integer): µs count over 1 ms exact, ms = 1000 µs |
+
+**Formal** (VC Formal): enable generators (pulse counts, spacing bounds, reload rule);
+`clk_div` and `clk_mux2` with VC Formal's multi-clock modelling: no `clk_o` pulse shorter than
+the bound, mux mutual exclusion of the two side enables.
+**Lint**: SpyGlass (+ CDC on `clk_mux2`), Verilator, GHDL; the generic ICG latch is the only
+waived latch.
+**Synthesis** (csun.edu): DC per ASIC PDK with the cell SDC + `dft_drc`, PrimeTime, gate-level
+simulation of the clock cells with SDF (the clock checker on the netlist); Vivado / Quartus /
+Yosys on the standard host (`--fpga`).
+
+---
+
+## Decisions (all approved by the user 2026-12-21)
+
+| # | Question | Recommendation |
+|---|---|---|
+| **D-C1** | Technology numbering | a new `claude_tech_pkg` with `sram_pkg`'s values, so a SoC passes one `TECH` to both; `sram_pkg` keeps its own constants (no sram change now) |
+| **D-C2** | How technology leaves are organized | three internal primitives (`icg`, `mux_cell`, `or_cell`) with per-tech leaves; the public cells are technology-independent RTL around them (7 techs x 3 small leaves, instead of 7 x 4 full cells) |
+| **D-C3** | Reset of `claude_clk_mux2` | one synchronous active-low reset per clock domain (`rst0_n`, `rst1_n`, from the SoC's reset synchronizers), as every other cell uses synchronous resets; alternative: one asynchronous reset (an exception to `rtl.md`) |
+| **D-C4** | `claude_clk_pll` parameters (user: the PLL will be used much more on FPGA than ASIC) | vendor-style integers (`MULT`, `DIVIN`, `DIVOUT<k>`), checked against each vendor's VCO range at elaboration; alternative: target frequencies with the divider search in HDL functions (complex, tool-dependent) |
+| **D-C5** | `claude_clk_en_frac` form | rational `num / den` (exact for any rational rate, e.g. 115200 x 16 from 50 MHz); alternative: binary phase accumulator (`step / 2^W`, simpler, not exact) |
+| **D-C6** | Location / flow | `IP/common` (shared primitives, `regression_common.py`), verified once like the skid buffer, not the 12-step IP flow |
+| **D-C7** | Order of work | 1 enable generators, 2 primitives + `clk_gate`, 3 `clk_div`, 4 `clk_mux2`, 5 `clk_pll`; csun.edu verification after each group |
+
+---
+
+## Change log
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-21 | First draft |
+| 1.0 | 2026-12-21 | Approved as drafted (D-C1 … D-C7) |

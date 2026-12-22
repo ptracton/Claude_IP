@@ -217,3 +217,18 @@ The same failure hit sram `sram_axi4l` on SAED14 the next day; its re-run on a q
 passed. User decision 2026-12-21: record as a tool failure, no re-run (the runner rewrites
 `designcompiler/results.log` on every invocation, so one netlist cannot be re-run alone).
 A full `run_vendor_synth.py --dc` on a quiet host clears it.
+
+## SKY130 ss_100C_1v60 `fifo_sync_axi4l_sram`: setup -0.000 ns (accepted, 2026-12-21)
+
+Version 1.0.0 PrimeTime run (csun.edu, lane AS, 2026-12-19): `fifo_sync_axi4l_sram` at the
+SKY130 slow corner has one setup violator with a slack that prints as -0.000 ns (below the
+report's 1 ps resolution; hold +0.510 ns; 99 further violators are on SRAM macro pins, which
+are not counted). TT and FF pass. User decision 2026-12-21: accepted. `run_vendor_synth.py`
+lists it in `known_failures` (flow `sta`, SKY130, this netlist only), so the next PrimeTime run
+reports it as KNOWN. The shared judge (`IP/common/verification/tools/verify_mst_if.py`
+`judge_sta`) now treats a slack printed as -0.000 as negative; before, `float("-0.000")` was
+-0.0, which compares as met, so the line read "(1 violators)" instead of "(setup, 1
+violators)" and could not match the setup-only acceptance rule. No other recorded STA result
+has a -0.000 slack, so the judge change keeps the file's 2026-12-08 mtime (no re-runs; user
+decision 2026-12-21). `primetime/results.log` keeps the FAIL line until the next DC + STA
+run (the netlists were deleted with `synthesis/work` on 2026-12-21).

@@ -730,7 +730,7 @@ every result as Step 10 except `fifo_sync_apb_opts_vhdl` on SAED32, FAIL "dft_dr
 unreadable": DC could not start `tmax64` for `dft_drc` on the loaded host (TEST-1311; the
 netlist meets timing, WNS +0.000 ns). Recorded as a tool failure, not re-run (user 2026-12-21;
 `synthesis/known_issues.md`). PrimeTime 191/192: new FAIL `fifo_sync_axi4l_sram` at SKY130
-ss_100C_1v60, setup -0.000 ns with 1 violator (open, for the user). Gate level 128/128
+ss_100C_1v60, setup -0.000 ns with 1 violator: accepted (user 2026-12-21, `known_failures`, `synthesis/known_issues.md`; KNOWN from the next STA run). Gate level 128/128
 (2026-12-21, benches start the clock at 30 ns; SAED90 24 known as before).
 
 ## Power Analysis

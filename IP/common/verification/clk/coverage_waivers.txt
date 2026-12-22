@@ -1,0 +1,42 @@
+# coverage_waivers.txt - reviewed per-run code-coverage waivers, claude_clk_en_* (group 1).
+#
+# Used by verify_clk.py --coverage (verify_comp.py; same format and matching as
+# IP/common/verification/fifo/coverage_waivers.txt):
+#   <run glob> <metric> <item glob>   # justification
+# run    = <component>/<pair>/<set>, pair = sv-sv | sv-vhdl. fnmatch plus "{a,b,...}" lists.
+# item   = as work/coverage/gaps.txt names it; only "*" is a wildcard, plus "{a,b,...}".
+#
+# Every item below is constant by construction in the runs named: a generic range check, an
+# elaboration-time function, or a register that a parameter value holds at 0. The wide
+# counter / accumulator bits at W 32 / 48 are not waived: the SV benches' "wide" tests
+# toggle them. Reviewed 2026-12-21 (first csun.edu coverage run, lane CB).
+
+# --- VHDL DUT, every set: generic range checks (assert ... severity failure) ---------------
+clk_en_div/sv-vhdl/* cond ((w >= 1) and (w <= 32)) | *   # generic range check: constant per run, out-of-range rows stop elaboration (param-check covers them)
+clk_en_frac/sv-vhdl/* cond ((w >= 2) and (w <= 48)) | *   # generic range check: constant per run, out-of-range rows stop elaboration (param-check covers them)
+clk_en_tick/sv-vhdl/* cond ((clk_hz >= 1000000) and (clk_hz <= 2000000000)) | *   # generic range check: constant per run, out-of-range rows stop elaboration (param-check covers them)
+
+# --- claude_clk_en_tick VHDL: gcd_f is evaluated at elaboration only -------------------------
+clk_en_tick/sv-vhdl/* line if r = 0 then / r := 1;   # gcd_f(CLK_HZ, 1e6): elaboration-time constant function; r = 0 only for a zero argument, which the range check excludes
+clk_en_tick/sv-vhdl/* branch if r = 0 then | 1   # gcd_f(CLK_HZ, 1e6): elaboration-time constant function; r = 0 only for a zero argument, which the range check excludes
+
+# --- claude_clk_en_div W 1: reload ((div_i == 0) ? 0 : div_i - 1) is always 0 ---------------
+# The counter is 0 after every edge, so the count-down branch and the "counter not 0" outcomes
+# cannot occur; every enabled cycle pulses.
+clk_en_div/sv-sv/w1 toggle {cnt_d,cnt_q,reload} *   # W 1: reload always 0, counter constant 0
+clk_en_div/sv-vhdl/w1 toggle {cnt_d,cnt_q,reload} *   # W 1: reload always 0, counter constant 0
+clk_en_div/sv-sv/w1 line end else begin / cnt_d = cnt_q - 1'b1;   # W 1: counter constant 0, count-down branch unreachable
+clk_en_div/sv-vhdl/w1 line else / cnt_d <= cnt_q - 1;   # W 1: counter constant 0, count-down branch unreachable
+clk_en_div/sv-sv/w1 cond (cnt_q == '0) | 0   # W 1: counter constant 0
+clk_en_div/sv-sv/w1 branch if (en_i) begin | 1 0   # W 1: counter constant 0, count-down branch unreachable
+clk_en_div/sv-vhdl/w1 branch if en_i = '1' then | 1 0   # W 1: counter constant 0, count-down branch unreachable
+
+# --- claude_clk_en_tick CLK_HZ 1 MHz: NUM = DEN = 1 -------------------------------------------
+# A microsecond tick every enabled cycle: the sum always reaches DEN, so the 1-bit accumulator
+# is constant 0 and the "below DEN" branch cannot occur.
+clk_en_tick/sv-sv/hz1m toggle {acc_d,acc_q,sum_lo,diff_lo} *   # CLK_HZ 1 MHz: accumulator constant 0
+clk_en_tick/sv-vhdl/hz1m toggle {acc_d,acc_q,diff} *   # CLK_HZ 1 MHz: accumulator constant 0
+clk_en_tick/sv-sv/hz1m line end else begin / acc_d = sum_lo;*   # CLK_HZ 1 MHz: sum always >= DEN, branch unreachable
+clk_en_tick/sv-vhdl/hz1m line else / acc_d <= sum(aw_c - 1 downto 0);*   # CLK_HZ 1 MHz: sum always >= DEN, branch unreachable
+clk_en_tick/sv-sv/hz1m branch if (en_i) begin | 1 0 -   # CLK_HZ 1 MHz: sum always >= DEN, branch unreachable
+clk_en_tick/sv-vhdl/hz1m branch if en_i = '1' then | 1 0 -   # CLK_HZ 1 MHz: sum always >= DEN, branch unreachable

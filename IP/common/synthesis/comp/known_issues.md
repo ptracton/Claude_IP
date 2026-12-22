@@ -66,3 +66,33 @@ critical range. Two passes without the path group reached -0.02 ns; with it one 
 +0.02 ns (PrimeTime 0 violators, gate level with SDF PASS). Netlists that meet timing after
 the standard compiles are not touched, so the other components' netlists are unchanged
 (only `claude_std_regs` sets the key, value 3).
+
+## claude_clk_en_frac: SAED90 input timing (user decision 2026-12-21)
+
+First csun.edu run, 2026-12-21 (lane CB). All four netlists miss 100 MHz on SAED90. DC and
+PrimeTime agree:
+
+| Netlist | DC / PT setup (ns) | Violators | Hold (ns) |
+|---------|--------------------|-----------|-----------|
+| `claude_clk_en_frac_w32` | -1.11 | 32 | +2.64 |
+| `claude_clk_en_frac_w48` | -1.04 | 48 | +2.51 |
+| `claude_clk_en_frac_w32_vhdl` | -1.55 | 32 | +1.68 |
+| `claude_clk_en_frac_w48_vhdl` | -1.62 | 48 | +1.91 |
+
+The path runs from `num_i` / `den_i` (3 ns input delay, 30% of the period) through the
+W-bit add, the compare against `den_i` and the subtract into `acc_q`. Every netlist meets
+timing on SAED32 (+0.06 ns or more), SAED14 (+0.00 ns or more) and SKY130 (all three
+corners, +0.02 ns or more).
+
+The user chose to accept the failure rather than register `num_i` / `den_i`. The spec says
+these cells are for FPGA first (D-C4 in `.agents/IP_SPEC_clk.md`), and SAED90 is the slowest
+node. Gate-level simulation with SDF on these netlists fails as a consequence of the missed
+setup, and is accepted with them.
+
+Scope (`verify_clk.py`, `known_failures`):
+
+- PDK: SAED90.
+- Netlists: `claude_clk_en_frac_*`.
+- Flows: dc, sta, gls.
+
+A failure on any other PDK or cell, or a new reason on these netlists, still fails.

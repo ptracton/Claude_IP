@@ -104,7 +104,13 @@ def component(proto, cfgs):
         # setup only; any other reason still fails. synthesis/known_issues.md.
         "known_failures": [{"pdks": ("saed90",), "flows": ("dc", "sta", "gls"),
                             "variants": r".", "why": "SAED90 timing, IP/system/fifo/"
-                                                    "synthesis/known_issues.md"}],
+                                                    "synthesis/known_issues.md"},
+                           # SKY130 ss_100C_1v60: setup -0.000 ns, 1 violator (user decision
+                           # 2026-12-21: accepted). Matches any SKY130 corner of this netlist;
+                           # only ss misses. synthesis/known_issues.md.
+                           {"pdks": ("sky130",), "flows": ("sta",),
+                            "variants": r"^fifo_sync_axi4l_sram$",
+                            "why": "SKY130 ss -0.000 ns, IP/system/fifo/synthesis/known_issues.md"}],
         "macros": lambda p: p.get("MEM_STYLE", 0) == 2,
         "gls_tb": f"tb_fifo_sync_{proto}",
         "gls_tb_file": os.path.join(sf.TB, f"tb_fifo_sync_{proto}.sv"),
